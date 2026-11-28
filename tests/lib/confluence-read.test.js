@@ -38,7 +38,7 @@ test('parse: the line the skill\'s example teaches reads to six votes', () => {
 
 test('confluence-counting teaches the same line as trader-process: a vote per category, never the old categories-only tail', () => {
   const skill = fs.readFileSync(path.join(__dirname, '..', '..', 'skills', 'confluence-counting', 'SKILL.md'), 'utf8');
-  assert.match(skill, /step 5: each category's vote \(for, against, neutral\)/);
+  assert.match(skill, /step 5: each category's vote\./);
   assert.doesNotMatch(skill, /<categories>/);
   assert.match(skill, /Take: valid long: .*liquidity, participation neutral/);
 });
