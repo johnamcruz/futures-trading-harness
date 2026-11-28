@@ -196,8 +196,8 @@ Summary (MNQ 1m, 22:19 ET):
 - News: no blackout ahead.
 - Room above (R = the 1m reference stop): session high / overnight high 27542.5 (4.5 pts, 1.63R), round number 27600 (62 pts, 22.51R).
 - Room below (R = the 1m reference stop): round number 27500 (38 pts, 13.8R), session VAH 27473 (64.89 pts, 23.56R), prior RTH high 27462.5 (75.5 pts, 27.41R).
-- Level prior RTH high 27462.5 (75.5 below): swept-accepted: traded 320 ticks (15.61 x 1m ATR(14)) beyond, 62 closes beyond, vol 0.75x, 61 bars ago.
-- Level prior VAH 27455.75 (82.14 below): swept-accepted: traded 75 ticks (3.64 x 1m ATR(14)) beyond, 79 closes beyond, vol 4.88x, 80 bars ago.
+- Level prior RTH high 27462.5 (75.5 below): swept-accepted: the sweep bar (61 bars ago) traded 17 ticks (0.83 x 1m ATR(14)) beyond, vol 0.75x; 62 closes beyond.
+- Level prior VAH 27455.75 (82.25 below): swept-accepted: the sweep bar (78 bars ago) traded 1 tick (0.05 x 1m ATR(14)) beyond, vol 3.47x; 79 closes beyond.
 - Level 15m swing low 27366.75 (171.25 below): untouched (no bar within reach in 154 bars of the session).
 - Level 15m swing low 27344.25 (193.75 below): untouched (no bar within reach in 244 bars of the session).
 - This bar's close: 20+ closes in a row above prior value.
