@@ -198,6 +198,8 @@ function cycleSummary(line) {
     // (learning/pass-class.js, the experience log's passClass).
     // The head trader's STATE read and its score (trading/state-read.js), for the experience log and the read report.
     ...(line.stateRead && typeof line.stateRead === 'object' ? { stateRead: line.stateRead } : {}),
+    // The head trader's confluence votes (trading/confluence-read.js), for the experience log's census (measurement only).
+    ...(line.confluenceRead && typeof line.confluenceRead === 'object' ? { confluenceRead: line.confluenceRead } : {}),
     ...(line.entry && typeof line.entry.outcome === 'string' ? { entry: { outcome: line.entry.outcome, ...(typeof line.entry.late === 'string' ? { late: line.entry.late } : {}), ...(typeof line.entry.vetoBasis === 'string' ? { vetoBasis: line.entry.vetoBasis } : {}) } } : {}),
   };
 }
