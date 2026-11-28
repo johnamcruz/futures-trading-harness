@@ -160,7 +160,7 @@ line of its PLAN; taught: the gate and `compose_check` do not read it):
 Under a trend class, the setup by what the line prints (a pullback
 printed first; else its state word):
 
-- A pullback their way (`pullback (long leg` with `4h+1h up`, `short leg`
+- A pullback their way (`pullback (long leg` with `trend-up`, `short leg`
   with down, or "15m up: a pullback in the 15m trend", down the mirror):
   wait for the 15m turn (a live strong 15m CISD, a 15m BOS, a 15m CHoCH
   back or a 15m reaction at the level); enter on the first 3m BOS or CISD
@@ -182,10 +182,10 @@ displacement). The trend and chop definitions, for reference only:
 `trend-vs-range`.
 
 - A take: `class` on its side (`trend-up` long, `trend-down` short), your
-  4h and 1h too (`up` long, `down` short).
+  4h and 1h per entry rule (`htf-to-ltf`).
 - `compose_check` still runs first (its record is the evidence the pass is
   scored on). Then `chop`, `unclear`, or a trend class your 4h and 1h
-  don't show (`trend-down` with 4h and 1h `range`) → pass, naming that
+  don't allow (`trend-down`, 4h and 1h `range`) → pass, naming that
   read (your step 8, not a decisive against).
 
 - **The priority order** (the `strategy-library` skill, "The priority order"):
