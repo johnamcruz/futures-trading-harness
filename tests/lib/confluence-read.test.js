@@ -111,6 +111,27 @@ test('experience log: the votes ride the cycle\'s latest ok record\'s line (a pa
   assert.strictEqual(E.VERSION, 3, 'additive: the version stays');
 });
 
+test('parse: a long whitespace run in a line never stalls (no quadratic backtracking), and a long line is stored cut', () => {
+  for (const text of [`5 Confluence: for${' '.repeat(200000)}x`, `5 Confluence: for 1 against${' '.repeat(200000)}x`, `5 Confluence: for 1, against 0, neutral 5: ${'trigger , '.repeat(100000)}`]) {
+    const t0 = process.hrtime.bigint();
+    const r = C.parseConfluenceLine(text);
+    assert.ok(Number(process.hrtime.bigint() - t0) / 1e6 < 500, 'under half a second');
+    assert.ok(r.line === null || r.line.length <= 2000, 'the stored line is cut');
+    assert.ok(r.listed.length <= 12, 'the listed names are capped');
+  }
+});
+
+test('parse: totals that do not add to six are flagged and give no count; six votes win over them', () => {
+  const bad = C.parseConfluenceLine('5 Confluence: for 99, against 99, neutral 99');
+  assert.deepStrictEqual([bad.status, bad.totalsValid, bad.counts], ['totals', false, null]);
+  const part = C.parseConfluenceLine('5 Confluence: for 5, against 3, neutral 2: structure for');
+  assert.deepStrictEqual([part.status, part.totalsValid, part.counts], ['partial', false, null]);
+  const good = C.parseConfluenceLine('5 Confluence: for 4, against 0, neutral 2: structure, level');
+  assert.deepStrictEqual([good.totalsValid, good.counts], [true, { for: 4, against: 0, neutral: 2 }]);
+  const votes = C.parseConfluenceLine(FULL.replace('for 4, against 1, neutral 1', 'for 9, against 9, neutral 9'));
+  assert.deepStrictEqual([votes.status, votes.totalsValid, votes.totalsMatch, votes.counts.for], ['read', false, false, 4]);
+});
+
 test('writeRunExperience: the store line\'s confluence read reaches the run\'s decision file', () => {
   const { dir } = runDir({ times: [T0], records: [record({ at: T0 })], barRows: [], cycleOf: { [T0]: { result: 'CYCLE RESULT: no-trade - x', confluenceRead: { ...C.parseConfluenceLine(FULL), symbol: 'MNQ' } } } });
   const r = writeRunExperience(dir, { now: new Date('2026-10-14T00:00:00Z') });

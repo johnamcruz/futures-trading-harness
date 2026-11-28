@@ -19,8 +19,12 @@
  *            partial   some voted
  *            totals    the totals only
  *            unknown   no line, or nothing readable (why says)
- *   totals   { for, against, neutral } as written, or null; totalsMatch: whether six votes add to them (null when not all six)
+ *   totals   { for, against, neutral } as written, or null; totalsValid: whether they add to the six categories (null: none
+ *            written; invalid totals give no count unless all six votes are stated); totalsMatch: whether six votes add to them (null when not all six)
  *   counts   { for, against, neutral }: from the six votes when all are stated, else the written totals, else null
+ *
+ * A line is cut before it is read, the stored `line` and each `listed` name cut again (a degenerate output costs a bounded
+ * read and a small record).
  *
  * Several lines (a draft, then the final PLAN): the last readable one, `lines` counting them all.
  *
@@ -36,7 +40,14 @@ const isObj = x => Boolean(x) && typeof x === 'object' && !Array.isArray(x);
 
 // The label: `Confluence` at the line's start after markdown marks, a list mark or a pipe, an optional step number, then ':'.
 const LABEL = /^[\s>#*_`|+\-•]*(?:\d+[.)]?[\s>#*_`|]*)?Confluence[*_`]*\s*:(.*)$/i;
-const TOTALS = /\bfor\s*[:=]?\s*(\d+)\s*[,;]?\s*against\s*[:=]?\s*(\d+)\s*[,;]?\s*neutral\s*[:=]?\s*(\d+)/i;
+// Each separator is one optional mark with its own spaces, so no two adjacent parts can match the same run (no backtracking).
+const TOTALS = /\bfor\s*(?:[:=]\s*)?(\d+)\s*(?:[,;]\s*)?against\s*(?:[:=]\s*)?(\d+)\s*(?:[,;]\s*)?neutral\s*(?:[:=]\s*)?(\d+)/i;
+
+// The bounds of a read, as patterns: a line read, the line kept in the record, a listed name kept.
+const READ_LINE = /^[\s\S]{0,2000}/;
+const KEEP_LINE = /^[\s\S]{0,200}/;
+const KEEP_NAME = /^[\s\S]{0,40}/;
+const cut = (text, re) => re.exec(text)[0];
 
 const plain = s => String(s).toLowerCase().replace(/[`*_"']/g, '').replace(/[:=]/g, ' ').replace(/\s+/g, ' ').trim().replace(/[.\s]+$/, '');
 
@@ -49,29 +60,32 @@ function readLine(rest) {
   const listed = [];
   for (const item of tail.split(/[,;|]/).map(plain).filter(Boolean)) {
     const [name, word, ...more] = item.split(' ');
-    if (!CATEGORIES.includes(name) || more.length || !VOTES.includes(word)) { listed.push(item); continue; }
+    if (!CATEGORIES.includes(name) || more.length || !VOTES.includes(word)) { listed.push(cut(item, KEEP_NAME)); continue; }
     // The same category voted two ways states no vote.
     if (stated.has(name) && votes[name] !== word) votes[name] = UNKNOWN;
     else if (!stated.has(name)) votes[name] = word;
     stated.add(name);
   }
-  return { totals, votes, listed, voted: CATEGORIES.filter(c => votes[c] !== UNKNOWN).length };
+  return { totals, votes, listed: listed.slice(0, CATEGORIES.length * 2), voted: CATEGORIES.filter(c => votes[c] !== UNKNOWN).length };
 }
 
 function parseConfluenceLine(text) {
-  const lines = String(text === null || text === undefined ? '' : text).replace(/\r\n|[\r\u2028\u2029\u0085]/g, '\n').split('\n');
+  // A line is cut before it is matched: a degenerate output (a whitespace loop) never costs more than a bounded read.
+  const lines = String(text === null || text === undefined ? '' : text).replace(/\r\n|[\r\u2028\u2029\u0085]/g, '\n').split('\n').map(l => cut(l, READ_LINE));
   const found = lines.map(l => ({ l, m: LABEL.exec(l) })).filter(x => x.m);
-  const none = why => ({ status: UNKNOWN, why, line: found.length ? found[found.length - 1].l.trim() : null, lines: found.length, votes: null, listed: [], totals: null, totalsMatch: null, counts: null });
+  const none = why => ({ status: UNKNOWN, why, line: found.length ? cut(found[found.length - 1].l.trim(), KEEP_LINE) : null, lines: found.length, votes: null, listed: [], totals: null, totalsValid: null, totalsMatch: null, counts: null });
   if (!found.length) return none('no Confluence line');
-  const read = found.map(x => ({ ...readLine(x.m[1]), line: x.l.trim() })).filter(r => r.totals || r.voted);
+  const read = found.map(x => ({ ...readLine(x.m[1]), line: cut(x.l.trim(), KEEP_LINE) })).filter(r => r.totals || r.voted);
   if (!read.length) return none('no totals or votes in the Confluence line');
   const last = read[read.length - 1];
   const all = last.voted === CATEGORIES.length;
   const tally = all ? Object.fromEntries(VOTES.map(v => [v, CATEGORIES.filter(c => last.votes[c] === v).length])) : null;
+  // Totals that don't add up to the six categories are no count (flagged); the six votes, when all stated, win over them.
+  const totalsValid = last.totals ? last.totals.for + last.totals.against + last.totals.neutral === CATEGORIES.length : null;
   const totalsMatch = all && last.totals ? VOTES.every(v => tally[v] === last.totals[v]) : null;
   return {
     status: all ? 'read' : last.voted ? 'partial' : 'totals', line: last.line, lines: found.length,
-    votes: last.voted ? last.votes : null, listed: last.listed, totals: last.totals, totalsMatch, counts: tally || last.totals,
+    votes: last.voted ? last.votes : null, listed: last.listed, totals: last.totals, totalsValid, totalsMatch, counts: tally || (totalsValid ? last.totals : null),
   };
 }
 
