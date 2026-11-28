@@ -27,6 +27,15 @@ test('parse: the six votes and the totals of the canonical line', () => {
   assert.strictEqual(r.totalsMatch, true);
 });
 
+test('parse: the line the skill\'s example teaches reads to six votes', () => {
+  const skill = fs.readFileSync(path.join(__dirname, '..', '..', 'skills', 'trader-process', 'SKILL.md'), 'utf8');
+  const example = skill.split('\n').find(l => /^5 Confluence: for 4/.test(l));
+  assert.ok(example, 'the skill\'s example line');
+  const r = C.parseConfluenceLine(example);
+  assert.deepStrictEqual([r.status, r.totalsMatch, r.counts], ['read', true, { for: 4, against: 0, neutral: 2 }]);
+  assert.ok(Object.values(r.votes).length === 6 && Object.values(r.votes).every(v => v !== 'unknown'));
+});
+
 test('parse: markdown, case, colons and equals; totals that disagree with the votes are flagged, the votes win', () => {
   const r = C.parseConfluenceLine('- **5 Confluence:** For 5, Against 0, Neutral 1: Structure=for; location: for, liquidity for, TRIGGER for, participation for, context neutral.');
   assert.strictEqual(r.status, 'read');

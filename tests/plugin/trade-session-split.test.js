@@ -641,9 +641,10 @@ test('trade-session split: no head-trader path reads more than the base\'s every
 // Then feat/context-skills (owner-approved 2026-11-26: the harness must know the context it reads): daily-bias's one line that who is aggressive may back the bias,
 // levels-and-reactions' first touch or a later one, vwap-volume-profile's 80% rule at the measured 45%, its not-shown node line and moving-session line, absorption's who-is-aggressive read,
 // broker-bar-fields' one line: the market-structure analyst 124295 measured on main (the pin held 46 bytes of slack at 124341) -> 124441 full (index unchanged); the volume analyst 55640 -> 56866 full, 36556 -> 37048 index.
+// Then feat/log-confluence-votes (owner-approved: the confluence line's six votes, trader-process step 5, +99 bytes, the measured need; the trend analyst held 38 bytes of slack, +61): every role embedding trader-process.
 const ROLE_PROMPTS = {
-  full: { 'market-structure-analyst': 124441, 'news-calendar-analyst': 10868, 'risk-manager': 96678, 'strategy-researcher': 25728, 'trade-executor': 30768, 'trade-reviewer': 9400, 'trend-momentum-analyst': 82963, 'volume-liquidity-analyst': 56866 },
-  index: { 'market-structure-analyst': 54216, 'news-calendar-analyst': 10868, 'risk-manager': 82566, 'strategy-researcher': 25728, 'trade-executor': 30757, 'trade-reviewer': 9400, 'trend-momentum-analyst': 50347, 'volume-liquidity-analyst': 37048 },
+  full: { 'market-structure-analyst': 124537, 'news-calendar-analyst': 10967, 'risk-manager': 96777, 'strategy-researcher': 25728, 'trade-executor': 30768, 'trade-reviewer': 9400, 'trend-momentum-analyst': 83024, 'volume-liquidity-analyst': 56965 },
+  index: { 'market-structure-analyst': 54312, 'news-calendar-analyst': 10967, 'risk-manager': 82665, 'strategy-researcher': 25728, 'trade-executor': 30757, 'trade-reviewer': 9400, 'trend-momentum-analyst': 50446, 'volume-liquidity-analyst': 37147 },
 };
 
 test('trade-session split: no role prompt grows, in full or index mode, and no role lists a piece', () => {
