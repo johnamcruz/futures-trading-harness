@@ -641,10 +641,18 @@ test('trade-session split: no head-trader path reads more than the base\'s every
 // Then feat/context-skills (owner-approved 2026-11-26: the harness must know the context it reads): daily-bias's one line that who is aggressive may back the bias,
 // levels-and-reactions' first touch or a later one, vwap-volume-profile's 80% rule at the measured 45%, its not-shown node line and moving-session line, absorption's who-is-aggressive read,
 // broker-bar-fields' one line: the market-structure analyst 124295 measured on main (the pin held 46 bytes of slack at 124341) -> 124441 full (index unchanged); the volume analyst 55640 -> 56866 full, 36556 -> 37048 index.
+// Then feat/level-state-flow-values (owner-approved 2026-11-28): broker-bar-fields' one line that a Level line's values are its probe bar's,
+// read with the Broker bar fields line's words: the volume analyst 56866 -> 56945 full (+79, the measured need; index unchanged).
+// Then owner-approved 2026-11-28 (Level line states), measured: levels-and-reactions' Level lines bullet (+177 embedded) and
+// broker-bar-fields' sentence shortened to 77 bytes: the market-structure analyst 124441 -> 124615 full (124438 measured before
+// it), the volume analyst 56945 -> 57120 full; index unchanged.
 // Then feat/log-confluence-votes (owner-approved 2026-11-28 (six-votes line), measured on main ac1c5b81a: trader-process step 5 names the six votes, +99 bytes in every role embedding it,
 // confluence-counting's line -16 in the risk manager's; each pin set to the measured size: the trend analyst held 38 bytes of slack, +61, the market-structure analyst 3, +96, the risk manager +83).
+// Merged with main f9ae09d96 (both owner-approved 2026-11-28 at the measured size; measured on the merged tree, the sum of
+// both): the market-structure analyst 124615 + 99 = 124714 full, the volume analyst 57120 + 99 = 57219 full; the rest as the
+// six-votes line set them (its index pins unchanged by the Level lines).
 const ROLE_PROMPTS = {
-  full: { 'market-structure-analyst': 124537, 'news-calendar-analyst': 10967, 'risk-manager': 96761, 'strategy-researcher': 25728, 'trade-executor': 30768, 'trade-reviewer': 9400, 'trend-momentum-analyst': 83024, 'volume-liquidity-analyst': 56965 },
+  full: { 'market-structure-analyst': 124714, 'news-calendar-analyst': 10967, 'risk-manager': 96761, 'strategy-researcher': 25728, 'trade-executor': 30768, 'trade-reviewer': 9400, 'trend-momentum-analyst': 83024, 'volume-liquidity-analyst': 57219 },
   index: { 'market-structure-analyst': 54312, 'news-calendar-analyst': 10967, 'risk-manager': 82649, 'strategy-researcher': 25728, 'trade-executor': 30757, 'trade-reviewer': 9400, 'trend-momentum-analyst': 50446, 'volume-liquidity-analyst': 37147 },
 };
 
