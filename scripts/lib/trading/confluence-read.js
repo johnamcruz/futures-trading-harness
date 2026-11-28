@@ -13,7 +13,10 @@
  * (`:` or `=` between also read; case, markdown marks, a remark in brackets and a trailing period aside), or grouped as
  * confluence-counting writes them: categories, then one vote for the group (`location, trigger, context for; liquidity,
  * participation neutral`, groups apart by `;`), only when every name but the last is a bare category and the last is
- * voted; any other group is read item by item. A category not stated, or stated with
+ * voted; any other group is read item by item. Grouping never records a vote the line did not state: a name whose
+ * bracket holds a vote is no bare name (its own vote when the bracket's first and only vote word, else unknown), and
+ * with valid totals a grouping stands only when the six votes it completes add to them; else its names are unknown
+ * and the line gives no count (`grouping: dropped`). Votes stated per item still win over totals. A category not stated, or stated with
  * another word, is `unknown`, never guessed or filled from the totals. An older line's tail (`structure, level, trigger`,
  * names without votes: the line as the skill's template reads today) states no vote: the totals stand alone (status
  * `totals`), the names kept as written in `listed` (any tail item that is not a vote), never mapped to a category.
@@ -67,46 +70,80 @@ function plainItem(s) {
 }
 
 // A remark in brackets (`structure (15m cisd, 3m momentum: one) for`) is no item: its commas and colons are its own.
-const REMARK = /\([^()]*\)/g;
+// A remark holding a vote word is the item's own vote when that word is its first and its only one (`location
+// (against)`, `structure (neutral: the pullback)`), marked `@<vote>`; any other vote word in it marks the item `@?`
+// (unknown). Either way the item is no bare name, so it never takes a group's vote.
+const REMARK = /\(([^()]*)\)/g;
+const remarkMark = (_, inside) => {
+  const words = plainItem(inside).split(/[ ,;]+/).filter(Boolean);
+  const said = words.filter(w => VOTES.includes(w));
+  if (!said.length) return ' ';
+  return said.length === 1 && words[0] === said[0] ? ` @${said[0]} ` : ' @? ';
+};
 
-// One vote: `<category> <vote>`; a bare category: `<category>`.
+// One vote: `<category> <vote>` (or its remark's `@<vote>`, agreeing); a bare category: `<category>`; else null.
 const voteOf = item => {
-  const [name, word, ...more] = item.split(' ');
-  if (!CATEGORIES.includes(name) || more.length) return null;
-  return word === undefined ? { name, word: null } : VOTES.includes(word) ? { name, word } : null;
+  const [name, ...words] = item.split(' ');
+  if (!CATEGORIES.includes(name)) return null;
+  const marks = words.filter(w => w[0] === '@').map(w => w.slice(1));
+  const rest = words.filter(w => w[0] !== '@');
+  if (rest.length > 1 || (rest.length && !VOTES.includes(rest[0]))) return null;
+  const said = [...marks, ...rest];
+  if (!said.length) return { name, word: null };
+  return said.every(w => w === said[0]) && VOTES.includes(said[0]) ? { name, word: said[0] } : null;
 };
 
 // A group (the items between `;`) is grouped when every item but its last is a bare category and its last is a vote:
-// all take that vote (`location, trigger, context for`). Any other group is read item by item, bare names listed.
+// all take that vote (`location, trigger, context for`), marked inferred. Any other group is read item by item, bare names listed.
 function groupVotes(items) {
   const read = items.map(voteOf);
   const last = read[read.length - 1];
   const grouped = items.length > 1 && last && last.word && read.slice(0, -1).every(v => v && v.word === null);
-  if (grouped) return items.map((item, i) => ({ item, vote: { name: read[i].name, word: last.word } }));
-  return items.map((item, i) => ({ item, vote: read[i] && read[i].word ? read[i] : null }));
+  if (grouped) return items.map((item, i) => ({ item, vote: { name: read[i].name, word: last.word }, inferred: i < items.length - 1 }));
+  return items.map((item, i) => ({ item, vote: read[i] && read[i].word ? read[i] : null, inferred: false }));
 }
+
+const sumOf = t => t.for + t.against + t.neutral;
+// A listed item as written: a remark's mark shown as its vote in brackets (`(against)`, `(?)`), cut.
+const shown = item => cut(item.replace(/@(\S*)/g, '($1)'), KEEP_NAME);
 
 function readLine(rest) {
   const m = TOTALS.exec(rest);
   const totals = m ? { for: Number(m[1]), against: Number(m[2]), neutral: Number(m[3]) } : null;
-  const tail = (m ? rest.slice(m.index + m[0].length) : rest).replace(REMARK, ' ');
+  const tail = (m ? rest.slice(m.index + m[0].length) : rest).replace(REMARK, remarkMark);
   const votes = Object.fromEntries(CATEGORIES.map(c => [c, UNKNOWN]));
   const stated = new Set();
+  const own = new Set();
+  const inferred = new Map();
   const listed = [];
   for (const group of tail.split(/[;|]/)) {
-    for (const { item, vote } of groupVotes(group.split(',').map(plainItem).filter(Boolean))) {
-      if (!vote) { listed.push(cut(item, KEEP_NAME)); continue; }
+    for (const { item, vote, inferred: guessed } of groupVotes(group.split(',').map(plainItem).filter(Boolean))) {
+      if (!vote) { listed.push(shown(item)); continue; }
+      if (guessed) inferred.set(vote.name, item); else own.add(vote.name);
       // The same category voted two ways states no vote.
       if (stated.has(vote.name) && votes[vote.name] !== vote.word) votes[vote.name] = UNKNOWN;
       else if (!stated.has(vote.name)) votes[vote.name] = vote.word;
       stated.add(vote.name);
     }
   }
-  return { totals, votes, listed: listed.slice(0, CATEGORIES.length * 2), voted: CATEGORIES.filter(c => votes[c] !== UNKNOWN).length };
+  // A grouping stands against valid totals only when the six votes it completes add to them; else its names are
+  // unknown (listed) and the line gives no count: the stated totals are never overridden by an inferred vote.
+  let grouping = inferred.size ? 'kept' : null;
+  if (inferred.size && totals && sumOf(totals) === CATEGORIES.length) {
+    // The tallies add to six only when all six are voted, so a match needs every vote.
+    const adds = VOTES.every(v => CATEGORIES.filter(c => votes[c] === v).length === totals[v]);
+    if (!adds) {
+      grouping = 'dropped';
+      for (const [name, item] of inferred) if (!own.has(name)) { votes[name] = UNKNOWN; listed.push(shown(item)); }
+    }
+  }
+  return { totals, votes, grouping, listed: listed.slice(0, CATEGORIES.length * 2), voted: CATEGORIES.filter(c => votes[c] !== UNKNOWN).length };
 }
 
-// The PLAN's step 4 line: `4 Setup: <side, the setup reads | none>`; its first word is the side.
-const SETUP = /^[\s>#*_`|+\-\u2022]*(?:\d+[.)]?[\s>#*_`|]*)?Setup[*_`]*\s*:(.*)$/i;
+// The PLAN's step 4 line, its numbered label only: `4 Setup: <side, the setup reads | none>`. The side is its first
+// word before a delimiter (a space, comma, semicolon or the line's end); prose starting `Setup:` gives none.
+const SETUP = /^[\s>#*_`|+\-\u2022]*4[.)]?[\s>#*_`|]*Setup[*_`]*\s*:(.*)$/i;
+const SIDE = /^(long|short)(?:[ ,;]|$)/;
 // Only the last labelled lines are read (a draft or two, then the final PLAN): two per category.
 const LINES_READ = CATEGORIES.length + CATEGORIES.length;
 
@@ -115,8 +152,8 @@ function setupAbove(lines, i, prev) {
   for (let k = i - 1; k > prev; k -= 1) {
     const s = SETUP.exec(lines[k]);
     if (!s) continue;
-    const w = plainItem(s[1]).split(/[ ,]/)[0];
-    return { side: w === 'long' || w === 'short' ? w : null, text: cut(lines[k].trim(), KEEP_LINE) };
+    const w = SIDE.exec(plainItem(s[1]));
+    return { side: w ? w[1] : null, text: cut(lines[k].trim(), KEEP_LINE) };
   }
   return { side: null, text: null };
 }
@@ -135,12 +172,13 @@ function parseConfluenceLine(text) {
   const all = last.voted === CATEGORIES.length;
   const tally = all ? Object.fromEntries(VOTES.map(v => [v, CATEGORIES.filter(c => last.votes[c] === v).length])) : null;
   // Totals that don't add up to the six categories are no count (flagged); the six votes, when all stated, win over them.
-  const totalsValid = last.totals ? last.totals.for + last.totals.against + last.totals.neutral === CATEGORIES.length : null;
+  const totalsValid = last.totals ? sumOf(last.totals) === CATEGORIES.length : null;
   const totalsMatch = all && last.totals ? VOTES.every(v => tally[v] === last.totals[v]) : null;
+  const dropped = last.grouping === 'dropped';
   return {
-    status: all ? 'read' : last.voted ? 'partial' : 'totals', line: last.line, lines: found.length,
-    votes: last.voted ? last.votes : null, listed: last.listed, totals: last.totals, totalsValid, totalsMatch, counts: tally || (totalsValid ? last.totals : null),
-    side: setup.side, setupLine: setup.text,
+    status: all ? 'read' : last.voted ? 'partial' : 'totals', ...(dropped ? { why: 'the grouped votes do not add to the totals: no count' } : {}), line: last.line, lines: found.length,
+    votes: last.voted ? last.votes : null, listed: last.listed, totals: last.totals, totalsValid, totalsMatch, grouping: last.grouping,
+    counts: dropped ? null : tally || (totalsValid ? last.totals : null), side: setup.side, setupLine: setup.text,
   };
 }
 

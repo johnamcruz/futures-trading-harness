@@ -216,6 +216,52 @@ test('both skills\' example lines read to six votes, parsed from the skill files
   assert.deepStrictEqual(C.parseConfluenceLine(take).votes, { structure: 'for', location: 'for', liquidity: 'neutral', trigger: 'for', participation: 'neutral', context: 'for' });
 });
 
+// Fix round 3 (review G1, G2): grouping never records a vote the line did not state; the side only from step 4's label.
+test('grouped votes never guess: a vote in brackets is the item\'s own (first word, one vote word) or unknown, never the group\'s', () => {
+  const own = C.parseConfluenceLine('5 Confluence: for 3, against 2, neutral 1: location (against), trigger, structure, context for; liquidity neutral, participation against');
+  assert.strictEqual(own.votes.location, 'against', 'its own bracketed vote');
+  assert.deepStrictEqual([own.votes.trigger, own.votes.structure], ['unknown', 'unknown'], 'the group is not grouped: its first item is voted');
+  const pull = C.parseConfluenceLine('5 Confluence: for 3, against 0, neutral 1: structure (neutral: the pullback), location, trigger, context for');
+  assert.strictEqual(pull.votes.structure, 'neutral');
+  assert.notStrictEqual(pull.votes.structure, 'for');
+  const prose = C.parseConfluenceLine('5 Confluence: for 4, against 0, neutral 2: structure (waiting for the 15m), location, trigger, context for; liquidity, participation neutral');
+  assert.strictEqual(prose.votes.structure, 'unknown', 'a vote word not first in the bracket: unknown, never the group\'s');
+  const two = C.parseConfluenceLine('5 Confluence: for 1, against 0, neutral 0: structure (for, against) for');
+  assert.deepStrictEqual([two.votes, two.listed], [null, ['structure (?) for']], 'two vote words: unknown, listed as written');
+  const clash = C.parseConfluenceLine('5 Confluence: for 1, against 0, neutral 0: structure (against) for');
+  assert.deepStrictEqual([clash.votes, clash.listed], [null, ['structure (against) for']], 'a bracket and a word disagreeing: unknown');
+  assert.strictEqual(C.parseConfluenceLine('5 Confluence: for 1, against 0, neutral 0: structure (for) for').votes.structure, 'for');
+});
+
+test('grouped votes never guess: with valid totals a grouping stands only when its six votes add to them, else unknown and no count', () => {
+  const four = C.parseConfluenceLine('5 Confluence: for 3, against 1, neutral 2: structure, location, trigger, participation against');
+  const onlyOwn = { structure: 'unknown', location: 'unknown', liquidity: 'unknown', trigger: 'unknown', participation: 'against', context: 'unknown' };
+  assert.deepStrictEqual([four.status, four.votes, four.counts, four.grouping], ['partial', onlyOwn, null, 'dropped'], 'the old main-ones tail: only the stated vote, no count');
+  assert.deepStrictEqual(four.listed, ['structure', 'location', 'trigger']);
+  assert.match(four.why, /totals/);
+  const six = C.parseConfluenceLine('5 Confluence: for 3, against 1, neutral 2: structure, location, trigger, liquidity, context, participation against');
+  assert.deepStrictEqual([six.status, six.votes, six.counts], ['partial', onlyOwn, null], 'six names grouped against the totals: no grouped vote, no count');
+  const partly = C.parseConfluenceLine('5 Confluence: for 3, against 1, neutral 2: structure for, location for; trigger, participation against');
+  assert.deepStrictEqual([partly.status, partly.votes.structure, partly.votes.trigger, partly.votes.participation, partly.counts], ['partial', 'for', 'unknown', 'against', null], 'stated votes kept, the grouped name dropped');
+  const agrees = C.parseConfluenceLine('5 Confluence: for 4, against 0, neutral 2: structure, location, trigger, context for; liquidity, participation neutral');
+  assert.deepStrictEqual([agrees.status, agrees.counts], ['read', { for: 4, against: 0, neutral: 2 }]);
+  const noTotals = C.parseConfluenceLine('5 Confluence: structure, location, trigger, context for; liquidity, participation neutral');
+  assert.deepStrictEqual([noTotals.status, noTotals.counts], ['read', { for: 4, against: 0, neutral: 2 }], 'no totals to check against: the grouping stands');
+  // Stated votes still win over totals that disagree.
+  const stated = C.parseConfluenceLine(FULL.replace('for 4, against 1, neutral 1', 'for 6, against 0, neutral 0'));
+  assert.deepStrictEqual([stated.status, stated.totalsMatch, stated.counts], ['read', false, { for: 4, against: 1, neutral: 1 }]);
+});
+
+test('side: only step 4\'s numbered label, the side its first word before a delimiter; prose "Setup:" gives none', () => {
+  assert.strictEqual(C.parseConfluenceLine(`Setup: long is invalid, I will go short\n${FULL}`).side, null);
+  assert.strictEqual(C.parseConfluenceLine(`3 Setup: long\n${FULL}`).side, null, 'another step\'s number');
+  assert.strictEqual(C.parseConfluenceLine(`4 Setup: longer wait\n${FULL}`).side, null);
+  assert.strictEqual(C.parseConfluenceLine(`4 Setup: long-ish\n${FULL}`).side, null);
+  assert.strictEqual(C.parseConfluenceLine(`4 Setup: 15m rejection long\n${FULL}`).side, null);
+  assert.strictEqual(C.parseConfluenceLine(`4 Setup: long\n${FULL}`).side, 'long');
+  assert.strictEqual(C.parseConfluenceLine(`4. Setup: short; a 3m BOS down\n${FULL}`).side, 'short');
+});
+
 test('side: read from the PLAN\'s Setup line above the read Confluence line (none, below, or another draft\'s: no side)', () => {
   assert.strictEqual(C.parseConfluenceLine(`4 Setup: long, 15m rejected prior vah up\n${FULL}`).side, 'long');
   assert.strictEqual(C.parseConfluenceLine(`- **4 Setup:** Short, a 3m BOS down\n${FULL}`).side, 'short');
