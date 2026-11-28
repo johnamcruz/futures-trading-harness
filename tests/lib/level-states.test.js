@@ -1,0 +1,189 @@
+'use strict';
+
+// The level states (trading/level-states.js): a level's session so far in one named state, from completed bars and bar
+// volume only. Every scenario is NQ on the 0.25 tick; a high level (21410) and its mirror (a low level) must read alike.
+const test = require('node:test');
+const assert = require('node:assert');
+const LS = require('../../scripts/lib/trading/level-states');
+const { sweeps } = require('../../scripts/lib/trading/structure-events');
+const { volRatioAt } = require('../../scripts/lib/trading/candle-facts');
+const { series, bar, mirror, at } = require('../fixtures/level-bars');
+const T = require('../../scripts/lib/tunables');
+
+const CFG = T.analysis().levelStates;
+const P = 21410;
+const CTX = { tick: 0.25, atr: 4 };
+const HIGH = { name: 'prior RTH high', price: P, side: 'high' };
+const LOW = { name: 'prior RTH low', price: 21390, side: 'low' };
+const state = (bars, side = 'high') => LS.stateOf(bars, side === 'high' ? HIGH : LOW, CTX);
+// A scenario on both sides: the high level's bars, and the same bars reflected about 21400 for the low level (21390).
+const both = extra => {
+  const bars = series(extra);
+  return { high: state(bars, 'high'), low: state(mirror(bars, 21400), 'low') };
+};
+const strip = s => Object.fromEntries(Object.entries(s).filter(([k]) => !['name', 'price', 'side', 'away'].includes(k)));
+const sameBothSides = (extra, want) => {
+  const { high, low } = both(extra);
+  assert.strictEqual(high.state, want);
+  assert.deepStrictEqual(strip(low), strip(high), `the low level reads as the high one (${want})`);
+  return high;
+};
+
+test('untouched: no bar came within touchAtr x ATR of the level', () => {
+  const s = sameBothSides([bar(21400, 21402, 21398, 21401), bar(21401, 21409, 21399, 21402)], 'untouched');
+  assert.strictEqual(s.span, 32);
+});
+
+test('held: touched, closed on its side, no burst', () => {
+  const s = sameBothSides([bar(21406, 21409.75, 21405, 21407, 1000), bar(21407, 21408, 21405, 21406)], 'held');
+  assert.strictEqual(s.short, 1, 'the closest bar was 1 tick short of 21410');
+  assert.strictEqual(s.barsAgo, 1);
+});
+
+test('held-absorbed: touched with a burst, little net move, closed back: effort without result', () => {
+  const s = sameBothSides([bar(21408, 21409.75, 21407, 21408.5, 3000), bar(21408.5, 21408.75, 21407, 21408)], 'held-absorbed');
+  assert.strictEqual(s.burst, 3);
+  assert.strictEqual(s.net, 0.13, 'net move 0.5 / ATR 4');
+});
+
+test('held-absorbed names ONE bar: the burst bar of the touch cluster, its time, index and bars ago, even when a later bar touched too', () => {
+  // A burst touch (3000, closes back), then a quieter touch, then a bar off the level: the burst bar is the read's.
+  const extra = [bar(21408, 21409.75, 21407, 21408.5, 3000), bar(21408.5, 21409.75, 21407, 21408, 1000), bar(21408, 21408.5, 21404, 21405)];
+  const s = sameBothSides(extra, 'held-absorbed');
+  assert.deepStrictEqual([s.index, s.at, s.barsAgo], [30, at(30), 2], 'index, time and ago are the burst bar\'s (32 - 30)');
+});
+
+test('a bar that touches on a burst but closes AT the level did not close back: held, not held-absorbed', () => {
+  sameBothSides([bar(21409.5, 21410, 21409, 21410, 3000)], 'held');
+});
+
+test('the burst is the greatest over the push bars (the sweep to its reclaim or the closes beyond), not the last one\'s', () => {
+  const s = sameBothSides([bar(21409, 21412, 21408, 21411, 2600), bar(21411, 21413, 21410.5, 21412.5, 1000)], 'swept-accepted');
+  assert.strictEqual(s.burst, 2.6);
+});
+
+test('a burst alone is not absorption: a big net move into the level is held, not held-absorbed', () => {
+  const s = sameBothSides([bar(21403, 21409.75, 21402.5, 21409.5, 3000)], 'held');
+  assert.strictEqual(s.burst, 3);
+  assert.ok(s.net > 0.5);
+});
+
+test('swept-reclaimed: traded beyond, a completed bar closed back inside; the push bar\'s burst and the excursion', () => {
+  const s = sameBothSides([bar(21408, 21412, 21407, 21409, 2600), bar(21409, 21409.5, 21407, 21408)], 'swept-reclaimed');
+  assert.deepStrictEqual([s.ticks, s.excursionAtr, s.burst, s.reclaimBars, s.barsAgo], [8, 0.5, 2.6, 1, 1]);
+});
+
+test('swept-reclaimed on the sweep bar itself (a wick): one bar', () => {
+  const s = sameBothSides([bar(21408, 21412, 21407, 21409.5, 1000)], 'swept-reclaimed');
+  assert.strictEqual(s.reclaimBars, 1);
+  assert.strictEqual(s.barsAgo, 0);
+});
+
+test('swept-accepted: acceptBars closes beyond in a row up to the last bar', () => {
+  const extra = [bar(21409, 21412, 21408, 21411, 1000), bar(21411, 21413, 21410.5, 21412.5), bar(21412.5, 21414, 21411, 21413)].slice(0, CFG.acceptBars);
+  assert.strictEqual(extra.length, CFG.acceptBars);
+  const s = sameBothSides(extra, 'swept-accepted');
+  assert.deepStrictEqual([s.closesBeyond, s.ticks, s.barsAgo], [2, 12, 1]);
+});
+
+test('swept-open: closes beyond, fewer than acceptBars, none back: named, never accepted', () => {
+  const s = sameBothSides([bar(21409, 21412, 21408, 21411)], 'swept-open');
+  assert.strictEqual(s.closesBeyond, 1);
+  assert.ok(CFG.acceptBars > 1);
+});
+
+test('the latest sweep decides: reclaimed, then swept again and accepted, reads accepted; the burst is the push\'s', () => {
+  const extra = [bar(21408, 21412, 21407, 21409, 2600), bar(21409, 21409, 21407, 21408), bar(21408, 21412, 21407.5, 21411, 1500), bar(21411, 21413, 21410.5, 21412.5)];
+  const s = sameBothSides(extra, 'swept-accepted');
+  assert.strictEqual(s.barsAgo, 1, 'the second sweep (a bar that began from a close inside)');
+});
+
+test('a sweep beats a touch, a touch beats nothing: precedence of events', () => {
+  const s = sameBothSides([bar(21408, 21409.75, 21407, 21408.5, 3000), bar(21408, 21411, 21407, 21408)], 'swept-reclaimed');
+  assert.strictEqual(s.barsAgo, 0);
+});
+
+test('a late reclaim (more bars beyond than the window) is still swept-reclaimed, with the bars it took', () => {
+  const extra = [bar(21409, 21412, 21408, 21411), bar(21411, 21413, 21410.5, 21412), bar(21412, 21413, 21410.5, 21412), bar(21412, 21412.5, 21408, 21409)];
+  const s = sameBothSides(extra, 'swept-reclaimed');
+  assert.strictEqual(s.reclaimBars, 4);
+});
+
+test('beaten before the span (every bar beyond, nothing to start from) is no state, never a guess', () => {
+  const bars = series([]).map(b => ({ ...b, o: b.o + 20, h: b.h + 20, l: b.l + 20, c: b.c + 20 }));
+  // The first span bar's predecessor does not exist, and every bar is beyond: null.
+  assert.strictEqual(LS.stateOf(bars.slice(0, 1).concat(bars.slice(1)), { ...HIGH, price: 21410 }, CTX), null);
+});
+
+test('`since` keeps the bars that made a level out of its own reading (an overnight high is swept only after it formed)', () => {
+  const bars = series([bar(21408, 21412, 21407, 21409), bar(21409, 21409, 21405, 21406)]);
+  assert.strictEqual(LS.stateOf(bars, { ...HIGH, since: at(31) }, CTX).state, 'untouched', 'the sweep at bar 30 came before the level existed');
+  assert.strictEqual(LS.stateOf(bars, { ...HIGH, since: at(0) }, CTX).state, 'swept-reclaimed');
+  assert.strictEqual(LS.stateOf(bars, { ...HIGH, since: at(99) }, CTX), null, 'no bar after it: no state');
+});
+
+test('look-ahead: nothing after the last completed bar is read (a poisoned later bar changes nothing; volRatioAt reads 0..j)', () => {
+  const bars = series([bar(21408, 21412, 21407, 21409, 2600), bar(21409, 21409.5, 21407, 21408)]);
+  const poison = [...bars, { t: at(bars.length), o: 21408, h: 99999, l: 0, c: 21500, v: 9e9 }];
+  assert.deepStrictEqual(state(poison.slice(0, bars.length)), state(bars));
+  for (let j = 21; j < bars.length; j += 1) assert.strictEqual(volRatioAt(poison, j), volRatioAt(bars, j), `bar ${j}`);
+});
+
+test('one definition of the reclaim: sweeps() and the state agree on a reclaim within its 3 bars; a later one is the state\'s alone, with the bars it took', () => {
+  for (const [closesBeyond, flagged] of [[1, true], [2, true], [3, false]]) {
+    const extra = [];
+    for (let k = 0; k < closesBeyond; k += 1) extra.push(bar(21409, 21412, 21408, 21411));
+    extra.push(bar(21411, 21411, 21408, 21409));
+    const bars = series(extra);
+    const swept = sweeps(bars, [{ name: 'x', price: P, side: 'high', key: true }]);
+    assert.strictEqual(swept.length === 1, flagged, `${closesBeyond} closes beyond then back`);
+    const s = state(bars);
+    assert.strictEqual(s.state, 'swept-reclaimed');
+    assert.strictEqual(s.reclaimBars, closesBeyond + 1);
+    if (flagged) assert.deepStrictEqual([swept[0].at, swept[0].back, swept[0].bars], [at(30), at(30 + closesBeyond), s.reclaimBars]);
+  }
+});
+
+test('statesFor: the config\'s levels only, the nearest maxLevels to price, one per side and price; current-session extremes are not levels', () => {
+  const named = [['day high', 21500], ['prior RTH high', 21410], ['prior VAH', 21410], ['overnight low', 21380], ['session high', 21420], ['1h swing low', 21300], ['prior RTH low', 21200], ['overnight high', 21450], ['VWAP (rth)', 21401]];
+  const got = LS.statesFor(named, { price: 21400 });
+  assert.deepStrictEqual(got.map(x => x.name), ['prior RTH high', 'overnight low', 'overnight high', '1h swing low'].slice(0, CFG.maxLevels));
+  assert.ok(got.every(x => CFG.levels[x.name] === x.side));
+  assert.ok(!got.some(x => /^(day|session) /.test(x.name) || x.name === 'prior VAH'), 'the day\'s and session\'s own extremes, and a duplicate price, are out');
+  assert.deepStrictEqual(LS.statesFor(named, { price: 21400, skip: n => /^overnight/.test(n) }).map(x => x.name), ['prior RTH high', '1h swing low', 'prior RTH low']);
+});
+
+test('a level\'s side comes only from the config: an unlisted name gets no state', () => {
+  assert.deepStrictEqual(LS.statesFor([['round number', 21400], ['prior POC', 21400]], { price: 21400 }), []);
+});
+
+test('lines: one per state, the same words on both sides, the probe bar\'s fields only when given', () => {
+  const opts = { tf: '3m', level: x => x.toFixed(2) };
+  const bars = series([bar(21408, 21412, 21407, 21409, 2600), bar(21409, 21409.5, 21407, 21408)]);
+  const line = LS.levelStateLine(state(bars), opts);
+  assert.strictEqual(line, '- Level prior RTH high 21410.00 (2 above): swept-reclaimed: traded 8 ticks (0.5 x 3m ATR(14)) beyond, closed back inside in 1 bar, vol 2.6x, 1 bar ago.');
+  // The probe bar's values (broker-fields.js describedAt) follow the line, naming that bar by its time (its own, never the line's "ago").
+  const s = state(bars);
+  assert.strictEqual(LS.levelStateLine(s, { ...opts, et: iso => iso.slice(11, 16), fieldsText: 'x.y 1' }), `${line.slice(0, -1)}; broker values on the ${s.at.slice(11, 16)} ET bar: x.y 1.`);
+  assert.strictEqual(LS.levelStateLine(s, { ...opts, fieldsText: null }), line, 'no values: no tail');
+  assert.match(LS.levelStateLine(state(series([bar(21406, 21409.75, 21405, 21407, 1000)])), opts), /closest bar 1 tick short, vol 1x/);
+  const words = LS.STATES.map(w => w.split('-')[0]);
+  assert.deepStrictEqual(words, ['untouched', 'held', 'held', 'swept', 'swept', 'swept']);
+});
+
+test('a reclaim older than levelStates.maxAgeBars prints no state (a stale sweep is not this bar\'s read); inside it, the state; an accepted break stays; the age is the briefing\'s own sweep look-back', () => {
+  const quiet = n => Array.from({ length: n }, () => bar(21400, 21402, 21398, 21400, 1000));
+  const sweep = [bar(21408, 21412, 21407, 21409, 2600), bar(21409, 21409.5, 21407, 21408)];
+  const age = CFG.maxAgeBars;
+  // The sweep is the first of the two; `quiet(n)` after the reclaim bar leaves barsAgo = n + 1.
+  const atAge = both([...sweep, ...quiet(age - 1)]);
+  assert.strictEqual(atAge.high.barsAgo, age);
+  assert.deepStrictEqual([atAge.high.state, atAge.low.state], ['swept-reclaimed', 'swept-reclaimed'], 'exactly maxAgeBars ago: still printed');
+  const stale = both([...sweep, ...quiet(age)]);
+  assert.deepStrictEqual([stale.high, stale.low], [null, null], 'one bar older: nothing is said');
+  // A break that was accepted is a standing fact, not a stale read: it is kept however long ago it began.
+  const accepted = both([bar(21409, 21412, 21408, 21411), bar(21411, 21413, 21410.5, 21412), ...Array.from({ length: age + 5 }, () => bar(21412, 21413, 21411, 21412))]);
+  assert.strictEqual(accepted.high.state, 'swept-accepted');
+  // One value for "recent": the look-back the briefing's sweep flags already use (structure-events sweeps()).
+  assert.strictEqual(CFG.maxAgeBars, T.analysis().structure.sweepBars);
+});

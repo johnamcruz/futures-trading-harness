@@ -4,7 +4,7 @@
 // bars', with no meaning given; causal; in the JSON in full and on one capped summary line.
 const test = require('node:test');
 const assert = require('node:assert');
-const { brokerFieldsAt, brokerFieldsText, barFieldDocsOf, fieldPathsOf, LAST, MAX_BYTES, TEXT_MAX } = require('../../scripts/lib/trading/broker-fields');
+const { brokerFieldsAt, brokerFieldsText, barFieldDocsOf, fieldPathsOf, describedAt, LAST, MAX_BYTES, TEXT_MAX } = require('../../scripts/lib/trading/broker-fields');
 const { normalizeBars } = require('../../scripts/lib/trading/indicators');
 const B = require('../../scripts/lib/trading/briefing');
 const G = require('../fixtures/golden-bars');
@@ -180,4 +180,60 @@ test('wireRunner: the words the server gave (client.barFieldDocs) reach the brie
   assert.strictEqual(words.shown[0].meaning, WORDS['flow.windows.3.delta'].meaning);
   assert.strictEqual((await run(null)).shown, undefined);
   assert.strictEqual((await run(undefined)).shown, undefined);
+});
+
+// One bar's described values (describedAt: a level line's probe bar). The approved four entries' shape (digits 2 on a
+// signed share, a boolean, two shares per a dotted divisor at digits 3); synthetic values, distinct on every bar.
+const FOUR = {
+  'flow.ofiTrade': { meaning: 'signed share of the bar, -1 to 1', digits: 2 },
+  'flow.complete': { meaning: 'true when the bar is complete' },
+  'flow.largeBuy': { meaning: 'share of the bar in large prints, one side', per: 'flow.volume', digits: 3 },
+  'flow.largeSell': { meaning: 'share of the bar in large prints, the other side', per: 'flow.volume', digits: 3 },
+};
+const flowBar = (i, flow) => ({ t: new Date(Date.parse('2026-04-27T13:30:00Z') + i * 180000).toISOString(), o: 1, h: 2, l: 0, c: 1, v: 100 + i, ...(flow === undefined ? {} : { flow }) });
+const FLOWS = [
+  { ofiTrade: 0.31, complete: true, largeBuy: 12, largeSell: 3, volume: 1000 },
+  { ofiTrade: -0.42, complete: true, largeBuy: 8, largeSell: 40, volume: 2000 },
+  { ofiTrade: null, complete: false, largeBuy: null, largeSell: null, volume: null },
+  { ofiTrade: 0.05, complete: true, largeBuy: 0, largeSell: 9, volume: 3000 },
+];
+
+test('describedAt: the probe bar\'s values only, as the server says to show them, no meaning repeated; each bar its own', () => {
+  const bars = FLOWS.map((f, i) => flowBar(i, f));
+  assert.strictEqual(describedAt(bars, 0, FOUR), 'flow.ofiTrade 0.31; flow.complete true; flow.largeBuy per flow.volume 0.012; flow.largeSell per flow.volume 0.003');
+  assert.strictEqual(describedAt(bars, 1, FOUR), 'flow.ofiTrade -0.42; flow.complete true; flow.largeBuy per flow.volume 0.004; flow.largeSell per flow.volume 0.02');
+  assert.strictEqual(describedAt(bars, 3, FOUR), 'flow.ofiTrade 0.05; flow.complete true; flow.largeBuy per flow.volume 0; flow.largeSell per flow.volume 0.003');
+  for (let i = 0; i < bars.length; i += 1) {
+    const text = describedAt(bars, i, FOUR);
+    for (const e of Object.values(FOUR)) assert.ok(!text.includes(e.meaning), `bar ${i}: the meaning is the main line's, not repeated`);
+    // The same values the main line's presentation gives for that one bar (one path for both lines).
+    const one = brokerFieldsAt(bars, i, { last: 1, docs: FOUR }).shown.map(s => s.values[0]);
+    assert.strictEqual(text, Object.keys(FOUR).map((p, k) => `${p}${FOUR[p].per ? ` per ${FOUR[p].per}` : ''} ${one[k] === null ? 'null' : String(one[k])}`).join('; '));
+  }
+});
+
+test('describedAt: an incomplete bar prints the server\'s nulls (never 0, never a neighbour\'s value); no fields, no docs, or none described: nothing', () => {
+  const bars = FLOWS.map((f, i) => flowBar(i, f));
+  assert.strictEqual(describedAt(bars, 2, FOUR), 'flow.ofiTrade null; flow.complete false; flow.largeBuy per flow.volume null; flow.largeSell per flow.volume null');
+  // A zero or missing divisor gives null, never a share invented from another field.
+  assert.strictEqual(describedAt([flowBar(0, { largeBuy: 5, volume: 0 })], 0, FOUR), 'flow.largeBuy per flow.volume null');
+  assert.strictEqual(describedAt([flowBar(0, { largeBuy: 5 })], 0, FOUR), 'flow.largeBuy per flow.volume null');
+  // A bar without fields of its own, between two with them: nothing for it.
+  const gap = [flowBar(0, FLOWS[0]), flowBar(1), flowBar(2, FLOWS[1])];
+  assert.strictEqual(describedAt(gap, 1, FOUR), null);
+  assert.strictEqual(describedAt(bars, 0, null), null, 'no docs: no values (unknown)');
+  assert.strictEqual(describedAt(bars, 0, { 'no.such': { meaning: 'm' } }), null);
+  assert.strictEqual(describedAt(bars, 99, FOUR), null);
+  assert.strictEqual(describedAt(bars, -1, FOUR), null);
+});
+
+test('describedAt: rounding as the server says (a tiny negative at 2 digits prints 0, its sign gone: neutral); whole fields within the byte budget, the rest counted', () => {
+  assert.strictEqual(describedAt([flowBar(0, { ofiTrade: -0.004 })], 0, FOUR), 'flow.ofiTrade 0');
+  assert.strictEqual(describedAt([flowBar(0, { ofiTrade: -0.006 })], 0, FOUR), 'flow.ofiTrade -0.01');
+  const bars = [flowBar(0, FLOWS[0])];
+  const full = describedAt(bars, 0, FOUR);
+  const two = full.split('; ').slice(0, 2).join('; ');
+  assert.strictEqual(describedAt(bars, 0, FOUR, { maxBytes: Buffer.byteLength(two) }), `${two}; +2 more not shown`);
+  assert.strictEqual(describedAt(bars, 0, FOUR, { maxBytes: 5 }), null, 'not even one whole field: nothing');
+  assert.ok(Buffer.byteLength(full) <= require('../../scripts/lib/tunables').analysis().levelStates.fieldBytes, 'the four fit the line\'s budget');
 });

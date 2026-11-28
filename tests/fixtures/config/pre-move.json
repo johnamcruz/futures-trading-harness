@@ -2067,6 +2067,13 @@
   "gammaLine.maxAsOfGapDays": {
    "value": 5,
    "from": "new in feat/gamma-line (the gamma line): a file whose asOf is more than this many days before the day prints no line (a long weekend and a holiday fit); the owner's decided bound, display only, never read by a gate, a size or an exit"
-  }
+  },
+  "levelStates.maxLevels": { "value": 4, "from": "new in feat/level-state-flow-values (the level states line, ported from feat/read-level-states): the nearest levels that print, display only" },
+  "levelStates.touchAtr": { "value": 0.1, "from": "new in feat/level-state-flow-values: a bar's extreme within this many ATR(14) of a level is a touch (display only)" },
+  "levelStates.minBeyondTicks": { "value": 1, "from": "new in feat/level-state-flow-values: a trade this many ticks beyond a level is a sweep (one tick: the least price can move beyond; structure-events.js sweeps() counts any)" },
+  "levelStates.acceptBars": { "value": 2, "from": "new in feat/level-state-flow-values: closes beyond a level that make a sweep accepted: two or more, the breakout-vs-fakeout skill's acceptance" },
+  "levelStates.maxAgeBars": { "value": 10, "from": "new in feat/level-state-flow-values: a taken-back sweep older than this many bars prints no state; the look-back the briefing's own sweep flags use (structure.sweepBars, pinned equal in tests/lib/level-states.test.js)" },
+  "levelStates.fieldBytes": { "value": 240, "from": "new in feat/level-state-flow-values: the byte budget of a server's described bar values (values only, the meanings once on the Broker bar fields line) on one state line, whole fields, the rest counted; about twice the approved four entries at their longest (about 115 bytes), well under the main line's brokerFieldsBytes" },
+  "levelStates.levels": { "value": { "prior RTH high": "high", "prior RTH low": "low", "overnight high": "high", "overnight low": "low", "prior VAH": "high", "prior VAL": "low", "15m swing high": "high", "15m swing low": "low", "1h swing high": "high", "1h swing low": "low", "untested 1h swing high": "high", "untested 1h swing low": "low" }, "from": "new in feat/level-state-flow-values: the briefing's levels that get a state, each with the side a trade beyond it is (current-session extremes are left out: the bars made them)" }
  }
 }

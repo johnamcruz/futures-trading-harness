@@ -89,7 +89,7 @@ const fs = require('fs');
 const path = require('path');
 const { snapshot, levelsAsOf, priorDayCandle } = require('./market-snapshot');
 const { mtfRead, candles, label: tfLabel, RULE_FRAMES } = require('./mtf');
-const { normalizeBars, atr: atrOf, sessionKey } = require('./indicators');
+const { normalizeBars, atr: atrOf, sessionKey, etInfo } = require('./indicators');
 const { tradingDayStart, minutesOfDay, entryClock, inMarketHours } = require('./clock');
 const { DEFAULT_ENTRY_HOURS, DEFAULT_NO_ENTRY_WINDOWS } = require('./config');
 const { familyRoot, tickOf, levelOnTick } = require('./contracts');
@@ -112,7 +112,9 @@ const { cisdFacts } = require('./cisd');
 const { briefingCandles, briefingTargets, holdingSwingsAt, briefingRangeTargets, MOVING_LEVEL, patternText } = require('./candle-facts');
 const { halfOf } = require('./fib');
 const { levelCloses, MAX_CLOSES } = require('./level-closes');
-const { brokerFieldsAt, brokerFieldsText } = require('./broker-fields');
+const { brokerFieldsAt, brokerFieldsText, describedAt } = require('./broker-fields');
+// The level states (level-states.js): a read of the session's nearest levels from completed bars; no gate, size or exit reads it.
+const LS = require('./level-states');
 const { fvgFrames, fvgLine, fvgEdgesAt } = require('./fvg-frames');
 const { VOLUME_HIGH, netAtrOf } = require('./composed-reads');
 const { structure5m, structureLine } = require('./m5-structure');
@@ -400,7 +402,7 @@ const EQUAL_K = require('../tunables').analysis().briefing.equalK; // the snapsh
 // A frame's pointer for what it leaves out: the session's facts are the runner's briefing's, one value each.
 const SESSION_ELSEWHERE = 'is in the runner\'s bar briefing (bar_briefing without a timeframe)';
 // The m3 fields a frame leaves out: the session's facts (computed on the runner's bars only).
-const SESSION_FIELDS = ['vwap', 'today', 'overnight', 'sessionProfile', 'priorProfileNodes', 'location', 'declared'];
+const SESSION_FIELDS = ['vwap', 'today', 'overnight', 'sessionProfile', 'priorProfileNodes', 'location', 'declared', 'levelStates'];
 
 // The timeframes the CISD facts are read on (completed candles; one the bars can't build is unavailable).
 const CISD_FRAMES = require('../tunables').analysis().briefing.cisdFrames;
@@ -502,8 +504,11 @@ function computeSections({ bars, fine = null, c15, c60, snap, snap15, read, read
   const untested1h = untestedSwings(bars, [...swings1h.filter(x => x.type === 'high').slice(-4), ...swings1h.filter(x => x.type === 'low').slice(-4)]
     .map(x => ({ ...x, end: new Date(Date.parse(x.t) + 3600000).toISOString() })));
   // The 15m and 1h swings, and whether a 3m close has gone through each since its candle closed (per bar).
+  // When each began to exist (its candle's end): the level states read only the bars after it.
+  const swingEnds = new Map();
   const htf = (cs, mins, label) => swingLevels(cs, 2, 3).map(x => {
     const end = Date.parse(x.t) + mins * 60000;
+    swingEnds.set(`${label} swing ${x.type}|${x.price}`, new Date(end).toISOString());
     const b = bars.find(y => Date.parse(y.t) >= end && (x.type === 'high' ? y.c > x.price : y.c < x.price));
     // On a frame, a close of its own bars breaks it (the runner's briefing counts its own closes): named, as a different fact.
     return { name: `${label} swing ${x.type}`, type: x.type, price: x.price, side: side(x.price, price), brokenAt: b ? b.t : null, ...(own ? { brokenBy: `a ${tf} close` } : {}) };
@@ -611,6 +616,26 @@ function computeSections({ bars, fine = null, c15, c60, snap, snap15, read, read
     // At its value now, shown on the contract's tick as every other level (level()); the box's edges read the exact one.
     return levelsAt(k, k, k + 1).map(([name, p]) => [name, Number.isFinite(p) ? nowOf(name, p) : null]).filter(([, q]) => q !== null).map(([name, q]) => [name, q, level(q)]);
   };
+  // The broker's own fields on the last 3 bars (broker-fields.js), with the server's words when it gives them.
+  const brokerFields = brokerFieldsAt(bars, bars.length - 1, { docs: barFieldDocs });
+  // The level states (level-states.js): the runner's briefing only (a frame's session facts are the runner's).
+  const levelStates = own ? null : levelStatesOf();
+  function levelStatesOf() {
+    // The overnight range is final at 09:30 ET (as the sweeps count it): its states are RTH's, from the RTH open on.
+    const lastDay = etInfo(bars[bars.length - 1].t).day;
+    const rthOpen = rth ? bars.find(b => etInfo(b.t).day === lastDay && etInfo(b.t).minute >= RTH_OPEN_MIN) : null;
+    const sinceOf = (name, p) => (/^overnight/.test(name) ? (rthOpen ? rthOpen.t : null) : swingEnds.get(`${name}|${p}`) || null);
+    const picked = LS.statesFor(levels, { price, sinceOf, skip: name => /^overnight/.test(name) && !rthOpen });
+    // A swept or held-absorbed state's probe bar: its values (describedAt), only for the fields whose meanings the Broker bar
+    // fields line prints (a value never stands without the server's words in the same briefing).
+    const said = new Set(((brokerFields || {}).shown || []).map(s => s.path));
+    const docs = said.size ? Object.fromEntries(Object.entries(barFieldDocs || {}).filter(([p]) => said.has(p))) : null;
+    const probe = x => x.state.startsWith('swept') || x.state === 'held-absorbed';
+    return LS.levelStatesOf(bars, picked, { tick, atr: (snap.volatility || {}).atr14 }).map(x => {
+      const fields = docs && probe(x) ? describedAt(bars, x.index, docs, { maxBytes: AN_STATE.levelStates.fieldBytes }) : null;
+      return fields ? { ...x, fields } : x;
+    });
+  }
   const news = newsState(blackouts, closedAt);
   // In a no-entry window, the window itself (its name, scope and end) is the reason a candidate is blocked.
   const noEntry = win.entries === 'none' ? win.text : false;
@@ -700,7 +725,9 @@ function computeSections({ bars, fine = null, c15, c60, snap, snap15, read, read
         cisd: cisdBlock(bars, level, causal),
         // The broker's own fields on the last 3 bars, as served (broker-fields.js): no meaning given here. In the JSON in
         // full; the summary's "Broker bar fields" line says them compactly (not repeated in the detail: SUMMARY_ONLY).
-        brokerFields: brokerFieldsAt(bars, bars.length - 1, { docs: barFieldDocs }),
+        brokerFields,
+        // The level states (level-states.js): the summary says them (SUMMARY_FIELDS); a read, never a decision input.
+        levelStates,
         // Per timeframe, the last completed candle's facts and the levels it met; the next swing target each side.
         // Not on a frame's own bars: its candle facts are the runner's (buildFrameBriefing), one value per level.
         // fvgRelations: how each candle met the 5m, 15m and 1h gaps' edges as they stood at its open (fvg-frames.js).
@@ -1048,6 +1075,8 @@ function summaryLines(b, et) {
     `- Room below (${roomOf}): ${(room.below || []).map(lvl).join(', ') || 'none found'}.`,
     ...(room.at && room.at.length ? [`- At price: ${room.at.map(x => `${x.name} ${x.price}`).join(', ')}.`] : []),
     ...(room.roundNumbers ? [`- Round numbers: none (${room.roundNumbers}).`] : []),
+    // The level states, one line per level (level-states.js): the runner's briefing only.
+    ...(Array.isArray(m3.levelStates) ? m3.levelStates.map(s => LS.levelStateLine(s, { tf, level: priceOnTick(b.symbol), et, fieldsText: s.fields || null })) : []),
   ];
   const closes = closesLine(m3);
   if (closes) out.push(closes);
@@ -1153,7 +1182,7 @@ const targets = list => list.reduce((out, x) => {
 
 // The m3 fields the summary says in full (one line each), left out of the detail whole.
 const CHAIN_FRAMES = (C => C.chainOf(C.SHIPPED))(require('./chain'));
-const SUMMARY_FIELDS = ['swingTargets', 'rangeTargets', 'fvgs', 'structure5m', 'compression', 'declared', 'timing', 'pullback', 'layers', 'mtfStructure', 'gamma'];
+const SUMMARY_FIELDS = ['swingTargets', 'rangeTargets', 'fvgs', 'structure5m', 'compression', 'declared', 'timing', 'pullback', 'layers', 'mtfStructure', 'gamma', 'levelStates'];
 // What the summary's "This bar's close" line says in full, left out of the detail (only present when it happened).
 const SUMMARY_ONLY = { vwap: ['crossed'], today: ['openingRangeCrossed', 'soFar', 'rthVolatility'], location: ['closesBeyondValue', 'backInsideValue'] };
 /** A break without its displacement read (and its protected status's): the Break quality line's facts. */

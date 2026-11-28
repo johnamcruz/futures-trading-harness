@@ -17,6 +17,10 @@
  *                                                  barFields, docs/BROKER-MCP-INTERFACE.md), the valid entries, at most
  *                                                  brokerFieldsShown, each meaning at most brokerFieldChars; `dropped` says why
  *                                                  any was left out; docs null when the server gives none. Never invented.
+ *   describedAt(bars, i, docs, { maxBytes })       the server's described fields' VALUES on one bar (a level state's probe
+ *                                                  bar), as the server says to show them, no meaning (the main line says
+ *                                                  those once): "a.b 0.5; c.d per e.f 0.012", whole fields within
+ *                                                  maxBytes, the rest counted; null when the bar has none of them
  *   brokerFieldsText(f, max)                       the summary's line: each path with its value on each bar, oldest
  *                                                  first ("a.b 0.5/null/0.3"), at most `max` bytes (the rest counted);
  *                                                  null without fields
@@ -106,13 +110,31 @@ function brokerFieldsAt(bars, i, { last = LAST, maxBytes = MAX_BYTES, docs = nul
   return result;
 }
 const shown = v => (v === undefined || v === null ? 'null' : typeof v === 'number' || typeof v === 'boolean' ? String(v) : JSON.stringify(v));
+// A described field's label as both lines print it: its path, and the divisor the server named.
+const labelOf = s => `${s.path}${s.per !== undefined ? ` per ${s.per}` : ''}`;
+
+/**
+ * The server's described fields on ONE bar, values only, for the line that names that bar (a level's state: its probe bar).
+ * The same presentation as the main line's (brokerFieldsAt on that bar alone); the meanings stay on the main line, said once.
+ * Whole fields in the server's order within `maxBytes`, the rest counted; null when the bar carries none of them. Reads bar
+ * `i` only; nothing is computed from a field or named here.
+ */
+function describedAt(bars, i, docs, { maxBytes = MAX_BYTES } = {}) {
+  const f = docs ? brokerFieldsAt(bars, i, { last: 1, docs }) : null;
+  if (!f || !Array.isArray(f.shown) || !f.shown.length) return null;
+  const parts = f.shown.map(s => `${labelOf(s)} ${shown(s.values[0])}`);
+  let k = 0;
+  while (k < parts.length && Buffer.byteLength(parts.slice(0, k + 1).join('; ')) <= maxBytes) k += 1;
+  if (!k) return null;
+  return k === parts.length ? parts.join('; ') : `${parts.slice(0, k).join('; ')}; +${parts.length - k} more not shown`;
+}
 
 function brokerFieldsText(f, max = TEXT_MAX) {
   if (!f || !f.paths.length) return null;
   // The server described fields: those, each with its own words, as the server's text, never ours (BROKER-MCP-INTERFACE.md).
   if (Array.isArray(f.shown) && f.shown.length) {
     const head = `- Broker bar fields as the broker describes them (last ${f.bars.length} bars, oldest first; the rest are in the JSON): `;
-    return `${head}${f.shown.map(s => `${s.path}${s.per !== undefined ? ` per ${s.per}` : ''} ${s.values.map(shown).join('/')} (${s.meaning})`).join('; ')}.`;
+    return `${head}${f.shown.map(s => `${labelOf(s)} ${s.values.map(shown).join('/')} (${s.meaning})`).join('; ')}.`;
   }
   const head = `- Broker bar fields (last ${f.bars.length} bars, oldest first): `;
   const parts = f.paths.map(p => `${p} ${f.bars.map(b => shown(b.fields ? valueAt(b.fields, p) : null)).join('/')}`);
@@ -121,4 +143,4 @@ function brokerFieldsText(f, max = TEXT_MAX) {
   return Buffer.byteLength(text) > max ? `${head}${f.paths.length} field${f.paths.length === 1 ? '' : 's'}, too long for this line; in the JSON.` : text;
 }
 
-module.exports = { barFieldDocsOf, LAST, MAX_BYTES, TEXT_MAX, fieldPathsOf, brokerFieldsAt, brokerFieldsText };
+module.exports = { describedAt, barFieldDocsOf, LAST, MAX_BYTES, TEXT_MAX, fieldPathsOf, brokerFieldsAt, brokerFieldsText };

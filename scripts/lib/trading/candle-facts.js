@@ -35,6 +35,7 @@
  *   basisOf(candles, j, atr) / factOf(c, basis)   factsOf's two halves: what candle j is read against (the previous
  *                                          candle, the ATR(14) as of it, the volume average of the candles before it),
  *                                          and its facts on that basis
+ *   volRatioAt(candles, j)                 candle j's volume against the mean of those before it (basisOf's average), NaN when unknown
  *   nextBasisOf(candles)                   the basis of the candle that completes next (the prepare's momentum trigger,
  *                                          next-close.js: never the candle's own range or volume)
  *   insideStackOf(candles, j)              { insideStack, mother } of candle j (the candles in a row inside one mother), or {}
@@ -329,6 +330,15 @@ function basisOf(cs, j, atr) {
   const vols = cs.slice(Math.max(0, j - VOL_LEN), j).map(x => x.v);
   const avg = vols.length >= VOL_MIN && vols.every(Number.isFinite) ? vols.reduce((a, b) => a + b, 0) / vols.length : NaN;
   return { prev, atrPrev, avg, n: vols.length };
+}
+
+/**
+ * Candle j's volume against the mean of the candles before it (the `vol` of the candle lines: basisOf's average, one
+ * definition), reading candles 0..j only; NaN when that average or the volume is unknown.
+ */
+function volRatioAt(cs, j) {
+  const { avg } = basisOf(cs, j, []);
+  return avg > 0 && Number.isFinite(cs[j].v) ? cs[j].v / avg : NaN;
 }
 
 /** A candle's facts on its basis (basisOf): shape, close location, range in ATR, volume against its average, patterns. */
@@ -796,6 +806,6 @@ function completedCandlesAt({ bars, base, fine = null, minutes, at = bars.length
 module.exports = {
   TIMEFRAMES, DEF, LABELS, MAX_LEVELS, LEVEL_ORDER, label, completedSeries, boundaryOpen, shape, closeLocation, patternsOf, patternLabel, patternText, relation,
   candleSeries, relationSeries, swingTargetSeries, holdingSwingsAt, briefingCandles, briefingTargets, RELATION_TEXT,
-  prevSweep, RANGE_FRAMES, briefingRangeTargets, completedCandlesAt, gapRelation, insideStackOf, insideStacks, factsOf, basisOf, factOf, nextBasisOf, levelReactionsOf, confirmedText, MOVING_LEVEL,
+  prevSweep, RANGE_FRAMES, briefingRangeTargets, completedCandlesAt, gapRelation, insideStackOf, insideStacks, factsOf, basisOf, volRatioAt, factOf, nextBasisOf, levelReactionsOf, confirmedText, MOVING_LEVEL,
   tradedBeyond, breakReach, RELATION_RULE, relationRuleText, extendCandle, formingCandle,
 };
