@@ -30,6 +30,9 @@
  *   stateRead (in both, a trade cycle): the head trader's STATE line read from its own text (headOwnText) and scored
  *       per field against its cycle bar's briefing (trading/state-read.js; status none when it wrote none), for
  *       measurement only: nothing that decides reads it
+ *   confluenceRead (in both, a trade cycle): the head trader's `5 Confluence:` line from its own text, the six
+ *       categories' votes and the totals (trading/confluence-read.js; status unknown when it wrote none), for
+ *       measurement only: nothing that decides reads it
  *   timing (in both, when the runner gave one): when the cycle acted against
  *       its bar (cycle-timing.js: the bar's close, the roles' calls, the
  *       decision, the order, the end; latencies, overran, setup caught/missed)
@@ -336,6 +339,7 @@ function writeCycleLog(home, { at = new Date(), env = null, action, harness, pro
   // The head trader's STATE line (trading/state-read.js), read from its own text and scored against its cycle
   // bar's briefing: a record for measurement only; a cycle without it is recorded as such. Never throws.
   const stateRead = action === 'trade' ? cycleStateRecord({ home, harness, output, context, now: cycleAt }) : null;
+  const confluenceRead = action === 'trade' ? cycleConfluenceRecord({ output, context }) : null;
   const stamp = cycleAt.toISOString().slice(11, 19).replace(/:/g, '');
   const dir = path.join(home, 'logs', 'cycles', day);
   let file = path.join(dir, `${stamp}-${action}.json`);
@@ -347,6 +351,7 @@ function writeCycleLog(home, { at = new Date(), env = null, action, harness, pro
       at: at.toISOString(), cycleAt: cycleAt.toISOString(), action, harness, promptFormat: PROMPT_FORMAT, ok, timedOut, durationMs, result, ...(reportedResult ? { reportedResult } : {}), ...(resultNote ? { resultNote } : {}), summary, factCheck, ...(timing ? { timing } : {}), ...(desk ? { desk } : {}), ...(entry ? { entry } : {}), ...(overlap ? { overlap } : {}),
       ...(composed.length ? { composed } : {}),
       ...(stateRead ? { stateRead } : {}),
+      ...(confluenceRead ? { confluenceRead } : {}),
       // context: what the prompt was built from (runner.js), so a line can be checked against its inputs.
       prompt, context, argv: argv.map(a => (a === prompt ? '<prompt>' : a)), transcript: output,
     }, null, 2);
@@ -371,6 +376,7 @@ function writeCycleLog(home, { at = new Date(), env = null, action, harness, pro
       ...(entry ? { entry: { outcome: entry.outcome || null, ran: (entry.ran || []).map(x => x.role), ...(perRole(entry.ran) ? { skills: perRole(entry.ran) } : {}), ...(entry.record ? { record: entry.record } : {}), ...(entry.failure ? { failure: entry.failure } : {}), ...(entry.timing ? { timing: entry.timing } : {}), ...(entry.restated ? { restated: { kind: entry.restated.kind, outcome: entry.restated.outcome, ...(entry.restated.size ? { size: entry.restated.size } : {}) } } : {}), ...(entry.cutRestored ? { cutRestored: { from: entry.cutRestored.from, to: entry.cutRestored.to, note: entry.cutRestored.note } } : {}), ...(entry.late && typeof entry.late.kind === 'string' ? { late: entry.late.kind } : {}), ...(typeof entry.vetoBasis === 'string' ? { vetoBasis: entry.vetoBasis } : {}) } } : {}),
       ...(overlap ? { overlap: overlap.map(o => ({ record: o.record, outcome: o.outcome })) } : {}),
       ...(stateRead ? { stateRead } : {}),
+      ...(confluenceRead ? { confluenceRead } : {}),
       // The roles the runner ran without some of their skills (role-skills-record.js; the cycle's desk and entry records).
       ...roleSkillsMissing(context, entry),
     })}\n`);
@@ -452,6 +458,15 @@ function cycleStateRecord({ home, harness, output, context, now }) {
     return require('./trading/state-read').cycleStateRead({ home, text: headOwnText(output), context, now });
   } catch (err) {
     return { error: err.message, harness };
+  }
+}
+
+/** The head trader's `5 Confluence:` line from its own text (headOwnText), per category (trading/confluence-read.js). Never throws. */
+function cycleConfluenceRecord({ output, context }) {
+  try {
+    return require('./trading/confluence-read').cycleConfluenceRead({ text: headOwnText(output), context });
+  } catch (err) {
+    return { status: 'unknown', why: err.message, error: err.message };
   }
 }
 

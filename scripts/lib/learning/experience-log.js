@@ -42,6 +42,10 @@
  *   stateRead (the head trader's STATE read of the cycle and its per-field score against the briefing, as the cycle
  *   log recorded it: trading/state-read.js; on every line of that symbol's family, plain passes too; additive, so the
  *   version stays: lines written before it, or from a cycle without the record, lack it),
+ *   confluence (the head trader's `5 Confluence:` votes of the cycle, per category, as the cycle log recorded them:
+ *   trading/confluence-read.js; on one line of its symbol's family: the ok record of the side its Setup line states
+ *   (matchedBy side), else the cycle's latest ok record (matchedBy latest); none without a symbol; additive like
+ *   stateRead, read by learning/confluence-census.js),
  *   exploratory, verified, checked, reads, signatures, context, plan, outcome: { source, filled, entryPrice,
  *   exitPrice, entryTime (the opening fill's time, or the counterfactual fill bar's; lines written before it lack it),
  *   size (fills only: the contracts opened), exitTime, exitReason, R, maeR, mfeR (the worst and best move while held,
@@ -436,9 +440,19 @@ function buildDecisions({ cycles = [], records = [], trips = [], stamps = {}, ga
     const s = (cycleByAt.get(at) || {}).stateRead;
     return s && typeof s === 'object' && (!s.symbol || familyRoot(s.symbol) === familyRoot(root)) ? { stateRead: s } : {};
   };
+  // The cycle's confluence votes (cycle-log.js confluenceRead) ride one line of its symbol's family: the ok record of the
+  // side its PLAN's Setup line states (matchedBy `side`), or with no side stated the cycle's latest ok record (`latest`).
+  // A record naming no symbol rides none (never every root's); a stated side with no ok record of it, none.
+  const confluenceOf = (at, root, slot) => {
+    const c = (cycleByAt.get(at) || {}).confluenceRead;
+    if (!slot.ok || !c || typeof c !== 'object' || typeof c.symbol !== 'string' || !c.symbol || familyRoot(c.symbol) !== familyRoot(root)) return {};
+    const stated = c.side === 'long' || c.side === 'short';
+    if (stated ? slot.side !== c.side : !slot.latest) return {};
+    return { confluence: { ...c, matchedBy: stated ? 'side' : 'latest' } };
+  };
   for (const slot of slots) {
     const { at, root, recs, ok, fromMs, expiresMs } = slot;
-    const base = { v: VERSION, runId, root, lane: ok ? ok.lane : null, cycleAt: new Date(at).toISOString(), checked: recs.length, exit: exit.mode, exitPlan: exit.hash || null, writtenAt: now.toISOString(), ...stateOf(at, root) };
+    const base = { v: VERSION, runId, root, lane: ok ? ok.lane : null, cycleAt: new Date(at).toISOString(), checked: recs.length, exit: exit.mode, exitPlan: exit.hash || null, writtenAt: now.toISOString(), ...stateOf(at, root), ...confluenceOf(at, root, slot) };
     if (!ok) {
       const day = tradingDayKey(new Date(at));
       out.push({ ...base, id: idOf([runId, root, base.cycleAt, 'none']), contract: null, bar: null, day, role: safeRole(at), decision: 'none', refusal: null, side: null, frame: null,
