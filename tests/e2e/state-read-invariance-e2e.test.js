@@ -109,6 +109,29 @@ function reach(file, stop, seen = new Set()) {
   return seen;
 }
 
+// The head trader's confluence line (trading/confluence-read.js), recorded for measurement: with six votes, totals only, garbage,
+// a huge whitespace line or none, the entry cycle decides and acts the same; only the record differs.
+const CONFLUENCE = {
+  absent: () => `PLAN:\n1 HTF: ...\n${RESULT}`,
+  votes: () => `PLAN:\n1 HTF: ...\n5 Confluence: for 4, against 1, neutral 1: structure for, location for, liquidity neutral, trigger for, participation against, context for\n${RESULT}`,
+  totalsOnly: () => `PLAN:\n1 HTF: ...\n5 Confluence: for 4, against 0, neutral 2: structure, level, trigger, VWAP\n${RESULT}`,
+  garbage: () => `PLAN:\n1 HTF: ...\n5 Confluence: for lots, against none: structure maybe, __proto__ for, trigger bullish\n${RESULT}`,
+  huge: () => `PLAN:\n1 HTF: ...\n5 Confluence: for${' '.repeat(200000)}x\n${RESULT}`,
+};
+
+test('confluence read invariance: six votes, totals only, garbage, a huge line or none, the entry cycle decides and acts the same; only the record differs', { timeout: 600000 }, async () => {
+  const got = {};
+  for (const [name, final] of Object.entries(CONFLUENCE)) {
+    const w = D.world();
+    const r = await D.pass(w, decisionAt(FIRED_BAR), D.entryCycle(w, { result: () => final(w) }));
+    got[name] = { decided: decided(w, r), conf: D.cycleLines(w).at(-1).confluenceRead };
+  }
+  assert.ok(got.absent.decided.broker.some(c => c.tool === 'place_order'), 'the order went');
+  for (const name of Object.keys(CONFLUENCE)) assert.deepStrictEqual(got[name].decided, got.absent.decided, `${name}: decided and acted as without the line`);
+  assert.deepStrictEqual(Object.fromEntries(Object.entries(got).map(([k, v]) => [k, v.conf.status])), { absent: 'unknown', votes: 'read', totalsOnly: 'totals', garbage: 'unknown', huge: 'unknown' });
+  assert.deepStrictEqual(got.votes.conf.counts, { for: 4, against: 1, neutral: 1 });
+});
+
 test('state read invariance: no module that decides reaches state-read.js, through any require', () => {
   const lib = path.join(D.ROOT, 'scripts', 'lib');
   const STATE = path.join(lib, 'trading', 'state-read.js');
