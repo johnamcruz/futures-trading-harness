@@ -43,7 +43,7 @@ const VARIANTS = {
 };
 
 // Wall-clock and per-run fields (times, ids of the tmp home, durations): never what was decided.
-const VOLATILE = new Set(['ts', 'at', 'time', 'start', 'end', 'durationMs', 'ms', 'writtenAt', 'builtAt', 'savedAt', 'file', 'transcript', 'liveFile', 'promptHash', 'creationTimestamp', 'updateTimestamp', 'timing', 'usage', 'stateRead', 'cycle', 'cycleId', 'id', 'orderId', 'session', 'sessionID', 'pid']);
+const VOLATILE = new Set(['ts', 'at', 'time', 'start', 'end', 'durationMs', 'ms', 'writtenAt', 'builtAt', 'savedAt', 'file', 'transcript', 'liveFile', 'promptHash', 'creationTimestamp', 'updateTimestamp', 'timing', 'usage', 'stateRead', 'confluenceRead', 'cycle', 'cycleId', 'id', 'orderId', 'session', 'sessionID', 'pid']);
 function norm(x, home) {
   // The order's custom tag is per harness home (its salt): the same order, another home's tag.
   const plain = s => s.split(home).join('<home>').replace(/fth-[0-9a-f]{16}/g, 'fth-<tag>');
@@ -135,6 +135,14 @@ test('state read invariance: no module that decides reaches state-read.js, throu
     return out.sort();
   };
   assert.deepStrictEqual(naming(/require\([^)]*state-read/), ['scripts/lib/cycle-log.js', 'scripts/lib/learning/read-accuracy.js']);
+  // The confluence votes (trading/confluence-read.js), recorded beside the STATE read for measurement: required by the cycle
+  // log (the record) and the census (its category list) only, reached by no decider; the record's field is named only by what
+  // carries it to the experience log.
+  const CONF = path.join(lib, 'trading', 'confluence-read.js');
+  for (const f of deciders) assert.ok(!reach(f, LOG).has(CONF), `${path.relative(D.ROOT, f)} reaches confluence-read.js`);
+  assert.deepStrictEqual(naming(/require\([^)]*confluence-read/), ['scripts/lib/cycle-log.js', 'scripts/lib/learning/confluence-census.js']);
+  assert.deepStrictEqual(naming(/\bconfluenceRead\b/), ['scripts/lib/cycle-log.js', 'scripts/lib/learning/experience-log.js', 'scripts/lib/learning/run-experience.js', 'scripts/lib/replay/store.js']);
+  for (const f of deciders) assert.ok(!reach(f, null).has(path.join(lib, 'learning', 'confluence-census.js')), `${path.relative(D.ROOT, f)} reaches the census`);
   // And no module but the recorder and the module itself names a way to the read: the head's own text, the record's
   // builder, the parser or the scorer (a decider calling require('../cycle-log').headOwnText would be one).
   assert.deepStrictEqual(naming(/\b(?:headOwnText|cycleStateRecord|cycleStateRead|parseStateLine|parseState|scoreState)\b/), ['scripts/lib/cycle-log.js', 'scripts/lib/trading/state-read.js']);
