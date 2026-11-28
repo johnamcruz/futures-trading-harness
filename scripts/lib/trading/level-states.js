@@ -80,10 +80,12 @@ function stateOf(bars, level, ctx) {
   const from = spanStart(bars, level.since || null);
   if (!finite(P) || from === null || last < 1) return null;
   const tickSize = ctx.tick;
-  const minBeyond = CFG.minBeyondTicks * tickSize;
-  const tol = ctx.atr > 0 ? CFG.touchAtr * ctx.atr : 0;
-  const farOf = b => dir * ((dir > 0 ? b.h : b.l) - P); // how far beyond (negative: short of it) the bar's extreme went
-  const closeOf = b => dir * (b.c - P);
+  const minBeyond = CFG.minBeyondTicks;
+  const tol = ctx.atr > 0 ? (CFG.touchAtr * ctx.atr) / tickSize + 1e-9 : 0; // in ticks (a hair over: the reach itself counts)
+  // In whole ticks (bar prices and the level are on the tick): a float residue (2280.5 - 2280.4 = 0.0999...) never decides.
+  const inTicks = x => Math.round(x / tickSize);
+  const farOf = b => inTicks(dir * ((dir > 0 ? b.h : b.l) - P)); // ticks beyond (negative: short of it) the bar's extreme went
+  const closeOf = b => inTicks(dir * (b.c - P));
   const record = extra => ({ name, price: P, side, away: r2(P - bars[last].c), span: last - from + 1, ...extra });
   const volOf = j => { const v = volRatioAt(bars, j); return finite(v) ? r2(v) : null; };
   // The latest sweep: a bar at least minBeyond beyond, the one before it closed at or inside the level.
@@ -107,7 +109,7 @@ function stateOf(bars, level, ctx) {
     const net = ctx.atr > 0 ? r2(Math.abs(bar.c - bar.o) / ctx.atr) : null;
     const absorbed = burst !== null && burst >= ABSORPTION.volRatio && net !== null && net <= ABSORPTION.progressAtr && closeOf(bar) < 0 && closeOf(bars[last]) <= 0;
     // Every measure is the probe bar's (its short, vol, net move, close and ago), never another touch bar's.
-    return record({ state: absorbed ? 'held-absorbed' : 'held', at: bar.t, index: hot, barsAgo: last - hot, short: Math.round(Math.max(0, -farOf(bar)) / tickSize), burst, net });
+    return record({ state: absorbed ? 'held-absorbed' : 'held', at: bar.t, index: hot, barsAgo: last - hot, short: Math.max(0, -farOf(bar)), burst, net });
   }
   let back = -1;
   for (let j = k; j <= last; j += 1) if (closeOf(bars[j]) <= 0) { back = j; break; }
@@ -120,7 +122,7 @@ function stateOf(bars, level, ctx) {
   // flags use) it prints nothing, never "reclaimed in 34 bars" for a sweep from the open. An accepted or still-open break stands.
   if (state === 'swept-reclaimed' && last - k > CFG.maxAgeBars) return null;
   return record({
-    state, at: bars[k].t, index: k, barsAgo: last - k, ticks: Math.round(reach / tickSize), excursionAtr: ctx.atr > 0 ? r2(reach / ctx.atr) : null,
+    state, at: bars[k].t, index: k, barsAgo: last - k, ticks: reach, excursionAtr: ctx.atr > 0 ? r2((reach * tickSize) / ctx.atr) : null,
     burst: volOf(k), ...(state === 'swept-reclaimed' ? { reclaimBars: back - k + 1 } : { closesBeyond: run }),
   });
 }

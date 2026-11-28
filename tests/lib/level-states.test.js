@@ -206,3 +206,40 @@ test('levelStatesOf without an atr reads the last ATR(14) of the bars (a number)
   assert.deepStrictEqual(got, LS.levelStatesOf(bars, [HIGH], { tick: 0.25, atr: a }));
   assert.ok(typeof a === 'number' && a > 0 && got[0].net !== null);
 });
+
+// F1: a sweep of exactly one tick, on 0.1-tick levels (float: 2280.5 - 2280.4 is 0.0999...) and a 0.25-tick control, both sides.
+const fix = (x, d = 2) => Number(x.toFixed(d));
+function oneTick(P, tick, side) {
+  const s = side === 'high' ? 1 : -1;
+  const at = k => fix(P + s * k * tick);
+  // 30 quiet bars 5 to 15 ticks inside, then a bar that trades exactly one tick beyond and closes 3 ticks inside.
+  const quiet = Array.from({ length: 30 }, () => bar(at(-10), side === 'high' ? at(-5) : at(-15), side === 'high' ? at(-15) : at(-5), at(-10), 1000));
+  const probe = bar(at(-4), side === 'high' ? at(1) : at(-6), side === 'high' ? at(-6) : at(1), at(-3), 1000);
+  return { bars: stamp([...quiet, probe]), level: { name: side === 'high' ? 'prior VAH' : 'prior VAL', price: P, side } };
+}
+const { stamp } = require('../fixtures/level-bars');
+
+test('F1: a bar exactly one tick beyond a level is a sweep, on 0.1-tick levels and on the 0.25 tick, both sides', () => {
+  for (const [P, tick] of [[2280.4, 0.1], [2275.6, 0.1], [2257.9, 0.1], [5300.2, 0.1], [27455.75, 0.25]]) {
+    for (const side of ['high', 'low']) {
+      const { bars, level } = oneTick(P, tick, side);
+      const s = LS.stateOf(bars, level, { tick, atr: 20 * tick });
+      assert.strictEqual(s && s.state, 'swept-reclaimed', `${P} ${side}`);
+      assert.strictEqual(s.ticks, 1, `${P} ${side}: one tick beyond`);
+    }
+  }
+});
+
+test('F1: a bar that comes within the touch reach reads its whole ticks short, never a float residue', () => {
+  for (const [P, tick] of [[2280.4, 0.1], [5300.2, 0.1], [27455.75, 0.25]]) {
+    for (const side of ['high', 'low']) {
+      const s1 = side === 'high' ? 1 : -1;
+      const at = k => fix(P + s1 * k * tick);
+      const quiet = Array.from({ length: 30 }, () => bar(at(-10), side === 'high' ? at(-5) : at(-15), side === 'high' ? at(-15) : at(-5), at(-10), 1000));
+      const touch = bar(at(-4), side === 'high' ? at(-1) : at(-6), side === 'high' ? at(-6) : at(-1), at(-3), 1000);
+      const s = LS.stateOf(stamp([...quiet, touch]), { name: 'prior VAH', price: P, side }, { tick, atr: 20 * tick });
+      assert.deepStrictEqual([s.state, s.short], ['held', 1], `${P} ${side}`);
+    }
+  }
+});
+

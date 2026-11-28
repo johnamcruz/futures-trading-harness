@@ -165,3 +165,14 @@ test('H6: the briefing holds a level line\'s values to levelStates.fieldBytes, w
     assert.ok(Buffer.byteLength(s.fields.replace(/; \+\d+ more not shown$/, '')) <= budget);
   }
 });
+
+test('F2: a probe bar exactly levelStates.maxAgeBars old still prints its values (the limit is inclusive); one bar older does not', () => {
+  const max = T.analysis().levelStates.maxAgeBars;
+  const s0 = described(N).sections.m3.data.levelStates.find(s => s.fields);
+  const at = described(N + (max - s0.barsAgo)).sections.m3.data.levelStates.find(s => s.name === s0.name);
+  assert.deepStrictEqual([at.state, at.index, at.barsAgo], [s0.state, s0.index, max], 'the same sweep, now maxAgeBars old');
+  assert.ok(at.fields, 'exactly at the limit: values');
+  const past = described(N + (max - s0.barsAgo) + 1).sections.m3.data.levelStates.find(s => s.name === s0.name);
+  assert.deepStrictEqual([past.index, past.barsAgo], [s0.index, max + 1]);
+  assert.ok(!('fields' in past), 'one bar past it: no values');
+});
