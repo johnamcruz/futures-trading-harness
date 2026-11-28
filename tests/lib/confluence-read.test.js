@@ -132,6 +132,15 @@ test('parse: totals that do not add to six are flagged and give no count; six vo
   assert.deepStrictEqual([votes.status, votes.totalsValid, votes.totalsMatch, votes.counts.for], ['read', false, false, 4]);
 });
 
+test('experience log: a cycle with ok records on both sides puts the one set of votes on one line only (the latest record\'s)', () => {
+  const read = { ...C.parseConfluenceLine(FULL), symbol: 'MNQ' };
+  const { fromLifecycleRecord } = require('../../scripts/lib/learning/lifecycle-record');
+  const recs = ['long', 'short'].map(side => fromLifecycleRecord(record({ at: T0, side }), { runId: 'run1' }));
+  const out = E.buildDecisions({ cycles: [{ at: T0, roots: ['MNQ'], confluenceRead: read }], records: recs, runId: 'run1' });
+  assert.strictEqual(out.length, 2);
+  assert.strictEqual(out.filter(d => d.confluence).length, 1, 'one set of votes, one line');
+});
+
 test('writeRunExperience: the store line\'s confluence read reaches the run\'s decision file', () => {
   const { dir } = runDir({ times: [T0], records: [record({ at: T0 })], barRows: [], cycleOf: { [T0]: { result: 'CYCLE RESULT: no-trade - x', confluenceRead: { ...C.parseConfluenceLine(FULL), symbol: 'MNQ' } } } });
   const r = writeRunExperience(dir, { now: new Date('2026-10-14T00:00:00Z') });
