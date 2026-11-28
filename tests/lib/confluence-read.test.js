@@ -153,3 +153,103 @@ test('writeRunExperience: the store line\'s confluence read reaches the run\'s d
   const r = writeRunExperience(dir, { now: new Date('2026-10-14T00:00:00Z') });
   assert.ok(E.readDecisions(r.file).some(d => d.confluence && d.confluence.status === 'read'));
 });
+
+// The fix round (review R1-R4): the read's bounds, both skills' forms, and which record the votes ride.
+const ms = f => { const t0 = process.hrtime.bigint(); const r = f(); return { r, ms: Number(process.hrtime.bigint() - t0) / 1e6 }; };
+const DOTS = `5 Confluence: for 4, against 0, neutral 2: ${'. '.repeat(990)}x`;
+
+test('bounds: a dotted item is stripped in linear time; many dotted lines read fast', () => {
+  const item = `${'. '.repeat(40000)}x`;
+  const long = ms(() => C.plainItem(item));
+  assert.strictEqual(long.r, item.replace(/\s+/g, ' '), 'only trailing dots and spaces go');
+  assert.strictEqual(C.plainItem('Context For. . .  '), 'context for');
+  assert.ok(long.ms < 200, `an 80k-character dotted item: ${long.ms} ms`);
+  const many = ms(() => C.parseConfluenceLine(Array(10000).fill(DOTS).join('\n')));
+  assert.strictEqual(many.r.lines, 10000);
+  assert.ok(many.ms < 2000, `10000 dotted lines: ${many.ms} ms`);
+});
+
+test('bounds: a line is read to its first 2000 characters only; only the last labelled lines are read', () => {
+  const tail = FULL.replace('5 Confluence: ', '');
+  assert.strictEqual(C.parseConfluenceLine(`5 Confluence: ${'z'.repeat(2100)} ${tail}`).status, 'unknown', 'past the cut: never read');
+  assert.strictEqual(C.parseConfluenceLine(`5 Confluence: ${'z'.repeat(1700)} ${tail}`).status, 'read', 'within it: read');
+  assert.strictEqual(C.LINES_READ, C.CATEGORIES.length * 2);
+  const text = n => [FULL, ...Array(n).fill('5 Confluence: strong')].join('\n');
+  const beyond = C.parseConfluenceLine(text(C.LINES_READ));
+  assert.deepStrictEqual([beyond.status, beyond.lines], ['unknown', C.LINES_READ + 1], 'a readable line before the last ones read is not read');
+  assert.strictEqual(C.parseConfluenceLine(text(C.LINES_READ - 1)).status, 'read', 'among the last ones: read');
+});
+
+test('bounds: the stored line is cut to 200 characters and each listed name to 40', () => {
+  const r = C.parseConfluenceLine(`5 Confluence: for 4, against 0, neutral 2: ${'q'.repeat(300)}, ${'w'.repeat(30)}`);
+  assert.strictEqual(r.line.length, 200);
+  assert.deepStrictEqual(r.listed.map(x => x.length), [40, 30]);
+  const none = C.parseConfluenceLine(`5 Confluence: ${'q'.repeat(300)}`);
+  assert.deepStrictEqual([none.status, none.line.length], ['unknown', 200]);
+});
+
+test('grouped votes: categories listed, then one vote word for the group; groups apart by ";"; never guessed', () => {
+  const g = C.parseConfluenceLine('5 Confluence: for 4, against 0, neutral 2: structure (15m cisd, 3m momentum: one), location, trigger, context for; liquidity, participation neutral.');
+  assert.strictEqual(g.status, 'read');
+  assert.deepStrictEqual(g.votes, { structure: 'for', location: 'for', liquidity: 'neutral', trigger: 'for', participation: 'neutral', context: 'for' });
+  assert.strictEqual(g.totalsMatch, true);
+  // A group whose names are not all categories, or with a vote before its last name, is read item by item.
+  const mixed = C.parseConfluenceLine('5 Confluence: for 2, against 1, neutral 3: structure, location for, trigger against; level, liquidity for; context, participation');
+  assert.deepStrictEqual(mixed.votes, { structure: 'unknown', location: 'for', liquidity: 'for', trigger: 'against', participation: 'unknown', context: 'unknown' });
+  assert.deepStrictEqual(mixed.listed, ['structure', 'level', 'context', 'participation']);
+  // A grouped name voted another way elsewhere states no vote.
+  assert.strictEqual(C.parseConfluenceLine('5 Confluence: for 1, against 0, neutral 0: structure, trigger for; trigger against').votes.trigger, 'unknown');
+});
+
+test('both skills\' example lines read to six votes, parsed from the skill files', () => {
+  const lines = name => fs.readFileSync(path.join(__dirname, '..', '..', 'skills', name, 'SKILL.md'), 'utf8').split('\n');
+  const tp = lines('trader-process').find(l => /^5 Confluence: for 4/.test(l));
+  const cc = lines('confluence-counting');
+  const i = cc.findIndex(l => /^Take: valid long: /.test(l));
+  assert.ok(tp && i >= 0, 'the examples');
+  const totals = /for \d+, against \d+, neutral \d+/.exec(cc[i + 1])[0];
+  const take = `5 Confluence: ${totals}: ${cc[i].replace(/^Take: valid long: /, '')}`;
+  for (const l of [tp, take]) {
+    const r = C.parseConfluenceLine(l);
+    assert.deepStrictEqual([r.status, r.totalsMatch], ['read', true], l);
+  }
+  assert.deepStrictEqual(C.parseConfluenceLine(take).votes, { structure: 'for', location: 'for', liquidity: 'neutral', trigger: 'for', participation: 'neutral', context: 'for' });
+});
+
+test('side: read from the PLAN\'s Setup line above the read Confluence line (none, below, or another draft\'s: no side)', () => {
+  assert.strictEqual(C.parseConfluenceLine(`4 Setup: long, 15m rejected prior vah up\n${FULL}`).side, 'long');
+  assert.strictEqual(C.parseConfluenceLine(`- **4 Setup:** Short, a 3m BOS down\n${FULL}`).side, 'short');
+  assert.strictEqual(C.parseConfluenceLine(`4 Setup: none\n${FULL}`).side, null);
+  assert.strictEqual(C.parseConfluenceLine(`${FULL}\n4 Setup: long`).side, null, 'a Setup line below it is another plan\'s');
+  assert.strictEqual(C.parseConfluenceLine(`4 Setup: long\n${FULL}\n4 Setup: none\n${FULL}`).side, null, 'the draft\'s side never carries over');
+  assert.strictEqual(C.parseConfluenceLine(`4 Setup: long\n${FULL}\n${FULL}`).side, null, 'a Setup line above an earlier Confluence line is the draft\'s');
+  assert.strictEqual(C.parseConfluenceLine(FULL).side, null);
+});
+
+test('cycleConfluenceRead: one symbol is the line\'s; several, the one the Setup or Confluence line names, else unknown with why', () => {
+  const two = { symbols: [{ symbol: 'MNQ', bar: { t: T0 } }, { symbol: 'MES', bar: { t: T0 } }] };
+  const none = C.cycleConfluenceRead({ text: FULL, context: two });
+  assert.deepStrictEqual([none.status, none.symbol, none.counts, none.votes, none.parsed], ['unknown', null, null, null, 'read']);
+  assert.match(none.why, /symbol/);
+  const named = C.cycleConfluenceRead({ text: `4 Setup: short MES, a 3m BOS down\n${FULL}`, context: two });
+  assert.deepStrictEqual([named.status, named.symbol, named.side, named.bar], ['read', 'MES', 'short', T0]);
+  assert.strictEqual(C.cycleConfluenceRead({ text: `4 Setup: long MNQ and MES\n${FULL}`, context: two }).symbol, null, 'two named: none');
+  assert.strictEqual(C.cycleConfluenceRead({ text: `4 Setup: long MNQX\n${FULL}`, context: two }).symbol, null, 'a whole word only');
+  const one = C.cycleConfluenceRead({ text: FULL, context: { symbols: [two.symbols[0]] } });
+  assert.deepStrictEqual([one.status, one.symbol], ['read', 'MNQ']);
+  assert.strictEqual(C.cycleConfluenceRead({ text: FULL, context: {} }).status, 'unknown');
+});
+
+test('experience log: no symbol attaches nowhere (never every root); a stated side, only its record; else the latest, marked so', () => {
+  const { fromLifecycleRecord } = require('../../scripts/lib/learning/lifecycle-record');
+  const read = { ...C.parseConfluenceLine(FULL), symbol: 'MNQ', side: null };
+  const roots = ['MNQ', 'MES'].map(root => fromLifecycleRecord(record({ at: T0, root }), { runId: 'run1' }));
+  const twoRoots = E.buildDecisions({ cycles: [{ at: T0, roots: ['MNQ', 'MES'], confluenceRead: { ...read, symbol: null } }], records: roots, runId: 'run1' });
+  assert.ok(twoRoots.length === 2 && twoRoots.every(d => !d.confluence), 'no symbol: no line');
+  const sides = ['long', 'short'].map(side => fromLifecycleRecord(record({ at: T0, side }), { runId: 'run1' }));
+  const build = (c, recs = sides) => E.buildDecisions({ cycles: [{ at: T0, roots: ['MNQ'], confluenceRead: c }], records: recs, runId: 'run1' }).filter(d => d.confluence).map(d => [d.side, d.confluence.matchedBy]);
+  assert.deepStrictEqual(build({ ...read, side: 'long' }), [['long', 'side']]);
+  assert.deepStrictEqual(build({ ...read, side: 'short' }), [['short', 'side']]);
+  assert.deepStrictEqual(build(read), [['short', 'latest']], 'no side stated: the latest ok record, marked');
+  assert.deepStrictEqual(build({ ...read, side: 'short' }, [sides[0]]), [], 'a stated side with no record of it: no line');
+});

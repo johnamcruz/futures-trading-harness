@@ -10,7 +10,10 @@
  *   5 Confluence: for 4, against 1, neutral 1: structure for, location for, liquidity neutral, trigger for, participation against, context for
  *
  * The totals are read from `for <n>, against <n>, neutral <n>`; the votes from the tail, `<category> <for|against|neutral>`
- * (`:` or `=` between also read; case, markdown marks and a trailing period aside). A category not stated, or stated with
+ * (`:` or `=` between also read; case, markdown marks, a remark in brackets and a trailing period aside), or grouped as
+ * confluence-counting writes them: categories, then one vote for the group (`location, trigger, context for; liquidity,
+ * participation neutral`, groups apart by `;`), only when every name but the last is a bare category and the last is
+ * voted; any other group is read item by item. A category not stated, or stated with
  * another word, is `unknown`, never guessed or filled from the totals. An older line's tail (`structure, level, trigger`,
  * names without votes: the line as the skill's template reads today) states no vote: the totals stand alone (status
  * `totals`), the names kept as written in `listed` (any tail item that is not a vote), never mapped to a category.
@@ -23,13 +26,16 @@
  *            written; invalid totals give no count unless all six votes are stated); totalsMatch: whether six votes add to them (null when not all six)
  *   counts   { for, against, neutral }: from the six votes when all are stated, else the written totals, else null
  *
- * A line is cut before it is read, the stored `line` and each `listed` name cut again (a degenerate output costs a bounded
- * read and a small record).
+ * A line is cut to 2000 characters before it is read, the stored `line` to 200 and each `listed` name to 40, and only the
+ * last LINES_READ labelled lines (12, two per category) are read; the trailing dots go by a walk, never an end-anchored
+ * pattern (a degenerate output costs a linear read and a small record).
  *
- * Several lines (a draft, then the final PLAN): the last readable one, `lines` counting them all.
+ * Several lines (a draft, then the final PLAN): the last readable one, `lines` counting them all. Its side is the first
+ * word of the `4 Setup:` line above it and below the previous Confluence line (`long`, `short`; else null).
  *
- *   parseConfluenceLine(text)   { status, why?, line, lines, votes, listed, totals, totalsMatch, counts }
- *   cycleConfluenceRead({ text, context })   the cycle log's record (+ symbol, bar of the cycle's first symbol); never throws
+ *   parseConfluenceLine(text)   { status, why?, line, lines, votes, listed, totals, totalsMatch, counts, side, setupLine }
+ *   cycleConfluenceRead({ text, context })   the cycle log's record (+ symbol and its bar: the cycle's one symbol, or the
+ *                               one the line names; with none, unknown with why); never throws
  */
 
 const CATEGORIES = Object.freeze(['structure', 'location', 'liquidity', 'trigger', 'participation', 'context']);
@@ -49,35 +55,83 @@ const KEEP_LINE = /^[\s\S]{0,200}/;
 const KEEP_NAME = /^[\s\S]{0,40}/;
 const cut = (text, re) => re.exec(text)[0];
 
-const plain = s => String(s).toLowerCase().replace(/[`*_"']/g, '').replace(/[:=]/g, ' ').replace(/\s+/g, ' ').trim().replace(/[.\s]+$/, '');
+// The trailing dots and spaces go by a walk from the end, never an end-anchored pattern (which backtracks on `. . . x`).
+const isTrail = ch => ch === '.' || ch === ' ';
+function plainItem(s) {
+  const t = String(s).toLowerCase().replace(/[`*_"']/g, '').replace(/[:=]/g, ' ').replace(/\s+/g, ' ');
+  let end = t.length;
+  while (end > 0 && isTrail(t[end - 1])) end -= 1;
+  let start = 0;
+  while (start < end && t[start] === ' ') start += 1;
+  return t.slice(start, end);
+}
+
+// A remark in brackets (`structure (15m cisd, 3m momentum: one) for`) is no item: its commas and colons are its own.
+const REMARK = /\([^()]*\)/g;
+
+// One vote: `<category> <vote>`; a bare category: `<category>`.
+const voteOf = item => {
+  const [name, word, ...more] = item.split(' ');
+  if (!CATEGORIES.includes(name) || more.length) return null;
+  return word === undefined ? { name, word: null } : VOTES.includes(word) ? { name, word } : null;
+};
+
+// A group (the items between `;`) is grouped when every item but its last is a bare category and its last is a vote:
+// all take that vote (`location, trigger, context for`). Any other group is read item by item, bare names listed.
+function groupVotes(items) {
+  const read = items.map(voteOf);
+  const last = read[read.length - 1];
+  const grouped = items.length > 1 && last && last.word && read.slice(0, -1).every(v => v && v.word === null);
+  if (grouped) return items.map((item, i) => ({ item, vote: { name: read[i].name, word: last.word } }));
+  return items.map((item, i) => ({ item, vote: read[i] && read[i].word ? read[i] : null }));
+}
 
 function readLine(rest) {
   const m = TOTALS.exec(rest);
   const totals = m ? { for: Number(m[1]), against: Number(m[2]), neutral: Number(m[3]) } : null;
-  const tail = m ? rest.slice(m.index + m[0].length) : rest;
+  const tail = (m ? rest.slice(m.index + m[0].length) : rest).replace(REMARK, ' ');
   const votes = Object.fromEntries(CATEGORIES.map(c => [c, UNKNOWN]));
   const stated = new Set();
   const listed = [];
-  for (const item of tail.split(/[,;|]/).map(plain).filter(Boolean)) {
-    const [name, word, ...more] = item.split(' ');
-    if (!CATEGORIES.includes(name) || more.length || !VOTES.includes(word)) { listed.push(cut(item, KEEP_NAME)); continue; }
-    // The same category voted two ways states no vote.
-    if (stated.has(name) && votes[name] !== word) votes[name] = UNKNOWN;
-    else if (!stated.has(name)) votes[name] = word;
-    stated.add(name);
+  for (const group of tail.split(/[;|]/)) {
+    for (const { item, vote } of groupVotes(group.split(',').map(plainItem).filter(Boolean))) {
+      if (!vote) { listed.push(cut(item, KEEP_NAME)); continue; }
+      // The same category voted two ways states no vote.
+      if (stated.has(vote.name) && votes[vote.name] !== vote.word) votes[vote.name] = UNKNOWN;
+      else if (!stated.has(vote.name)) votes[vote.name] = vote.word;
+      stated.add(vote.name);
+    }
   }
   return { totals, votes, listed: listed.slice(0, CATEGORIES.length * 2), voted: CATEGORIES.filter(c => votes[c] !== UNKNOWN).length };
+}
+
+// The PLAN's step 4 line: `4 Setup: <side, the setup reads | none>`; its first word is the side.
+const SETUP = /^[\s>#*_`|+\-\u2022]*(?:\d+[.)]?[\s>#*_`|]*)?Setup[*_`]*\s*:(.*)$/i;
+// Only the last labelled lines are read (a draft or two, then the final PLAN): two per category.
+const LINES_READ = CATEGORIES.length + CATEGORIES.length;
+
+/** The Setup line between the previous Confluence line (index prev) and this one (index i): { side, text }, or nulls. */
+function setupAbove(lines, i, prev) {
+  for (let k = i - 1; k > prev; k -= 1) {
+    const s = SETUP.exec(lines[k]);
+    if (!s) continue;
+    const w = plainItem(s[1]).split(/[ ,]/)[0];
+    return { side: w === 'long' || w === 'short' ? w : null, text: cut(lines[k].trim(), KEEP_LINE) };
+  }
+  return { side: null, text: null };
 }
 
 function parseConfluenceLine(text) {
   // A line is cut before it is matched: a degenerate output (a whitespace loop) never costs more than a bounded read.
   const lines = String(text === null || text === undefined ? '' : text).replace(/\r\n|[\r\u2028\u2029\u0085]/g, '\n').split('\n').map(l => cut(l, READ_LINE));
-  const found = lines.map(l => ({ l, m: LABEL.exec(l) })).filter(x => x.m);
-  const none = why => ({ status: UNKNOWN, why, line: found.length ? cut(found[found.length - 1].l.trim(), KEEP_LINE) : null, lines: found.length, votes: null, listed: [], totals: null, totalsValid: null, totalsMatch: null, counts: null });
+  const found = lines.map((l, i) => ({ l, i, m: LABEL.exec(l) })).filter(x => x.m);
+  const none = why => ({ status: UNKNOWN, why, line: found.length ? cut(found[found.length - 1].l.trim(), KEEP_LINE) : null, lines: found.length, votes: null, listed: [], totals: null, totalsValid: null, totalsMatch: null, counts: null, side: null, setupLine: null });
   if (!found.length) return none('no Confluence line');
-  const read = found.map(x => ({ ...readLine(x.m[1]), line: cut(x.l.trim(), KEEP_LINE) })).filter(r => r.totals || r.voted);
+  const from = found.length > LINES_READ ? found.length - LINES_READ : 0;
+  const read = found.slice(from).map((x, j) => ({ ...readLine(x.m[1]), line: cut(x.l.trim(), KEEP_LINE), at: from + j })).filter(r => r.totals || r.voted);
   if (!read.length) return none('no totals or votes in the Confluence line');
   const last = read[read.length - 1];
+  const setup = setupAbove(lines, found[last.at].i, last.at > 0 ? found[last.at - 1].i : -1);
   const all = last.voted === CATEGORIES.length;
   const tally = all ? Object.fromEntries(VOTES.map(v => [v, CATEGORIES.filter(c => last.votes[c] === v).length])) : null;
   // Totals that don't add up to the six categories are no count (flagged); the six votes, when all stated, win over them.
@@ -86,17 +140,33 @@ function parseConfluenceLine(text) {
   return {
     status: all ? 'read' : last.voted ? 'partial' : 'totals', line: last.line, lines: found.length,
     votes: last.voted ? last.votes : null, listed: last.listed, totals: last.totals, totalsValid, totalsMatch, counts: tally || (totalsValid ? last.totals : null),
+    side: setup.side, setupLine: setup.text,
   };
 }
 
-/** The cycle log's record: the line parsed from the head's own text, with the cycle's first symbol and its bar. Never throws. */
+// The words of a line, as a symbol is written (`MNQ`, `NQ:2026-03`), upper-cased.
+const wordsOf = text => new Set(String(text || '').toUpperCase().split(/[^A-Z0-9:-]+/).filter(Boolean));
+
+/**
+ * The cycle log's record: the line parsed from the head's own text, with the symbol it is about and that symbol's bar.
+ * The cycle's one symbol is the line's; with several, the one its Setup or Confluence line names (exactly one), else
+ * none: the record is then `unknown` with why (the parse's status kept as `parsed`, no votes or counts), so the votes
+ * ride no record rather than a guessed one. Never throws.
+ */
 function cycleConfluenceRead({ text, context = null }) {
   try {
-    const s = (isObj(context) && Array.isArray(context.symbols) ? context.symbols : []).find(x => isObj(x) && x.symbol) || null;
-    return { ...parseConfluenceLine(text), symbol: s ? s.symbol : null, bar: s && isObj(s.bar) && s.bar.t ? s.bar.t : null };
+    const r = parseConfluenceLine(text);
+    const syms = (isObj(context) && Array.isArray(context.symbols) ? context.symbols : []).filter(x => isObj(x) && typeof x.symbol === 'string' && x.symbol);
+    const words = wordsOf(`${r.setupLine || ''} ${r.line || ''}`);
+    const named = syms.filter(x => words.has(x.symbol.toUpperCase()));
+    const s = syms.length === 1 ? syms[0] : named.length === 1 ? named[0] : null;
+    const bar = s && isObj(s.bar) && s.bar.t ? s.bar.t : null;
+    if (s || r.status === UNKNOWN) return { ...r, symbol: s ? s.symbol : null, bar };
+    const why = syms.length ? 'several symbols in the cycle and the line names none of them' : 'the cycle names no symbol';
+    return { ...r, status: UNKNOWN, parsed: r.status, why, votes: null, counts: null, symbol: null, bar: null };
   } catch (err) {
     return { status: UNKNOWN, why: err.message, error: err.message };
   }
 }
 
-module.exports = { CATEGORIES, VOTES, parseConfluenceLine, cycleConfluenceRead };
+module.exports = { CATEGORIES, VOTES, LINES_READ, plainItem, parseConfluenceLine, cycleConfluenceRead };

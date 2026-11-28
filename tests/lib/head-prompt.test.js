@@ -153,7 +153,7 @@ test('CORE: the composed bar\'s reads the gate requires (SITUATIONAL taught in t
   // trader-process's step 5 names the six votes, confluence-counting's line one vote per category, +77 over the pin, +83 over main's measured 86639).
   assert.ok(Buffer.byteLength(prompt) <= 86722, `the head prompt is ${Buffer.byteLength(prompt)} bytes`);
   // Only the head trader's prompt grows: no other role's prompt embeds trade-lifecycle (the risk manager's embeds
-  // confluence-counting and invalidation as before; its prompt is unchanged, pinned in trade-session-split.test.js).
+  // confluence-counting and invalidation as before; its prompt is pinned in trade-session-split.test.js, +83 with the six-votes line).
   for (const [name, a] of Object.entries(index.agent)) if (name !== H.HEAD_AGENT && a.prompt) assert.ok(!a.prompt.includes('<skill name="trade-lifecycle">'), name);
 });
 

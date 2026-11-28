@@ -8,8 +8,8 @@
  *
  * A line is `took` (entered: the real round trip), `passed` (the model's own pass: its counterfactual on the bars after
  * it), or `other` (not taken for a reason that wasn't its choice: a veto, a refusal, an unfilled order, a runner skip;
- * counted apart, never in either). A counterfactual that never filled (R null) is counted as `unfilled` and adds no
- * dollars. Dollars are the outcome's R x the record's stop in ticks x the tick value, per contract (`usdPerContract`,
+ * counted apart, never in either). A counterfactual that never filled (R null, or filled false) is counted as `unfilled`
+ * and adds no dollars; an entered trade with no R (still open, or no planned risk) is `open`: filled, unscored. Dollars are the outcome's R x the record's stop in ticks x the tick value, per contract (`usdPerContract`,
  * comparable between took and passed) and at the size (`usd`: the contracts filled for a trade, the record's suggested
  * size for a pass). Long and short are never pooled.
  *
@@ -44,13 +44,18 @@ function votesOf(line) {
   return v && CATEGORIES.every(c => ['for', 'against', 'neutral'].includes(v[c])) ? v : null;
 }
 
-const empty = () => ({ n: 0, filled: 0, unfilled: 0, R: 0, usd: 0, usdPerContract: 0, dollarsKnown: 0 });
+const empty = () => ({ n: 0, filled: 0, unfilled: 0, open: 0, R: 0, usd: 0, usdPerContract: 0, dollarsKnown: 0 });
+const OPEN = Object.freeze({ open: true });
 
-/** The line's { R, usd, usdPerContract } at the outcome, or null for one that never filled. */
+/**
+ * The line's { R, usd, usdPerContract } at the outcome; null for one that never filled (a counterfactual with no fill, or
+ * filled false whatever its R); OPEN for an entered trade with no R (still open, or no planned risk): filled, unscored.
+ */
 function resultOf(line, specOf) {
   const o = isObj(line.outcome) ? line.outcome : null;
   const R = o ? num(o.R) : null;
-  if (R === null || (o && o.filled === false)) return null;
+  if (o && o.filled === false) return null;
+  if (R === null) return line.decision === 'entered' ? OPEN : null;
   const p = isObj(line.plan) ? line.plan : {};
   const spec = typeof specOf === 'function' ? specOf(line.root) : null;
   const tick = spec ? num(spec.tickSize) : null;
@@ -66,6 +71,7 @@ function resultOf(line, specOf) {
 function add(bucket, res) {
   bucket.n += 1;
   if (!res) { bucket.unfilled += 1; return; }
+  if (res === OPEN) { bucket.open += 1; return; }
   bucket.filled += 1;
   bucket.R += res.R;
   if (res.usd !== null) { bucket.usd += res.usd; bucket.usdPerContract += res.usdPerContract; bucket.dollarsKnown += 1; }

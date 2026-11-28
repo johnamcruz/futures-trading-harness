@@ -43,8 +43,9 @@
  *   log recorded it: trading/state-read.js; on every line of that symbol's family, plain passes too; additive, so the
  *   version stays: lines written before it, or from a cycle without the record, lack it),
  *   confluence (the head trader's `5 Confluence:` votes of the cycle, per category, as the cycle log recorded them:
- *   trading/confluence-read.js; on the cycle's latest ok record's line only; additive like stateRead, read by
- *   learning/confluence-census.js),
+ *   trading/confluence-read.js; on one line of its symbol's family: the ok record of the side its Setup line states
+ *   (matchedBy side), else the cycle's latest ok record (matchedBy latest); none without a symbol; additive like
+ *   stateRead, read by learning/confluence-census.js),
  *   exploratory, verified, checked, reads, signatures, context, plan, outcome: { source, filled, entryPrice,
  *   exitPrice, entryTime (the opening fill's time, or the counterfactual fill bar's; lines written before it lack it),
  *   size (fills only: the contracts opened), exitTime, exitReason, R, maeR, mfeR (the worst and best move while held,
@@ -439,11 +440,15 @@ function buildDecisions({ cycles = [], records = [], trips = [], stamps = {}, ga
     const s = (cycleByAt.get(at) || {}).stateRead;
     return s && typeof s === 'object' && (!s.symbol || familyRoot(s.symbol) === familyRoot(root)) ? { stateRead: s } : {};
   };
-  // The cycle's confluence votes (cycle-log.js confluenceRead), on the decision of the record the head planned (the cycle's
-  // latest ok record) and of its symbol's family only: one line per cycle, so another side's record in it has none.
+  // The cycle's confluence votes (cycle-log.js confluenceRead) ride one line of its symbol's family: the ok record of the
+  // side its PLAN's Setup line states (matchedBy `side`), or with no side stated the cycle's latest ok record (`latest`).
+  // A record naming no symbol rides none (never every root's); a stated side with no ok record of it, none.
   const confluenceOf = (at, root, slot) => {
     const c = (cycleByAt.get(at) || {}).confluenceRead;
-    return slot.latest && slot.ok && c && typeof c === 'object' && (!c.symbol || familyRoot(c.symbol) === familyRoot(root)) ? { confluence: c } : {};
+    if (!slot.ok || !c || typeof c !== 'object' || typeof c.symbol !== 'string' || !c.symbol || familyRoot(c.symbol) !== familyRoot(root)) return {};
+    const stated = c.side === 'long' || c.side === 'short';
+    if (stated ? slot.side !== c.side : !slot.latest) return {};
+    return { confluence: { ...c, matchedBy: stated ? 'side' : 'latest' } };
   };
   for (const slot of slots) {
     const { at, root, recs, ok, fromMs, expiresMs } = slot;

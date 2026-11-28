@@ -22,7 +22,7 @@ const flat = t => t.replace(/\s+/g, ' ');
 // Raised 4800 -> 5074 (feat/decision-follows-state, owner rule: raise a cap when it improves context): the head trader's
 // own STATE read can end a plan, in step 8, the opening bullet and the scorecard line (+318; the file is 5074 bytes).
 // Raised 5074 -> 5136 (feat/pullback-concept, same rule): step 6 points to the pullback's own entry (+62).
-// 5136 -> 5235 (feat/log-confluence-votes, owner-approved 2026-11-27 (six-votes line), measured on main ac1c5b81a: step 5 names the six categories' votes, +99).
+// 5136 -> 5235 (feat/log-confluence-votes, owner-approved 2026-11-28 (six-votes line), measured on main ac1c5b81a: step 5 names the six categories' votes, +99).
 const SKILL_MAX = 5235;
 const PLAN_BLOCK_MAX = 760;
 const PROMPT_ADDED_MAX = 100;

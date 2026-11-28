@@ -26,7 +26,7 @@ test('byForCount: took (the filled size) and passed (the counterfactual, per con
     line({ R: 2 }), line({ R: -1 }), line({ decision: 'passed', R: -1, passClass: 'declined' }), line({ decision: 'passed', R: 1.5 }),
     line({ c: TWO, R: 1 }), line({ side: 'short', R: -1 }),
   ], { specOf });
-  assert.deepStrictEqual(r.long['4'].took, { n: 2, filled: 2, unfilled: 0, R: 1, usd: 40, usdPerContract: 20, dollarsKnown: 2 });
+  assert.deepStrictEqual(r.long['4'].took, { n: 2, filled: 2, unfilled: 0, open: 0, R: 1, usd: 40, usdPerContract: 20, dollarsKnown: 2 });
   assert.deepStrictEqual([r.long['4'].passed.n, r.long['4'].passed.R, r.long['4'].passed.usdPerContract, r.long['4'].passed.usd], [2, 0.5, 10, 30]);
   assert.strictEqual(r.long['2'].took.usd, 40);
   assert.strictEqual(r.short['4'].took.usd, -40);
@@ -41,6 +41,16 @@ test('byForCount: an unfilled counterfactual is counted, no dollars; a line with
   assert.deepStrictEqual([r.long['4'].passed.n, r.long['4'].passed.unfilled, r.long['4'].passed.usd], [1, 1, 0]);
   assert.strictEqual(r.long.unknown.took.n, 2);
   assert.deepStrictEqual([r.long['4'].other.n, r.long['4'].other.R], [2, 0]);
+});
+
+test('byForCount: an entered trade with no R (still open, or no planned risk) is open, never unfilled; an unfilled counterfactual with an R is unfilled', () => {
+  const open = { ...line(), outcome: { filled: true, R: null, exitReason: 'open', size: 2 } };
+  const noRisk = { ...line(), outcome: { filled: true, R: null, size: 2 } };
+  const r = K.byForCount([open, noRisk, line({ R: 1 })], { specOf });
+  assert.deepStrictEqual([r.long['4'].took.n, r.long['4'].took.open, r.long['4'].took.unfilled, r.long['4'].took.filled, r.long['4'].took.R], [3, 2, 0, 1, 1]);
+  const unfilled = { ...line({ decision: 'passed' }), outcome: { filled: false, R: 2 } };
+  const p = K.byForCount([unfilled], { specOf }).long['4'].passed;
+  assert.deepStrictEqual([p.n, p.unfilled, p.open, p.filled, p.R, p.usd], [1, 1, 0, 0, 0, 0], 'filled false: never scored, whatever its R');
 });
 
 test('byForCount: no spec for the root: R only, dollars unknown (zero known)', () => {

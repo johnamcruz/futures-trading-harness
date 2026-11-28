@@ -166,6 +166,10 @@ test('state read invariance: no module that decides reaches state-read.js, throu
   assert.deepStrictEqual(naming(/require\([^)]*confluence-read/), ['scripts/lib/cycle-log.js', 'scripts/lib/learning/confluence-census.js']);
   assert.deepStrictEqual(naming(/\bconfluenceRead\b/), ['scripts/lib/cycle-log.js', 'scripts/lib/learning/experience-log.js', 'scripts/lib/learning/run-experience.js', 'scripts/lib/replay/store.js']);
   for (const f of deciders) assert.ok(!reach(f, null).has(path.join(lib, 'learning', 'confluence-census.js')), `${path.relative(D.ROOT, f)} reaches the census`);
+  // Its builders, the parser and its helper are named by the recorder and the module only (a decider calling
+  // require('../cycle-log').cycleConfluenceRecord, once exported, would be one).
+  assert.deepStrictEqual(naming(/\b(?:cycleConfluenceRecord|cycleConfluenceRead|parseConfluenceLine|plainItem)\b/), ['scripts/lib/cycle-log.js', 'scripts/lib/trading/confluence-read.js']);
+  assert.ok(!('cycleConfluenceRecord' in require('../../scripts/lib/cycle-log')), 'the record\'s builder is the cycle log\'s own');
   // And no module but the recorder and the module itself names a way to the read: the head's own text, the record's
   // builder, the parser or the scorer (a decider calling require('../cycle-log').headOwnText would be one).
   assert.deepStrictEqual(naming(/\b(?:headOwnText|cycleStateRecord|cycleStateRead|parseStateLine|parseState|scoreState)\b/), ['scripts/lib/cycle-log.js', 'scripts/lib/trading/state-read.js']);
