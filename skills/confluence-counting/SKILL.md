@@ -7,7 +7,7 @@ description: Trader-process step 5 - a valid setup is the trade; six independent
 
 ## When to Use
 
-- Trader-process step 5: `5 Confluence: for <n>, against <n>, neutral <n>: <categories>`.
+- Trader-process step 5: each category's vote (for, against, neutral).
 
 ## How It Works
 
@@ -58,12 +58,12 @@ neutral = 6: reads of one price move are one piece of evidence.
 ## Examples
 
 ```text
-Take: valid long: structure (15m cisd up, 3m momentum up: one), location, trigger, context: for.
+Take: valid long: structure (15m cisd, 3m momentum: one), location, trigger, context for; liquidity, participation neutral.
   for 4, against 0, neutral 2 -> full.
 Skip: long: structure (the 15m pullback): neutral; the 1h CHoCH down, the 1h ranging.
   for 2, against 0, neutral 4: decisive -> pass.
 Serious: valid long: structure (the pullback): neutral; context, participation: against.
   for 2, against 2, neutral 2: serious -> in a prop attempt the full verdict size (outside one, half).
 Loser: for 4, against 0, neutral 2; long at 21540.25, stop 21512.50
-  (27.75 pts = 111 ticks, $55.50 on 1 MNQ). -111 ticks, -$55.50. A high count is odds, not a promise.
+  (27.75 pts = 111 ticks = $55.50 on 1 MNQ): -$55.50. A high count is odds, not a promise.
 ```

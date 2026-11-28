@@ -36,6 +36,13 @@ test('parse: the line the skill\'s example teaches reads to six votes', () => {
   assert.ok(Object.values(r.votes).length === 6 && Object.values(r.votes).every(v => v !== 'unknown'));
 });
 
+test('confluence-counting teaches the same line as trader-process: a vote per category, never the old categories-only tail', () => {
+  const skill = fs.readFileSync(path.join(__dirname, '..', '..', 'skills', 'confluence-counting', 'SKILL.md'), 'utf8');
+  assert.match(skill, /step 5: each category's vote \(for, against, neutral\)/);
+  assert.doesNotMatch(skill, /<categories>/);
+  assert.match(skill, /Take: valid long: .*liquidity, participation neutral/);
+});
+
 test('parse: markdown, case, colons and equals; totals that disagree with the votes are flagged, the votes win', () => {
   const r = C.parseConfluenceLine('- **5 Confluence:** For 5, Against 0, Neutral 1: Structure=for; location: for, liquidity for, TRIGGER for, participation for, context neutral.');
   assert.strictEqual(r.status, 'read');
