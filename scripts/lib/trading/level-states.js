@@ -30,11 +30,15 @@
  *                    flags a reclaim within 3 bars of the sweep)
  *   swept-open       traded beyond with closes beyond, fewer than acceptBars so far and none back: not yet either
  *
- * The burst is the push bar's volume against the mean of the 20 bars before it (candle-facts.js volRatioAt, the candle
- * lines' `vol`), the greatest over the bars from the sweep to its reclaim (else the first acceptBars). That is not a
- * same-time-of-day norm: at the 09:30 open the bars before it are thin overnight ones, so the open's bursts read high.
+ * One bar per line: every bar measure a line prints (its ticks beyond or short, its vol, its net move, its ago, and the
+ * broker's values) is the one probe bar's: a sweep's bar for a swept state, the busiest bar of the touch cluster for a
+ * held one. The counts (closes beyond, bars to reclaim) are the sequence's, said as counts.
+ * The vol is the bar's volume against the mean of the 20 bars before it (candle-facts.js volRatioAt, the candle lines'
+ * `vol`). That is not a same-time-of-day norm: at the 09:30 open the bars before it are thin overnight ones, so the
+ * open's bursts read high.
  *
- *   levelStatesOf(bars, levels, { tick, atr, last })   [state] for the nearest levels (levels: [{ name, price, side, since }])
+ *   levelStatesOf(bars, levels, { tick, atr })         [state] for the nearest levels (levels: [{ name, price, side, since }]);
+ *                                                      atr: ATR(14) as of the last bar (default: the bars' last finite one)
  *   statesFor(named, { price, since, ... })            the config's levels out of the briefing's [name, price] list
  *   stateOf(bars, level, ctx)                          one level's state record, or null (broken before the span, or no span)
  *   levelStateLine(s, { tf, level, et, fieldsText })   the summary's line; fieldsText (the probe bar's values) ends it,
@@ -81,11 +85,7 @@ function stateOf(bars, level, ctx) {
   const farOf = b => dir * ((dir > 0 ? b.h : b.l) - P); // how far beyond (negative: short of it) the bar's extreme went
   const closeOf = b => dir * (b.c - P);
   const record = extra => ({ name, price: P, side, away: r2(P - bars[last].c), span: last - from + 1, ...extra });
-  const burstOf = (a, z) => {
-    let best = NaN;
-    for (let j = a; j <= z; j += 1) { const v = volRatioAt(bars, j); if (finite(v) && !(v <= best)) best = v; }
-    return finite(best) ? r2(best) : null;
-  };
+  const volOf = j => { const v = volRatioAt(bars, j); return finite(v) ? r2(v) : null; };
   // The latest sweep: a bar at least minBeyond beyond, the one before it closed at or inside the level.
   let k = -1;
   for (let j = last; j >= from; j -= 1) {
@@ -97,32 +97,31 @@ function stateOf(bars, level, ctx) {
     let t = -1;
     for (let j = last; j >= from; j -= 1) if (farOf(bars[j]) >= -tol) { t = j; break; }
     if (t < 0) return record({ state: 'untouched' });
-    // The touch cluster: the bars in a row ending at the latest touch (the push into the level), the burst the greatest.
+    // The touch cluster: the bars in a row ending at the latest touch (the push into the level); its busiest bar is the probe.
     let a = t;
     while (a - 1 >= from && farOf(bars[a - 1]) >= -tol) a -= 1;
     let hot = t;
     for (let j = a; j <= t; j += 1) { const v = volRatioAt(bars, j); const w = volRatioAt(bars, hot); if (finite(v) && (!finite(w) || v > w)) hot = j; }
     const bar = bars[hot];
-    const burst = burstOf(a, t);
+    const burst = volOf(hot);
     const net = ctx.atr > 0 ? r2(Math.abs(bar.c - bar.o) / ctx.atr) : null;
     const absorbed = burst !== null && burst >= ABSORPTION.volRatio && net !== null && net <= ABSORPTION.progressAtr && closeOf(bar) < 0 && closeOf(bars[last]) <= 0;
-    const near = Math.max(...bars.slice(a, t + 1).map(farOf));
-    // held-absorbed is the burst bar's read (its volume, net move and close): its ago is that bar's; held's is the latest touch's.
-    return record({ state: absorbed ? 'held-absorbed' : 'held', at: bar.t, index: hot, barsAgo: last - (absorbed ? hot : t), short: Math.round(Math.max(0, -near) / tickSize), burst, net });
+    // Every measure is the probe bar's (its short, vol, net move, close and ago), never another touch bar's.
+    return record({ state: absorbed ? 'held-absorbed' : 'held', at: bar.t, index: hot, barsAgo: last - hot, short: Math.round(Math.max(0, -farOf(bar)) / tickSize), burst, net });
   }
   let back = -1;
   for (let j = k; j <= last; j += 1) if (closeOf(bars[j]) <= 0) { back = j; break; }
   let run = 0;
   for (let j = last; j >= k && closeOf(bars[j]) > 0; j -= 1) run += 1;
-  const end = back >= 0 ? back : Math.min(last, k + CFG.acceptBars - 1);
-  const reach = Math.max(...bars.slice(k, (back >= 0 ? back : last) + 1).map(farOf));
+  // The sweep bar's own reach (one bar per line: a later bar further beyond is not this line's).
+  const reach = farOf(bars[k]);
   const state = run >= CFG.acceptBars ? 'swept-accepted' : run > 0 ? 'swept-open' : 'swept-reclaimed';
   // A taken-back sweep is that bar's read only while it is recent: older than maxAgeBars (the look-back the briefing's own sweep
   // flags use) it prints nothing, never "reclaimed in 34 bars" for a sweep from the open. An accepted or still-open break stands.
   if (state === 'swept-reclaimed' && last - k > CFG.maxAgeBars) return null;
   return record({
     state, at: bars[k].t, index: k, barsAgo: last - k, ticks: Math.round(reach / tickSize), excursionAtr: ctx.atr > 0 ? r2(reach / ctx.atr) : null,
-    burst: burstOf(k, end), ...(state === 'swept-reclaimed' ? { reclaimBars: back - k + 1 } : { closesBeyond: run }),
+    burst: volOf(k), ...(state === 'swept-reclaimed' ? { reclaimBars: back - k + 1 } : { closesBeyond: run }),
   });
 }
 
@@ -143,7 +142,7 @@ function statesFor(named, { price, sinceOf = () => null, skip = () => false }) {
   return out.sort((a, b) => Math.abs(a.price - price) - Math.abs(b.price - price)).slice(0, CFG.maxLevels);
 }
 
-function levelStatesOf(bars, levels, { tick, atr = atrOf(bars) } = {}) {
+function levelStatesOf(bars, levels, { tick, atr = atrOf(bars).filter(finite).pop() } = {}) {
   const ctx = { tick, atr };
   return levels.map(l => stateOf(bars, l, ctx)).filter(Boolean);
 }
@@ -160,15 +159,16 @@ const vol = b => (b === null ? '' : `, vol ${b}x`);
 function levelStateLine(s, { tf = '3m', level = x => x, et = x => x, fieldsText = null } = {}) {
   const where = s.away > 0 ? `${r2(s.away)} above` : s.away < 0 ? `${r2(-s.away)} below` : 'at price';
   const head = `- Level ${s.name} ${level(s.price)} (${where}): `;
-  const beyond = `traded ${ticks(s.ticks)} (${s.excursionAtr ?? '?'} x ${tf} ATR(14)) beyond`;
+  const beyond = `the sweep bar (${ago(s.barsAgo)}) traded ${ticks(s.ticks)} (${s.excursionAtr ?? '?'} x ${tf} ATR(14)) beyond${vol(s.burst)}`;
+  const touch = `the busiest touch bar (${ago(s.barsAgo)}) ${ticks(s.short)} short${vol(s.burst)}`;
   const tail = fieldsText ? `; broker values on the ${et(s.at)} ET bar: ${fieldsText}` : '';
   switch (s.state) {
     case 'untouched': return `${head}untouched (no bar within reach in ${s.span} bars of the session).`;
-    case 'held': return `${head}held: closest bar ${ticks(s.short)} short${vol(s.burst)}, ${ago(s.barsAgo)}.`;
-    case 'held-absorbed': return `${head}held-absorbed (effort without result): closest bar ${ticks(s.short)} short${vol(s.burst)}, net move ${s.net} ${tf} ATR, closed back, ${ago(s.barsAgo)}${tail}.`;
-    case 'swept-reclaimed': return `${head}swept-reclaimed: ${beyond}, closed back inside in ${s.reclaimBars} bar${s.reclaimBars === 1 ? '' : 's'}${vol(s.burst)}, ${ago(s.barsAgo)}${tail}.`;
-    case 'swept-accepted': return `${head}swept-accepted: ${beyond}, ${s.closesBeyond} closes beyond${vol(s.burst)}, ${ago(s.barsAgo)}${tail}.`;
-    default: return `${head}swept-open: ${beyond}, ${s.closesBeyond} close${s.closesBeyond === 1 ? '' : 's'} beyond of ${CFG.acceptBars} needed, none back${vol(s.burst)}, ${ago(s.barsAgo)}${tail}.`;
+    case 'held': return `${head}held: ${touch}.`;
+    case 'held-absorbed': return `${head}held-absorbed (effort without result): ${touch}, net move ${s.net} ${tf} ATR, closed back${tail}.`;
+    case 'swept-reclaimed': return `${head}swept-reclaimed: ${beyond}; closed back inside in ${s.reclaimBars} bar${s.reclaimBars === 1 ? '' : 's'}${tail}.`;
+    case 'swept-accepted': return `${head}swept-accepted: ${beyond}; ${s.closesBeyond} closes beyond${tail}.`;
+    default: return `${head}swept-open: ${beyond}; ${s.closesBeyond} close${s.closesBeyond === 1 ? '' : 's'} beyond of ${CFG.acceptBars} needed, none back${tail}.`;
   }
 }
 

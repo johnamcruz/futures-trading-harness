@@ -625,12 +625,17 @@ function computeSections({ bars, fine = null, c15, c60, snap, snap15, read, read
     const lastDay = etInfo(bars[bars.length - 1].t).day;
     const rthOpen = rth ? bars.find(b => etInfo(b.t).day === lastDay && etInfo(b.t).minute >= RTH_OPEN_MIN) : null;
     const sinceOf = (name, p) => (/^overnight/.test(name) ? (rthOpen ? rthOpen.t : null) : swingEnds.get(`${name}|${p}`) || null);
-    const picked = LS.statesFor(levels, { price, sinceOf, skip: name => /^overnight/.test(name) && !rthOpen });
+    // Read on the price the line prints (on the contract's tick, level()): a profile level (a row center, off the tick) is
+    // compared at that one price, so a bar one printed tick beyond it is beyond it (H5).
+    const onTick = levels.map(([name, p]) => [name, level(p)]);
+    const picked = LS.statesFor(onTick, { price, sinceOf, skip: name => /^overnight/.test(name) && !rthOpen });
     // A swept or held-absorbed state's probe bar: its values (describedAt), only for the fields whose meanings the Broker bar
     // fields line prints (a value never stands without the server's words in the same briefing).
     const said = new Set(((brokerFields || {}).shown || []).map(s => s.path));
     const docs = said.size ? Object.fromEntries(Object.entries(barFieldDocs || {}).filter(([p]) => said.has(p))) : null;
-    const probe = x => x.state.startsWith('swept') || x.state === 'held-absorbed';
+    // Only a recent probe bar: one older than levelStates.maxAgeBars (the briefing's own sweep look-back) keeps its line
+    // without values, so an old bar's values never sit beside a standing state as if current.
+    const probe = x => (x.state.startsWith('swept') || x.state === 'held-absorbed') && x.barsAgo <= AN_STATE.levelStates.maxAgeBars;
     return LS.levelStatesOf(bars, picked, { tick, atr: (snap.volatility || {}).atr14 }).map(x => {
       const fields = docs && probe(x) ? describedAt(bars, x.index, docs, { maxBytes: AN_STATE.levelStates.fieldBytes }) : null;
       return fields ? { ...x, fields } : x;

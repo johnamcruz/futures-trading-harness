@@ -26,11 +26,13 @@ const BROKER = G.served(G.broker(G.load(G.SERIES.find(s => s.label === 'MNQ 3m')
 // The server's words in the approved shape (a signed share at 2 digits, a boolean); the fixture bars carry both.
 const DOCS = { 'flow.ofiTrade': { meaning: 'signed share of the bar, -1 to 1', digits: 2 }, 'flow.complete': { meaning: 'true when the bar is complete' } };
 const etClock = iso => new Intl.DateTimeFormat('en-GB', { timeZone: 'America/New_York', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(iso));
-const withValues = s => s.state.startsWith('swept') || s.state === 'held-absorbed';
+const withValues = s => (s.state.startsWith('swept') || s.state === 'held-absorbed') && s.barsAgo <= T.analysis().levelStates.maxAgeBars;
 const described = (n, docs = DOCS, bars = BROKER) => B.buildBriefing({ symbol: 'MNQ', bars: bars.slice(0, n), minutes: 3, blackouts: { items: [] }, barFieldDocs: docs });
-// A fixture briefing (880 bars) with a quiet `held` state (no values) and a swept one whose probe bar is older than the last
-// 3 bars (so the probe bar is neither the last bar nor one the main line shows): the tests below assert both are there.
-const N = 880;
+// A fixture briefing (780 bars) with a swept state whose probe bar is older than the last 3 bars (neither the last bar nor
+// one the main line shows) and within levelStates.maxAgeBars, and an accepted one older than it; HELD (875 bars) has a
+// recent quiet `held` state. The tests below assert each is there.
+const N = 780;
+const HELD = 875;
 
 test('every line the briefing said before is still there, in order, byte for byte: the level lines are additions only', () => {
   for (const [n, before] of Object.entries(BEFORE.renders)) {
@@ -65,8 +67,9 @@ test('causal: bars after the briefing\'s last bar change nothing in it', () => {
 test('a server that describes fields: a swept or held-absorbed line ends with ITS probe bar\'s values, naming that bar; the meanings only on the Broker bar fields line', () => {
   const b = described(N);
   const states = b.sections.m3.data.levelStates;
-  assert.ok(states.some(s => s.state === 'held'), 'a held state, which prints no values');
   assert.ok(states.some(s => s.fields && s.barsAgo >= 3), 'a probe bar older than the main line\'s 3 bars');
+  const held = described(HELD).sections.m3.data.levelStates.filter(s => s.state === 'held');
+  assert.ok(held.length && held.every(s => s.barsAgo <= T.analysis().levelStates.maxAgeBars && !('fields' in s)), 'a recent held state prints no values');
   const bars = normalizeBars(BROKER.slice(0, N));
   const lines = B.renderBriefing(b, { now: NOW }).split('\n');
   const main = lines.find(l => l.startsWith('- Broker bar fields as the broker describes them'));
@@ -107,4 +110,58 @@ test('no words from the server, or no meaning printed for a field on the main li
   const half = BROKER.slice(0, N).map((x, i) => (i >= N - 3 ? { ...x, flow: { ofiTrade: x.flow.ofiTrade } } : x));
   const h = described(N, DOCS, half).sections.m3.data.levelStates.filter(x => x.fields);
   assert.ok(h.length && h.every(x => /^flow\.ofiTrade [^;]+$/.test(x.fields)), JSON.stringify(h.map(x => x.fields)));
+});
+
+test('H2: values print only for a probe bar within levelStates.maxAgeBars; an older accepted state keeps its line, without values', () => {
+  const max = T.analysis().levelStates.maxAgeBars;
+  const states = described(N).sections.m3.data.levelStates;
+  assert.ok(states.some(s => s.state.startsWith('swept') && s.barsAgo > max), 'the fixture holds an old swept state');
+  for (const s of states) if (s.barsAgo > max) assert.ok(!('fields' in s), `${s.name} ${s.barsAgo} bars ago: no values`);
+  assert.ok(states.some(s => s.fields && s.barsAgo <= max));
+});
+
+test('H5: a level is read on the price the line prints (on the tick), so a profile level off the tick is never compared off it', () => {
+  const { tickOf } = require('../../scripts/lib/trading/contracts');
+  let profile = 0;
+  for (const [sym, bars] of [['MNQ', BROKER], ['NQ', BARS]]) {
+    const grid = tickOf(sym);
+    for (const n of [500, 880, 1000, 1300]) {
+      const states = B.buildBriefing({ symbol: sym, bars: bars.slice(0, n), minutes: 3, blackouts: { items: [] }, roundSteps: STEPS }).sections.m3.data.levelStates;
+      for (const s of states) {
+        if (/^prior V/.test(s.name)) profile += 1;
+        const steps = s.price / grid;
+        assert.ok(Math.abs(steps - Math.round(steps)) < 1e-6, `${sym} ${n} ${s.name} ${s.price} on the ${grid} tick`);
+      }
+    }
+  }
+  assert.ok(profile > 0, 'profile levels (off the tick before this rule) are among them');
+});
+
+test('H6: an overnight level is read from the RTH open on, never on the bars that made it', () => {
+  const b = described(780);
+  const bars = normalizeBars(BROKER.slice(0, 780));
+  const ov = b.sections.m3.data.levelStates.find(s => /^overnight/.test(s.name));
+  assert.ok(ov, 'the fixture has an overnight level state');
+  const dayOf = iso => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(iso));
+  const lastDay = dayOf(bars[bars.length - 1].t);
+  const sinceOpen = bars.filter(x => dayOf(x.t) === lastDay && etClock(x.t) >= '09:30').length;
+  assert.strictEqual(ov.state, 'untouched');
+  assert.strictEqual(ov.span, sinceOpen, 'its span is the bars since 09:30 ET');
+});
+
+test('H6: the briefing holds a level line\'s values to levelStates.fieldBytes, whole fields, the rest counted', () => {
+  // Six long-named fields on every bar (about 45 bytes each shown), so their values pass the budget together.
+  const keys = Array.from({ length: 6 }, (_x, k) => `aLongFieldNameThatTakesRoomOnTheLine${k}`);
+  const long = BROKER.slice(0, N).map((x, i) => ({ ...x, ext2: Object.fromEntries(keys.map((key, k) => [key, (i * 7 + k) % 100])) }));
+  const many = Object.fromEntries(keys.map(key => [`ext2.${key}`, { meaning: `the server's words for ${key}` }]));
+  const budget = T.analysis().levelStates.fieldBytes;
+  const bars = normalizeBars(long);
+  const withFields = described(N, many, long).sections.m3.data.levelStates.filter(s => s.fields);
+  assert.ok(withFields.length);
+  for (const s of withFields) {
+    assert.strictEqual(s.fields, describedAt(bars, s.index, many, { maxBytes: budget }));
+    assert.notStrictEqual(s.fields, describedAt(bars, s.index, many, { maxBytes: 10000 }), 'the budget cut it');
+    assert.match(s.fields, /; \+\d+ more not shown$/);
+    assert.ok(Buffer.byteLength(s.fields.replace(/; \+\d+ more not shown$/, '')) <= budget);
+  }
 });
