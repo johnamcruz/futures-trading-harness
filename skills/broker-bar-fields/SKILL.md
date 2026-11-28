@@ -47,6 +47,7 @@ alone, and at a level, not mid-range (`absorption`):
   `unknown`.
 
 A field about side: state it as buyers, sellers or no read (`absorption`).
+A `Level` line's values: the bar it names only, read with this line's words.
 
 **Confirmation only.** It is one participation vote, never decisive
 (`confluence-counting`, with volume): FOR when it confirms the

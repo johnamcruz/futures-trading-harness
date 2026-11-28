@@ -304,6 +304,12 @@ const ANALYSIS = {
   readAudit: { forwardBars: int(1), stopAtr: pos() },
   // The gamma line (trading/gamma-line.js): |net| / gross below this prints the word `unclear`; a file whose asOf is more than maxAsOfGapDays days before the day prints no line. Display only: recorded context.
   gammaLine: { unclearBelow: frac(), maxAsOfGapDays: int(1) },
+  // The level states (trading/level-states.js): how many of the nearest levels print, how close a bar's extreme must come to
+  // count as a touch (ATR), the least trade beyond a level that counts as a sweep (ticks), the closes beyond that make a sweep
+  // accepted, how old a taken-back sweep may be and still print, the byte budget of a server's described bar values on a
+  // state line, and which of the briefing's levels get a state (name -> the side a trade beyond it is). A read: no gate,
+  // size or exit reads it.
+  levelStates: { maxLevels: int(1), touchAtr: nonneg(), minBeyondTicks: int(1), acceptBars: int(1), maxAgeBars: int(1), fieldBytes: int(0), levels: record(str(['high', 'low'])) },
 };
 
 /**
@@ -391,7 +397,7 @@ const BUILT_IN = deepFreeze({
       recentDecisions: 10, historyPerLane: 10, slowerContext: 3, planChars: 400, reasonChars: 100, exitsKept: 50, unseenReads: 10,
       sessionStartLessons: 10, sessionStartLessonChars: 300, reportMaxText: 8000, trackRecordMinSlice: 10, lessonMinPlans: 10,
       trackRecordLiveSlice: 5, instinctsMinSetupTrades: 3, instinctsRecentReviews: 30, reviewedTrades: 10, feedbackMinTrades: 5, feedbackRecordGroups: 6, valuesPerStrategy: 6, brokerFieldsKept: 3,
-      brokerFieldsBytes: 600, brokerFieldChars: 250, brokerFieldsShown: 6, cycleDataMaxBytes: 48000, situationalSkillBytes: 91061, maxPromptBytes: 126976,
+      brokerFieldsBytes: 600, brokerFieldChars: 250, brokerFieldsShown: 6, cycleDataMaxBytes: 48000, situationalSkillBytes: 91238, maxPromptBytes: 126976,
       cacheTtlMinutes: { '5m': 5, '1h': 60 },
     },
     session: {
@@ -449,6 +455,10 @@ const BUILT_IN = deepFreeze({
     evaluator: { windowBars: 500 },
     readAudit: { forwardBars: 20, stopAtr: 1 },
     gammaLine: { unclearBelow: 0.125, maxAsOfGapDays: 5 },
+    levelStates: {
+      maxLevels: 4, touchAtr: 0.1, minBeyondTicks: 1, acceptBars: 2, maxAgeBars: 10, fieldBytes: 240,
+      levels: { 'prior RTH high': 'high', 'prior RTH low': 'low', 'overnight high': 'high', 'overnight low': 'low', 'prior VAH': 'high', 'prior VAL': 'low', '15m swing high': 'high', '15m swing low': 'low', '1h swing high': 'high', '1h swing low': 'low', 'untested 1h swing high': 'high', 'untested 1h swing low': 'low' },
+    },
   },
 });
 

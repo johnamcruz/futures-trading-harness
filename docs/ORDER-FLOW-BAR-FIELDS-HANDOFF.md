@@ -23,9 +23,12 @@ path on a bar.
   carries the same text (the replay reproduces the live server's output, so
   the words are the same too, and a golden file can pin them).
 - `per`: set it on a size that only reads against the bar's volume
-  (a net signed volume, a count of large prints): the harness shows the
-  value divided by that bar value. Leave it off a value that is already a
-  ratio or a bounded score.
+  (a count of large prints): the harness shows the value divided by that
+  bar value. Name the server's own flow volume (`flow.volume`, the volume
+  its sided values are counted in), never the bar's `v`: on a micro, `v`
+  is the micro's own volume while the flow values may be its full-size
+  contract's, so the ratio would mix two contracts. Leave it off a value
+  that is already a ratio or a bounded score.
   A window value (the last 3 or 5 bars) is a sum over several bars: divide
   it by a bar value of the same span if the server serves one (`per` may name
   any value on the bar, such as a window volume), and otherwise say in
@@ -37,19 +40,25 @@ path on a bar.
   bounded score too (two is enough for a value in -1 to 1) so the line is
   not 17 decimals wide.
 - At most 6 entries are printed. Choose the few that matter for a decision
-  once per completed bar. Suggested set, for a server that computes these
-  (the names are the server's): the bar's net signed volume (`per: "v"`),
-  the 3-bar and 5-bar window values of it, the large buy and large sell
-  prints (`per: "v"`), the trade-based and the quote-based pressure scores,
-  and whether the bar is complete. A server may order them as it likes; the
-  harness keeps its order.
+  once per completed bar, and describe only values whose meaning the server
+  can state truly on both servers. The approved set is the four below: the
+  trade-based share (already a bounded ratio, no `per`), whether the bar is
+  complete, and the large buy and large sell prints as shares of the flow
+  volume. A net signed volume per bar volume is left out (with the right
+  divisor it equals the trade-based share), and so is the quote-based score
+  (an unbounded sum of contracts, not a -1 to 1 score, and not yet validated
+  against live). A server may order its entries as it likes; the harness
+  keeps its order.
 
-Example entry (illustrative; the words are the server's to write):
+The approved entries (the words are the server's to own; `<largePrint>` is
+the server's configured large-print size, filled in when the text is built):
 
 ```json
 "barFields": {
-  "flow.windows.3.delta": { "meaning": "<the 3-bar window's net signed volume: positive when buyers lifted the offer more than sellers hit the bid>", "per": "v", "digits": 2 },
-  "flow.ofiQuote": { "meaning": "<the quote-based pressure score, -1 to 1, positive when the bid side added more than the offer side>", "digits": 2 }
+  "flow.ofiTrade": { "digits": 2, "meaning": "Buyer-initiated minus seller-initiated traded volume over their sum for this bar, -1 to 1: positive = buyers traded more, near 0 = about even. Null when the bar is not complete or had no trades. A micro's bar shows its full-size contract's trades." },
+  "flow.complete": { "meaning": "True when every minute of the bar is complete in this server's data; when false, the bar's other flow values are null and say nothing." },
+  "flow.largeBuy": { "per": "flow.volume", "digits": 3, "meaning": "Share (0 to 1) of the bar's traded volume in buyer-initiated prints of at least <largePrint> contracts each. Null when the bar is not complete or had no trades." },
+  "flow.largeSell": { "per": "flow.volume", "digits": 3, "meaning": "Share (0 to 1) of the bar's traded volume in seller-initiated prints of at least <largePrint> contracts each. Null when the bar is not complete or had no trades." }
 }
 ```
 
@@ -65,7 +74,12 @@ servers; the harness will print it as written.
 
 It reads `barFields` once when the runner starts (never again in a run),
 prints each described field's last three values beside the server's words,
-and leaves every other field to the JSON. It draws no conclusion from any
-field: the gate, sizing, exits and entry checks do not read them
+and leaves every other field to the JSON. A level's state line (a sweep, or
+a level held on a burst) ends with the values of the one bar it names, by
+that bar's time, as the server says to show them, without the words again
+(they are on the main line, once); a field the main line does not describe
+gets no value there. Nothing is summed or compared across bars. It draws
+no conclusion from any field: the gate, sizing, exits and entry checks do
+not read them
 (`skills/broker-bar-fields`, `skills/vwap-volume-profile`). The check:
 `node scripts/check-broker-mcp.js -- <server command>`.

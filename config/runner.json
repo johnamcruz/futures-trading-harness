@@ -108,7 +108,7 @@
     "brokerFieldChars": 250,
     "brokerFieldsShown": 6,
     "cycleDataMaxBytes": 48000,
-    "situationalSkillBytes": 91061,
+    "situationalSkillBytes": 91238,
     "maxPromptBytes": 126976,
     "cacheTtlMinutes": { "5m": 5, "1h": 60 }
   },

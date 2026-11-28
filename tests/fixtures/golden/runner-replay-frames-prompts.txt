@@ -769,6 +769,9 @@ RTH VWAP held (+R), the IB lost (-0.22R/-0.19R).
 - sweep: `breakout-vs-fakeout` (`m3.sweeps`);
 - none yet: not reached.
   No reaction is not a rejection.
+- `Level` lines: state (untouched, held, held-absorbed = effort without
+  result, swept-reclaimed, swept-accepted, swept-open); measures: the bar
+  named; counts: the sequence.
 
 A level may be a first touch or a later one: say which, from the candles shown; else `unknown`.
   No call until the close; wicks are information, not signals.
@@ -2332,6 +2335,9 @@ RTH VWAP held (+R), the IB lost (-0.22R/-0.19R).
 - sweep: `breakout-vs-fakeout` (`m3.sweeps`);
 - none yet: not reached.
   No reaction is not a rejection.
+- `Level` lines: state (untouched, held, held-absorbed = effort without
+  result, swept-reclaimed, swept-accepted, swept-open); measures: the bar
+  named; counts: the sequence.
 
 A level may be a first touch or a later one: say which, from the candles shown; else `unknown`.
   No call until the close; wicks are information, not signals.
