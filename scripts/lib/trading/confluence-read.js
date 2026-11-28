@@ -14,9 +14,9 @@
  * confluence-counting writes them: categories, then one vote for the group (`location, trigger, context for; liquidity,
  * participation neutral`, groups apart by `;`), only when every name but the last is a bare category and the last is
  * voted; any other group is read item by item. Grouping never records a vote the line did not state: a name whose
- * bracket holds a vote is no bare name (its own vote when the bracket's first and only vote word, else unknown), and
- * with valid totals a grouping stands only when the six votes it completes add to them; else its names are unknown
- * and the line gives no count (`grouping: dropped`). Votes stated per item still win over totals. A category not stated, or stated with
+ * bracket holds a vote is no bare name (its own vote when the bracket is exactly a vote word, or one then `:`, else
+ * unknown), and with totals stated (adding to six or not) a grouping stands only when the votes it completes are their
+ * tally; else the line keeps only its per-item votes, its grouped names unknown, and gives no count (`grouping: dropped`). Votes stated per item still win over totals. A category not stated, or stated with
  * another word, is `unknown`, never guessed or filled from the totals. An older line's tail (`structure, level, trigger`,
  * names without votes: the line as the skill's template reads today) states no vote: the totals stand alone (status
  * `totals`), the names kept as written in `listed` (any tail item that is not a vote), never mapped to a category.
@@ -70,15 +70,15 @@ function plainItem(s) {
 }
 
 // A remark in brackets (`structure (15m cisd, 3m momentum: one) for`) is no item: its commas and colons are its own.
-// A remark holding a vote word is the item's own vote when that word is its first and its only one (`location
-// (against)`, `structure (neutral: the pullback)`), marked `@<vote>`; any other vote word in it marks the item `@?`
-// (unknown). Either way the item is no bare name, so it never takes a group's vote.
+// A remark is the item's own vote only as exactly a vote word, or a vote word then `:` (`location (against)`,
+// `structure (neutral: the pullback)`), marked `@<vote>`; any other remark holding a vote word (`(for now)`) marks the
+// item `@?` (unknown). Either way the item is no bare name, so it never takes a group's vote.
 const REMARK = /\(([^()]*)\)/g;
+const REMARK_VOTE = /^\s*(for|against|neutral)\s*(?::[\s\S]*)?$/i;
 const remarkMark = (_, inside) => {
-  const words = plainItem(inside).split(/[ ,;]+/).filter(Boolean);
-  const said = words.filter(w => VOTES.includes(w));
-  if (!said.length) return ' ';
-  return said.length === 1 && words[0] === said[0] ? ` @${said[0]} ` : ' @? ';
+  const own = REMARK_VOTE.exec(inside.replace(/[`*_"']/g, ''));
+  if (own) return ` @${own[1].toLowerCase()} `;
+  return plainItem(inside).split(/[ ,;]+/).some(w => VOTES.includes(w)) ? ' @? ' : ' ';
 };
 
 // One vote: `<category> <vote>` (or its remark's `@<vote>`, agreeing); a bare category: `<category>`; else null.
@@ -111,31 +111,34 @@ function readLine(rest) {
   const m = TOTALS.exec(rest);
   const totals = m ? { for: Number(m[1]), against: Number(m[2]), neutral: Number(m[3]) } : null;
   const tail = (m ? rest.slice(m.index + m[0].length) : rest).replace(REMARK, remarkMark);
-  const votes = Object.fromEntries(CATEGORIES.map(c => [c, UNKNOWN]));
-  const stated = new Set();
-  const own = new Set();
-  const inferred = new Map();
+  const entries = [];
   const listed = [];
   for (const group of tail.split(/[;|]/)) {
-    for (const { item, vote, inferred: guessed } of groupVotes(group.split(',').map(plainItem).filter(Boolean))) {
-      if (!vote) { listed.push(shown(item)); continue; }
-      if (guessed) inferred.set(vote.name, item); else own.add(vote.name);
-      // The same category voted two ways states no vote.
+    for (const e of groupVotes(group.split(',').map(plainItem).filter(Boolean))) {
+      if (e.vote) entries.push(e); else listed.push(shown(e.item));
+    }
+  }
+  // The same category voted two ways states no vote.
+  const tallyOf = list => {
+    const votes = Object.fromEntries(CATEGORIES.map(c => [c, UNKNOWN]));
+    const stated = new Set();
+    for (const { vote } of list) {
       if (stated.has(vote.name) && votes[vote.name] !== vote.word) votes[vote.name] = UNKNOWN;
       else if (!stated.has(vote.name)) votes[vote.name] = vote.word;
       stated.add(vote.name);
     }
-  }
-  // A grouping stands against valid totals only when the six votes it completes add to them; else its names are
-  // unknown (listed) and the line gives no count: the stated totals are never overridden by an inferred vote.
-  let grouping = inferred.size ? 'kept' : null;
-  if (inferred.size && totals && sumOf(totals) === CATEGORIES.length) {
-    // The tallies add to six only when all six are voted, so a match needs every vote.
-    const adds = VOTES.every(v => CATEGORIES.filter(c => votes[c] === v).length === totals[v]);
-    if (!adds) {
-      grouping = 'dropped';
-      for (const [name, item] of inferred) if (!own.has(name)) { votes[name] = UNKNOWN; listed.push(shown(item)); }
-    }
+    return votes;
+  };
+  let votes = tallyOf(entries);
+  // With totals stated, a grouping stands only when the votes it completes are their tally (six, so all six voted; totals
+  // not adding to six never match); else the line keeps only the votes it stated per item, its grouped names listed,
+  // and gives no count: the stated totals are never overridden by an inferred vote.
+  const guessed = entries.filter(e => e.inferred);
+  let grouping = guessed.length ? 'kept' : null;
+  if (guessed.length && totals && !VOTES.every(v => CATEGORIES.filter(c => votes[c] === v).length === totals[v])) {
+    grouping = 'dropped';
+    votes = tallyOf(entries.filter(e => !e.inferred));
+    for (const e of guessed) listed.push(shown(e.item));
   }
   return { totals, votes, grouping, listed: listed.slice(0, CATEGORIES.length * 2), voted: CATEGORIES.filter(c => votes[c] !== UNKNOWN).length };
 }

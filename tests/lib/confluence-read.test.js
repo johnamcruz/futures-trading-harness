@@ -252,6 +252,31 @@ test('grouped votes never guess: with valid totals a grouping stands only when i
   assert.deepStrictEqual([stated.status, stated.totalsMatch, stated.counts], ['read', false, { for: 4, against: 1, neutral: 1 }]);
 });
 
+// Fix round 4 (review H1-H3).
+test('grouped votes never guess: stated totals that are not the grouping\'s tally drop it, valid totals or not', () => {
+  const r = C.parseConfluenceLine('5 Confluence: for 3, against 3, neutral 3: structure, location, trigger, liquidity, context, participation against');
+  assert.deepStrictEqual([r.status, r.totalsValid, r.grouping, r.counts], ['partial', false, 'dropped', null]);
+  assert.deepStrictEqual(r.votes, { structure: 'unknown', location: 'unknown', liquidity: 'unknown', trigger: 'unknown', participation: 'against', context: 'unknown' });
+  const off = C.parseConfluenceLine('5 Confluence: for 9, against 0, neutral 0: structure, location, trigger, context for; liquidity, participation neutral');
+  assert.deepStrictEqual([off.status, off.grouping, off.counts, off.votes.context, off.votes.participation, off.votes.location], ['partial', 'dropped', null, 'for', 'neutral', 'unknown'], 'invalid totals never let a grouping stand');
+});
+
+test('grouped votes never guess: a bracket is the item\'s vote only as exactly the vote word, or the vote word then ":"', () => {
+  const v = (rest, cat = 'structure') => { const r = C.parseConfluenceLine(`5 Confluence: for 1, against 0, neutral 0: ${rest}`); return r.votes ? r.votes[cat] : 'unknown'; };
+  assert.strictEqual(v('structure (against)'), 'against');
+  assert.strictEqual(v('structure ( Neutral : the pullback )'), 'neutral');
+  assert.strictEqual(v('structure (for now)'), 'unknown');
+  assert.strictEqual(v('structure (for now), location, trigger, context for'), 'unknown', 'never the group\'s either');
+  assert.strictEqual(v('structure (neutral the pullback)'), 'unknown', 'a vote word then prose, no colon: unknown');
+  assert.deepStrictEqual(C.parseConfluenceLine('5 Confluence: for 1, against 0, neutral 0: structure (for now)').listed, ['structure (?)']);
+});
+
+test('grouped votes never guess: a category voted per item and inside a dropped group keeps its own vote', () => {
+  const r = C.parseConfluenceLine('5 Confluence: for 3, against 1, neutral 2: structure for; structure, location, trigger against');
+  assert.deepStrictEqual([r.grouping, r.counts], ['dropped', null]);
+  assert.deepStrictEqual([r.votes.structure, r.votes.location, r.votes.trigger], ['for', 'unknown', 'against']);
+});
+
 test('side: only step 4\'s numbered label, the side its first word before a delimiter; prose "Setup:" gives none', () => {
   assert.strictEqual(C.parseConfluenceLine(`Setup: long is invalid, I will go short\n${FULL}`).side, null);
   assert.strictEqual(C.parseConfluenceLine(`3 Setup: long\n${FULL}`).side, null, 'another step\'s number');
