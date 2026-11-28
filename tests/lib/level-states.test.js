@@ -243,3 +243,15 @@ test('F1: a bar that comes within the touch reach reads its whole ticks short, n
   }
 });
 
+
+test('G2: a bar exactly at the touch reach counts (touchAtr x ATR in ticks can land a float hair under it): 7 ticks short on 0.01 with ATR 0.7 is held', () => {
+  const tick = 0.01;
+  const atr = 0.7;
+  assert.ok(CFG.touchAtr * atr / tick < 7, 'the reach in ticks is a hair under 7 in floats');
+  const quiet = Array.from({ length: 30 }, () => bar(99.5, 99.6, 99.4, 99.5, 1000));
+  const at = h => stamp([...quiet, bar(99.6, h, 99.55, 99.62, 1000)]);
+  const level = { name: 'prior VAH', price: 100, side: 'high' };
+  const seven = LS.stateOf(at(99.93), level, { tick, atr });
+  assert.deepStrictEqual([seven.state, seven.short], ['held', 7]);
+  assert.strictEqual(LS.stateOf(at(99.92), level, { tick, atr }).state, 'untouched', '8 ticks short: beyond the reach');
+});

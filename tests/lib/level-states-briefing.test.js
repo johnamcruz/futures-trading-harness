@@ -176,3 +176,12 @@ test('F2: a probe bar exactly levelStates.maxAgeBars old still prints its values
   assert.deepStrictEqual([past.index, past.barsAgo], [s0.index, max + 1]);
   assert.ok(!('fields' in past), 'one bar past it: no values');
 });
+
+test('G1: a root with no tick in the contract table gets no level states (never read on an off-grid level)', () => {
+  const { tickOf } = require('../../scripts/lib/trading/contracts');
+  assert.strictEqual(tickOf('ZZQ'), null, 'an unlisted root');
+  const b = B.buildBriefing({ symbol: 'ZZQ', bars: BARS.slice(0, 1300), minutes: 3, roundSteps: STEPS });
+  assert.ok(!b.sections.m3.data.levelStates || b.sections.m3.data.levelStates.length === 0);
+  assert.ok(!B.renderBriefing(b, { now: NOW }).split('\n').some(l => LEVEL.test(l)), 'no Level line');
+  assert.ok(build(1300).sections.m3.data.levelStates.length > 0, 'the same bars on a listed root do have states');
+});

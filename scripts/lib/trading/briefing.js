@@ -618,8 +618,9 @@ function computeSections({ bars, fine = null, c15, c60, snap, snap15, read, read
   };
   // The broker's own fields on the last 3 bars (broker-fields.js), with the server's words when it gives them.
   const brokerFields = brokerFieldsAt(bars, bars.length - 1, { docs: barFieldDocs });
-  // The level states (level-states.js): the runner's briefing only (a frame's session facts are the runner's).
-  const levelStates = own ? null : levelStatesOf();
+  // The level states (level-states.js): the runner's briefing only (a frame's session facts are the runner's), and only on a
+  // root whose tick is known (grid): without it a level is off any grid the states could be read on, so none is said.
+  const levelStates = own || !grid ? null : levelStatesOf();
   function levelStatesOf() {
     // The overnight range is final at 09:30 ET (as the sweeps count it): its states are RTH's, from the RTH open on.
     const lastDay = etInfo(bars[bars.length - 1].t).day;

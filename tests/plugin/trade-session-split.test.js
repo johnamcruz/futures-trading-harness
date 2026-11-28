@@ -643,10 +643,11 @@ test('trade-session split: no head-trader path reads more than the base\'s every
 // broker-bar-fields' one line: the market-structure analyst 124295 measured on main (the pin held 46 bytes of slack at 124341) -> 124441 full (index unchanged); the volume analyst 55640 -> 56866 full, 36556 -> 37048 index.
 // Then feat/level-state-flow-values (owner-approved 2026-11-28): broker-bar-fields' one line that a Level line's values are its probe bar's,
 // read with the Broker bar fields line's words: the volume analyst 56866 -> 56945 full (+79, the measured need; index unchanged).
-// Then owner-approved 2026-11-28 (Level line states), measured: levels-and-reactions' Level lines bullet (+178 embedded): the
-// market-structure analyst 124441 -> 124616 full (124438 measured before it, so +175 over the pin), the volume analyst 56945 -> 57123 full; index unchanged.
+// Then owner-approved 2026-11-28 (Level line states), measured: levels-and-reactions' Level lines bullet (+177 embedded) and
+// broker-bar-fields' sentence shortened to 77 bytes: the market-structure analyst 124441 -> 124615 full (124438 measured before
+// it), the volume analyst 56945 -> 57120 full; index unchanged.
 const ROLE_PROMPTS = {
-  full: { 'market-structure-analyst': 124616, 'news-calendar-analyst': 10868, 'risk-manager': 96678, 'strategy-researcher': 25728, 'trade-executor': 30768, 'trade-reviewer': 9400, 'trend-momentum-analyst': 82963, 'volume-liquidity-analyst': 57123 },
+  full: { 'market-structure-analyst': 124615, 'news-calendar-analyst': 10868, 'risk-manager': 96678, 'strategy-researcher': 25728, 'trade-executor': 30768, 'trade-reviewer': 9400, 'trend-momentum-analyst': 82963, 'volume-liquidity-analyst': 57120 },
   index: { 'market-structure-analyst': 54216, 'news-calendar-analyst': 10868, 'risk-manager': 82566, 'strategy-researcher': 25728, 'trade-executor': 30757, 'trade-reviewer': 9400, 'trend-momentum-analyst': 50347, 'volume-liquidity-analyst': 37048 },
 };
 
