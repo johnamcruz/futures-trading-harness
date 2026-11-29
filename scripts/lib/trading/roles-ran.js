@@ -214,8 +214,9 @@ const NOT_APPROVED = 'risk-manager phase 2 approving the plan (its latest verdic
 // "PLAN 8 Decision:", "**Step 8, decision:**", "Phase 2 VERDICT:"). Anywhere else on a line it never approves, and it
 // refuses only when it states a refusal: a label separator after it (up to three words between: ':', '=', '|', an
 // arrow, an ellipsis, a dash; "Sizing verdict: skip", "My decision here: skip") and the decision after that separator
-// not approve/take, or with none, a refusal word or a number right after it ("Room is short; decision pass"), or at the
-// line's end a refusal starting the next line (proseRefusal). Other prose ("the verdict's size", "the verdict ceiling",
+// not approve/take, or with none, a refusal word or a number (not a timeframe: "full verdict, 1h up") right after it
+// ("Room is short; decision pass"), or at the line's end, with a separator or none, a refusal starting the next line
+// (proseRefusal; "Checks behind the verdict:" over a list decides nothing). Other prose ("the verdict's size", "the verdict ceiling",
 // "a decision on ...") decides nothing. Owner-approved 2026-10-24 (a replay's approvals read as vetoes by prose naming
 // the verdict). A decision occurrence: after it, qualifier tokens (final, phase, risk, overall, a
 // number) and anything in (), [] or \u00ab\u00bb are skipped, then the first token after any separators (':', '-', '|', '/', '=',
@@ -253,6 +254,10 @@ const PROSE = new Set(['is', 'was', 'to', 'says', 'said', 'for', 'on', 'of', 'in
 // A target's multiple right after the keyword ("..., full verdict, 2R with the record's trail target"): not a decision and
 // not a number of contracts, so it neither approves nor refuses.
 const R_MULTIPLE = /^[^A-Za-z0-9]*\d+(?:\.\d+)?R\b/i;
+// A timeframe right after a keyword in mid-line prose ("..., full verdict, 1h up, 4h up"): the bars named, not a number of
+// contracts, so it refuses nothing there (a replay's approval read as a veto on "1h"). Only there: a line-start keyword,
+// a heading or a label separator still refuses on it ("VERDICT: 1h up", "Sizing verdict: 1h").
+const TIMEFRAME = /^\d+(?:m|min|h|hr|d|w)$/i;
 // The first label separator in the prose that follows a line-start keyword (':', '=', '|', an arrow, an ellipsis, a dash),
 // not followed by a digit: "verdict for MNQ long: reduce" (the ":" in "15:45" is no separator).
 const PROSE_SEPARATOR = /(?:[:=|\u2192\u21d2\u2026\u2013\u2014]|->|\.{3}|-(?=\s))(?![0-9])/;
@@ -342,7 +347,7 @@ function proseRefusal(lines, i, rest) {
   if (/[A-Za-z0-9]/.test(rest)) {
     const lead = /^\s+([A-Za-z]+)\b/.exec(rest);
     const word = lead && PROSE.has(lead[1].toLowerCase()) ? '' : firstWord(rest);
-    if (REFUSALS.has(word) || /^\d/.test(word)) return { word, line: lines[i] };
+    if (REFUSALS.has(word) || (/^\d/.test(word) && !TIMEFRAME.test(word))) return { word, line: lines[i] };
     return sentenceRefusal(lines[i], rest);
   }
   const j = lines.findIndex((l, k) => k > i && l.trim());
@@ -415,6 +420,14 @@ function decisionLines(text) {
       }
       let { word } = d;
       let line = lines[i];
+      if (!word && label) {
+        // A mid-line label at its line's end ("Checks behind the verdict:" over a list): the next line refuses only as
+        // prose at a line's end does (a refusal word first, or a bare number), never on any word (a list item's own
+        // label, "- **Trigger:** ...", is no decision). It never approves.
+        const refused = proseRefusal(lines, i, '');
+        if (refused) out.push({ keyword: m[1].toLowerCase(), word: refused.word, line: refused.line, mid: true, rest: restOf(lines, i, after) });
+        continue;
+      }
       if (!word) {
         // A heading: the decision is the next non-empty line's first token, unless that line holds the word itself.
         const j = lines.findIndex((l, k) => k > i && l.trim());
