@@ -430,20 +430,29 @@ test('runEntry: the trade-executor gets the decisive VERDICT line phase 2 approv
   }
 });
 
-test('runEntry: prose naming the verdict is no decision (fix/verdict-line-misread): a checks list under "Checks behind the verdict:" and "full verdict, 1h up" on the VERDICT line approve and execute, no restatement; the same prose with a VETO line still vetoes', async () => {
-  const p2 = text => ({ roles: { phase2: { ok: true, timedOut: false, text, tools: ['harness_order_plan'], lookups: [], output: '' } } });
+test('runEntry: prose naming the verdict (fix/verdict-line-misread): a checks list under "Checks behind the verdict:" or "full verdict, 1h up" on the VERDICT line is restated once and executes only on a clean restatement; an unclean one is no trade; the same prose with a VETO line vetoes, never restated', async () => {
+  const CLEAN = 'Size: 1\nVERDICT: APPROVE - size 1, risk $20.00, trade_lifecycle long';
+  const p2 = (text, restate) => ({ roles: { phase2: { ok: true, timedOut: false, text, tools: ['harness_order_plan'], lookups: [], output: '' }, ...(restate ? { restate: { ok: true, timedOut: false, text: restate, tools: [], lookups: [], output: '' } } : {}) } });
   const FACTS = 'FACTS: window opening drive; trend long allowed';
   const CHECKS = 'One MNQ fits the budget.\n\nChecks behind the verdict:\n- **Trigger:** a long at limit 21500, stop 21490 (40 ticks), 1 contract.\n- **Risk:** 1 x 40 ticks x $0.50 = $20.00, under the cap.\n';
   const A = 'VERDICT: APPROVE - size 1, risk $20.00, trade_lifecycle long with the 1h up trend, 2R';
   const B = 'VERDICT: APPROVE - size 1, risk $20.00, trade_lifecycle long limit 21500 (stop 40 ticks, target 80 ticks, 2R) on the prop_portfolio full verdict, 1h up, 4h up, late morning window';
-  for (const [label, text, line] of [['case A', `${CHECKS}\nSize: 1\n${A}\n${FACTS}`, A], ['case B', `7 Risk: order_plan gives 1 MNQ, stop 40 ticks, $20.00.\nSize: 1\n${B}\n${FACTS}`, B]]) {
-    const s = setup(p2(text));
-    const r = await E.runEntry(s.deps, s.cycle());
-    assert.deepStrictEqual(s.calls.map(c => c.role), ['phase2', 'trade-executor'], `${label}: no restatement, the executor runs`);
-    assert.strictEqual(r.entry.outcome, 'executed', label);
-    assert.strictEqual(r.entry.vetoBasis, undefined, label);
+  for (const [label, text] of [['case A', `${CHECKS}\nSize: 1\n${A}\n${FACTS}`], ['case B', `7 Risk: order_plan gives 1 MNQ, stop 40 ticks, $20.00.\nSize: 1\n${B}\n${FACTS}`]]) {
+    // A clean restatement: the executor runs on its line; the decisive record (the gate's) approves.
+    let s = setup(p2(text, CLEAN));
+    let r = await E.runEntry(s.deps, s.cycle());
+    assert.deepStrictEqual(s.calls.map(c => c.role), ['phase2', 'restate', 'trade-executor'], `${label}: restated once, then the executor`);
+    assert.deepStrictEqual([r.entry.outcome, r.entry.restated.kind, r.entry.restated.outcome, r.entry.restated.size], ['executed', 'reads-as-veto', 'approved', 1], label);
     assert.deepStrictEqual(r.entry.size, { approved: 1, record: 1, ordered: 1 }, label);
-    assert.ok(s.calls[1].request.includes(`The risk manager's line: ${line}.`), `${label}: ${s.calls[1].request}`);
+    assert.ok(s.calls[2].request.includes('The risk manager\'s line: VERDICT: APPROVE - size 1, risk $20.00, trade_lifecycle long.'), `${label}: ${s.calls[2].request}`);
+    const decisive = RR.readRoleRuns(s.rolesFile).filter(x => x.role === 'risk-manager').pop();
+    assert.strictEqual(require('../../scripts/lib/trading/roles-ran').verdictOf(decisive.text), 'APPROVE', `${label}: the gate reads the restated record`);
+    // An answer that repeats the prose, or the default unreadable one: the first report's outcome, no order.
+    for (const answer of [`Size: 1\n${B}`, 'Restated as asked.']) {
+      s = setup(p2(text, answer));
+      r = await E.runEntry(s.deps, s.cycle());
+      assert.deepStrictEqual([s.calls.map(c => c.role), r.entry.outcome, r.entry.vetoBasis, s.journal], [['phase2', 'restate'], 'vetoed', 'misread', []], `${label}: ${answer}`);
+    }
   }
   // The same prose around a real VETO: vetoed on its own line, no restatement, no order.
   const VETO = 'VERDICT: VETO - room: stand aside';
@@ -452,10 +461,10 @@ test('runEntry: prose naming the verdict is no decision (fix/verdict-line-misrea
     const r = await E.runEntry(s.deps, s.cycle());
     assert.deepStrictEqual([s.calls.map(c => c.role), r.entry.outcome, r.entry.why, s.journal], [['phase2'], 'vetoed', VETO, []], label);
   }
-  // The checks list with no VERDICT line: no approval (phase 2 asked again, as for any report without one), no order.
-  const s = setup(p2(`${CHECKS}\nSize: 1\n${FACTS}`));
+  // The checks list with no VERDICT line: a veto as on main (nothing approves, so nothing to restate), no order.
+  const s = setup(p2(`${CHECKS}\nSize: 1\n${FACTS}`, CLEAN));
   const r = await E.runEntry(s.deps, s.cycle());
-  assert.deepStrictEqual([s.calls.map(c => c.role).filter(x => x !== 'phase2'), r.entry.outcome, s.journal], [[], 'no-trade', []]);
+  assert.deepStrictEqual([s.calls.map(c => c.role), r.entry.outcome, s.journal], [['phase2'], 'vetoed', []]);
 });
 
 test('runEntry: phase 2\'s approved size sets the order: exactly the smaller of it and the record\'s (a cut built by order_plan); no readable size, or order_plan over it, no order', async () => {

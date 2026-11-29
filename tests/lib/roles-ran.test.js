@@ -483,10 +483,12 @@ test('approvedPhase2: the latest phase-2 report of a complete round that approve
   assert.strictEqual(approvedPhase2(file, null), null);
 });
 
-// --- Prose that names the verdict is no decision (fix/verdict-line-misread). Two replay approvals were read as vetoes:
-// a bulleted list under "Checks behind the verdict:" (its first item's label, "Trigger", read as the decision), and
-// "... on the policy's full verdict, 1h up, ..." on the VERDICT line itself (the timeframe "1h" read as a number of
-// contracts). Hand-written reports in those two shapes (sizes and prices are this test's own, tick-correct for MNQ).
+// --- Prose naming the verdict (fix/verdict-line-misread). Two replay approvals were read as vetoes and never restated:
+// a list under "Checks behind the verdict:" (its first item's label, "Trigger", read as the decision), and "... on the
+// policy's full verdict, 1h up, ..." on the VERDICT line itself (the timeframe "1h" read as a number of contracts). The
+// reading is main's (a veto for the gate, every reader); only the restatement trigger changes: where nothing else in the
+// report refuses, such a report is asked once to restate (phase2-restate.js), and only a clean restated line approves.
+// Hand-written reports in those two shapes (sizes and prices this test's own, tick-correct for MNQ).
 const RR = require('../../scripts/lib/trading/roles-ran');
 const RESTATE = require('../../scripts/lib/trading/phase2-restate');
 const CHECKS = [
@@ -498,95 +500,101 @@ const CHECKS = [
   '- **Trend:** the 1h is down, so the short is with the rule.',
   '',
 ].join('\n');
-const CASE_A = verdict => `${CHECKS}\nSize: 4\n${verdict}\nFACTS: window opening drive; entries allowed; trend short allowed`;
+const FACTS_A = 'FACTS: window opening drive; entries allowed; trend short allowed';
+const CASE_A = verdict => `${CHECKS}\nSize: 4\n${verdict}\n${FACTS_A}`;
 const A_APPROVE = 'VERDICT: APPROVE - size 4, risk $120.00, trade_lifecycle short with the 1h down trend, 2R';
 const B_LINE = (n, tail = 'on the prop_portfolio full verdict, 1h up, 4h up, late morning window') => `VERDICT: APPROVE - size ${n}, risk $${(n * 15).toFixed(2)}, trade_lifecycle long limit 20050 (stop 30 ticks, target 60 ticks, 2R) ${tail}`;
 const CASE_B = (verdict = B_LINE(12)) => `7 Risk: order_plan gives 12 MNQ, limit 20050, stop 30 ticks (20042.50), target 60 ticks (20065, 2R). Risk $180.00 before fees, under the cap.\nSize: 12\n${verdict}\nFACTS: window late morning; entries allowed; trend long allowed`;
 const VETO_LINE = 'VERDICT: VETO - room: stand aside';
+const V3 = 'VERDICT: APPROVE - size 3, risk $60.00, trade_lifecycle long\nFACTS: window late morning; entries allowed';
+// The gate's round: phase 1, then this phase-2 report (assessRound, as the hook and the gateway judge it).
+const gateRefuses = text => RR.assessRound({ calls: [{ role: 'risk-manager', start: 1, end: 2, text: 'Risk state: ok' }, { role: 'risk-manager', start: 3, end: 4, text }], launches: [] }, 'lean').missing.length > 0;
 
-test('verdict reading: a list under "Checks behind the verdict:" and "full verdict, 1h up" on the VERDICT line are prose: each approval approves at its size, no restatement', () => {
+test('verdict reading: both replay shapes still read as a veto (every reader, the gate too), and are now restated once; a clean restatement approves at most the first report\'s size', () => {
   for (const [label, text, size] of [['case A', CASE_A(A_APPROVE), 4], ['case B', CASE_B(), 12]]) {
-    assert.strictEqual(RR.verdictProblem(text), null, label);
-    assert.strictEqual(RR.verdictOf(text), 'APPROVE', label);
-    assert.deepStrictEqual(RR.approvedSize(text), { size }, label);
-    assert.strictEqual(RR.approvalReadAsVeto(text), null, label);
-    assert.strictEqual(RR.verdictLineRefuses(text), false, label);
-    assert.strictEqual(RESTATE.restateDue(text), null, `${label}: it reads fine, nothing to restate`);
-    assert.match(RR.decisiveLine(text), /^VERDICT: APPROVE - size \d+, /, label);
+    assert.strictEqual(RR.verdictOf(text), 'VETO', label);
+    assert.ok(gateRefuses(text), `${label}: the gate refuses the first report`);
+    assert.strictEqual(RR.verdictLineRefuses(text), false, `${label}: no real veto`);
+    assert.ok(RR.approvalReadAsVeto(text), label);
+    const due = RESTATE.restateDue(text);
+    assert.deepStrictEqual([due && due.kind, due && due.ceiling], ['reads-as-veto', size], label);
+    // A clean answer approves, bound by the first report's size; one that repeats the prose still reads as a veto.
+    const ok = RESTATE.readRestatement(text, `Size: ${size + 5}\nVERDICT: APPROVE - size ${size + 5}, risk $1.00`, due.ceiling);
+    assert.deepStrictEqual([ok.outcome, ok.size], ['approved', size], label);
+    assert.strictEqual(RR.verdictOf(ok.text), 'APPROVE', label);
+    assert.ok(!gateRefuses(ok.text), `${label}: the decisive record passes the gate`);
+    const again = RESTATE.readRestatement(text, `Size: ${size}\n${B_LINE(size)}`, due.ceiling);
+    assert.strictEqual(again.outcome, 'unreadable', `${label}: the same prose again is no answer`);
+    assert.strictEqual(RESTATE.readRestatement(text, VETO_LINE, due.ceiling).outcome, 'vetoed', label);
   }
-  // Every timeframe after a mid-line keyword is no count: 1h, 4h, 15m, 1d, 1w, 30min.
+  // Every timeframe after a mid-line keyword, with nothing else refusing: restated.
   for (const tf of ['1h', '4h', '15m', '3m', '1d', '1w', '30min']) {
-    assert.strictEqual(RR.verdictOf(CASE_B(B_LINE(12, `on the full verdict, ${tf} up`))), 'APPROVE', tf);
-    assert.strictEqual(RR.verdictOf(`Per the full verdict ${tf} aligned.\n${B_LINE(3)}`), 'APPROVE', tf);
-  }
-  // A heading-style label at a line's end, a list under it whose items carry their own labels.
-  for (const list of ['Checks behind the verdict:\n- **Room:** 2R to the prior high', 'The reasons for my decision:\n1. Context: the window is open', 'What the verdict rests on —\n* Trend: 1h up']) {
-    assert.strictEqual(RR.verdictOf(`${list}\n${B_LINE(3)}`), 'APPROVE', list);
+    assert.strictEqual(RESTATE.restateDue(CASE_B(B_LINE(12, `on the full verdict, ${tf} up`))).kind, 'reads-as-veto', tf);
   }
 });
 
-test('verdict reading, fail closed: a real VETO in either shape still vetoes; a conflicting decision line refuses; no VERDICT line approves nothing; an APPROVE with no readable size sizes nothing', () => {
-  // A real VETO, whatever prose surrounds it.
+test('verdict reading, fail closed: a real VETO, a conflicting refusal, or a refusal inside the list or the timeframe sentence is never restated; no VERDICT line, no approval', () => {
+  // A real VETO, whatever prose surrounds it: a veto, never restated.
   for (const text of [CASE_A(VETO_LINE), CASE_B(VETO_LINE), `${CHECKS}\n${B_LINE(4).replace('APPROVE', 'VETO')}`, CASE_B(`${VETO_LINE}, on the full verdict, 1h up`)]) {
     assert.strictEqual(RR.verdictOf(text), 'VETO', text);
-    assert.match(RR.decisiveLine(text), /^VERDICT: VETO/, text);
-    assert.strictEqual(RESTATE.restateDue(text), null, 'a veto is never restated');
+    assert.match(RR.decisiveLine(text), /VETO/, text);
+    assert.strictEqual(RESTATE.restateDue(text), null, text);
   }
-  // Two decision lines that conflict: refused, in both shapes, either order.
-  for (const other of [VETO_LINE, 'Decision: skip', 'VERDICT: skip', '8 Decision: pass', 'Sizing verdict: skip x0.5', 'Room is short; decision pass.']) {
+  // A second VERDICT-keyword refusal beside the shape: a veto, never restated.
+  for (const other of [VETO_LINE, 'VERDICT: skip', 'Sizing verdict: skip x0.5', 'The verdict: stand aside']) {
     for (const text of [`${other}\n${CASE_A(A_APPROVE)}`, `${CASE_A(A_APPROVE)}\n${other}`, `${other}\n${CASE_B()}`, `${CASE_B()}\n${other}`]) {
-      assert.strictEqual(RR.verdictOf(text), 'VETO', `${other}: ${text.slice(0, 40)}`);
+      assert.strictEqual(RR.verdictOf(text), 'VETO', text);
+      assert.strictEqual(RESTATE.restateDue(text), null, text);
     }
   }
-  // No VERDICT line: nothing approves, nothing is sized (the runner restates nothing and orders nothing).
-  for (const text of [CASE_A('VERDICT pending'), CHECKS, CASE_B('').replace(/\nSize: 12\n/, '\n')]) {
-    assert.notStrictEqual(RR.verdictOf(text), 'APPROVE', text);
+  // The review's shapes (fix/verdict-line-misread round 2): each a veto at the gate; those under "verdict" never restated.
+  const hard = [
+    'The sizing verdict:\n- **Skip:** room to the 1h swing is 4 ticks', // the item's label is the refusal
+    'The sizing verdict:\n- **Contracts:** 0, the soft stop is reached', // a count as its value
+    'My verdict:\n- **Call:**\n  veto, room is short', // the value on the next line
+    'Checks behind the verdict:\n- **Trigger:** the long is the record\'s\n- **Outcome:** stand aside, the daily stop is hit', // a later item
+    'Checks behind the verdict:\n- **Trigger:** the long\n- **Room:** we pass on it', // a refusal sentence in a later item
+    'Checks behind the verdict:\n- **Trigger:** the long\n- **Room:** not enough, wait for the retest', // a strong refusal
+    'Checks behind the verdict:\n- **Trigger:** the long\n- **Call:** hold', // a refusal word first
+    'Checks behind the verdict:\n- **Vetoed on:** room', // a veto word
+    'Checks behind the verdict:\n- **Trigger:**', // no value
+    'Room is short on the full verdict, 1h up; skip this one.', // a refusal after the timeframe
+    'on the full verdict, 1h up, so stand aside', // a strong refusal after it
+    'on the full verdict, 1h up, hold', // a refusal word after it
+    'on the full verdict, 1h up, I veto it', // a veto word
+    'Sizing verdict 0m', // a zero shaped like a timeframe
+  ];
+  for (const p of hard) {
+    const text = `${p}\n${V3}`;
+    assert.strictEqual(RR.verdictOf(text), 'VETO', p);
+    assert.ok(gateRefuses(text), `${p}: the gate refuses`);
+    assert.strictEqual(RESTATE.restateDue(text), null, `${p}: never restated`);
+    assert.notStrictEqual(RR.verdictOf(p), 'APPROVE', `${p}: alone, no approval`);
   }
-  assert.strictEqual(RR.verdictOf(CHECKS), null, 'the list alone decides nothing (it was read as a veto)');
-  assert.ok(RR.approvedSize(CHECKS).error);
-  // An APPROVE with no size on its line: approves, but sizes nothing (with or without a Size line).
-  for (const text of [CASE_B('VERDICT: APPROVE - risk $180.00, on the full verdict, 1h up'), CASE_B('VERDICT: APPROVE - risk $180.00, on the full verdict, 1h up').replace('Size: 12\n', ''),
-    CASE_A('VERDICT: APPROVE - risk $120.00, trade_lifecycle short')]) {
-    assert.strictEqual(RR.verdictOf(text), 'APPROVE', text);
+  // Under "decision" (main's reading, unchanged): a veto at the gate; restated as on main (a misread decision line is).
+  for (const p of ['My decision:\n- **Contracts:** 0, the soft stop is reached', 'Given the sizing decision 15m hold']) {
+    assert.strictEqual(RR.verdictOf(`${p}\n${V3}`), 'VETO', p);
+    assert.ok(gateRefuses(`${p}\n${V3}`), p);
+  }
+  // An uncounted later report holding such a refusal still blocks (assessRound's later veto reads it as main does).
+  const hidden = 'My decision:\n- **Skip:** the daily stop is hit';
+  assert.strictEqual(RR.verdictOf(hidden), 'VETO');
+  const late = { calls: [{ role: 'risk-manager', start: 1, end: 3, text: 'Risk state: ok' }, { role: 'risk-manager', start: 2, end: 9, text: hidden }, { role: 'risk-manager', start: 4, end: 5, text: V3 }], launches: [] };
+  assert.ok(RR.assessRound(late, 'lean').missing.length > 0);
+  // No VERDICT line: no approval, no size, nothing to restate.
+  for (const text of [CHECKS, `${CHECKS}\nSize: 4\n${FACTS_A}`, CASE_B('').replace(/\nSize: 12\n/, '\n')]) {
+    assert.notStrictEqual(RR.verdictOf(text), 'APPROVE', text);
     assert.ok(RR.approvedSize(text).error, text);
+    assert.strictEqual(RESTATE.restateDue(text), null, text);
   }
+  // An approval with no size on its line beside the shape: nothing bounds a restatement, so none (no trade).
+  assert.strictEqual(RESTATE.restateDue(CASE_B('VERDICT: APPROVE - risk $180.00, on the full verdict, 1h up').replace('Size: 12\n', '')), null);
 });
 
-test('verdict reading, no new approval path: the label, the list and the mid-line keyword never approve; their refusals still refuse', () => {
-  // Without a line-start VERDICT line, none of these approve.
-  for (const text of ['Checks behind the verdict:\nAPPROVE - size 4', 'Checks behind the verdict: APPROVE - size 4', 'on the full verdict, 1h up', 'the full verdict, size 4',
-    'Checks behind the verdict:\n- **Verdict:** see below', `${CHECKS}\nSize: 4`, 'as the verdict\nAPPROVE - size 4', 'The reasons for my decision:\napprove']) {
-    assert.notStrictEqual(RR.verdictOf(text), 'APPROVE', text);
+test('verdict reading, unchanged: every reader keeps main\'s reading (the shapes read as a veto, alone too); a line-start keyword still decides on any word', () => {
+  for (const p of [CHECKS, 'on the full verdict, 1h up', 'Checks behind the verdict:\n- **Room:** 2R to the prior high']) assert.strictEqual(RR.verdictOf(p), 'VETO', p);
+  for (const r of ['Verdict:\n- **Trigger:** the short', 'VERDICT: 1h up', '## Verdict: 1h up', 'on the full verdict: 1h up', 'on the full verdict - 1h up']) {
+    assert.strictEqual(RR.verdictOf(`${r}\n${V3}`), 'VETO', r);
+    assert.strictEqual(RESTATE.restateDue(`${r}\n${V3}`), null, `${r}: a VERDICT-keyword refusal outside the two shapes is never restated`);
   }
-  // A label at a line's end whose next line refuses, or is a bare number: still a refusal beside an approval.
-  for (const r of ['Checks behind the verdict:\nskip', 'The verdict:\nno trade', 'Checks behind the verdict:\n- PASS, no room', 'The verdict:\n0', 'The sizing verdict:\n2.',
-    'Checks behind the verdict:\n1. Stand aside, no room']) {
-    for (const text of [`${r}\n${B_LINE(3)}`, `${B_LINE(3)}\n${r}`]) assert.strictEqual(RR.verdictOf(text), 'VETO', text);
-  }
-  // Under a mid-line label at a line's end, only a list item with its own label ("- **Trigger:** ...") is no decision; any
-  // other next line decides on its first word, as before (a lowercase veto, a count, a cut, prose); a labelled item that
-  // states a refusal or a veto still refuses (a "passed" item too: fails closed).
-  for (const r of ['The verdict:\nI veto this', 'The verdict:\nveto', 'The sizing verdict:\n2 contracts', 'The sizing verdict:\nsize 2', 'The sizing verdict:\ntrim to 2',
-    'The sizing verdict:\nSit this one out', 'The sizing verdict:\nDo not take it', 'The verdict:\nwe pass on it', 'Checks behind the verdict:\n- the room is short, so skip',
-    'Checks behind the verdict:\n- **Call:** skip', 'Checks behind the verdict:\n- **Call:** hold', 'Checks behind the verdict:\n- **Room:** I veto it, no room', 'Checks behind the verdict:\n- **Vetoed on:** room',
-    'Checks behind the verdict:\n- **Room:** stand aside', 'Checks behind the verdict:\n- **Reason check:** passed']) {
-    for (const text of [`${r}\n${B_LINE(3)}`, `${B_LINE(3)}\n${r}`]) assert.strictEqual(RR.verdictOf(text), 'VETO', text);
-  }
-  // A bare label ending the report (nothing under it) still refuses, as on main.
-  for (const r of ['Checks behind the verdict:', 'Checks behind the verdict:\n\n']) assert.strictEqual(RR.verdictOf(`${B_LINE(3)}\n${r}`), 'VETO', r);
-  // A number of contracts after a mid-line keyword still refuses; so does any word after its label separator, a timeframe too.
-  for (const r of ['the full verdict, 0 contracts', 'the full verdict 3', 'my verdict, 2 lots', 'the decision 0 contracts', 'Sizing verdict: 1h', 'Sizing verdict: trigger',
-    'the full verdict, 0.5x', 'the full verdict 1.5', 'the full verdict, 2x', 'on the full verdict, 21 MNQ', 'on the full verdict - 1h up', 'on the full verdict: 1h up']) {
-    for (const text of [`${r}\n${B_LINE(3)}`, `${B_LINE(3)}\n${r}`]) assert.strictEqual(RR.verdictOf(text), 'VETO', text);
-  }
-  // A line-start keyword still decides on whatever follows it, a list item's label or a timeframe too.
-  for (const r of ['Verdict:\n- **Trigger:** the short', 'VERDICT: 1h up', 'Decision:\n- **Room:** short', '## Verdict: 1h up']) {
-    assert.strictEqual(RR.verdictOf(`${r}\n${B_LINE(3)}`), 'VETO', r);
-  }
-});
-
-test('verdict reading, other readers: a phase-1 report holding the checks list (no VERDICT line) has no verdict (it was read as a veto)', () => {
-  const phase1 = '## Risk state: account active\nChecks behind the verdict:\n- **Budget:** $900 left\n- **Streak:** none';
-  assert.strictEqual(RR.verdictOf(phase1), null);
-  assert.strictEqual(RR.verdictOf(`${phase1}\nVETO rules hold: none`), 'VETO', 'a capital VETO anywhere still refuses');
 });

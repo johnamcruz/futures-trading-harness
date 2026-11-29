@@ -214,10 +214,8 @@ const NOT_APPROVED = 'risk-manager phase 2 approving the plan (its latest verdic
 // "PLAN 8 Decision:", "**Step 8, decision:**", "Phase 2 VERDICT:"). Anywhere else on a line it never approves, and it
 // refuses only when it states a refusal: a label separator after it (up to three words between: ':', '=', '|', an
 // arrow, an ellipsis, a dash; "Sizing verdict: skip", "My decision here: skip") and the decision after that separator
-// not approve/take, or with none, a refusal word or a number (not a timeframe: "full verdict, 1h up") right after it
-// ("Room is short; decision pass"), or at the line's end a refusal starting the next line (proseRefusal). A label
-// separator at the line's end: the next line's first word decides, unless that line is a labelled list item stating no
-// refusal ("Checks behind the verdict:" over "- **Trigger:** ..." decides nothing: listUnder). Other prose ("the verdict's size", "the verdict ceiling",
+// not approve/take, or with none, a refusal word or a number right after it ("Room is short; decision pass"), or at the
+// line's end a refusal starting the next line (proseRefusal). Other prose ("the verdict's size", "the verdict ceiling",
 // "a decision on ...") decides nothing. Owner-approved 2026-10-24 (a replay's approvals read as vetoes by prose naming
 // the verdict). A decision occurrence: after it, qualifier tokens (final, phase, risk, overall, a
 // number) and anything in (), [] or \u00ab\u00bb are skipped, then the first token after any separators (':', '-', '|', '/', '=',
@@ -255,10 +253,6 @@ const PROSE = new Set(['is', 'was', 'to', 'says', 'said', 'for', 'on', 'of', 'in
 // A target's multiple right after the keyword ("..., full verdict, 2R with the record's trail target"): not a decision and
 // not a number of contracts, so it neither approves nor refuses.
 const R_MULTIPLE = /^[^A-Za-z0-9]*\d+(?:\.\d+)?R\b/i;
-// A timeframe right after a keyword in mid-line prose ("..., full verdict, 1h up, 4h up"): the bars named, not a number of
-// contracts, so it refuses nothing there (a replay's approval read as a veto on "1h"). Only there: a line-start keyword,
-// a heading or a label separator still refuses on it ("VERDICT: 1h up", "Sizing verdict: 1h").
-const TIMEFRAME = /^\d+(?:m|min|h|hr|d|w)$/i;
 // The first label separator in the prose that follows a line-start keyword (':', '=', '|', an arrow, an ellipsis, a dash),
 // not followed by a digit: "verdict for MNQ long: reduce" (the ":" in "15:45" is no separator).
 const PROSE_SEPARATOR = /(?:[:=|\u2192\u21d2\u2026\u2013\u2014]|->|\.{3}|-(?=\s))(?![0-9])/;
@@ -348,7 +342,7 @@ function proseRefusal(lines, i, rest) {
   if (/[A-Za-z0-9]/.test(rest)) {
     const lead = /^\s+([A-Za-z]+)\b/.exec(rest);
     const word = lead && PROSE.has(lead[1].toLowerCase()) ? '' : firstWord(rest);
-    if (REFUSALS.has(word) || (/^\d/.test(word) && !TIMEFRAME.test(word))) return { word, line: lines[i] };
+    if (REFUSALS.has(word) || /^\d/.test(word)) return { word, line: lines[i] };
     return sentenceRefusal(lines[i], rest);
   }
   const j = lines.findIndex((l, k) => k > i && l.trim());
@@ -370,21 +364,36 @@ function sentenceRefusal(line, rest) {
   return m ? { word: m[0].toLowerCase().split(/[\s-]+/)[0], line } : null;
 }
 
+// The two shapes a replay's approvals were misread on (fix/verdict-line-misread): still read as a refusal here, as
+// before, but marked `restatable`, so the runner asks phase 2 once to restate (verdictLineRefuses, phase2-restate.js);
+// only a clean restated line approves. Each mark needs nothing else in its text to refuse.
 // A list item with its own short label: a marker or numbering, markup, up to four words, ':' ("- **Trigger:** a short at
-// ...", "1. Context: the window is open").
+// ...", "1. Context: the window is open"); [1] the label, [2] its value.
 const LABELLED_ITEM = /^\s*(?:[-*+•]|\d+[.)])\s+[*_`]*([A-Za-z][A-Za-z0-9'/-]*(?:\s+[A-Za-z0-9'/-]+){0,3})[*_`]*\s*:[*_`]*\s*(.*)$/;
+const statesRefusal = s => VETO_WORD.test(s) || SENTENCE_REFUSAL.test(s) || STRONG_REFUSAL.test(s);
 /**
- * A mid-line label at its line's end heads a list ("Checks behind the verdict:" over "- **Trigger:** ..."): true when the
- * next non-empty line is a labelled list item whose value states no refusal (no veto word, no refusal sentence, no
- * refusal word first). Such a label decides nothing; any other next line decides on its first word, as before.
+ * A mid-line label at its line's end heading a list ("Checks behind the verdict:" over "- **Trigger:** ..."), with no
+ * refusal anywhere in the list: the next non-empty line a labelled item with a value, the first value not a number;
+ * in every item and continuation line up to a blank line, no label or value led by a refusal word, no veto word, no
+ * refusal sentence or strong refusal.
  */
 function listUnder(lines, i) {
   const j = lines.findIndex((l, k) => k > i && l.trim());
-  const item = j === -1 ? null : LABELLED_ITEM.exec(lines[j]);
-  if (!item) return false;
-  const value = item[2];
-  return !VETO_WORD.test(lines[j]) && !SENTENCE_REFUSAL.test(value) && !STRONG_REFUSAL.test(value) && !REFUSALS.has(firstWord(value));
+  const first = j === -1 ? null : LABELLED_ITEM.exec(lines[j]);
+  if (!first || !first[2].trim() || /^[^A-Za-z0-9]*\d/.test(first[2])) return false;
+  for (let k = j; k < lines.length && lines[k].trim(); k += 1) {
+    const item = LABELLED_ITEM.exec(lines[k]);
+    if (item && (!item[2].trim() || REFUSALS.has(firstWord(item[1])) || REFUSALS.has(firstWord(item[2])))) return false;
+    if (!item && REFUSALS.has(firstWord(lines[k]))) return false;
+    if (statesRefusal(lines[k])) return false;
+  }
+  return true;
 }
+// A timeframe of one or more bars ("1h", "15m"), not a zero ("0m").
+const TIMEFRAME = /^[1-9]\d*(?:m|min|h|hr|d|w)$/i;
+/** A mid-line keyword's refusal that is only a timeframe ("..., full verdict, 1h up, 4h up"): nothing after it refuses. */
+const timeframeOnly = (word, line, after) => TIMEFRAME.test(word) && !statesRefusal(line)
+  && ![...String(after).matchAll(/[A-Za-z0-9]+/g)].some(t => REFUSALS.has(t[0].toLowerCase()));
 
 // What follows a keyword: the rest of its line and the next non-empty line (a refusal may sit in either).
 const restOf = (lines, i, after) => {
@@ -392,7 +401,7 @@ const restOf = (lines, i, after) => {
   return `${after} ${j === -1 ? '' : lines[j]}`;
 };
 
-/** Every decision in a text: [{ keyword, word (lower case), line }], one per occurrence of the word; `mid` and `rest` on one that is not at its line's start (the sentence after the keyword). */
+/** Every decision in a text: [{ keyword, word (lower case), line }], one per occurrence of the word; `mid` and `rest` on one that is not at its line's start (the sentence after the keyword); `restatable` ('list' | 'timeframe') on a refusal in the two misread shapes (listUnder, timeframeOnly). */
 function decisionLines(text) {
   const lines = String(text || '').replace(/\r\n|[\r\u2028\u2029\u0085]/g, '\n').split('\n').map(plainLine);
   const out = [];
@@ -414,7 +423,7 @@ function decisionLines(text) {
       const sep = label ? LABEL.exec(after) : null;
       if (label && !sep) {
         const refused = proseRefusal(lines, i, after);
-        if (refused) out.push({ keyword: m[1].toLowerCase(), word: refused.word, line: refused.line, mid: true, rest: restOf(lines, i, after) });
+        if (refused) out.push({ keyword: m[1].toLowerCase(), word: refused.word, line: refused.line, mid: true, rest: restOf(lines, i, after), ...(timeframeOnly(refused.word, lines[i], after) ? { restatable: 'timeframe' } : {}) });
         continue;
       }
       // A mid-line label's value that is a target's multiple ("the verdict: 3R target kept") decides nothing; a keyword that
@@ -437,7 +446,7 @@ function decisionLines(text) {
       }
       let { word } = d;
       let line = lines[i];
-      if (!word && label && listUnder(lines, i)) continue;
+      const list = !word && label && listUnder(lines, i);
       if (!word) {
         // A heading: the decision is the next non-empty line's first token, unless that line holds the word itself.
         const j = lines.findIndex((l, k) => k > i && l.trim());
@@ -446,7 +455,7 @@ function decisionLines(text) {
         line = `${lines[i]} ${j === -1 ? '' : lines[j]}`;
       }
       if (label && AGREE.has(word)) continue;
-      out.push({ keyword: m[1].toLowerCase(), word, line, mid: label, rest: restOf(lines, i, after) });
+      out.push({ keyword: m[1].toLowerCase(), word, line, mid: label, rest: restOf(lines, i, after), ...(list ? { restatable: 'list' } : {}) });
     }
   }
   return out;
@@ -498,7 +507,8 @@ function decisiveLine(text) {
   if (v === 'APPROVE') return one(approvingLines(text)[0].line);
   if (v !== 'VETO') return '';
   const lines = decisionLines(text);
-  const refusing = lines.find(l => !AGREE.has(l.word)) || lines.find(l => VETO_WORD.test(l.line));
+  // A real refusal before a restatable one (the VETO line, not the checks list above it).
+  const refusing = lines.find(l => !AGREE.has(l.word) && !l.restatable) || lines.find(l => !AGREE.has(l.word)) || lines.find(l => VETO_WORD.test(l.line));
   if (refusing) return one(refusing.line);
   // The report says VETO elsewhere (verdictProblem's last rule): that line, as shown.
   const veto = plainLine(String(text || '')).split(/\r\n|\r|\n/).find(l => VETO_WORD.test(l));
@@ -670,7 +680,9 @@ function verdictSize(text) {
  * reading, its sentence-refusal rule too: "VERDICT: VETO - room", "The verdict is veto", "Sizing verdict: skip"), or a
  * line that starts with a veto ("VETO - room"). A veto word elsewhere on an approving VERDICT line ("size 3, no veto
  * needed", "(veto-free)") doesn't: such a report is restated and the answer read strictly (owner's goal, 2026-10-24:
- * never lose a good setup to the reading). The runner never restates a refusing report (phase2-restate.js).
+ * never lose a good setup to the reading). The runner never restates a refusing report (phase2-restate.js). Nor does
+ * a restatable line (decisionLines: a list under a mid-line label, a timeframe after a mid-line keyword, nothing else in
+ * its text refusing): it still reads as a refusal (verdictOf), and the report is restated.
  */
 const STARTS_VETO = /^[\s>#*_`|+\-\u2022]*(?:\d+[.)][\s>#*_`|]*)?veto(?:ed|es)?\b/i;
 // A mid-line "...verdict cuts nothing: no pacing rule holds" reads as a label whose decision is "no": the report is no
@@ -701,7 +713,8 @@ const midNegation = l => {
   return Boolean(at) && !LEAD_DECISION.test(lead(l.word)) && BENIGN_NO.test(at[1]);
 };
 function verdictLineRefuses(text) {
-  if (decisionLines(text).some(l => l.keyword === 'verdict' && !AGREE.has(l.word) && !midNegation(l))) return true;
+  // A restatable line (the two misread shapes, decisionLines) is no real veto: it is restated.
+  if (decisionLines(text).some(l => l.keyword === 'verdict' && !AGREE.has(l.word) && !l.restatable && !midNegation(l))) return true;
   return String(text || '').replace(/\r\n|[\r\u2028\u2029\u0085]/g, '\n').split('\n').some(l => STARTS_VETO.test(plainLine(l)));
 }
 
