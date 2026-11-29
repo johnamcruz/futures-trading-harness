@@ -21,6 +21,18 @@
  * names without votes: the line as the skill's template reads today) states no vote: the totals stand alone (status
  * `totals`), the names kept as written in `listed` (any tail item that is not a vote), never mapped to a category.
  *
+ *
+ * The totals may carry their reasons in brackets, as the head trader writes them (nested brackets, `;` and `:` inside them
+ * the reason's own; a bracket cut off unclosed runs to the line's end, hiding what follows):
+ *
+ *   5 Confluence: for 3 (structure: 15m BOS up; location: above VWAP; trigger), against 1 (liquidity: day high close), neutral 2 (participation, context)
+ *
+ * The counts are read from the line's depth-0 text only (a count inside a bracket is never one; two counts in a line, one
+ * per side, read neither). The brackets give the six votes only when every count's bracket names exactly that many
+ * categories plainly (bare names `,` apart, or `<category>: <reason>` items `;` apart, the reason naming no other), none
+ * twice, closed, all six, and no vote stated in the tail disagrees (`reasons: read`); else the totals alone
+ * (`reasons: not read`; null with no bracket). For and against counted with no neutral is incomplete: unknown, with why.
+ *
  *   status   read      all six categories voted
  *            partial   some voted
  *            totals    the totals only
@@ -30,13 +42,14 @@
  *   counts   { for, against, neutral }: from the six votes when all are stated, else the written totals, else null
  *
  * A line is cut to 2000 characters before it is read, the stored `line` to 200 and each `listed` name to 40, and only the
- * last LINES_READ labelled lines (12, two per category) are read; the trailing dots go by a walk, never an end-anchored
- * pattern (a degenerate output costs a linear read and a small record).
+ * last LINES_READ labelled lines (12, two per category) are read; the trailing dots and the brackets go by a linear walk
+ * (skeleton), never an end-anchored or nested pattern (a degenerate output costs a linear read and a small record).
  *
  * Several lines (a draft, then the final PLAN): the last readable one, `lines` counting them all. Its side is the first
  * word of the `4 Setup:` line above it and below the previous Confluence line (`long`, `short`; else null).
  *
- *   parseConfluenceLine(text)   { status, why?, line, lines, votes, listed, totals, totalsMatch, counts, side, setupLine }
+ *   parseConfluenceLine(text)   { status, why?, line, lines, votes, listed, totals, totalsMatch, counts, reasons, side, setupLine }
+ *   skeleton(text)              { top, groups }: the line with each outermost bracket one HOLE, and their texts
  *   cycleConfluenceRead({ text, context })   the cycle log's record (+ symbol and its bar: the cycle's one symbol, or the
  *                               one the line names; with none, unknown with why); never throws
  */
@@ -52,10 +65,10 @@ const LABEL = /^[\s>#*_`|+\-•]*(?:\d+[.)]?[\s>#*_`|]*)?Confluence[*_`]*\s*:(.*
 // Read on the line's skeleton (skeleton below: each bracket one HOLE), so a count's reason in brackets sits between its
 // number and the next count, and a count inside a bracket is never read. Each separator is one optional mark with its own
 // spaces, so no two adjacent parts can match the same run (no backtracking).
-const HOLE = '\u0001';
-const TOTALS = /\bfor\s*(?:[:=]\s*)?(\d+)\s*(\u0001\s*)?(?:[,;]\s*)?against\s*(?:[:=]\s*)?(\d+)\s*(\u0001\s*)?(?:[,;]\s*)?neutral\s*(?:[:=]\s*)?(\d+)(\s*\u0001)?/i;
+const HOLE = '\uE000';
+const TOTALS = /\bfor\s*(?:[:=]\s*)?(\d+)\s*(\uE000\s*)?(?:[,;]\s*)?against\s*(?:[:=]\s*)?(\d+)\s*(\uE000\s*)?(?:[,;]\s*)?neutral\s*(?:[:=]\s*)?(\d+)(\s*\uE000)?/i;
 // For and against counted, no neutral: incomplete (said in why), never filled from the six.
-const NO_NEUTRAL = /\bfor\s*(?:[:=]\s*)?\d+\s*(?:\u0001\s*)?(?:[,;]\s*)?against\s*(?:[:=]\s*)?\d+/i;
+const NO_NEUTRAL = /\bfor\s*(?:[:=]\s*)?\d+\s*(?:\uE000\s*)?(?:[,;]\s*)?against\s*(?:[:=]\s*)?\d+/i;
 
 // The bounds of a read, as patterns: a line read, the line kept in the record, a listed name kept.
 const READ_LINE = /^[\s\S]{0,2000}/;
@@ -98,11 +111,10 @@ function skeleton(text) {
   if (depth > 0) { groups.push({ text: s.slice(start), closed: false }); top.push(HOLE); } else top.push(s.slice(run));
   return { top: top.join(''), groups };
 }
-const flat = text => skeleton(text).top.split(HOLE).join(' ');
 
 // A count's bracket names its categories when, item by item (`;` apart, nested brackets the reason's own), each is
 // `<category>: <reason>` (whose reason names no other category, bare or labelled) or bare categories `,` apart; any
-// other item, a cut bracket or a category named twice: null (the bracket is a reason, not votes).
+// other item or a cut bracket: null (the bracket is a reason, not votes; a category named twice, bracketVotes refuses).
 const LABELLED = /^([a-z-]+)\s*:/;
 const clean = s => trimmed(s.toLowerCase().replace(/[`*_"']/g, '').replace(/\s+/g, ' ').replace(/^ /, ''));
 const isLabel = p => { const m = LABELLED.exec(p); return Boolean(m) && CATEGORIES.includes(m[1]); };
@@ -120,7 +132,7 @@ function namesIn(group) {
     if (!pieces.every(p => CATEGORIES.includes(p))) return null;
     names.push(...pieces);
   }
-  return new Set(names).size === names.length ? names : null;
+  return names;
 }
 
 // The six votes from the counts' brackets: only when each bracket names exactly its count's categories (none for a 0
@@ -146,7 +158,7 @@ const REMARK_VOTE = /^\s*(for|against|neutral)\s*(?::[\s\S]*)?$/i;
 const remarkMark = inside => {
   const own = REMARK_VOTE.exec(inside.replace(/[`*_"']/g, ''));
   if (own) return ` @${own[1].toLowerCase()} `;
-  return plainItem(inside).split(/[ ,;]+/).some(w => VOTES.includes(w)) ? ' @? ' : ' ';
+  return plainItem(inside).split(/[ ,;()]+/).some(w => VOTES.includes(w)) ? ' @? ' : ' ';
 };
 
 // One vote: `<category> <vote>` (or its remark's `@<vote>`, agreeing); a bare category: `<category>`; else null.
@@ -175,8 +187,8 @@ const sumOf = t => t.for + t.against + t.neutral;
 // A listed item as written: a remark's mark shown as its vote in brackets (`(against)`, `(?)`), cut.
 const shown = item => cut(item.replace(/@(\S*)/g, '($1)'), KEEP_NAME);
 
-// A remark in the tail: a closed bracket read as remarkMark reads it (its nested brackets flattened), a cut one unknown.
-const remarkOf = g => (g.closed ? remarkMark(flat(g.text)) : ' @? ');
+// A remark in the tail: a closed bracket read as remarkMark reads it (a vote word in a nested bracket counts too), a cut one unknown.
+const remarkOf = g => (g.closed ? remarkMark(g.text) : ' @? ');
 
 function readLine(rest) {
   const { top, groups } = skeleton(rest);
