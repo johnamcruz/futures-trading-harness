@@ -18,7 +18,8 @@
  *                 size and cut its Size lines state, the smallest); none stated: null (no restatement)
  *     null: a VERDICT line whose decision refuses, or a line starting with a veto (a real veto, roles-ran.js
  *     verdictLineRefuses; a negated veto word on an approving VERDICT line is restated), no approving
- *     VERDICT line, an approval that reads fine, a report that states no size to bound it
+ *     VERDICT line, an approval that reads fine, a report that states no size to bound it, or a restatable block
+ *     (roles-ran.js restatableSizes) stating a size below the ceiling or a zero
  *   readRestatement(first, answer, ceiling, { root, symbols })
  *       { outcome: 'approved', size, line, text }   size = min(the answer's size, ceiling); `line` the VERDICT line the
  *                                                   executor and the journal get (its size the bound: rewritten when the
@@ -34,7 +35,7 @@
  *                                                   approving VERDICT line or a Size line stating a size
  */
 
-const { verdictOf, approvalReadAsVeto, approvedSize, restateCeiling, verdictLineRefuses, decisiveLine, statesSize, approvingVerdictLines } = require('./roles-ran');
+const { verdictOf, approvalReadAsVeto, approvedSize, restateCeiling, verdictLineRefuses, restatableSizes, decisiveLine, statesSize, approvingVerdictLines } = require('./roles-ran');
 const { factsFrom, factsLines, dropFactsLabels, checkFacts, otherSymbols } = require('./fact-claims');
 
 // The line an approvedSize error names, in its own quotes (the error's last quoted span), else ''.
@@ -60,7 +61,11 @@ function restateDue(text) {
     return null;
   }
   const c = restateCeiling(text);
-  return c.error ? null : { ...due, ceiling: c.size };
+  if (c.error) return null;
+  // A size a restatable block states (roles-ran.js restatableSizes: a list under a mid-line verdict label, a timeframe
+  // line) below the ceiling (a zero too: the ceiling is 1 or more) is a cut or a refusal in its own words: no restatement.
+  if (restatableSizes(text).some(n => n < c.size)) return null;
+  return { ...due, ceiling: c.size };
 }
 
 function readRestatement(first, answer, ceiling, { root = null, symbols = [] } = {}) {

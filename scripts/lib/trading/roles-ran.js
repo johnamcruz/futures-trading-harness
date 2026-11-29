@@ -379,31 +379,53 @@ const statesRefusal = s => SENTENCE_REFUSAL.test(s) || STRONG_REFUSAL.test(s) ||
 // or a smaller size ("trim to 1", "reduced to 2", "halved"). Arithmetic that leads with a count ("6 x 86 ticks ...") is none.
 const SIZE_VALUE = /^[^A-Za-z0-9]*(?:x\s*)?0(?:\.0+)?(?![.\d])|^[^A-Za-z0-9]*\d+\s*(?:contracts?|lots?|micros?|minis?)?\s*[.,;]?\s*$/i;
 const SMALLER = /\b(?:cut|cuts|trim|trims|trimmed|reduce|reduces|reduced|lower|lowers|lowered|scaled?\s+down|down)\s+to\b|\bhal(?:f|ve|ves|ved)\b/i;
-// A value led by a size ("size 0", "approve at 1", "at 2"); a size later in a value ("..., 2.47R, size 6.") restates the
-// order's own and is none.
-const SIZE_LED = /^[^A-Za-z0-9]*(?:size\s+\d|(?:approve[sd]?|take|enter)\s+(?:it\s+)?at\s+\d|at\s+\d)/i;
-const statesSizeValue = v => SIZE_VALUE.test(v) || SIZE_LED.test(v) || NO_SIZE.has(firstWord(v)) || SMALLER.test(v);
-// After a timeframe: a count, a zero multiplier or a size ("0 contracts", "x0", "size 1", "only 1"), or a smaller size.
-const COUNT_AFTER = /\b\d+\s*(?:contracts?|lots?|micros?|minis?)\b|\bx\s*0\b|\bsize\s+\d|\bonly\s+\d/i;
+const statesSizeValue = v => SIZE_VALUE.test(v) || NO_SIZE.has(firstWord(v)) || SMALLER.test(v);
+// After a timeframe: a zero multiplier ("x0"). Any size it states is compared with the VERDICT's (restatableSizes).
+const ZERO_MULTIPLIER = /\bx\s*0\b/i;
+// The sizes a restatable block states, compared with the restatement's ceiling (phase2-restate.js: one below it, or a
+// zero, is a cut or a refusal, so no restatement): "size 1", "the size is 1", "final size 0", "a smaller size, 2",
+// "at 1", "at size 1", "1 contract", "one contract", "take 1", "max 1", "only 1", "1 of the 3". A price ("at 18733")
+// is above any size and a distance ("at 2R", "at 40 ticks") is none.
+// Built on first use (SPELLED is defined below).
+const sizeSaidIn = () => new RegExp([
+  '\\bsize[\\s,:]+(?:is\\s+|of\\s+)?(\\d+)\\b',
+  '\\bat\\s+(?:size\\s+)?(\\d+)(?![.,]\\d|\\d|\\s*(?:ticks?|points?|pts?|R\\b|x\\b|%|am\\b|pm\\b|ET\\b))',
+  `\\b(\\d+|${SPELLED.join('|')})\\s+(?:contracts?|lots?|micros?|minis?)\\b`,
+  '\\b(?:take|max(?:imum)?|only)\\s+(\\d+)\\b',
+  '\\b(\\d+)\\s+of\\s+(?:the\\s+)?\\d+\\b',
+].join('|'), 'gi');
+function sizesIn(text) {
+  const out = [];
+  for (const m of String(text).matchAll(sizeSaidIn())) {
+    const tok = m.slice(1).find(x => x !== undefined);
+    out.push(/^\d+$/.test(tok) ? Number(tok) : SPELLED.indexOf(tok.toLowerCase()) + 1);
+  }
+  return out;
+}
+/** Every size the report's restatable blocks state (decisionLines' `block`): what restateDue compares with its ceiling. */
+const restatableSizes = text => decisionLines(text).filter(l => l.restatable).flatMap(l => sizesIn(l.block));
 /**
  * A mid-line label at its line's end heading a list ("Checks behind the verdict:" over "- **Trigger:** ..."), with no
  * refusal anywhere in the list: the next non-empty line a labelled item with a value, the first value not a number;
  * in every item and continuation line up to a blank line, a value (none empty), no label or value led by a refusal
- * word, no value stating a size (statesSizeValue), no refusal sentence, strong refusal or refusing prose.
+ * word, no value stating a size (statesSizeValue), no refusal sentence, strong refusal or refusing prose. The list's
+ * lines (its sizes compared later: restatableSizes), or null.
  */
 function listUnder(lines, i) {
   const j = lines.findIndex((l, k) => k > i && l.trim());
   const first = j === -1 ? null : LABELLED_ITEM.exec(lines[j]);
-  if (!first || !first[2].trim() || /^[^A-Za-z0-9]*\d/.test(first[2])) return false;
+  if (!first || !first[2].trim() || /^[^A-Za-z0-9]*\d/.test(first[2])) return null;
+  const block = [];
   for (let k = j; k < lines.length && lines[k].trim(); k += 1) {
+    block.push(lines[k]);
     const item = LABELLED_ITEM.exec(lines[k]);
     const value = item ? item[2] : lines[k];
-    if (item && (!item[2].trim() || REFUSALS.has(firstWord(item[1])))) return false;
-    if (REFUSALS.has(firstWord(value)) || statesSizeValue(value) || statesRefusal(lines[k])) return false;
+    if (item && (!item[2].trim() || REFUSALS.has(firstWord(item[1])))) return null;
+    if (REFUSALS.has(firstWord(value)) || statesSizeValue(value) || statesRefusal(lines[k])) return null;
     // The label and its value read together ("- trim: to 2", "- **Loss limit:** hit").
-    if (item && (SMALLER.test(`${item[1]} ${value}`) || PROSE_REFUSAL.test(`${item[1]} ${value}`))) return false;
+    if (item && (SMALLER.test(`${item[1]} ${value}`) || PROSE_REFUSAL.test(`${item[1]} ${value}`))) return null;
   }
-  return true;
+  return block.join('\n');
 }
 // A timeframe of one or more bars ("1h", "15m"), not a zero ("0m"); what may follow it: a direction, a range, another
 // timeframe or the line's end ("1h up", "15m range", "1h, 4h up"), never a count's words ("1m only", "2m contracts").
@@ -418,7 +440,7 @@ function timeframeOnly(word, lines, i, after) {
   const at = new RegExp(`\\b${word}\\b`, 'i').exec(after);
   if (!at || !AFTER_TIMEFRAME.test(after.slice(at.index + at[0].length))) return false;
   if (statesRefusal(lines[i]) || [...String(after).matchAll(/[A-Za-z0-9]+/g)].some(t => REFUSALS.has(t[0].toLowerCase()))) return false;
-  if (COUNT_AFTER.test(after) || SMALLER.test(after)) return false;
+  if (ZERO_MULTIPLIER.test(after) || SMALLER.test(after)) return false;
   const j = lines.findIndex((l, k) => k > i && l.trim());
   return j === -1 || !(statesRefusal(lines[j]) || REFUSALS.has(firstWord(lines[j])));
 }
@@ -451,7 +473,7 @@ function decisionLines(text) {
       const sep = label ? LABEL.exec(after) : null;
       if (label && !sep) {
         const refused = proseRefusal(lines, i, after);
-        if (refused) out.push({ keyword: m[1].toLowerCase(), word: refused.word, line: refused.line, mid: true, rest: restOf(lines, i, after), ...(timeframeOnly(refused.word, lines, i, after) ? { restatable: 'timeframe' } : {}) });
+        if (refused) out.push({ keyword: m[1].toLowerCase(), word: refused.word, line: refused.line, mid: true, rest: restOf(lines, i, after), ...(timeframeOnly(refused.word, lines, i, after) ? { restatable: 'timeframe', block: lines[i] } : {}) });
         continue;
       }
       // A mid-line label's value that is a target's multiple ("the verdict: 3R target kept") decides nothing; a keyword that
@@ -483,7 +505,7 @@ function decisionLines(text) {
         line = `${lines[i]} ${j === -1 ? '' : lines[j]}`;
       }
       if (label && AGREE.has(word)) continue;
-      out.push({ keyword: m[1].toLowerCase(), word, line, mid: label, rest: restOf(lines, i, after), ...(list ? { restatable: 'list' } : {}) });
+      out.push({ keyword: m[1].toLowerCase(), word, line, mid: label, rest: restOf(lines, i, after), ...(list ? { restatable: 'list', block: list } : {}) });
     }
   }
   return out;
@@ -536,10 +558,11 @@ function decisiveLine(text) {
   if (v === 'APPROVE') return one(approvingLines(text)[0].line);
   if (v !== 'VETO') return '';
   const lines = decisionLines(text);
-  // A line-start refusing VERDICT line first ("VERDICT: VETO - room"), whatever mid-line refusal comes before it; then a
-  // refusal not restatable; then any.
-  const refusing = lines.find(l => !AGREE.has(l.word) && l.keyword === 'verdict' && l.mid === false) || lines.find(l => !AGREE.has(l.word) && !l.restatable)
-    || lines.find(l => !AGREE.has(l.word)) || lines.find(l => VETO_WORD.test(l.line));
+  // The first refusing line, as on main; when it is mid-line prose, a line-start refusing VERDICT line ("VERDICT: VETO -
+  // room") before it, then a refusal not restatable.
+  const first = lines.find(l => !AGREE.has(l.word));
+  const refusing = (first && first.mid === true && (lines.find(l => !AGREE.has(l.word) && l.keyword === 'verdict' && l.mid === false)
+    || lines.find(l => !AGREE.has(l.word) && !l.restatable))) || first || lines.find(l => VETO_WORD.test(l.line));
   if (refusing) return one(refusing.line);
   // The report says VETO elsewhere (verdictProblem's last rule): that line, as shown.
   const veto = plainLine(String(text || '')).split(/\r\n|\r|\n/).find(l => VETO_WORD.test(l));
@@ -983,4 +1006,4 @@ function checkRolesRan(transcriptPath, cycle, cached = [], lookups = null, roles
     : null;
 }
 
-module.exports = { ANALYSTS, roleCalls, withRunnerRuns, cycleCalls, rolesInTranscript, missingRoles, checkRolesRan, approvedPhase2, assessRound, round, latestPhase2, verdictOf, approvalReadAsVeto, decisiveLine, approvedSize, verdictSize, verdictLineRefuses, restateCeiling, statesSize, approvingVerdictLines, sizeRefusal, verdictMatches, verdictLines, decisionLines, verdictProblem };
+module.exports = { ANALYSTS, roleCalls, withRunnerRuns, cycleCalls, rolesInTranscript, missingRoles, checkRolesRan, approvedPhase2, assessRound, round, latestPhase2, verdictOf, approvalReadAsVeto, decisiveLine, approvedSize, verdictSize, verdictLineRefuses, restatableSizes, restateCeiling, statesSize, approvingVerdictLines, sizeRefusal, verdictMatches, verdictLines, decisionLines, verdictProblem };

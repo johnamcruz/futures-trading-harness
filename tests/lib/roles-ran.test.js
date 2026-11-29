@@ -534,6 +534,12 @@ test('verdict reading: both replay shapes still read as a veto (every reader, th
   for (const tail of ['on the full verdict, 1h down', 'on the full verdict, 15m range', 'on the full verdict, 1h, 4h up', 'on the full verdict, 1h']) {
     assert.strictEqual(RESTATE.restateDue(CASE_B(B_LINE(12, tail))).kind, 'reads-as-veto', tail);
   }
+  // A size equal to the ceiling, or a number above it (a price), in the list or the timeframe line: still restated.
+  for (const extra of ['- **Plan:** limit 20110, 2R, size 4.', '- **Read:** price at 20110, below the VWAP', '- **Plan:** at 4 contracts, the size is 4', '- **Plan:** size 4, take 4, max 4',
+    '- **Room:** the next level at 12.5 points', '- **Placement:** at 2 ticks under the low, at 2R, at 10:05 ET']) {
+    assert.strictEqual((RESTATE.restateDue(CASE_A(A_APPROVE).replace('- **Trend:**', `${extra}\n- **Trend:**`)) || {}).kind, 'reads-as-veto', extra);
+  }
+  assert.strictEqual(RESTATE.restateDue(CASE_B(B_LINE(12, 'on the full verdict, 1h up, take 12'))).kind, 'reads-as-veto');
   // A risk item led by its arithmetic (the replay's own: "6 × 86 ticks ...") is no count: still restated.
   const arith = CASE_A(A_APPROVE).replace('- **Risk:** 4 x 60 ticks', '- **Risk:** 4 × 60 ticks');
   assert.strictEqual(RESTATE.restateDue(arith).kind, 'reads-as-veto');
@@ -550,6 +556,8 @@ test('verdict reading, fail closed: a real VETO, a conflicting refusal, or a ref
   for (const before of ['Room is short; decision pass.', 'the sizing verdict, 1m only', 'on the full verdict, 1h up', `${CHECKS}`]) {
     assert.strictEqual(RR.decisiveLine(`${before}\n${VETO_LINE}`), VETO_LINE, before);
   }
+  // A first refusal that starts its line stays the veto's line, as on main ("8 Decision: stand aside" before the VETO line).
+  for (const first of ['8 Decision: stand aside.', '## Decision: skip', 'Decision: pass']) assert.strictEqual(RR.decisiveLine(`${first}\n${VETO_LINE}`), first, first);
   // With no such line, a refusal that is not restatable before a restatable one.
   assert.strictEqual(RR.decisiveLine(`${CHECKS}\nRoom is short; decision pass.\n${V3}`), 'Room is short; decision pass.');
   // A second VERDICT-keyword refusal beside the shape: a veto, never restated.
@@ -587,6 +595,7 @@ test('verdict reading, fail closed: a real VETO, a conflicting refusal, or a ref
     'Checks behind the verdict:\n- **Trigger:** the long\n- **Contracts:** 2', // a bare count
     'Checks behind the verdict:\n- **Daily stop:** breached', // free prose
     'Checks behind the verdict:\n- **Trigger:** the long\n- **Call:**\n  1 contract, not 3', // a later empty value
+    'Checks behind the verdict:\n- **Trigger:** the long\n- **Call:**\n  as the room read says', // a later empty value, nothing else
     'the sizing verdict, 1m only', // a timeframe-shaped count: no direction, timeframe or end after it
     'On the sizing verdict 2m contracts, not 3.',
     'on the full verdict, 1h up\nskip this one', // a refusal on the next line
@@ -600,6 +609,10 @@ test('verdict reading, fail closed: a real VETO, a conflicting refusal, or a ref
     'Checks behind the verdict:\n- **Result:** this is not a trade I can approve', 'Checks behind the verdict:\n- **Result:** I would not approve it',
     'Checks behind the verdict:\n- **Result:** I wouldn\'t take it',
     'On the full verdict, 1h up\nHold for the next close.',
+    // Review round 4: a size below the ceiling (3 here) or a zero, anywhere in the list or the timeframe line.
+    ...["I'd approve at 1", 'I would approve at 1 contract', 'approve, but at 1', 'go with 1 of the 3', 'take 1, not 3', 'fine at size 1', 'the size is 1', 'final size 0',
+      'a smaller size, 2', 'one contract only', 'only 1 contract', 'max 1'].map(v => `Checks behind the verdict:\n- **Trigger:** the long\n- **Result:** ${v}`),
+    'on the full verdict, 1h up, take 1 of 3', 'on the full verdict, 1h up, one contract', 'on the full verdict, 1h up, final size is 1',
     'Checks behind the verdict:\n- **Trigger:** the long\n  then trim to 1 after the loss', // a smaller size on a continuation line
     'Checks behind the verdict:\n- **Trigger:** the long\n  so do not take it', // refusing prose on a continuation line
     'Room is short on the full verdict, 1h up; skip this one.', // a refusal after the timeframe
