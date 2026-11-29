@@ -604,6 +604,14 @@ test('verdict reading, fail closed: a real VETO, a conflicting refusal, or a ref
     'the sizing verdict, 1m only', // a timeframe-shaped count: no direction, timeframe or end after it
     'On the sizing verdict 2m contracts, not 3.',
     'on the full verdict, 1h up\nskip this one', // a refusal on the next line
+    // Review round 7: a Stop label whose value is no stop distance or price; halve / half beside a size word; a single
+    // contract, just n, a minimum or floor size, a share of it or the size; a bare number after a timeframe line; a
+    // count of the order's own symbol in any case.
+    ...['this trade, the day is done', 'trading for today', 'the daily loss is reached, done for the day', 'here'].map(v => `Checks behind the verdict:\n- **Trigger:** the long\n- **Stop:** ${v}`),
+    'Checks behind the verdict:\n- **Trigger:** the long\n- **Stop trading:** yes',
+    ...['halve it', 'half size', 'go at half size', 'I halved the size', 'take half', 'a single contract', 'just two', 'the minimum size', 'min size', 'the floor size',
+      'a third of it', 'a quarter of the size', '2 mnq', '2 Mnq'].map(v => `Checks behind the verdict:\n- **Trigger:** the long\n- **Result:** ${v}`),
+    'on the full verdict, 1h up, halved', 'on the full verdict, 1h up, half size', 'On the full verdict 10m\n0',
     'on the full verdict, 1h up\nWe pass on this one.', // a refusal sentence on the next line
     // Review round 3: a count, a zero or a smaller size after the timeframe; a size in a list value; label and value
     // read together; more refusing prose; the next line led by a refusal word; a stop or limit hit or reached.
@@ -644,7 +652,8 @@ test('verdict reading, fail closed: a real VETO, a conflicting refusal, or a ref
     const text = `${p}\n${V3}`;
     assert.strictEqual(RR.verdictOf(text), 'VETO', p);
     assert.ok(gateRefuses(text), `${p}: the gate refuses`);
-    assert.strictEqual(RESTATE.restateDue(text), null, `${p}: never restated`);
+    // The order's root (the runner passes the cycle's symbol): a count of it is a size.
+    assert.strictEqual(RESTATE.restateDue(text, { root: 'MNQ' }), null, `${p}: never restated`);
     assert.notStrictEqual(RR.verdictOf(p), 'APPROVE', `${p}: alone, no approval`);
   }
   // Under "decision" (main's reading, unchanged): a veto at the gate; restated as on main (a misread decision line is).
@@ -670,7 +679,8 @@ test('verdict reading, fail closed: a real VETO, a conflicting refusal, or a ref
 test('verdict reading, round 6: ordinary checks wording, a numbered list and counts that are no size still restate; only a size word or unit makes a number a size', () => {
   const V6 = 'Size: 6\nVERDICT: APPROVE - size 6, risk $258.00, trade_lifecycle short with the 1h down trend, 2.47R\nFACTS: window opening drive';
   const L = 'Checks behind the verdict:\n- **Trigger:** the compose record is the entry, limit 20110, stop 86 ticks, size 6.\n';
-  const due = t => (RESTATE.restateDue(t) || {}).kind;
+  // The runner passes the order's root (the cycle's symbol, MNQ here).
+  const due = t => (RESTATE.restateDue(t, { root: 'MNQ' }) || {}).kind;
   for (const it of ['- **Pacing:** 0 losses today, no streak, so no cut.', '- **Pacing:** 1 loss in a row, $-186 on the day; the rules do not hold.',
     '- **Floor:** 6 MNQ is over the min-contracts floor.', '- **Floor:** the rulebook floor is met.', '- **Trend:** the 1h is down; the BOS was 2 bars ago.',
     '- **Trend:** the 4h and 1h agree, 15 min into the window.', '- **Context:** first half of the opening drive.', '- **Room:** 2 levels ahead, the first at 20080.',
@@ -679,6 +689,18 @@ test('verdict reading, round 6: ordinary checks wording, a numbered list and cou
     '- **News:** clear until 10:00 ET.', '- **Levels:** 5 EMA above the 20 EMA.', '- **Stop:** 86 ticks, 1 ATR beyond the swing.']) {
     assert.strictEqual(due(`${L}${it}\n\n${V6}`), 'reads-as-veto', it);
   }
+  // Under the order's root (MNQ), a count of any other symbol or abbreviation is no size; nor are a half of the drive, a
+  // third of the budget, a minimum R:R or a stop distance under a Stop label.
+  for (const it of ['- **Levels:** 3 HVN nodes below, 2 LVN above', '- **Levels:** 2 PDH tests, 1 ONH sweep', '- **Structure:** 2 MSS, 1 LH, 3 HH',
+    '- **Risk:** 1 DLL of $1,000, 2 MLL', '- **Context:** first half of the opening drive.', '- **Budget:** a third of the budget.', '- **R:** minimum R:R 2.',
+    '- **Stop:** 86 ticks above the swing', '- **Stop:** 18754.50, 1 ATR beyond']) {
+    assert.strictEqual((RESTATE.restateDue(`${L}${it}\n\n${V6}`, { root: 'MNQ' }) || {}).kind, 'reads-as-veto', it);
+  }
+  // With no root given, the symbol the VERDICT line names is the report's own.
+  const named = 'Size: 3\nVERDICT: APPROVE - size 3 MNQ, risk $60.00\nFACTS: a';
+  assert.strictEqual(RESTATE.restateDue(`${L}- **Result:** go with 2 mnq\n\n${named}`), null);
+  assert.strictEqual((RESTATE.restateDue(`${L}- **Levels:** 2 MNQ highs swept\n\n${V6}`) || {}).kind, 'reads-as-veto', 'no root, no symbol named: a count of it is no size');
+  assert.strictEqual(RESTATE.restateDue(`${L}- **Levels:** 2 MNQ highs swept\n\n${V6}`, { root: 'MNQ' }), null, 'the root given: it is');
   // A numbered list behaves as a bulleted one (its markers are no counts).
   const numbered = 'Checks behind the verdict:\n1. **Trigger:** the compose record is the entry, size 6.\n2. **Risk:** 6 x 86 ticks x $0.50 = $258.00.\n3. **Trend:** the 1h is down.\n4. **Room:** 2R.\n5. **Budget:** $900.\n';
   assert.strictEqual(due(`${numbered}\n${V6}`), 'reads-as-veto');
@@ -692,11 +714,9 @@ test('verdict reading, round 6: ordinary checks wording, a numbered list and cou
     assert.strictEqual(due(`Size: 21\nVERDICT: APPROVE - size 21, risk $262.50, trade_lifecycle long limit 19117 (stop 25 ticks, target 50 ticks, 2R) ${tail}\nFACTS: a`), 'reads-as-veto', tail);
   }
   // ACCEPTED by design (round 6): a cut in free prose with no number ("size down", "starter size", "50% of the size", "a
-  // third", "the minimum", "min size", "the floor size", "a single contract", "just two", "fewer contracts", a lower-case
-  // symbol) is one strict re-ask: the restatement is read by the strict
+  // quarter", "the minimum", "fewer contracts") is one strict re-ask: the restatement is read by the strict
   // readers and capped at the VERDICT line's own size, so it can never approve more than the first report did.
-  for (const it of ['size down', 'starter size', 'take 50% of the size', 'a third of it', 'a quarter', 'the minimum', 'min size', 'the floor size',
-    'a single contract', 'just two', 'fewer contracts than planned', 'size 6 is too big', '5 mnq']) {
+  for (const it of ['size down', 'starter size', 'take 50% of the size', 'a quarter', 'the minimum', 'fewer contracts than planned', 'size 6 is too big']) {
     assert.strictEqual(due(`${L}- **Result:** ${it}\n\n${V6}`), 'reads-as-veto', it);
   }
 });

@@ -461,6 +461,12 @@ test('runEntry: prose naming the verdict (fix/verdict-line-misread): a checks li
     const r = await E.runEntry(s.deps, s.cycle());
     assert.deepStrictEqual([s.calls.map(c => c.role), r.entry.outcome, r.entry.why, s.journal], [['phase2'], 'vetoed', VETO, []], label);
   }
+  // The runner gives restateDue the cycle's symbol: a count of it below the VERDICT size ("0 MNQ") is no restatement.
+  {
+    const s = setup(p2(`${CHECKS}- **Result:** 0 MNQ\n\nSize: 1\n${A}\n${FACTS}`, CLEAN));
+    const r = await E.runEntry(s.deps, s.cycle());
+    assert.deepStrictEqual([s.calls.map(c => c.role), r.entry.outcome, s.journal], [['phase2'], 'vetoed', []]);
+  }
   // The checks list with no VERDICT line: a veto as on main (nothing approves, so nothing to restate), no order.
   const s = setup(p2(`${CHECKS}\nSize: 1\n${FACTS}`, CLEAN));
   const r = await E.runEntry(s.deps, s.cycle());

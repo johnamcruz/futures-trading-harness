@@ -11,7 +11,8 @@
  * move the FACTS block last, never drop, add or edit a fact), and the record the gate reads is composed so the bound
  * and those facts are what the gate's phase2-size and phase2-facts checks read.
  *
- *   restateDue(text)   { kind: 'reads-as-veto' | 'size-unreadable', why, ceiling } | null
+ *   restateDue(text, { root })   { kind: 'reads-as-veto' | 'size-unreadable', why, ceiling } | null (`root`: the order's
+ *                      symbol, whose counts are sizes; with none, the symbols the report's VERDICT and Size lines name)
  *       why       what was unreadable, in the report's own words (the line that reads as a refusal, or the Size line),
  *                 never the reader's internals: what the request names
  *       ceiling   the most the restatement may approve (roles-ran.js restateCeiling: the VERDICT line's size and every
@@ -44,7 +45,7 @@ const quoted = err => { const s = String(err || ''); const a = s.indexOf('"'); c
 const VERDICT_OR_SIZE = /^[\s>#*_`|+\-•]*(?:\d+[.)][\s>#*_`|]*)?[*_`]*(?:VERDICT|Size)\b[*_`]*\s*[:=]/i;
 const withoutVerdictOrSize = text => String(text || '').replace(/\r\n|[\r\u2028\u2029\u0085]/g, '\n').split('\n').filter(l => !VERDICT_OR_SIZE.test(l.replace(/\p{Cf}/gu, ''))).join('\n').trim();
 
-function restateDue(text) {
+function restateDue(text, { root = null } = {}) {
   if (verdictLineRefuses(text)) return null;
   const v = verdictOf(text);
   let due;
@@ -64,7 +65,7 @@ function restateDue(text) {
   if (c.error) return null;
   // A size a restatable block states (roles-ran.js restatableSizes: a list under a mid-line verdict label, a timeframe
   // line) below the ceiling (a zero too: the ceiling is 1 or more) is a cut or a refusal in its own words: no restatement.
-  if (restatableSizes(text).some(n => n < c.size)) return null;
+  if (restatableSizes(text, { root }).some(n => n < c.size)) return null;
   return { ...due, ceiling: c.size };
 }
 

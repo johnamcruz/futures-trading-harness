@@ -566,7 +566,7 @@ async function runEntry(deps, c) {
     // asked once to restate its Size and VERDICT lines (trading/phase2-restate.js; config/runner.json
     // entry.phase2RestateRetries, 0: off). Approved: the order's size is at most the first report's VERDICT size, and the
     // decisive record is the gate's; a veto is a veto; anything else: the first report's outcome, as before.
-    const due = require('./tunables').runner().entry.phase2RestateRetries >= 1 ? restateDue(rev.text) : null;
+    const due = require('./tunables').runner().entry.phase2RestateRetries >= 1 ? restateDue(rev.text, { root: c.symbol }) : null;
     const restated = due ? await restatePhase2(due, rev) : null;
     let line;
     let approved;
