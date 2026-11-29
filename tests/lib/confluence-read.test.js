@@ -324,3 +324,142 @@ test('experience log: no symbol attaches nowhere (never every root); a stated si
   assert.deepStrictEqual(build(read), [['short', 'latest']], 'no side stated: the latest ok record, marked');
   assert.deepStrictEqual(build({ ...read, side: 'short' }, [sides[0]]), [], 'a stated side with no record of it: no line');
 });
+
+// Totals with bracketed reasons (the form the head trader writes): read through the brackets, nested or cut; votes from
+// the brackets only when every one names its categories plainly and all six add to the totals; never guessed.
+const P = rest => C.parseConfluenceLine(`5 Confluence: ${rest}`);
+const SIX = { structure: 'for', location: 'for', liquidity: 'neutral', trigger: 'for', participation: 'neutral', context: 'for' };
+const sumOfCounts = c => c.for + c.against + c.neutral;
+
+test('bracketed totals: the five real shapes read their totals (a missing neutral stays incomplete, never filled)', () => {
+  const s1 = P('for 2 (3m CHoCH down displaced, below VWAP), against 2 (session value inside, 1h bullish engulfing), neutral 2.');
+  assert.deepStrictEqual([s1.status, s1.totals, s1.counts, s1.votes, s1.totalsValid], ['totals', { for: 2, against: 2, neutral: 2 }, { for: 2, against: 2, neutral: 2 }, null, true]);
+  const s2 = P('for 3 (structure: 15m bearish engulfing and 1h down; participation: 15m 5.91x), against 2 (1h CHoCH up 18100.75; …), neutral 1 (location, …');
+  assert.deepStrictEqual([s2.status, s2.counts, s2.votes, s2.reasons], ['totals', { for: 3, against: 2, neutral: 1 }, null, 'not read'], 'two categories named for three: totals only');
+  const s3 = P('for 1 (liquidity: 15m low swept and reclaimed), against 3 (location below rth VWAP; trigger conflicting; …), neutral 2 (…');
+  assert.deepStrictEqual([s3.status, s3.counts, s3.votes], ['totals', { for: 1, against: 3, neutral: 2 }, null]);
+  const s4 = P('for 3 (structure, trigger, context), against 2 (location late 5.05 ATR past VWAP, day high 0.02R ahead), neutral 1 (participation).');
+  assert.deepStrictEqual([s4.status, s4.counts, s4.votes], ['totals', { for: 3, against: 2, neutral: 1 }, null], 'against names one category for two: totals only, liquidity never inferred');
+  const s5 = P('for 1 (15m FVG-low rejection), against 2 (below RTH VWAP, …); side not open');
+  assert.deepStrictEqual([s5.status, s5.totals, s5.counts, s5.votes], ['unknown', null, null, null]);
+  assert.match(s5.why, /neutral/, 'why: the totals are incomplete');
+});
+
+test('bracketed totals: votes when every bracket names its categories plainly (bare or "category:") and all six add to the totals', () => {
+  const labelled = P('for 5 (structure: 1h down, 15m CHoCH down; location: below VWAP and session value; trigger: 15m displacement; participation: 3.54x vol; context: VWAP, value), against 0, neutral 1 (liquidity: untaken overnight low below, prior close above). The 3m engulfing is timing.');
+  assert.deepStrictEqual([labelled.status, labelled.totalsMatch, labelled.reasons], ['read', true, 'read']);
+  assert.deepStrictEqual(labelled.votes, { structure: 'for', location: 'for', liquidity: 'neutral', trigger: 'for', participation: 'for', context: 'for' });
+  const bare = P('for 0, against 3 (structure, location, context), neutral 3 (trigger, liquidity, participation): no valid long setup');
+  assert.deepStrictEqual([bare.status, bare.counts], ['read', { for: 0, against: 3, neutral: 3 }]);
+  assert.deepStrictEqual(bare.votes, { structure: 'against', location: 'against', liquidity: 'neutral', trigger: 'neutral', participation: 'neutral', context: 'against' });
+  const md = P('**for 4 (Structure, `location`, trigger, context); against 0; neutral 2 (liquidity, participation.)**');
+  assert.deepStrictEqual([md.status, md.votes], ['read', SIX], 'case, marks, ";" between the counts and a trailing dot aside');
+});
+
+test('bracketed totals: nested brackets, and semicolons or colons inside them, are the reason\'s own', () => {
+  const n = P('for 2 (3m CHoCH down (displaced; 2.1x (vol))), against 2 (x: y; z), neutral 2 (a (b, c)).');
+  assert.deepStrictEqual([n.status, n.counts], ['totals', { for: 2, against: 2, neutral: 2 }]);
+  const v = P('for 4 (structure: 15m BOS (displaced; holding), 3m BOS; location: below VWAP (and value); trigger; context: day move (down: 2 ATR)), against 0, neutral 2 (liquidity, participation)');
+  assert.deepStrictEqual([v.status, v.votes], ['read', SIX], 'a nested bracket inside a labelled reason');
+  const inner = P('for 4 (structure, location (liquidity), trigger, context), against 0, neutral 2 (participation, liquidity)');
+  assert.deepStrictEqual([inner.status, inner.votes], ['totals', null], 'a category with a bracket is no bare name');
+});
+
+test('bracketed totals: a cut bracket ("…", never closed) reads its count but never a vote, and hides what follows it', () => {
+  const cut = P('for 4 (structure, location, trigger, context), against 0, neutral 2 (liquidity, participation');
+  assert.deepStrictEqual([cut.status, cut.counts, cut.votes], ['totals', { for: 4, against: 0, neutral: 2 }, null], 'the cut bracket names no vote');
+  const early = P('for 3 (structure: 1h down; against 2 (x), neutral 1');
+  assert.deepStrictEqual([early.status, early.totals], ['unknown', null], 'the rest of the line is inside the cut bracket');
+  const tail = P('for 4, against 1, neutral 1: structure for, location (waiting, trigger for');
+  assert.strictEqual(tail.votes.trigger, 'unknown', 'a vote inside a cut bracket in the tail is never read');
+  assert.strictEqual(tail.votes.structure, 'for');
+  const nestedTail = P('for 4, against 1, neutral 1: structure (a (b), trigger for, c) for, location for');
+  assert.deepStrictEqual([nestedTail.votes.trigger, nestedTail.votes.structure, nestedTail.votes.location], ['unknown', 'unknown', 'for'], 'nor inside a nested one');
+});
+
+test('bracketed totals: totals that do not add to six give no count and no votes', () => {
+  const r = P('for 4 (structure, location, trigger, context), against 3 (liquidity, participation, x), neutral 2 (y)');
+  assert.deepStrictEqual([r.status, r.totalsValid, r.counts, r.votes], ['totals', false, null, null]);
+  const seven = P('for 4 (structure, location, trigger, context), against 2 (liquidity, participation), neutral 1 (context)');
+  assert.deepStrictEqual([seven.status, seven.totalsValid, seven.counts, seven.votes], ['totals', false, null, null]);
+});
+
+test('bracketed totals: prose brackets are no votes; vote words or a count inside a bracket are never read as totals', () => {
+  const prose = P('for 2 (waiting for the 15m; against the trend), against 2 (for now), neutral 2 (neutral flow)');
+  assert.deepStrictEqual([prose.status, prose.counts, prose.votes], ['totals', { for: 2, against: 2, neutral: 2 }, null]);
+  const inside = P('for 1 (x), against 2 (a; for 3, against 2, neutral 1), neutral 3');
+  assert.deepStrictEqual(inside.totals, { for: 1, against: 2, neutral: 3 });
+  const only = P('for 1 (x; for 3, against 2, neutral 1)');
+  assert.deepStrictEqual([only.status, only.totals], ['unknown', null], 'totals inside a bracket only: none');
+  const listed = P('for 2 (a), against 2 (b), neutral 2 (c): structure, level');
+  assert.deepStrictEqual(listed.listed, ['structure', 'level'], 'the tail after the brackets is read as before');
+});
+
+test('bracketed totals: an unclear bracket gives totals only (two-way, short, a stray name, a second label, a duplicate, prose after a name, a zero with a bracket)', () => {
+  const cases = [
+    'for 4 (structure: 15m down; location: below VWAP; trigger; participation), against 2 (structure: 1h CHoCH up; context: OTE), neutral 0',
+    'for 3 (structure, trigger), against 2 (location, liquidity), neutral 1 (participation)',
+    'for 4 (structure, location, trigger, flow), against 0, neutral 2 (liquidity, participation)',
+    'for 4 (structure: 1h up, location; trigger; context), against 0, neutral 2 (liquidity, participation)',
+    'for 4 (structure: 1h up, location: above VWAP; trigger; context), against 0, neutral 2 (liquidity, participation)',
+    'for 4 (structure, structure, trigger, context), against 0, neutral 2 (liquidity, participation)',
+    'for 4 (structure, location, trigger, context), against 0, neutral 2 (liquidity, participation, normal)',
+    'for 4 (structure 1h up, location, trigger, context), against 0, neutral 2 (liquidity, participation)',
+    'for 4 (structure, location, trigger, context), against 0 (none), neutral 2 (liquidity, participation)',
+    'for 4 (structure, location, trigger, context), against 0, neutral 2',
+    'for 4 (trend-momentum: down; location; trigger; context), against 0, neutral 2 (liquidity, participation)',
+  ];
+  for (const c of cases) {
+    const r = P(c);
+    assert.deepStrictEqual([r.status, r.votes, r.counts && sumOfCounts(r.counts)], ['totals', null, 6], c);
+    assert.strictEqual(r.reasons, 'not read', c);
+  }
+});
+
+test('bracketed totals: two counts in one line (a side each) are unknown, never one of them', () => {
+  const r = P('for 2 (a), against 2 (b), neutral 2 (c). For long: for 1 (d), against 3 (e), neutral 2 (f)');
+  assert.deepStrictEqual([r.status, r.totals, r.counts, r.votes], ['unknown', null, null, null]);
+  assert.match(r.why, /two counts/);
+  const plain = P('for 4, against 1, neutral 1; short for 1, against 4, neutral 1');
+  assert.strictEqual(plain.status, 'unknown');
+});
+
+test('bracketed totals: votes stated in the tail win; one disagreeing drops the brackets\' votes', () => {
+  const agree = P('for 4 (structure, location, trigger, context), against 0, neutral 2 (liquidity, participation): structure for');
+  assert.deepStrictEqual([agree.status, agree.votes], ['read', SIX]);
+  const clash = P('for 4 (structure, location, trigger, context), against 0, neutral 2 (liquidity, participation): structure against');
+  assert.deepStrictEqual([clash.status, clash.votes.structure, clash.votes.location, clash.reasons], ['partial', 'against', 'unknown', 'not read']);
+  const grouped = P('for 4 (x), against 0, neutral 2 (y): structure, location, trigger, context for; liquidity, participation neutral');
+  assert.deepStrictEqual([grouped.status, grouped.votes, grouped.grouping], ['read', SIX, 'kept'], 'the grouped form after bracketed totals');
+});
+
+test('bracketed totals: the hole mark in the input is never a bracket', () => {
+  const r = P('for 6\u0001, against 0, neutral 0 (structure, location, liquidity, trigger, participation, context)');
+  assert.deepStrictEqual([r.status, r.votes], ['totals', null]);
+});
+
+test('skeleton: brackets by depth, nested kept whole, a cut one to the end, a stray close kept as text', () => {
+  const H = C.HOLE;
+  assert.deepStrictEqual(C.skeleton('a (b (c)) d (e'), { top: `a ${H} d ${H}`, groups: [{ text: 'b (c)', closed: true }, { text: 'e', closed: false }] });
+  assert.deepStrictEqual(C.skeleton(') x'), { top: ') x', groups: [] });
+  assert.deepStrictEqual(C.skeleton(`a${H}b(c)`), { top: `ab${H}`, groups: [{ text: 'c', closed: true }] }, 'a hole mark in the input is dropped');
+});
+
+test('bounds: the bracket walk is linear (200k+ characters), and a 2000-character line of brackets reads fast', () => {
+  for (const s of ['('.repeat(300000), ')'.repeat(300000), '()'.repeat(150000), '(a, '.repeat(75000), `(${'structure, '.repeat(30000)})`]) {
+    const { ms: t } = ms(() => C.skeleton(s));
+    assert.ok(t < 300, `skeleton ${s.slice(0, 6)}… ${s.length}: ${t} ms`);
+  }
+  const lines = [
+    `for 1 ${'('.repeat(1990)}`, `for 1 ${'() '.repeat(660)}`, 'for 1 () against 1 () '.repeat(90), 'for 1 (), '.repeat(198),
+    `for 4 (${'structure: (x; y), '.repeat(100)}), against 0, neutral 2 (${'liquidity, '.repeat(60)})`, 'for 1 against 1 '.repeat(120),
+    `for${' '.repeat(1990)}1`, `for 1 (${' '.repeat(1990)}`, `for 1 ${'\u0001'.repeat(1990)}`, `for 1 (a) ${' '.repeat(1980)}against`,
+  ];
+  for (const l of lines) {
+    const { r, ms: t } = ms(() => P(l));
+    assert.ok(t < 200, `${l.slice(0, 20)}…: ${t} ms`);
+    assert.ok(r.line === null || r.line.length <= 200);
+  }
+  const { ms: many } = ms(() => C.parseConfluenceLine(Array(5000).fill(`5 Confluence: for 4 (${'structure, '.repeat(170)}), against 0, neutral 2 (x`).join('\n')));
+  assert.ok(many < 3000, `5000 long bracketed lines: ${many} ms`);
+});
