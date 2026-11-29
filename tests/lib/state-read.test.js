@@ -533,7 +533,7 @@ test('state line: the decision follows the model\'s own STATE read (taught, no c
   assert.doesNotMatch(para, /`STATE:/);
   // Step 8 and the always-on decision rule point to it, addressed to the head trader alone.
   const tp = read('skills/trader-process/SKILL.md');
-  assert.ok(tp.includes("**Decision.** Compose OK → take (a prop attempt: the full verdict size; else step 5 sizes it); refused → pass. The head trader alone: its own STATE read, the last line of its PLAN, off the setup's side → pass (`trade-session`, step 3). One reason."));
+  assert.ok(tp.includes("**Decision.** Compose OK → take (a prop attempt: the code's full size; else step 5 sizes it); refused → pass. The head trader alone: its own STATE read, the last line of its PLAN, off the setup's side → pass (`trade-session`, step 3). One reason."));
   assert.ok(tp.includes("only a decisive against, the head trader's own STATE read off the setup's side (step 8), the hard steps and the gate's end a plan early."));
   // The scorecard line says what the scorecard records (scripts/lib/replay/scorecard.js stateOffSide): plain, true.
   assert.ok(tp.includes("excessive abstention 8 (a pass on the head trader's own STATE read after an OK compose_check, named in its reason: unchecked, judged by hand)"));

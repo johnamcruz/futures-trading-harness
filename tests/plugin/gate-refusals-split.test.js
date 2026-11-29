@@ -1,5 +1,7 @@
 'use strict';
 
+const REASON_RM_VERDICT = "fix/risk-manager-verdict-wording (owner-approved 2026-11-29): \"verdict\" names only the risk manager's VERDICT line; a policy's sizing call is its ceiling (two approvals read as vetoes on prose naming the verdict)";
+
 // The gate-refusals skill was split by the family of check: gate-refusals keeps the order itself (the hook's block, its
 // tag, the replay clock, its stop bracket, its account id, the broker's tick specs, an order of unknown outcome) and
 // says where the rest is; gate-refusals-limits takes the account, prop attempt, strategy and size limits;
@@ -36,6 +38,9 @@ const ALLOWED = [
   { old: 'The order gate refused an order call: a message in brackets (`[stop-defined]`, `[max-risk]`, ...) or `Blocked by trading harness`.',
     now: 'The order gate refused an order call: a message in brackets (`[stop-defined]`, `[contract-specs]`, ...) or `Blocked by trading harness`.',
     reason: 'the example names a row of this piece, not one that moved' },
+  { old: "A paper strategy stays paper inside a policy: the verdict is for a setup of a strategy that isn't active (or one the gate can't find), so no live entry from it. Hard: it can't be skipped",
+    now: "A paper strategy stays paper inside a policy: the ceiling is for a setup of a strategy that isn't active (or one the gate can't find), so no live entry from it. Hard: it can't be skipped",
+    reason: REASON_RM_VERDICT },
 ];
 
 // Rows added since the split (a refusal the gate gained later), each with its reason: the only rows not in the old table.

@@ -1,6 +1,6 @@
 ---
 name: position-sizing
-description: Use when sizing a trade plan - risk per contract, the budget, the caps, a policy verdict's size.
+description: Use when sizing a trade plan - risk per contract, the budget, the caps, a policy ceiling's size.
 ---
 
 # Position Sizing
@@ -12,7 +12,7 @@ description: Use when sizing a trade plan - risk per contract, the budget, the c
 
 ## How It Works
 
-In a prop attempt: the full verdict size; a serious factor against never
+In a prop attempt: the ceiling's full size; a serious factor against never
 cuts it; only a pacing rule does. The size translation computes it (`order_plan`). Fewer than 3
 contracts (`min_contracts`) at the stop: skip (unless the floor
 stretch takes exactly 3: the Min line).
@@ -23,7 +23,7 @@ stretch takes exactly 3: the Min line).
 2. **Risk per contract** = |entry − stop| ÷ tickSize × tickValue (+ round-trip
    fees from the account, if known). A stop can fill a tick or more past its
    price: when the room to the loss floor or the daily limit sets the size,
-   count a tick of slippage per contract too (a policy verdict already does).
+   count a tick of slippage per contract too (a ceiling already does).
 3. **Caps:** the broker server's `maxOrderSize` and `maxPositionSize`
    (`get_server_config`); size 1 on micros for a rules strategy until
    its setup has 30+ reviewed trades with positive expectancy. The order gate enforces two
@@ -39,19 +39,19 @@ stretch takes exactly 3: the Min line).
    never shrink the stop to fit). The cap is checked when the entry is
    placed: a `[protect]` stop that later repairs the position's protection
    goes where the rationale said, never farther.
-4. **A policy verdict replaces the 25% / 10% / size-1 caps.** While a prop
+4. **A policy's ceiling replaces the 25% / 10% / size-1 caps.** While a prop
    attempt runs a policy strategy, the entry's contract (the selected one),
    size, and stop ticks come from the size translation (`order_plan` gives
    them); place at most that size and don't apply the 25% / 10% / size-1 caps to it. The gate
-   checks the verdict, not these caps; it still refuses a size over the
+   checks the ceiling, not these caps; it still refuses a size over the
    broker's `maxOrderSize`, and over the policy strategy's own
    `risk.max_risk_usd` if it sets one (a rules component's caps don't apply;
    `trade_lifecycle`'s cap does, through the size translation). Everything else (stop first, protective
-   stop always working) still applies. The verdict is the most the account
+   stop always working) still applies. The ceiling is the most the account
    allows: phase 2 cuts it only on a pacing rule (a losing account, a loss
    streak, drawdown: `Size: <n> (<rule>)`) or passes.
 5. **The arithmetic from `order_plan`** (the `order-plan` skill): step 2
-   and the size for a compose record (refused over its cap), a policy verdict or a
+   and the size for a compose record (refused over its cap), a policy's ceiling or a
    rules candidate; use its numbers, never your own. The budget
    and the caps stay your judgement: a budget below its risk is a skip; a
    raised size (a rules setup with 30+ reviewed trades) changes only

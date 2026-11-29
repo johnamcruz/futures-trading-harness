@@ -710,7 +710,7 @@ strategy momentum_continuation: {
 }
 strategy prop_portfolio: {
   "account": "<name-43f416>",
-  "body": "4312 chars sha256:4c2074f142aee870",
+  "body": "4396 chars sha256:9fa9f654f1e994bc",
   "compiledRules": null,
   "compiledStop": null,
   "compiledTarget": null,

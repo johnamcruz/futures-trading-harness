@@ -21,7 +21,7 @@ it trades NQ when NQ is selected, and then never MNQ ("setup:<name> trades NQ
 (the selected contract), not MNQ"): trade the selected contract, don't switch
 legs. With no leg selected it trades exactly what it lists (listing both legs
 of a family, neither until one is selected). A policy strategy trades the
-selected contract too: its verdict is sized in that leg only (MNQ selected: so
+selected contract too: its ceiling is sized in that leg only (MNQ selected: so
 many MNQ, never switched to NQ), and the other leg is refused; its `contracts`
 mode picks the leg only when none is selected. Every other check
 uses the contract ordered: its broker tick specs, and its size and
@@ -44,10 +44,10 @@ is the plan's: those are yours and risk-manager's. It does refuse an order that 
 own rationale (`order-consistency`): write the side right after the tag
 (`setup:trade_lifecycle long ...`), the stop and target as prices on the tick, and
 brackets the same distance as those prices.
-While a prop attempt runs, only its policy strategy's verdict can enter.
+While a prop attempt runs, only its policy strategy's ceiling can enter.
 A policy trades only its `active` strategies: a `paper` one stays paper
 inside it (the runner passes over its setup, and the gate refuses an entry
-whose verdict names a strategy that isn't active or that it doesn't know,
+whose ceiling names a strategy that isn't active or that it doesn't know,
 `[policy] ... has status "paper"`); the backtester's prop runs leave it out
 the same way, while still counting its signal as agreement or disagreement,
 as the live scan does.

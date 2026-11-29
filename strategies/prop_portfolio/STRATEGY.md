@@ -9,7 +9,7 @@ signal: policy                # trades the setups of the strategies below on the
 strategies: [trade_lifecycle, momentum_continuation] # the model's own composed trade, and the setup it may cite (traded only through its record)
 account: topstep_100k         # accounts/topstep_100k/ACCOUNT.md: $6,000 target, $3,000 trailing max loss, $2,000 daily limit
 contracts: auto               # micro | mini | auto (the size translation picks the leg); only with no contract selected
-# sizing, exit and the verdict's multipliers: in its account's rulebook (RULEBOOK.md beside ACCOUNT.md, policies.prop_portfolio), the one place for them
+# sizing, exit and the ceiling's multipliers: in its account's rulebook (RULEBOOK.md beside ACCOUNT.md, policies.prop_portfolio), the one place for them
 risk:
   stop: strategy              # each setup keeps its own strategy's stop
   min_rr: 2
@@ -26,10 +26,10 @@ can't fund, and exits every trade by its rulebook's exit.
 **Its trades are `trade_lifecycle`'s**, the composed trade the model
 builds from its skills (docs/COMPOSED-ENTRY.md, section 3.7). It also lists
 `momentum_continuation`, a setup that trade may cite (`<name> fired
-up|down`): a rules strategy listed beside a composed one gets no verdict of
+up|down`): a rules strategy listed beside a composed one gets no ceiling of
 its own; the record citing it takes its entry (market), stop and target.
 Each compose record on an index is its setup:
-`order_plan` sizes the record here (the verdict, once per record) and the
+`order_plan` sizes the record here (the ceiling, once per record) and the
 model's stated size goes at or under it. Both stay `active`; practice runs
 on the replay broker, and there is no live trading until the owner says
 `trade_lifecycle` is correct.
@@ -37,7 +37,7 @@ on the replay broker, and there is no live trading until the owner says
 ## When to Use
 
 - A `topstep_100k` attempt is running (`node scripts/combine.js status`).
-- The runner reports a `prop_portfolio` setup with a verdict: the strategy
+- The runner reports a `prop_portfolio` setup with a ceiling: the strategy
   that fired, the side, the contract (the selected one, the runner's symbols:
   MNQ or NQ, MES or ES, MYM or YM, M2K or RTY), the size step 3 gives, and the stop in ticks.
 
@@ -62,8 +62,9 @@ on the replay broker, and there is no live trading until the owner says
    place for them; this file never restates them. An entry's size is the
    size translation's (`prop/size-translate.js`; the rulebook's "The size at
    entry"), in the selected contract.
-4. The verdict: every setup gets the full size step 3 gives,
-   times the verdict's multiplier (the rulebook's enforced items; none yet,
+4. The ceiling (the code's sizing call; tools print it as a `verdict`,
+   `full` or `skip`): every setup gets the full size step 3 gives,
+   times the ceiling's multiplier (the rulebook's enforced items; none yet,
    so 1), or a skip when the budget can't fund the rulebook's `min_contracts` at its stop, the
    attempt blocks entries (its soft daily stop, its loss streak stop:
    `loss_streak_stop` losing trades in a row stop new entries for the
@@ -75,9 +76,9 @@ on the replay broker, and there is no live trading until the owner says
    `lock_giveback_r` until a `swing_tf` swing confirms beyond it, then trails
    behind that swing (with `trail_by: r`, by R), so a winner can run; exit mode `trail` puts
    the R trail in place of the target.
-5. A verdict is a ceiling: take it only when the priority order (the
+5. The ceiling is never an order: take it only when the priority order (the
    strategy-library skill) says so, and then exactly as given:
-   `setup:prop_portfolio`, the verdict's contract and side, at most its
+   `setup:prop_portfolio`, the ceiling's contract and side, at most its
    size, with `stopLossBracket.ticks` equal to its stop ticks. The order
    gate refuses anything else.
 

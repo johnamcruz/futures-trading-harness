@@ -1,5 +1,5 @@
 {
- "commit": "f9ae09d96",
+ "commit": "ab456f775 + fix/risk-manager-verdict-wording (regenerate from main's squash after merge)",
  "days": {
   "no-fill": {
    "passes": [
@@ -8,7 +8,7 @@
      "ran": [
       {
        "action": "trade",
-       "prompt": "sha256:a675defa399b575f2fc32551503f1021580f053f3f7d7ab1c848afe917ded577 (68557 chars)",
+       "prompt": "sha256:a8a292c1f52940cb8b5b5721ff976928a72fc2dbe6873d7e14062f89a1d89c1e (68556 chars)",
        "result": "CYCLE RESULT: no-trade - nothing to take",
        "ok": true,
        "timedOut": false
@@ -25,7 +25,7 @@
       "FTH_CYCLE": "full",
       "FTH_CYCLE_BARS": "{\"MNQ\":\"2026-04-28T04:06:00.000Z\"}",
       "FTH_CYCLE_DESK": "market-structure-analyst,trend-momentum-analyst,volume-liquidity-analyst,risk-manager",
-      "FTH_CYCLE_SKILLS": "sha256:b62d39e765df1eb611567c14be56a3eceb2af7c6ab2bc8b8b3c431920f8bcd5e (476 chars)",
+      "FTH_CYCLE_SKILLS": "sha256:b52b8facd394a8fe055b3aab86d740ec464404c5999078880d65369287132a1c (476 chars)",
       "FTH_CYCLE_TRANSCRIPT": "<home>/logs/<transcript3>.jsonl",
       "FTH_EARLY_CLOSE_DATES": "2026-11-27,2026-12-24,2027-11-26",
       "FTH_ENTRY_HOURS": "",
@@ -91,7 +91,7 @@
      "ran": [
       {
        "action": "trade",
-       "prompt": "sha256:f5adf3aaedd8f17489772ebf25f7123e72fd42d0a92c5275ca4937e1edca50ca (66064 chars)",
+       "prompt": "sha256:c2c4900f0b9ce983af030d6ac4592ef889100a42d7ae93769f3b267d21864194 (66063 chars)",
        "result": "CYCLE RESULT: no-trade - nothing to take",
        "ok": true,
        "timedOut": false
@@ -110,7 +110,7 @@
       "FTH_CYCLE_CACHED": "risk-manager",
       "FTH_CYCLE_DESK": "market-structure-analyst,trend-momentum-analyst,volume-liquidity-analyst",
       "FTH_CYCLE_PHASE1": "sha256:382d258861f0a1e503af28b693e076f76ded653c08a9f09a8df8a4cac1670afe (424 chars)",
-      "FTH_CYCLE_SKILLS": "sha256:a113fabef7b2a5e1e93abb59e5ec29b1d911ed7b3d6fbee400edfaac4c64ae8c (469 chars)",
+      "FTH_CYCLE_SKILLS": "sha256:2bc1b37710c66d9d02973903f49add45735733fe0428e2a09f698235044fb44d (469 chars)",
       "FTH_CYCLE_TRANSCRIPT": "<home>/logs/<transcript4>.jsonl",
       "FTH_EARLY_CLOSE_DATES": "2026-11-27,2026-12-24,2027-11-26",
       "FTH_ENTRY_HOURS": "",
@@ -186,7 +186,7 @@
      "ran": [
       {
        "action": "trade",
-       "prompt": "sha256:873e27e789a176a745ac5393e4a9b8f75986fafbc3518519d9d41087a841905f (65914 chars)",
+       "prompt": "sha256:69325d596636488d932594076418f512c701abc1fc0174c09a84a095c3fd0658 (65913 chars)",
        "result": "CYCLE RESULT: no-trade - nothing to take",
        "ok": true,
        "timedOut": false
@@ -205,7 +205,7 @@
       "FTH_CYCLE_CACHED": "risk-manager",
       "FTH_CYCLE_DESK": "market-structure-analyst,trend-momentum-analyst,volume-liquidity-analyst",
       "FTH_CYCLE_PHASE1": "sha256:23be06cd1a6cf7a49df11ec98ddb54a291c3c4a0f959c8b2def48c18ab63c7b1 (424 chars)",
-      "FTH_CYCLE_SKILLS": "sha256:f6d1098cb0daf2540cfdca0798894ddd157dcb0c4d1770b804e711494b644c45 (469 chars)",
+      "FTH_CYCLE_SKILLS": "sha256:76c2330c89098fad4e72822cb49d5c57839c918a63ffe818ee90433c4d08639b (469 chars)",
       "FTH_CYCLE_TRANSCRIPT": "<home>/logs/<transcript5>.jsonl",
       "FTH_EARLY_CLOSE_DATES": "2026-11-27,2026-12-24,2027-11-26",
       "FTH_ENTRY_HOURS": "",
@@ -340,7 +340,7 @@
          "bos-vs-choch"
         ],
         "sections": [],
-        "bytes": 64927,
+        "bytes": 64926,
         "over": []
        },
        "skillLookups": {
@@ -388,7 +388,7 @@
        "complete": true,
        "decided": true
       },
-      "prompt": "sha256:a675defa399b575f2fc32551503f1021580f053f3f7d7ab1c848afe917ded577 (68557 chars)",
+      "prompt": "sha256:a8a292c1f52940cb8b5b5721ff976928a72fc2dbe6873d7e14062f89a1d89c1e (68556 chars)",
       "context": {
        "symbols": [
         {
@@ -562,7 +562,7 @@
          "location",
          "bias"
         ],
-        "bytes": 64927
+        "bytes": 64926
        },
        "cachedLookups": {}
       },
@@ -646,7 +646,7 @@
          "bos-vs-choch"
         ],
         "sections": [],
-        "bytes": 61525,
+        "bytes": 61524,
         "over": []
        },
        "skillLookups": {
@@ -692,7 +692,7 @@
        "complete": true,
        "decided": true
       },
-      "prompt": "sha256:f5adf3aaedd8f17489772ebf25f7123e72fd42d0a92c5275ca4937e1edca50ca (66064 chars)",
+      "prompt": "sha256:c2c4900f0b9ce983af030d6ac4592ef889100a42d7ae93769f3b267d21864194 (66063 chars)",
       "context": {
        "symbols": [
         {
@@ -938,7 +938,7 @@
          "location",
          "bias"
         ],
-        "bytes": 61525
+        "bytes": 61524
        },
        "cachedLookups": {}
       },
@@ -1022,7 +1022,7 @@
          "bos-vs-choch"
         ],
         "sections": [],
-        "bytes": 61525,
+        "bytes": 61524,
         "over": []
        },
        "skillLookups": {
@@ -1068,7 +1068,7 @@
        "complete": true,
        "decided": true
       },
-      "prompt": "sha256:873e27e789a176a745ac5393e4a9b8f75986fafbc3518519d9d41087a841905f (65914 chars)",
+      "prompt": "sha256:69325d596636488d932594076418f512c701abc1fc0174c09a84a095c3fd0658 (65913 chars)",
       "context": {
        "symbols": [
         {
@@ -1305,7 +1305,7 @@
          "location",
          "bias"
         ],
-        "bytes": 61525
+        "bytes": 61524
        },
        "cachedLookups": {}
       },
@@ -1391,7 +1391,7 @@
        "bos-vs-choch"
       ],
       "sections": [],
-      "bytes": 64927,
+      "bytes": 64926,
       "over": []
      },
      "skillLookups": {
@@ -1485,7 +1485,7 @@
        "bos-vs-choch"
       ],
       "sections": [],
-      "bytes": 61525,
+      "bytes": 61524,
       "over": []
      },
      "skillLookups": {
@@ -1577,7 +1577,7 @@
        "bos-vs-choch"
       ],
       "sections": [],
-      "bytes": 61525,
+      "bytes": 61524,
       "over": []
      },
      "skillLookups": {
@@ -1678,12 +1678,12 @@
      "sha256:5b2dd2f8eaeed4aa6611eda7fbed97e8f8773b86f23175dc82ca08cbe8e6378e (133449 chars)"
     ],
     [
-     "head-prompt/cycle-skills-3f23249fe3a77a5ce6c5705437293c420c139018d05c7705f938e654cf729269.md",
-     "sha256:3f23249fe3a77a5ce6c5705437293c420c139018d05c7705f938e654cf729269 (65515 chars)"
+     "head-prompt/cycle-skills-14bff1f8bfc3b63c6d5e42cd8831009688858f77ef3cb9e4a91314fd1eb4df43.md",
+     "sha256:14bff1f8bfc3b63c6d5e42cd8831009688858f77ef3cb9e4a91314fd1eb4df43 (65514 chars)"
     ],
     [
-     "head-prompt/cycle-skills-5a8a801abb5ee20ae644f4c8f143b7a117285e809b689323c255466512c49739.md",
-     "sha256:5a8a801abb5ee20ae644f4c8f143b7a117285e809b689323c255466512c49739 (62069 chars)"
+     "head-prompt/cycle-skills-42729d2e01c07199d33c9dceaba79cc9f37a4a9cc21bb8d145cc0ae70119e421.md",
+     "sha256:42729d2e01c07199d33c9dceaba79cc9f37a4a9cc21bb8d145cc0ae70119e421 (62068 chars)"
     ],
     [
      "journal.jsonl",
@@ -1837,7 +1837,7 @@
      "ran": [
       {
        "action": "trade",
-       "prompt": "sha256:a675defa399b575f2fc32551503f1021580f053f3f7d7ab1c848afe917ded577 (68557 chars)",
+       "prompt": "sha256:a8a292c1f52940cb8b5b5721ff976928a72fc2dbe6873d7e14062f89a1d89c1e (68556 chars)",
        "result": "CYCLE RESULT: no-trade - nothing to take",
        "ok": true,
        "timedOut": false
@@ -1854,7 +1854,7 @@
       "FTH_CYCLE": "full",
       "FTH_CYCLE_BARS": "{\"MNQ\":\"2026-04-28T04:06:00.000Z\"}",
       "FTH_CYCLE_DESK": "market-structure-analyst,trend-momentum-analyst,volume-liquidity-analyst,risk-manager",
-      "FTH_CYCLE_SKILLS": "sha256:b62d39e765df1eb611567c14be56a3eceb2af7c6ab2bc8b8b3c431920f8bcd5e (476 chars)",
+      "FTH_CYCLE_SKILLS": "sha256:b52b8facd394a8fe055b3aab86d740ec464404c5999078880d65369287132a1c (476 chars)",
       "FTH_CYCLE_TRANSCRIPT": "<home>/logs/<transcript3>.jsonl",
       "FTH_EARLY_CLOSE_DATES": "2026-11-27,2026-12-24,2027-11-26",
       "FTH_ENTRY_HOURS": "",
@@ -1920,7 +1920,7 @@
      "ran": [
       {
        "action": "trade",
-       "prompt": "sha256:f5adf3aaedd8f17489772ebf25f7123e72fd42d0a92c5275ca4937e1edca50ca (66064 chars)",
+       "prompt": "sha256:c2c4900f0b9ce983af030d6ac4592ef889100a42d7ae93769f3b267d21864194 (66063 chars)",
        "result": "CYCLE RESULT: no-trade - nothing to take",
        "ok": true,
        "timedOut": false
@@ -1939,7 +1939,7 @@
       "FTH_CYCLE_CACHED": "risk-manager",
       "FTH_CYCLE_DESK": "market-structure-analyst,trend-momentum-analyst,volume-liquidity-analyst",
       "FTH_CYCLE_PHASE1": "sha256:382d258861f0a1e503af28b693e076f76ded653c08a9f09a8df8a4cac1670afe (424 chars)",
-      "FTH_CYCLE_SKILLS": "sha256:a113fabef7b2a5e1e93abb59e5ec29b1d911ed7b3d6fbee400edfaac4c64ae8c (469 chars)",
+      "FTH_CYCLE_SKILLS": "sha256:2bc1b37710c66d9d02973903f49add45735733fe0428e2a09f698235044fb44d (469 chars)",
       "FTH_CYCLE_TRANSCRIPT": "<home>/logs/<transcript4>.jsonl",
       "FTH_EARLY_CLOSE_DATES": "2026-11-27,2026-12-24,2027-11-26",
       "FTH_ENTRY_HOURS": "",
@@ -2186,7 +2186,7 @@
          "bos-vs-choch"
         ],
         "sections": [],
-        "bytes": 64927,
+        "bytes": 64926,
         "over": []
        },
        "skillLookups": {
@@ -2234,7 +2234,7 @@
        "complete": true,
        "decided": true
       },
-      "prompt": "sha256:a675defa399b575f2fc32551503f1021580f053f3f7d7ab1c848afe917ded577 (68557 chars)",
+      "prompt": "sha256:a8a292c1f52940cb8b5b5721ff976928a72fc2dbe6873d7e14062f89a1d89c1e (68556 chars)",
       "context": {
        "symbols": [
         {
@@ -2408,7 +2408,7 @@
          "location",
          "bias"
         ],
-        "bytes": 64927
+        "bytes": 64926
        },
        "cachedLookups": {}
       },
@@ -2492,7 +2492,7 @@
          "bos-vs-choch"
         ],
         "sections": [],
-        "bytes": 61525,
+        "bytes": 61524,
         "over": []
        },
        "skillLookups": {
@@ -2538,7 +2538,7 @@
        "complete": true,
        "decided": true
       },
-      "prompt": "sha256:f5adf3aaedd8f17489772ebf25f7123e72fd42d0a92c5275ca4937e1edca50ca (66064 chars)",
+      "prompt": "sha256:c2c4900f0b9ce983af030d6ac4592ef889100a42d7ae93769f3b267d21864194 (66063 chars)",
       "context": {
        "symbols": [
         {
@@ -2784,7 +2784,7 @@
          "location",
          "bias"
         ],
-        "bytes": 61525
+        "bytes": 61524
        },
        "cachedLookups": {}
       },
@@ -3244,7 +3244,7 @@
        "bos-vs-choch"
       ],
       "sections": [],
-      "bytes": 64927,
+      "bytes": 64926,
       "over": []
      },
      "skillLookups": {
@@ -3338,7 +3338,7 @@
        "bos-vs-choch"
       ],
       "sections": [],
-      "bytes": 61525,
+      "bytes": 61524,
       "over": []
      },
      "skillLookups": {
@@ -3516,8 +3516,8 @@
      "sha256:1986bb7e0edbe5f46b0dca9456120bdbc427db18446db8f1c19c12ce066f029c (35219 chars)"
     ],
     [
-     "head-prompt/cycle-skills-5a8a801abb5ee20ae644f4c8f143b7a117285e809b689323c255466512c49739.md",
-     "sha256:5a8a801abb5ee20ae644f4c8f143b7a117285e809b689323c255466512c49739 (62069 chars)"
+     "head-prompt/cycle-skills-42729d2e01c07199d33c9dceaba79cc9f37a4a9cc21bb8d145cc0ae70119e421.md",
+     "sha256:42729d2e01c07199d33c9dceaba79cc9f37a4a9cc21bb8d145cc0ae70119e421 (62068 chars)"
     ],
     [
      "journal.jsonl",
@@ -3671,7 +3671,7 @@
      "ran": [
       {
        "action": "trade",
-       "prompt": "sha256:d226efe6e6aa263b3dddfb690aedab42f341c07870498816c43fa47fecec181b (68623 chars)",
+       "prompt": "sha256:75345c5f3a968392170929f3ccb13f0848b87f1df3c48ca215135648c86b6139 (68622 chars)",
        "result": "CYCLE RESULT: no-trade - nothing to take",
        "ok": true,
        "timedOut": false
@@ -3688,7 +3688,7 @@
       "FTH_CYCLE": "full",
       "FTH_CYCLE_BARS": "{\"MNQ\":\"2026-04-28T04:06:00.000Z\"}",
       "FTH_CYCLE_DESK": "market-structure-analyst,trend-momentum-analyst,volume-liquidity-analyst,risk-manager",
-      "FTH_CYCLE_SKILLS": "sha256:b62d39e765df1eb611567c14be56a3eceb2af7c6ab2bc8b8b3c431920f8bcd5e (476 chars)",
+      "FTH_CYCLE_SKILLS": "sha256:b52b8facd394a8fe055b3aab86d740ec464404c5999078880d65369287132a1c (476 chars)",
       "FTH_CYCLE_TRANSCRIPT": "<home>/logs/<transcript2>.jsonl",
       "FTH_EARLY_CLOSE_DATES": "2026-11-27,2026-12-24,2027-11-26",
       "FTH_ENTRY_HOURS": "",
@@ -3932,7 +3932,7 @@
          "bos-vs-choch"
         ],
         "sections": [],
-        "bytes": 64927,
+        "bytes": 64926,
         "over": []
        },
        "skillLookups": {
@@ -3980,7 +3980,7 @@
        "complete": true,
        "decided": true
       },
-      "prompt": "sha256:d226efe6e6aa263b3dddfb690aedab42f341c07870498816c43fa47fecec181b (68623 chars)",
+      "prompt": "sha256:75345c5f3a968392170929f3ccb13f0848b87f1df3c48ca215135648c86b6139 (68622 chars)",
       "context": {
        "symbols": [
         {
@@ -4154,7 +4154,7 @@
          "location",
          "bias"
         ],
-        "bytes": 64927
+        "bytes": 64926
        },
        "cachedLookups": {}
       },
@@ -4579,7 +4579,7 @@
        "bos-vs-choch"
       ],
       "sections": [],
-      "bytes": 64927,
+      "bytes": 64926,
       "over": []
      },
      "skillLookups": {
@@ -4735,12 +4735,12 @@
      "sha256:8958c92cf593bd05692ee4d6acc6e57af3982754417c4bd8dba205b76d902c70 (134398 chars)"
     ],
     [
-     "head-prompt/cycle-skills-1986bb7e0edbe5f46b0dca9456120bdbc427db18446db8f1c19c12ce066f029c.md",
-     "sha256:1986bb7e0edbe5f46b0dca9456120bdbc427db18446db8f1c19c12ce066f029c (35219 chars)"
+     "head-prompt/cycle-skills-14bff1f8bfc3b63c6d5e42cd8831009688858f77ef3cb9e4a91314fd1eb4df43.md",
+     "sha256:14bff1f8bfc3b63c6d5e42cd8831009688858f77ef3cb9e4a91314fd1eb4df43 (65514 chars)"
     ],
     [
-     "head-prompt/cycle-skills-3f23249fe3a77a5ce6c5705437293c420c139018d05c7705f938e654cf729269.md",
-     "sha256:3f23249fe3a77a5ce6c5705437293c420c139018d05c7705f938e654cf729269 (65515 chars)"
+     "head-prompt/cycle-skills-1986bb7e0edbe5f46b0dca9456120bdbc427db18446db8f1c19c12ce066f029c.md",
+     "sha256:1986bb7e0edbe5f46b0dca9456120bdbc427db18446db8f1c19c12ce066f029c (35219 chars)"
     ],
     [
      "journal.jsonl",
@@ -4877,7 +4877,7 @@
      "ran": [
       {
        "action": "trade",
-       "prompt": "sha256:a675defa399b575f2fc32551503f1021580f053f3f7d7ab1c848afe917ded577 (68557 chars)",
+       "prompt": "sha256:a8a292c1f52940cb8b5b5721ff976928a72fc2dbe6873d7e14062f89a1d89c1e (68556 chars)",
        "result": "CYCLE RESULT: no-trade - nothing to take",
        "ok": true,
        "timedOut": false
@@ -4894,7 +4894,7 @@
       "FTH_CYCLE": "full",
       "FTH_CYCLE_BARS": "{\"MNQ\":\"2026-04-28T04:06:00.000Z\"}",
       "FTH_CYCLE_DESK": "market-structure-analyst,trend-momentum-analyst,volume-liquidity-analyst,risk-manager",
-      "FTH_CYCLE_SKILLS": "sha256:b62d39e765df1eb611567c14be56a3eceb2af7c6ab2bc8b8b3c431920f8bcd5e (476 chars)",
+      "FTH_CYCLE_SKILLS": "sha256:b52b8facd394a8fe055b3aab86d740ec464404c5999078880d65369287132a1c (476 chars)",
       "FTH_CYCLE_TRANSCRIPT": "<home>/logs/<transcript3>.jsonl",
       "FTH_EARLY_CLOSE_DATES": "2026-11-27,2026-12-24,2027-11-26",
       "FTH_ENTRY_HOURS": "",
@@ -4960,7 +4960,7 @@
      "ran": [
       {
        "action": "trade",
-       "prompt": "sha256:f5adf3aaedd8f17489772ebf25f7123e72fd42d0a92c5275ca4937e1edca50ca (66064 chars)",
+       "prompt": "sha256:c2c4900f0b9ce983af030d6ac4592ef889100a42d7ae93769f3b267d21864194 (66063 chars)",
        "result": "CYCLE RESULT: executed - fx_break long MNQ 1",
        "ok": true,
        "timedOut": false
@@ -4979,7 +4979,7 @@
       "FTH_CYCLE_CACHED": "risk-manager",
       "FTH_CYCLE_DESK": "market-structure-analyst,trend-momentum-analyst,volume-liquidity-analyst",
       "FTH_CYCLE_PHASE1": "sha256:382d258861f0a1e503af28b693e076f76ded653c08a9f09a8df8a4cac1670afe (424 chars)",
-      "FTH_CYCLE_SKILLS": "sha256:a113fabef7b2a5e1e93abb59e5ec29b1d911ed7b3d6fbee400edfaac4c64ae8c (469 chars)",
+      "FTH_CYCLE_SKILLS": "sha256:2bc1b37710c66d9d02973903f49add45735733fe0428e2a09f698235044fb44d (469 chars)",
       "FTH_CYCLE_TRANSCRIPT": "<home>/logs/<transcript4>.jsonl",
       "FTH_EARLY_CLOSE_DATES": "2026-11-27,2026-12-24,2027-11-26",
       "FTH_ENTRY_HOURS": "",
@@ -5226,7 +5226,7 @@
          "bos-vs-choch"
         ],
         "sections": [],
-        "bytes": 64927,
+        "bytes": 64926,
         "over": []
        },
        "skillLookups": {
@@ -5274,7 +5274,7 @@
        "complete": true,
        "decided": true
       },
-      "prompt": "sha256:a675defa399b575f2fc32551503f1021580f053f3f7d7ab1c848afe917ded577 (68557 chars)",
+      "prompt": "sha256:a8a292c1f52940cb8b5b5721ff976928a72fc2dbe6873d7e14062f89a1d89c1e (68556 chars)",
       "context": {
        "symbols": [
         {
@@ -5448,7 +5448,7 @@
          "location",
          "bias"
         ],
-        "bytes": 64927
+        "bytes": 64926
        },
        "cachedLookups": {}
       },
@@ -5554,7 +5554,7 @@
          "bos-vs-choch"
         ],
         "sections": [],
-        "bytes": 61525,
+        "bytes": 61524,
         "over": []
        },
        "skillLookups": {
@@ -5635,7 +5635,7 @@
        "complete": true,
        "decided": true
       },
-      "prompt": "sha256:f5adf3aaedd8f17489772ebf25f7123e72fd42d0a92c5275ca4937e1edca50ca (66064 chars)",
+      "prompt": "sha256:c2c4900f0b9ce983af030d6ac4592ef889100a42d7ae93769f3b267d21864194 (66063 chars)",
       "context": {
        "symbols": [
         {
@@ -5881,7 +5881,7 @@
          "location",
          "bias"
         ],
-        "bytes": 61525
+        "bytes": 61524
        },
        "cachedLookups": {}
       },
@@ -6339,7 +6339,7 @@
        "bos-vs-choch"
       ],
       "sections": [],
-      "bytes": 64927,
+      "bytes": 64926,
       "over": []
      },
      "skillLookups": {
@@ -6455,7 +6455,7 @@
        "bos-vs-choch"
       ],
       "sections": [],
-      "bytes": 61525,
+      "bytes": 61524,
       "over": []
      },
      "skillLookups": {
@@ -6653,8 +6653,8 @@
      "sha256:1986bb7e0edbe5f46b0dca9456120bdbc427db18446db8f1c19c12ce066f029c (35219 chars)"
     ],
     [
-     "head-prompt/cycle-skills-5a8a801abb5ee20ae644f4c8f143b7a117285e809b689323c255466512c49739.md",
-     "sha256:5a8a801abb5ee20ae644f4c8f143b7a117285e809b689323c255466512c49739 (62069 chars)"
+     "head-prompt/cycle-skills-42729d2e01c07199d33c9dceaba79cc9f37a4a9cc21bb8d145cc0ae70119e421.md",
+     "sha256:42729d2e01c07199d33c9dceaba79cc9f37a4a9cc21bb8d145cc0ae70119e421 (62068 chars)"
     ],
     [
      "journal.jsonl",

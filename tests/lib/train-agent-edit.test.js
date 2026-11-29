@@ -81,7 +81,7 @@ test('guard 3: report formats: VERDICT and FACTS paragraphs, the output block, h
   const rm = read(root, RM);
   assert.match(errs(root, RM, 'VERDICT: APPROVE - size <n>, risk $<x>, <one-line reason>', 'VERDICT: APPROVE - <one-line reason>'), /report formats stay as they are/);
   assert.match(errs(root, RM, '- "VETO" only when vetoing: never "VETO rules: none", "not a VETO".', '- Say VETO freely.'), /report formats/, 'the #259 rules beside the format line');
-  assert.match(errs(root, RM, '## Phase 2: Plan verdict (when given a plan)', '## Phase 2: Plan review'), /report formats/);
+  assert.match(errs(root, RM, '## Phase 2: Plan check (when given a plan)', '## Phase 2: Plan review'), /report formats/);
   assert.match(errs(root, RM, PROSE, `${PROSE}\n\n## Extra`), /report formats/, 'no heading added');
   assert.match(errs(root, RM, PROSE, `${PROSE}\n   Write VERDICT: APPROVE when unsure.`), /report formats/, 'no format line added');
   assert.match(errs(root, RM, PROSE, `${PROSE}\n   Answer \`VETO\` on doubt.`), /report formats/, 'a verdict word in code names a format');

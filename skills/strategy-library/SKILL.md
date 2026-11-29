@@ -30,12 +30,12 @@ Strategies are Markdown documents, not code. Each lives at
 
 ### The priority order: the rule for every setup
 
-A verdict is a ceiling on size, never an order. A valid setup is the
+The ceiling caps size; it is never an order. A valid setup is the
 trade (`confluence-counting`). Go down the list; a higher step
 wins, and each step can only lower the size, never raise it: the size is the
-smaller of the verdict's (or position-sizing's) and what the steps allow.
+smaller of the ceiling's (or position-sizing's) and what the steps allow.
 In a prop attempt nothing halves: a serious factor against doesn't cut the
-size; the code sets the full verdict size. Not in a prop attempt:
+size; the code sets the full size. Not in a prop attempt:
 `position-sizing`.
 
 1. **Hard stops → no trade**: the candidate is `blocked` (a news blackout

@@ -1,5 +1,7 @@
 'use strict';
 
+const REASON_RM_VERDICT = "fix/risk-manager-verdict-wording (owner-approved 2026-11-29): \"verdict\" names only the risk manager's VERDICT line; a policy's sizing call is its ceiling (two approvals read as vetoes on prose naming the verdict)";
+
 // The broker-mcp skill was split into single-responsibility skills (broker-mcp keeps the server, its tools and the
 // session loop; order-mechanics, order-failures, order-rationale, trade-journal, gate-refusals and broker-refusals
 // take the rest). This test proves nothing was lost or doubled: every sentence (and every table cell and code line)
@@ -117,6 +119,9 @@ const LATE = [
     reason: "fix/entry-keep: the model cancelled valid runner-placed entries as unbracketed (their bracket attaches on the fill, so a list shows none); the runner's record, listed in the prompt, decides first. Shorter than the old text: the risk manager and the trade executor load this skill and may not grow" },
   { from: "`journal_read {kind:\"lesson\"}` plus recent `review` entries.", to: "The harness tool `lessons`, recent reviews.",
     reason: "feat/lesson-restrictions: lessons are read through the harness tool (trading/lesson-advice.js): the run's own, each as advice with its record, never the raw journal" },
+  { from: "A paper strategy stays paper inside a policy: the verdict is for a setup of a strategy that isn't active (or one the gate can't find), so no live entry from it. Hard: it can't be skipped",
+    to: "A paper strategy stays paper inside a policy: the ceiling is for a setup of a strategy that isn't active (or one the gate can't find), so no live entry from it. Hard: it can't be skipped",
+    reason: REASON_RM_VERDICT },
 ];
 const LATE_STALE = (() => {
   const r = withLate(ALLOWED, LATE, units(require('fs').readFileSync(require('path').join(__dirname, '..', '..', BEFORE), 'utf8')));
