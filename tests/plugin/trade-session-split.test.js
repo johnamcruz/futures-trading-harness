@@ -651,9 +651,11 @@ test('trade-session split: no head-trader path reads more than the base\'s every
 // Merged with main f9ae09d96 (both owner-approved 2026-11-28 at the measured size; measured on the merged tree, the sum of
 // both): the market-structure analyst 124615 + 99 = 124714 full, the volume analyst 57120 + 99 = 57219 full; the rest as the
 // six-votes line set them (its index pins unchanged by the Level lines).
+// Then fix/context-quiz-misses (owner-approved 2026-11-28, the context quiz q10), measured: htf-to-ltf's no-Pullback-line entry: the market-structure analyst 124714 -> 124885 full (+171),
+// 54312 -> 54486 index (+174); the rest unchanged.
 const ROLE_PROMPTS = {
-  full: { 'market-structure-analyst': 124714, 'news-calendar-analyst': 10967, 'risk-manager': 96761, 'strategy-researcher': 25728, 'trade-executor': 30768, 'trade-reviewer': 9400, 'trend-momentum-analyst': 83024, 'volume-liquidity-analyst': 57219 },
-  index: { 'market-structure-analyst': 54312, 'news-calendar-analyst': 10967, 'risk-manager': 82649, 'strategy-researcher': 25728, 'trade-executor': 30757, 'trade-reviewer': 9400, 'trend-momentum-analyst': 50446, 'volume-liquidity-analyst': 37147 },
+  full: { 'market-structure-analyst': 124885, 'news-calendar-analyst': 10967, 'risk-manager': 96761, 'strategy-researcher': 25728, 'trade-executor': 30768, 'trade-reviewer': 9400, 'trend-momentum-analyst': 83024, 'volume-liquidity-analyst': 57219 },
+  index: { 'market-structure-analyst': 54486, 'news-calendar-analyst': 10967, 'risk-manager': 82649, 'strategy-researcher': 25728, 'trade-executor': 30757, 'trade-reviewer': 9400, 'trend-momentum-analyst': 50446, 'volume-liquidity-analyst': 37147 },
 };
 
 test('trade-session split: no role prompt grows, in full or index mode, and no role lists a piece', () => {

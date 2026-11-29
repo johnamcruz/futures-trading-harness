@@ -329,6 +329,10 @@
    "value": 9972,
    "from": "9972 since feat/mtf-structure SPEC v4 (lowered 2026-11-18: the Above bullet removed, the below line's frame named; at the measured need); 10181 since feat/mtf-structure SPEC v3 (owner-approved 2026-11-18: the clean CHoCH invalidation, the reading-direction and Above bullets, the Entry stop clause; at the measured need); 8996 since feat/mtf-structure (raised with the owner's approval, 2026-11-17: the Multi-timeframe structure section, the piloted terse form; at the measured need); 5892 since fix/protected-status after review (owner-approved 2026-11-17: the closed-back line in every state; at the measured need); 5830 since fix/protected-status (swing-holds: the two broken-word lines, the failed break and the new protected swing; at the measured need); 5506 since feat/displacement (its Fields name the 3m and 15m last break's `quality`, its strength read, and the 15m last break's `protected`; at the measured need); 5418 since the follow-up to #340 (round 20c: a CHoCH then BOS confirms a transition, a reversal once a close goes through the old leg's protected level; the chop example's true leg clause; at the measured need); 5233 since feat/chop-read round 20 (the owner's three layers quoted, one home; at the measured need); 4042 since feat/chop-read round 15 (owner-requested: each break's protected swing, close only, its `protected` field; the current 15m BOS; at the measured need); new in feat/chop-read (owner-approved 2026-11-14, improves context: no single BOS or CHoCH classifies the market; the owner's structure-sequence reading: a confirmed transition, a failed reversal, conflicting structure; at the measured need)"
   },
+  "skillCaps.perSkill.htf-to-ltf": {
+   "value": 3623,
+   "from": "new in fix/context-quiz-misses (owner-approved 2026-11-28, the context quiz q10: the head trader entered on the first 3m BOS or CISD without a Pullback line; no 3m BOS or CISD to wait for, the Pullback entry labelled, the no-Pullback-line example; 3459 before, the skill cap; at the measured need)"
+  },
   "compose.maxExpects": {
    "value": 300,
    "from": "train/compose.js MAX_EXPECTS"

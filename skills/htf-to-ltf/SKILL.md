@@ -35,14 +35,14 @@ else no trade. A CHoCH against the bias is context, never a way in.
 The setup is the 15m (or higher) reaction or break the
 bias's way (its candle's strength and close: `candle-reading`): it
 is the entry; the 3m only times the entry: the next 3m bar, no
-confirming close, no 3m turn to wait for (waiting cost R), unless a
+confirming close, no 3m BOS or CISD, no 3m turn to wait for (waiting cost R), unless a
 `Pullback` line prints. A 15m break far past value (RTH VWAP or EMA20
 beyond about ±0.5): late, not an entry.
 **Pullback** (`pullback-vs-reversal`): BOS or CISD the side's way
 confirms, CHoCH or CISD against warns. Setup: the 15m turn: a live strong 15m
 CISD, a 15m BOS, a 15m CHoCH back or a 15m reaction at the level, the side's way; no 3m BOS
 or CISD yet: watch (the bar stays a pass; the read stays open).
-Entry: the first 3m BOS or CISD the side's way near value
+Pullback entry: the first 3m BOS or CISD the side's way near value
 (`Trend declared?` RTH VWAP or EMA20 within about ±0.5, + is the side's
 way), next 3m bar; a 15m BOS far past value (no 3m BOS or CISD near it):
 late, not an entry. In a trade, 15m BOS: hold. A CHoCH or CISD against
@@ -68,5 +68,7 @@ levels it met: the `candle-reading` skill. Top down: `top-down-entry`.
 ```text
 4h UP, 1h UP, 15m DOWN, a Pullback line: the 15m rejected the prior VAH up at 21600.25: the
 setup; the first 3m BOS or CISD up near value: the entry, the next 3m bar; target trail.
+4h UP, 1h UP, no Pullback line: the 15m closed up at a 1h level: the entry, a limit at
+its close, the next 3m bar; no 3m BOS or CISD to wait for.
 4h UP, 1h DOWN: no side, no entry. 4h and 1h RANGE, 15m DOWN, declared short: short only.
 ```

@@ -9,7 +9,7 @@
  *   SETUP_SKILL_BYTES    the two setups' cap (they also carry a timeframe table)
  *   SETUP_SKILLS         the setups: rejection, breakout
  *   PER_SKILL            a skill's own cap (skillCaps.perSkill, only falls; owner-approved, improves context):
- *                        candle-reading, pullback-vs-reversal, trend-vs-range, bos-vs-choch
+ *                        candle-reading, pullback-vs-reversal, trend-vs-range, bos-vs-choch, htf-to-ltf
  *   skillByteCap(name)   the cap of the skill named: its own, else the setups', else SKILL_BYTES
  */
 
