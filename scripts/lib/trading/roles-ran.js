@@ -370,13 +370,20 @@ function sentenceRefusal(line, rest) {
 // A list item with its own short label: a marker or numbering, markup, up to four words, ':' ("- **Trigger:** a short at
 // ...", "1. Context: the window is open"); [1] the label, [2] its value.
 const LABELLED_ITEM = /^\s*(?:[-*+•]|\d+[.)])\s+[*_`]*([A-Za-z][A-Za-z0-9'/-]*(?:\s+[A-Za-z0-9'/-]+){0,3})[*_`]*\s*:[*_`]*\s*(.*)$/;
-// A refusal anywhere in a line: a refusal sentence (a veto word among them) or a strong refusal.
-const statesRefusal = s => SENTENCE_REFUSAL.test(s) || STRONG_REFUSAL.test(s);
+// Prose that refuses without a refusal word: an entry not taken ("do not take this trade"), a limit breached or hit.
+const PROSE_REFUSAL = /\b(?:do\s+not|don't|will\s+not|won't|cannot|can't|should\s+not|shouldn't|must\s+not)\s+(?:take|enter|trade|place|approve)\b|\bbreach(?:ed|es)?\b|\b(?:stop|limit)\s+(?:is\s+|was\s+)?(?:hit|reached)\b/i;
+// A refusal anywhere in a line: a refusal sentence (a veto word among them), a strong refusal, or refusing prose.
+const statesRefusal = s => SENTENCE_REFUSAL.test(s) || STRONG_REFUSAL.test(s) || PROSE_REFUSAL.test(s);
+// A list item's value that states a size: a zero or x0, a size word (zero, none, ...), a bare count ("2", "0 contracts"),
+// or a smaller size ("trim to 1", "reduced to 2", "halved"). Arithmetic that leads with a count ("6 x 86 ticks ...") is none.
+const SIZE_VALUE = /^[^A-Za-z0-9]*(?:x\s*)?0(?:\.0+)?(?![.\d])|^[^A-Za-z0-9]*\d+\s*(?:contracts?|lots?|micros?|minis?)?\s*[.,;]?\s*$/i;
+const SMALLER = /\b(?:cut|cuts|trim|trims|trimmed|reduce|reduces|reduced|lower|lowers|lowered|scaled?\s+down|down)\s+to\b|\bhal(?:f|ve|ves|ved)\b/i;
+const statesSizeValue = v => SIZE_VALUE.test(v) || NO_SIZE.has(firstWord(v)) || SMALLER.test(v);
 /**
  * A mid-line label at its line's end heading a list ("Checks behind the verdict:" over "- **Trigger:** ..."), with no
  * refusal anywhere in the list: the next non-empty line a labelled item with a value, the first value not a number;
- * in every item and continuation line up to a blank line, no label or value led by a refusal word, no veto word, no
- * refusal sentence or strong refusal.
+ * in every item and continuation line up to a blank line, a value (none empty), no label or value led by a refusal
+ * word, no value stating a size (statesSizeValue), no refusal sentence, strong refusal or refusing prose.
  */
 function listUnder(lines, i) {
   const j = lines.findIndex((l, k) => k > i && l.trim());
@@ -384,17 +391,28 @@ function listUnder(lines, i) {
   if (!first || !first[2].trim() || /^[^A-Za-z0-9]*\d/.test(first[2])) return false;
   for (let k = j; k < lines.length && lines[k].trim(); k += 1) {
     const item = LABELLED_ITEM.exec(lines[k]);
-    if (item && (!item[2].trim() || REFUSALS.has(firstWord(item[1])) || REFUSALS.has(firstWord(item[2])))) return false;
-    if (!item && REFUSALS.has(firstWord(lines[k]))) return false;
-    if (statesRefusal(lines[k])) return false;
+    const value = item ? item[2] : lines[k];
+    if (item && (!item[2].trim() || REFUSALS.has(firstWord(item[1])))) return false;
+    if (REFUSALS.has(firstWord(value)) || statesSizeValue(value) || statesRefusal(lines[k])) return false;
   }
   return true;
 }
-// A timeframe of one or more bars ("1h", "15m"), not a zero ("0m").
+// A timeframe of one or more bars ("1h", "15m"), not a zero ("0m"); what may follow it: a direction, a range, another
+// timeframe or the line's end ("1h up", "15m range", "1h, 4h up"), never a count's words ("1m only", "2m contracts").
 const TIMEFRAME = /^[1-9]\d*(?:m|min|h|hr|d|w)$/i;
-/** A mid-line keyword's refusal that is only a timeframe ("..., full verdict, 1h up, 4h up"): nothing after it refuses. */
-const timeframeOnly = (word, line, after) => TIMEFRAME.test(word) && !statesRefusal(line)
-  && ![...String(after).matchAll(/[A-Za-z0-9]+/g)].some(t => REFUSALS.has(t[0].toLowerCase()));
+const AFTER_TIMEFRAME = /^[\s,;/]*(?:(?:up|down|range|ranging)\b|[1-9]\d*(?:m|min|h|hr|d|w)\b|$)/i;
+/**
+ * A mid-line keyword's refusal that is only a timeframe ("..., full verdict, 1h up, 4h up"): a direction, a range,
+ * another timeframe or the line's end after it; no refusal word after the keyword; no refusal on its line or the next.
+ */
+function timeframeOnly(word, lines, i, after) {
+  if (!TIMEFRAME.test(word)) return false;
+  const at = new RegExp(`\\b${word}\\b`, 'i').exec(after);
+  if (!at || !AFTER_TIMEFRAME.test(after.slice(at.index + at[0].length))) return false;
+  if (statesRefusal(lines[i]) || [...String(after).matchAll(/[A-Za-z0-9]+/g)].some(t => REFUSALS.has(t[0].toLowerCase()))) return false;
+  const j = lines.findIndex((l, k) => k > i && l.trim());
+  return j === -1 || !(statesRefusal(lines[j]) || REFUSALS.has(firstWord(lines[j])));
+}
 
 // What follows a keyword: the rest of its line and the next non-empty line (a refusal may sit in either).
 const restOf = (lines, i, after) => {
@@ -424,7 +442,7 @@ function decisionLines(text) {
       const sep = label ? LABEL.exec(after) : null;
       if (label && !sep) {
         const refused = proseRefusal(lines, i, after);
-        if (refused) out.push({ keyword: m[1].toLowerCase(), word: refused.word, line: refused.line, mid: true, rest: restOf(lines, i, after), ...(timeframeOnly(refused.word, lines[i], after) ? { restatable: 'timeframe' } : {}) });
+        if (refused) out.push({ keyword: m[1].toLowerCase(), word: refused.word, line: refused.line, mid: true, rest: restOf(lines, i, after), ...(timeframeOnly(refused.word, lines, i, after) ? { restatable: 'timeframe' } : {}) });
         continue;
       }
       // A mid-line label's value that is a target's multiple ("the verdict: 3R target kept") decides nothing; a keyword that

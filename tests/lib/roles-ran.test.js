@@ -527,10 +527,16 @@ test('verdict reading: both replay shapes still read as a veto (every reader, th
     assert.strictEqual(again.outcome, 'unreadable', `${label}: the same prose again is no answer`);
     assert.strictEqual(RESTATE.readRestatement(text, VETO_LINE, due.ceiling).outcome, 'vetoed', label);
   }
-  // Every timeframe after a mid-line keyword, with nothing else refusing: restated.
+  // Every timeframe after a mid-line keyword, then a direction, a range, another timeframe or the line's end: restated.
   for (const tf of ['1h', '4h', '15m', '3m', '1d', '1w', '30min']) {
     assert.strictEqual(RESTATE.restateDue(CASE_B(B_LINE(12, `on the full verdict, ${tf} up`))).kind, 'reads-as-veto', tf);
   }
+  for (const tail of ['on the full verdict, 1h down', 'on the full verdict, 15m range', 'on the full verdict, 1h, 4h up', 'on the full verdict, 1h']) {
+    assert.strictEqual(RESTATE.restateDue(CASE_B(B_LINE(12, tail))).kind, 'reads-as-veto', tail);
+  }
+  // A risk item led by its arithmetic (the replay's own: "6 × 86 ticks ...") is no count: still restated.
+  const arith = CASE_A(A_APPROVE).replace('- **Risk:** 4 x 60 ticks', '- **Risk:** 4 × 60 ticks');
+  assert.strictEqual(RESTATE.restateDue(arith).kind, 'reads-as-veto');
 });
 
 test('verdict reading, fail closed: a real VETO, a conflicting refusal, or a refusal inside the list or the timeframe sentence is never restated; no VERDICT line, no approval', () => {
@@ -562,6 +568,22 @@ test('verdict reading, fail closed: a real VETO, a conflicting refusal, or a ref
     'Checks behind the verdict:\n- **Room:** short, so wait for the retest', // a strong refusal inside a value
     'Room is short, so we sit this one out on the full verdict, 1h up', // a strong refusal before the timeframe
     'We decline on the full verdict, 1h up', // a refusal sentence before it
+    // Review round 2: a size or prose refusal in any item's value; a later item with its value on the next line.
+    'The sizing verdict:\n- **Action:** do not take this trade, room is 3 ticks', // free-prose refusal
+    'The sizing verdict:\n- **Action:** trim to 1 contract after two losses', // a smaller size
+    'The sizing verdict:\n- **Action:** reduced to 2, the cushion is thin', // a smaller size
+    'Checks behind the verdict:\n- **Trigger:** the long\n- **Outcome:** 0 contracts', // a zero, later
+    'Checks behind the verdict:\n- **Trigger:** the long\n- **Multiplier:** x0', // x0
+    'Checks behind the verdict:\n- **Trigger:** the long\n- **Size:** zero', // zero (a Size line: no ceiling either)
+    'Checks behind the verdict:\n- **Trigger:** the long\n- **Count:** nil', // a size word
+    'The sizing verdict:\n- **Contracts:** 3 of the 5', // the first value a number
+    'Checks behind the verdict:\n- **Hold:** until the retest prints', // the label a refusal word
+    'Checks behind the verdict:\n- **Trigger:** the long\n- **Contracts:** 2', // a bare count
+    'Checks behind the verdict:\n- **Daily stop:** breached', // free prose
+    'Checks behind the verdict:\n- **Trigger:** the long\n- **Call:**\n  1 contract, not 3', // a later empty value
+    'the sizing verdict, 1m only', // a timeframe-shaped count: no direction, timeframe or end after it
+    'On the sizing verdict 2m contracts, not 3.',
+    'on the full verdict, 1h up\nskip this one', // a refusal on the next line
     'Room is short on the full verdict, 1h up; skip this one.', // a refusal after the timeframe
     'on the full verdict, 1h up, so stand aside', // a strong refusal after it
     'on the full verdict, 1h up, hold', // a refusal word after it
