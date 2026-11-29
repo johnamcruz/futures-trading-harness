@@ -466,7 +466,8 @@ function cycleConfluenceRecord({ output, context }) {
   try {
     return require('./trading/confluence-read').cycleConfluenceRead({ text: headOwnText(output), context });
   } catch (err) {
-    return { status: 'unknown', why: err.message, error: err.message };
+    // The parser's unknown record's keys (trading/confluence-read.js unknownRecord), kept here should it fail to load.
+    return { status: 'unknown', why: err.message, line: null, lines: 0, votes: null, listed: [], totals: null, totalsValid: null, totalsMatch: null, grouping: null, reasons: null, counts: null, side: null, setupLine: null, symbol: null, bar: null, error: err.message };
   }
 }
 

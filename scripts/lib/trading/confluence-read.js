@@ -27,10 +27,12 @@
  *
  *   5 Confluence: for 3 (structure: 15m BOS up; location: above VWAP; trigger), against 1 (liquidity: day high close), neutral 2 (participation, context)
  *
- * The counts are read from the line's depth-0 text only (a count inside a bracket is never one; two counts in a line, one
- * per side, read neither). The brackets give the six votes only when every count's bracket names exactly that many
- * categories plainly (bare names `,` apart, or `<category>: <reason>` items `;` apart, the reason naming no other), none
- * twice, closed, all six, and no vote stated in the tail disagrees (`reasons: read`); else the totals alone
+ * The counts are read from the line's depth-0 text only (a count inside a bracket is never one). Outside the counts and
+ * their own brackets, another vote count (`for 1`, `4 against`) reads nothing (two counts: one may be another side's), and
+ * so does a side (`long`, `short`) the line's Setup line does not state. The brackets give the six votes only when every
+ * count's bracket names exactly that many categories plainly (bare names `,` apart, or `<category>: <reason>` items `;`
+ * apart, the reason holding no vote word and no category), none twice, closed, all six, no vote stated in the tail
+ * disagrees and no tail item names a category without a readable vote (`reasons: read`); else the totals alone
  * (`reasons: not read`; null with no bracket). For and against counted with no neutral is incomplete: unknown, with why.
  *
  *   status   read      all six categories voted
@@ -58,6 +60,9 @@ const CATEGORIES = Object.freeze(['structure', 'location', 'liquidity', 'trigger
 const VOTES = Object.freeze(['for', 'against', 'neutral']);
 const UNKNOWN = 'unknown';
 
+// An unknown record, the same keys as a read one.
+const unknownRecord = why => ({ status: UNKNOWN, why, line: null, lines: 0, votes: null, listed: [], totals: null, totalsValid: null, totalsMatch: null, grouping: null, reasons: null, counts: null, side: null, setupLine: null });
+
 const isObj = x => Boolean(x) && typeof x === 'object' && !Array.isArray(x);
 
 // The label: `Confluence` at the line's start after markdown marks, a list mark or a pipe, an optional step number, then ':'.
@@ -67,6 +72,11 @@ const LABEL = /^[\s>#*_`|+\-•]*(?:\d+[.)]?[\s>#*_`|]*)?Confluence[*_`]*\s*:(.*
 // spaces, so no two adjacent parts can match the same run (no backtracking).
 const HOLE = '\uE000';
 const TOTALS = /\bfor\s*(?:[:=]\s*)?(\d+)\s*(\uE000\s*)?(?:[,;]\s*)?against\s*(?:[:=]\s*)?(\d+)\s*(\uE000\s*)?(?:[,;]\s*)?neutral\s*(?:[:=]\s*)?(\d+)(\s*\uE000)?/i;
+// Any other vote count at depth 0, either order (`for 1`, `4 against`; a number glued to a unit, `1h`, `0.5R`, is no count):
+// a line counting twice (one per side) reads neither.
+const COUNT = /\b(?:for|against|neutral)\s*(?::\s*)?\d+(?![\w.])|(?<![\w.])\d+\s*(?:for|against|neutral)\b/i;
+// A side named at depth 0 (`long-wick` is no side); one the Setup line does not state reads nothing.
+const SIDE_WORD = /\b(long|short)\b(?!-)/gi;
 // For and against counted, no neutral: incomplete (said in why), never filled from the six.
 const NO_NEUTRAL = /\bfor\s*(?:[:=]\s*)?\d+\s*(?:\uE000\s*)?(?:[,;]\s*)?against\s*(?:[:=]\s*)?\d+/i;
 
@@ -113,20 +123,27 @@ function skeleton(text) {
 }
 
 // A count's bracket names its categories when, item by item (`;` apart, nested brackets the reason's own), each is
-// `<category>: <reason>` (whose reason names no other category, bare or labelled) or bare categories `,` apart; any
+// `<category>: <reason>` (whose reason, nested brackets too, holds no vote word and no category) or bare categories `,` apart; any
 // other item or a cut bracket: null (the bracket is a reason, not votes; a category named twice, bracketVotes refuses).
 const LABELLED = /^([a-z-]+)\s*:/;
 const clean = s => trimmed(s.toLowerCase().replace(/[`*_"']/g, '').replace(/\s+/g, ' ').replace(/^ /, ''));
 const isLabel = p => { const m = LABELLED.exec(p); return Boolean(m) && CATEGORIES.includes(m[1]); };
+const namesAVote = text => text.toLowerCase().split(/[^a-z]+/).some(w => VOTES.includes(w) || CATEGORIES.includes(w));
 function namesIn(group) {
   if (!group.closed) return null;
   const names = [];
-  for (const seg of skeleton(group.text).top.split(';')) {
+  const inner = skeleton(group.text);
+  let k = 0;
+  for (const seg of inner.top.split(';')) {
+    const holes = seg.split(HOLE).length - 1;
+    const nested = inner.groups.slice(k, k + holes).map(x => x.text).join(' ');
+    k += holes;
     const pieces = seg.split(',').map(clean);
     if (pieces.every(p => !p)) continue;
     if (isLabel(pieces[0])) {
-      if (pieces.slice(1).some(p => CATEGORIES.includes(p) || isLabel(p))) return null;
-      names.push(LABELLED.exec(pieces[0])[1]);
+      const label = LABELLED.exec(pieces[0]);
+      if (namesAVote(`${pieces[0].slice(label[0].length)} ${pieces.slice(1).join(' ')} ${nested}`)) return null;
+      names.push(label[1]);
       continue;
     }
     if (!pieces.every(p => CATEGORIES.includes(p))) return null;
@@ -194,16 +211,22 @@ function readLine(rest) {
   const { top, groups } = skeleton(rest);
   const m = TOTALS.exec(top);
   const at = m ? m.index + m[0].length : 0;
-  if (m && TOTALS.test(top.slice(at))) return { totals: null, votes: null, grouping: null, reasons: null, why: 'two counts in the line: neither read', listed: [], voted: 0 };
-  const totals = m ? { for: Number(m[1]), against: Number(m[3]), neutral: Number(m[5]) } : null;
   let g = m ? top.slice(0, m.index).split(HOLE).length - 1 : 0;
   const own = m ? [m[2], m[4], m[6]].map(h => (h ? groups[g++] : null)) : null;
+  // The line outside the counts and their own brackets, any other bracket in full: another count or a side named there
+  // may be another side's count.
+  const expand = (part, from) => part.split(HOLE).map((p, i) => (i ? `(${groups[from + i - 1].text}) ${p}` : p)).join('');
+  const outside = m ? `${expand(top.slice(0, m.index), 0)} ${expand(top.slice(at), g)}` : expand(top, 0);
+  const sides = [...outside.matchAll(SIDE_WORD)].map(x => x[1].toLowerCase());
+  if (m && COUNT.test(outside)) return { totals: null, votes: null, grouping: null, reasons: null, why: 'two counts in the line: neither read', listed: [], voted: 0, sides };
+  const totals = m ? { for: Number(m[1]), against: Number(m[3]), neutral: Number(m[5]) } : null;
   const tail = top.slice(at).split(HOLE).map((part, i) => (i ? remarkOf(groups[g++]) + part : part)).join('');
   const entries = [];
   const listed = [];
+  const unvoted = [];
   for (const group of tail.split(/[;|]/)) {
     for (const e of groupVotes(group.split(',').map(plainItem).filter(Boolean))) {
-      if (e.vote) entries.push(e); else listed.push(shown(e.item));
+      if (e.vote) entries.push(e); else { listed.push(shown(e.item)); unvoted.push(e.item); }
     }
   }
   // The same category voted two ways states no vote.
@@ -226,18 +249,20 @@ function readLine(rest) {
   if (guessed.length && totals && !VOTES.every(v => CATEGORIES.filter(c => votes[c] === v).length === totals[v])) {
     grouping = 'dropped';
     votes = tallyOf(entries.filter(e => !e.inferred));
-    for (const e of guessed) listed.push(shown(e.item));
+    for (const e of guessed) { listed.push(shown(e.item)); unvoted.push(e.item); }
   }
   // The counts' brackets give the six votes only as bracketVotes reads them, and only when no vote stated in the tail
-  // says otherwise (a stated vote wins; one disagreeing leaves the brackets unread).
+  // says otherwise (a stated vote wins; one disagreeing leaves the brackets unread), and no tail item names a category
+  // without a readable vote (`location (for now)`, a bare name, a dropped grouping's names).
   let reasons = null;
   if (own && own.some(Boolean)) {
     const said = bracketVotes(totals, own);
-    reasons = said && CATEGORIES.every(c => votes[c] === UNKNOWN || votes[c] === said[c]) ? 'read' : 'not read';
+    const unclear = unvoted.some(item => CATEGORIES.includes(item.split(' ')[0]));
+    reasons = said && !unclear && CATEGORIES.every(c => votes[c] === UNKNOWN || votes[c] === said[c]) ? 'read' : 'not read';
     if (reasons === 'read') votes = said;
   }
   const why = !totals && NO_NEUTRAL.test(top) ? 'for and against counted, no neutral: the totals are incomplete' : null;
-  return { totals, votes, grouping, reasons, why, listed: listed.slice(0, CATEGORIES.length * 2), voted: CATEGORIES.filter(c => votes[c] !== UNKNOWN).length };
+  return { totals, votes, grouping, reasons, why, sides, listed: listed.slice(0, CATEGORIES.length * 2), voted: CATEGORIES.filter(c => votes[c] !== UNKNOWN).length };
 }
 
 // The PLAN's step 4 line, its numbered label only: `4 Setup: <side, the setup reads | none>`. The side is its first
@@ -262,7 +287,7 @@ function parseConfluenceLine(text) {
   // A line is cut before it is matched: a degenerate output (a whitespace loop) never costs more than a bounded read.
   const lines = String(text === null || text === undefined ? '' : text).replace(/\r\n|[\r\u2028\u2029\u0085]/g, '\n').split('\n').map(l => cut(l, READ_LINE));
   const found = lines.map((l, i) => ({ l, i, m: LABEL.exec(l) })).filter(x => x.m);
-  const none = why => ({ status: UNKNOWN, why, line: found.length ? cut(found[found.length - 1].l.trim(), KEEP_LINE) : null, lines: found.length, votes: null, listed: [], totals: null, totalsValid: null, totalsMatch: null, counts: null, side: null, setupLine: null });
+  const none = why => ({ ...unknownRecord(why), line: found.length ? cut(found[found.length - 1].l.trim(), KEEP_LINE) : null, lines: found.length });
   if (!found.length) return none('no Confluence line');
   const from = found.length > LINES_READ ? found.length - LINES_READ : 0;
   const all = found.slice(from).map((x, j) => ({ ...readLine(x.m[1]), line: cut(x.l.trim(), KEEP_LINE), at: from + j }));
@@ -270,6 +295,8 @@ function parseConfluenceLine(text) {
   if (!read.length) return none(all[all.length - 1].why || 'no totals or votes in the Confluence line');
   const last = read[read.length - 1];
   const setup = setupAbove(lines, found[last.at].i, last.at > 0 ? found[last.at - 1].i : -1);
+  // A side named in the line that its Setup line does not state: the count may be the other side's, so none is read.
+  if (last.sides.some(x => x !== setup.side)) return { ...none('the line names a side its Setup line does not state'), line: last.line, side: setup.side, setupLine: setup.text };
   const six = last.voted === CATEGORIES.length;
   const tally = six ? Object.fromEntries(VOTES.map(v => [v, CATEGORIES.filter(c => last.votes[c] === v).length])) : null;
   // Totals that don't add up to the six categories are no count (flagged); the six votes, when all stated, win over them.
@@ -304,7 +331,7 @@ function cycleConfluenceRead({ text, context = null }) {
     const why = syms.length ? 'several symbols in the cycle and the line names none of them' : 'the cycle names no symbol';
     return { ...r, status: UNKNOWN, parsed: r.status, why, votes: null, counts: null, symbol: null, bar: null };
   } catch (err) {
-    return { status: UNKNOWN, why: err.message, error: err.message };
+    return { ...unknownRecord(err.message), error: err.message, symbol: null, bar: null };
   }
 }
 
