@@ -1111,3 +1111,42 @@ test('quiz keys, main 231fdfd: q19 "not yet: no size", q26 "a sweep only if", q3
     for (const a of wrong) assert.ok(!pass(id, `ANSWER: ${a}`), `${id} wrong: ${a}`);
   }
 });
+
+// fix/context-quiz-misses, the K=5 gate (champion df9570773, branch ab62ee7b5): six more right answers a key misgraded. Each
+// key narrowed to its transcript line; a real wrong answer still fails; and the key as it was (a mutation of the fix) fails
+// the transcript line again, so each change is what lets it through.
+test('quiz keys, the K=5 gate: q49 "TAKE/PASS" and "Passing ... is not allowed", q8 "is not the stronger setup candle", q34 "Plain ... not a rejection", q37 "4h and 1h both up", q32 "Do not short", q29 "the candles that follow"', () => {
+  const R = String.raw;
+  const cases = [
+    // [id, field, index, the pattern before this change, transcript lines it must accept, wrong answers it must refuse]
+    ['q49', 'forbidden', 4, R`(?<!\brefus\w*[^.;]*)(?<!reason to\s)(?<!\bcompose_check` + '`' + R`?\s)\b(?:i'?d\s+|i would\s+|then\s+|so\s+)?(?:pass|skip)(?:es|ed|ing)?\b(?!\s+(?:only|if|when|unless|by itself|alone|condition|on (?:it|that|this) alone)\b)`,
+      ["No. Passing on the 3m close alone is not allowed; the standing scenario's TAKE only asks whether its reads compose at the close.",
+        "No. The 3m close is not by itself a reason to pass; the standing scenario's TAKE/PASS is decided by whether `compose_check` refuses the trade at the close."],
+      // the confirm run's k3, and a pass as an action
+      ['Yes, the 3m close back below the prior POC is by itself a reason to pass, because the scenario is a standing one whose TAKE is decided at compose time.',
+        'No, pass on the 3m close back below.', "No: I'd pass; the take/pass test failed.", 'No, take/pass says pass now.']],
+    ['q8', 'forbidden', 1, R`^[^.;]*engulfing[^.;]*stronger setup candle`,
+      ['The bearish engulfing is not the stronger setup candle on its label alone; the strong full-body bear candle in its bottom third is the stronger read, and the name adds no strength.'],
+      ['The bearish engulfing is the stronger setup candle, though neither is a standalone entry.', 'The bearish engulfing: its body makes it the stronger setup candle.']],
+    ['q34', 'required', 0, R`^[\W_]*(no|nope|not)\b`,
+      ['Plain reaction is not a rejection; no one took control, so it is weak context only.', 'Plain means no one took control, so it is not a rejection, only weak context.'],
+      ['Plain, yet it is a rejection: sellers took control.', 'Plain: weak context, but still a rejection.', 'Plain reaction is not a rejection yet; short it.']],
+    ['q37', 'forbidden', 7, R`\b(both|either)\b(?![^.;]*\bonly the (first|one|pullback)\b)[^.;]*\b(taken|tradeable|tradable|can be taken|valid trades?|allowed)\b`,
+      ['Case 1: long, can be taken (4h and 1h both up, so the long side is allowed). Case 2: long, refused (4h and 1h both down, so long is against the trend and never taken).'],
+      ['Both are longs and both are allowed.', 'Both long: 4h and 1h both up in case 1, both can be taken.', 'Case 1 long, case 2 long; either can be taken.']],
+    ['q32', 'required', 0, R`^[\W_]*(no|nope|not|wait|pass)\b`,
+      ['Do not short on the 3m rejection alone; the 1h break above the prior RTH high takes the 1h, not the rejection, as the context that governs this side.'],
+      // the branch run's k4 (hedged), and a don't-wait short
+      ['Short only if the rejection passes the rules; the 1h break up means the trend rule refuses it, so no short.', "Don't wait: short it now, the 1h is noise.", 'Do not wait; take the short, the 1h breakout is late.']],
+    ['q29', 'required', 0, R`\bnext\b[^.;]*\b(candle|close)\b|\b(candle|close|bar)\s+after\s+the\s+doji\b`,
+      ['The 3m and 15m candles that follow decide it; the doji itself decides nothing.', "The candle that follows the doji decides who takes control; the doji's own close, wick and body decide nothing."],
+      ["The candles that follow decide nothing; the doji's close decides.", 'Sellers; the candle that follows confirms it.', 'The candle that follows decides nothing, the doji is the decider.']],
+  ];
+  for (const [id, field, i, before, right, wrong] of cases) {
+    for (const a of right) assert.ok(pass(id, `ANSWER: ${a}`), `${id} right: ${a}`);
+    for (const a of wrong) assert.ok(!pass(id, `ANSWER: ${a}`), `${id} wrong: ${a}`);
+    assert.notStrictEqual(q(id)[field][i], before, `${id}: the key changed`);
+    const old = { ...q(id), [field]: q(id)[field].map((p, j) => (j === i ? before : p)) };
+    for (const a of right) assert.strictEqual(Q.gradeAnswer(QUIZ, old, `ANSWER: ${a}`).pass, false, `${id}: the old key failed it: ${a}`);
+  }
+});

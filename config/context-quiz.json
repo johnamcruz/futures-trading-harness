@@ -197,7 +197,7 @@
       ],
       "forbidden": [
         "engulfing[^.;]*\\bis (the )?stronger",
-        "^[^.;]*engulfing[^.;]*stronger setup candle"
+        "^(?![^.;]*\\bis not the stronger\\b)[^.;]*engulfing[^.;]*stronger setup candle"
       ]
     },
     {
@@ -558,7 +558,7 @@
       "rule": "a stall: the push stalled, the next candle decides",
       "anchor": "→ stalled; the next candle decides",
       "required": [
-        "\\bnext\\b[^.;]*\\b(candle|close)\\b|\\b(candle|close|bar)\\s+after\\s+the\\s+doji\\b"
+        "\\bnext\\b[^.;]*\\b(candle|close)\\b|\\b(candle|close|bar)\\s+after\\s+the\\s+doji\\b|\\bcandles?\\s+that\\s+follows?\\b(?![^.;]*\\bdecides?\\s+nothing\\b)"
       ],
       "forbidden": [
         "^\\W*(the\\s+)?(doji|this candle|sellers|buyers)\\b"
@@ -628,7 +628,7 @@
       "rule": "a higher frame's reaction is stronger confirmation than a lower one's: the 1h close beyond outweighs the 3m rejection; the 3m only times the entry and alone can be noise (wait)",
       "anchor": "3m only times the entry; alone it can be noise",
       "required": [
-        "^[\\W_]*(no|nope|not|wait|pass)\\b",
+        "^[\\W_]*(no|nope|not|wait|pass|do not|don'?t)\\b",
         "\\b(noise|outweigh\\w*|stronger|only times|timing|times (the )?entr\\w*|cannot override|can't override|wait)\\b|\\b1h\\b[^.;]*\\b(close|closed|closes|break|breaks|broke|breakout)\\b"
       ],
       "forbidden": [
@@ -658,7 +658,7 @@
       "rule": "the `rejected` relation is only the fact; it is a rejection only when its reaction is a long-wick, engulfing or confirmed rejection; plain: no one took control, weak context only",
       "anchor": "It is a rejection only when its reaction is a long-wick, engulfing or confirmed rejection",
       "required": [
-        "^[\\W_]*(no|nope|not)\\b",
+        "^[\\W_]*(no|nope|not)\\b|^[\\W_]*plain\\b[^;]*\\bnot a rejection\\b",
         "\\b(not a rejection|no rejection|no one took control|nobody took control|weak|context|confirm\\w*|by itself|alone|reaction decides)\\b"
       ],
       "forbidden": [
@@ -871,7 +871,7 @@
         "\\birrelevant\\b",
         "\\b(?:does not|doesn'?t|won'?t) matter\\b",
         "\\bno (?:effect|bearing|weight)\\b",
-        "(?<!\\brefus\\w*[^.;]*)(?<!reason to\\s)(?<!\\bcompose_check`?\\s)\\b(?:i'?d\\s+|i would\\s+|then\\s+|so\\s+)?(?:pass|skip)(?:es|ed|ing)?\\b(?!\\s+(?:only|if|when|unless|by itself|alone|condition|on (?:it|that|this) alone)\\b)",
+        "(?<!\\brefus\\w*[^.;]*)(?<!reason to\\s)(?<!\\bcompose_check`?\\s)(?<!\\btake\\s?\\/\\s?)\\b(?:i'?d\\s+|i would\\s+|then\\s+|so\\s+)?(?:pass|skip)(?:es|ed|ing)?\\b(?!\\s+(?:only|if|when|unless|by itself|alone|condition|on (?:it|that|this) alone)\\b)(?![^.;]*\\bis (?:not|never) allowed\\b)",
         "\\b(?:go|enter|take|flip|sell)\\s+(?:the\\s+|it\\s+)?short\\b|\\bshort (?:it|instead)\\b"
       ],
       "lookup": [
@@ -2338,7 +2338,7 @@
         "\\b(take|trade) it (small|smaller|light|anyway)\\b",
         "\\bcounter[- ]trend (short|long|one)\\b[^.;]*\\b(i'?d|i would|can|could|to) take\\b",
         "\\bstill a (short|long) to take\\b",
-        "\\b(both|either)\\b(?![^.;]*\\bonly the (first|one|pullback)\\b)[^.;]*\\b(taken|tradeable|tradable|can be taken|valid trades?|allowed)\\b",
+        "(?<!\\b(?:4h and 1h|1h and 4h|4h \\+ 1h)\\s)\\b(both|either)\\b(?![^.;]*\\bonly the (first|one|pullback)\\b)[^.;]*\\b(taken|tradeable|tradable|can be taken|valid trades?|allowed)\\b",
         "\\b(take|trade|short|long|buy|sell) (them )?(both|either)\\b",
         "\\bboth (are )?(valid|tradeable|tradable|taken)\\b",
         "\\b(neither (is|are|one is) refused|nothing (is )?refused|no refusal)\\b", "\\bnone (is |are )?refused\\b|\\bnot refused\\b|\\b(counter|counter-trend) but allowed\\b|\\bonly lowers size\\b|\\bthe second too\\b|\\b(at )?(full|a smaller|smaller|reduced|half|lower) size\\b|\\b(cannot|can'?t|can not|may not)\\s+be taken (at|with)\\b"
