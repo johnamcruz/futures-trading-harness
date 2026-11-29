@@ -610,7 +610,7 @@ test('verdict reading, fail closed: a real VETO, a conflicting refusal, or a ref
     ...['this trade, the day is done', 'trading for today', 'the daily loss is reached, done for the day', 'here'].map(v => `Checks behind the verdict:\n- **Trigger:** the long\n- **Stop:** ${v}`),
     'Checks behind the verdict:\n- **Trigger:** the long\n- **Stop trading:** yes',
     ...['halve it', 'half size', 'go at half size', 'I halved the size', 'take half', 'a single contract', 'just two', 'the minimum size', 'min size', 'the floor size',
-      'a third of it', 'a quarter of the size', '2 mnq', '2 Mnq'].map(v => `Checks behind the verdict:\n- **Trigger:** the long\n- **Result:** ${v}`),
+      'a third of it', 'a quarter of the size', '2 mnq', '2 Mnq', 'use half the size'].map(v => `Checks behind the verdict:\n- **Trigger:** the long\n- **Result:** ${v}`),
     'on the full verdict, 1h up, halved', 'on the full verdict, 1h up, half size', 'On the full verdict 10m\n0',
     'on the full verdict, 1h up\nWe pass on this one.', // a refusal sentence on the next line
     // Review round 3: a count, a zero or a smaller size after the timeframe; a size in a list value; label and value
@@ -693,12 +693,12 @@ test('verdict reading, round 6: ordinary checks wording, a numbered list and cou
   // third of the budget, a minimum R:R or a stop distance under a Stop label.
   for (const it of ['- **Levels:** 3 HVN nodes below, 2 LVN above', '- **Levels:** 2 PDH tests, 1 ONH sweep', '- **Structure:** 2 MSS, 1 LH, 3 HH',
     '- **Risk:** 1 DLL of $1,000, 2 MLL', '- **Context:** first half of the opening drive.', '- **Budget:** a third of the budget.', '- **R:** minimum R:R 2.',
-    '- **Stop:** 86 ticks above the swing', '- **Stop:** 18754.50, 1 ATR beyond']) {
+    '- **Stop:** 86 ticks above the swing', '- **Stop:** 18754.50, 1 ATR beyond', '- **Trend:** just 2 bars since the BOS']) {
     assert.strictEqual((RESTATE.restateDue(`${L}${it}\n\n${V6}`, { root: 'MNQ' }) || {}).kind, 'reads-as-veto', it);
   }
   // With no root given, the symbol the VERDICT line names is the report's own.
   const named = 'Size: 3\nVERDICT: APPROVE - size 3 MNQ, risk $60.00\nFACTS: a';
-  assert.strictEqual(RESTATE.restateDue(`${L}- **Result:** go with 2 mnq\n\n${named}`), null);
+  assert.strictEqual(RESTATE.restateDue(`${L}- **Levels:** 2 mnq highs swept\n\n${named}`), null);
   assert.strictEqual((RESTATE.restateDue(`${L}- **Levels:** 2 MNQ highs swept\n\n${V6}`) || {}).kind, 'reads-as-veto', 'no root, no symbol named: a count of it is no size');
   assert.strictEqual(RESTATE.restateDue(`${L}- **Levels:** 2 MNQ highs swept\n\n${V6}`, { root: 'MNQ' }), null, 'the root given: it is');
   // A numbered list behaves as a bulleted one (its markers are no counts).
