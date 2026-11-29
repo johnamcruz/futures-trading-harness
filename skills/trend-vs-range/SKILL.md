@@ -101,7 +101,7 @@ hypotheses):
   RTH VWAP +1 to +2.5, day's move +3 or more.
 - Not yet (false starts): RTH VWAP and EMA20 under 0 (EMA20 under -1
   worse), regime `against`, inside the overnight range (back third worst):
-  wait for it, in the count; size is the verdict's.
+  wait for it, in the count; size is the ceiling's.
 
 ## Examples
 

@@ -94,7 +94,7 @@ function roles(w, at, o = {}) {
   // Each run's transcript in the harness's own format (Claude Code's stream-json, else opencode's JSON events).
   const format = w.harness === 'claude' ? 'claude' : 'opencode';
   const runRole = async (role, request, limits) => {
-    const isPhase2 = role === 'risk-manager' && /^Phase 2, plan verdict/.test(request);
+    const isPhase2 = role === 'risk-manager' && /^Phase 2, plan check/.test(request);
     // Phase 2's restatement (runner-entry.js: its approval unreadable), played by `o.restate` through the same glue.
     if (role === 'risk-manager' && o.restate && /^Phase 2, restate/.test(request)) {
       runs.push({ role: 'risk-manager restate', request, context: limits.context, timeoutMs: limits.timeoutMs });
@@ -921,7 +921,7 @@ function overlapRoles(w, at, o = {}) {
   let n = 0;
   const p2Lines = [];
   const runRole = async (role, request, limits) => {
-    if (role === 'risk-manager' && /^Phase 2, plan verdict/.test(request)) {
+    if (role === 'risk-manager' && /^Phase 2, plan check/.test(request)) {
       n += 1;
       for (const x of waits.filter(y => y.n <= n)) x.resolve();
     }

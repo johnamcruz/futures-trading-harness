@@ -186,7 +186,7 @@ const LATE = [
     to: "A policy trades only its `active` strategies: a `paper` one stays paper inside it (the runner passes over its setup, and the gate refuses an entry whose ceiling names a strategy that isn't active or that it doesn't know, `[policy] ... has status \"paper\"`); the backtester's prop runs leave it out the same way, while still counting its signal as agreement or disagreement, as the live scan does.",
     reason: REASON_RM_VERDICT },
   { from: "A verdict is a ceiling on size, never an order.",
-    to: "The ceiling caps size; it is never an order.",
+    to: "The ceiling (a policy's sizing call) caps size, never an order.",
     reason: REASON_RM_VERDICT },
   { from: "Go down the list; a higher step wins, and each step can only lower the size, never raise it: the size is the smaller of the verdict's (or position-sizing's) and what the steps allow.",
     to: "Go down the list; a higher step wins, and each step can only lower the size, never raise it: the size is the smaller of the ceiling's (or position-sizing's) and what the steps allow.",

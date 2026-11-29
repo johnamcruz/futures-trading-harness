@@ -32,8 +32,8 @@ const HARD = new RegExp([
   '\\bdaily\\s+(?:loss\\s+)?limit\\s+(?:hit|reached|breached)\\b', '\\bat\\s+the\\s+daily\\s+(?:loss\\s+)?limit\\b', '\\bsoft\\s+stop\\s+(?:hit|reached)\\b',
   '\\bunder\\s+(?:the\\s+)?(?:prop\\s+|size\\s+|rulebook\'s\\s+)?floor\\b', '\\bsize\\s+floor\\b.*\\bcan(?:not|\'t)\\b',
   '\\bno\\s+(?:legal\\s+|allowed\\s+|compliant\\s+)?size\\s+(?:fits|passes|exists|is\\s+allowed)\\b', '\\bcan(?:not|\'t)\\s+(?:both\\s+)?be\\s+(?:met|sized)\\b',
-  '\\bover\\s+(?:the\\s+)?(?:\\$[\\d,.]+\\s+)?(?:budget|(?:risk\\s+)?cap|live\\s+verdict|max_risk|maxOrderSize)', '\\border_plan\\s+refuse',
-  '\\bpolicy\\s+skip\\b', '\\bverdict\\s+is\\s+skip\\b', '\\bskipped\\s+(?:this|on\\s+this)\\b', '\\bdoes\\s+not\\s+match\\b',
+  '\\bover\\s+(?:the\\s+)?(?:\\$[\\d,.]+\\s+)?(?:budget|(?:risk\\s+)?cap|live\\s+(?:verdict|ceiling)|max_risk|maxOrderSize)', '\\border_plan\\s+refuse',
+  '\\bpolicy\\s+skip\\b', '\\b(?:verdict|ceiling)\\s+is\\s+skip\\b', '\\bskipped\\s+(?:this|on\\s+this)\\b', '\\bdoes\\s+not\\s+match\\b',
   '\\bstop\\s+on\\s+the\\s+wrong\\s+side\\b', '\\bnot\\s+tradable\\b', '\\bunprotected\\s+position\\b',
 ].join('|'), 'gi');
 // A negation just before a phrase ("not counter to", "no unprotected position", "isn't in a blackout").

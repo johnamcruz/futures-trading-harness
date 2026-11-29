@@ -35,6 +35,15 @@ const HARD = [
   'VERDICT: VETO - trend rule: the long is counter to the prevailing 4h down',
 ];
 
+// fix/risk-manager-verdict-wording (owner-approved 2026-11-29): the policy's sizing call is its ceiling; a veto naming it in
+// either word is the same hard step.
+test('vetoBasis: a live verdict or ceiling, and a verdict or ceiling that is skip, are hard steps in either word', () => {
+  for (const w of ['verdict', 'ceiling']) {
+    assert.strictEqual(vetoBasis(`VERDICT: VETO - size: 7 MNQ is over the live ${w}'s 5 MNQ; stand aside`), 'hard-step', w);
+    assert.strictEqual(vetoBasis(`5 Confluence: the trade is composed, but the policy ${w} is skip.`), 'hard-step', w);
+  }
+});
+
 test('vetoBasis: a veto naming a hard step is hard-step, even beside a lesson; a lesson, journal note or phase-1 restriction alone is lesson', () => {
   for (const t of HARD) assert.strictEqual(vetoBasis(t), 'hard-step', t);
   for (const t of LESSON) assert.strictEqual(vetoBasis(t), 'lesson', t);

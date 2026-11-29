@@ -69,7 +69,7 @@ const CHECKS = Object.freeze({
     const text = r && typeof r.text === 'string' ? r.text : '';
     if (!text.trim()) return 'no report';
     if (verdictOf(text) === null) return 'no VERDICT line (phase 2 ends with "VERDICT: APPROVE ..." or "VERDICT: VETO ...")';
-    if (factsLines(text) === null) return 'no FACTS line (the facts its verdict rests on, last)';
+    if (factsLines(text) === null) return 'no FACTS line (the facts its VERDICT line rests on, last)';
     return null;
   },
   // The trade-executor's run sent the order (its place_order call completed: the gate let it through), or it reported

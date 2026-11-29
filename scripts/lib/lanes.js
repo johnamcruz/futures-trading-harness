@@ -294,7 +294,7 @@ function analystFrames(cfg, agents) {
 }
 
 /** What a retired lane does, for the runner's log and preflight. */
-const retiredLaneText = lane => `lists ${lane.retired.map(n => `${n}${retiredNote(n)}`).join(', ')}: this lane enters nothing (no strategy or policy scanned, no setup, no verdict); its bars, the trailing stops, end of day and every open position's management go on. Remove ${lane.retired.length > 1 ? 'them' : 'it'} from the runner config's lanes`;
+const retiredLaneText = lane => `lists ${lane.retired.map(n => `${n}${retiredNote(n)}`).join(', ')}: this lane enters nothing (no strategy or policy scanned, no setup, no ceiling); its bars, the trailing stops, end of day and every open position's management go on. Remove ${lane.retired.length > 1 ? 'them' : 'it'} from the runner config's lanes`;
 
 /**
  * Marks each of the config's lanes that lists a retired strategy no strategy folder defines (a user's own copy under

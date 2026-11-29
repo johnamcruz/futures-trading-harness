@@ -71,7 +71,7 @@ test('order_plan, composed, in an attempt: the policy sizes the record once (its
   const over = P.propHome({ size: 4, account: P.THIN });
   const three = order(over.home, { strategy: P.LC_DOC, strategies, accounts: [P.THIN] });
   assert.deepStrictEqual([three.args.size, three.plan.suggestedSize, three.plan.translatedSize], [3, 4, 3]);
-  assert.match(three.line, /size 3: the rulebook's size at this stop: 3 MNQ \(the verdict's 3, the size budget's 3\); the record suggested 4/);
+  assert.match(three.line, /size 3: the rulebook's size at this stop: 3 MNQ \(the ceiling's 3, the size budget's 3\); the record suggested 4/);
   assert.strictEqual(latestVerdict(over.home, 'prop_portfolio', 'MNQ').record, over.rec.id);
   assert.strictEqual(order(P.propHome({ size: 3, account: P.THIN }).home, { strategy: P.LC_DOC, strategies, accounts: [P.THIN] }).args.size, 3);
   // A suggestion over the cap (6, $333.00; 20) is never refused in an attempt: it translates to the cap's 5.
@@ -83,7 +83,7 @@ test('order_plan, composed, in an attempt: the policy sizes the record once (its
   // A verdict on another contract than the record's: refused.
   const nq = P.propHome({ size: 1 });
   require('../../scripts/lib/trading/prop-state').appendVerdict(nq.home, { ...order(nq.home, { strategy: P.LC_DOC, strategies }).verdict, contract: 'NQ' });
-  assert.throws(() => order(nq.home, { strategy: P.LC_DOC, strategies }), /verdict trades NQ, not MNQ: a size is a number of its own contract; no order/);
+  assert.throws(() => order(nq.home, { strategy: P.LC_DOC, strategies }), /ceiling trades NQ, not MNQ: a size is a number of its own contract; no order/);
   // An attempt runs but no policy that trades it lists the composed strategy: no entry.
   assert.throws(() => order(home, { strategy: P.LC_DOC, strategies: [P.policy({ strategies: [] }), P.LC_DOC] }), /no policy strategy that trades it lists trade_lifecycle/);
   assert.strictEqual(attemptPolicy(trendHome(), P.LC_DOC, strategies, 'MNQ'), null, 'no attempt: none');

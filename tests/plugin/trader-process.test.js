@@ -84,10 +84,10 @@ test('trader-process: it orders the thinking and adds no filter; the count decid
     '**A setup is a combination of reads** you state, step by step, and `compose_check` verifies (`trade-lifecycle`); no one read makes a trade.',
     '**Management always runs.** Managing and exiting a position, and the end-of-day flatten, go ahead whatever steps 1-8 say; no window or wait blocks an exit or a risk reduction.',
     "**`unknown`, never invented.** A value the briefing or a report doesn't give is `unknown` (or `unavailable`); never estimate one.",
-    // In a prop attempt the code's full size (feat/bias-bg: phase 2 cuts only on a pacing rule).
+    // In a prop attempt the full size (feat/bias-bg: phase 2 cuts only on a pacing rule).
     // The decision follows the head trader's own STATE read, the head trader alone (taught, no code decides from it;
     // tests/lib/state-read.test.js).
-    "**Decision.** Compose OK → take (a prop attempt: the code's full size; else step 5 sizes it); refused → pass. The head trader alone: its own STATE read, the last line of its PLAN, off the setup's side → pass (`trade-session`, step 3). One reason.",
+    "**Decision.** Compose OK → take (a prop attempt: the full size; else step 5 sizes it); refused → pass. The head trader alone: its own STATE read, the last line of its PLAN, off the setup's side → pass (`trade-session`, step 3). One reason.",
     // The trigger there and the count for: take it, never wait on (the baseline waited until the setup expired); the 3m only
     // times it (feat/bias-bg: no 3m turn to wait for).
     // Inside an open 15m pullback, its own entry (feat/pullback-concept, owner-approved 2026-11-14: the first 3m BOS the side's way).
@@ -268,7 +268,7 @@ test('trader-process: each mapped role lists the skill, says to load it, and nam
   // The gate's news (the briefing's m3.news) wins over the analyst's own read.
   assert.ok(flat(read('agents/news-calendar-analyst.md')).includes("That line is your own read and proposal. The bar briefing's `m3.news` is the gate's and the source of truth: phase 2's line 2 takes the news from it, and it wins when the two differ."));
   assert.match(flat(read('skills/trade-session/SKILL.md')), /Decide top-down in the `trader-process` skill's order[^.]*write its PLAN block before your result line; the checks below fill its lines\. It orders the thinking and adds no filter\./);
-  assert.ok(flat(read('skills/trade-session/SKILL.md')).includes('**Compose first** (`confluence-counting`): the side rule\'s side, the setup (15m) at a key level closed → `compose_check`, never your own R:R. OK → take: in a prop attempt the full verdict size; pass only on a decisive against, or your own STATE read off the setup\'s side (above). Not in a prop attempt: the `position-sizing` skill.'));
+  assert.ok(flat(read('skills/trade-session/SKILL.md')).includes('**Compose first** (`confluence-counting`): the side rule\'s side, the setup (15m) at a key level closed → `compose_check`, never your own R:R. OK → take: in a prop attempt the full ceiling size; pass only on a decisive against, or your own STATE read off the setup\'s side (above). Not in a prop attempt: the `position-sizing` skill.'));
 });
 
 test('trader-process: the executor executes; it carries no PLAN and no analysis', () => {

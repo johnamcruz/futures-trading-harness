@@ -5,6 +5,8 @@
 // harness-tools-split.test.js) apply exactly these to the fixture and compare: any other change fails, and an edit whose
 // old text is gone from the fixture fails too.
 
+const R = 'fix/risk-manager-verdict-wording (owner-approved 2026-11-29): a policy\'s sizing call is its ceiling; "verdict" names only the risk manager\'s VERDICT line';
+
 const EDITS = [
   { old: `liquidity in the trade's way (the candidate's \`inTheWay\` in the briefing's
 \`m3\` \`candidates\`: the first level in its direction in points and R, where
@@ -67,6 +69,20 @@ the size translation's (\`order_plan\`; a policy verdict's own: cut to the
 size budget); outside one, a composed trade's is the size you stated,
 refused over its cap.`,
     reason: 'fix/sizing-micro-fallback (owner): sizing comes from the size translation, never restated' },
+  { old: '(position-sizing, or the policy verdict)', now: '(position-sizing, or the policy ceiling)', reason: R },
+  { old: "verdict, or `trade_lifecycle`'s compose record", now: "ceiling, or `trade_lifecycle`'s compose record", reason: R },
+  { old: `For a policy verdict,
+call it with the policy strategy's name: it plans exactly the verdict, on
+bars whose last closed bar is the verdict's, and refuses (as the gate does)
+a verdict for an older bar than the last one recorded: no entry until the
+next setup's verdict.`,
+    now: `For a policy ceiling,
+call it with the policy strategy's name: it plans exactly the ceiling, on
+bars whose last closed bar is the ceiling's, and refuses (as the gate does)
+a ceiling for an older bar than the last one recorded: no entry until the
+next setup's ceiling.`,
+    reason: R },
+  { old: "a policy verdict's own: cut to the", now: "a policy ceiling's own: cut to the", reason: R },
 ];
 
 /** The fixture with every edit applied; throws when an edit's old text isn't in it exactly once. */

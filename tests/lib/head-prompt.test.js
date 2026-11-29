@@ -152,7 +152,8 @@ test('CORE: the composed bar\'s reads the gate requires (SITUATIONAL taught in t
   // when the briefing prints its meaning, +64, the measured need); then 86628 (the review: the row reads "a described delta at a level: one weak confirmation", +4); then 86645 (the row's one phrase for the vote, +17, the measured need); then 86722 (feat/log-confluence-votes, owner-approved 2026-11-28 (six-votes line), measured on main ac1c5b81a:
   // trader-process's step 5 names the six votes, confluence-counting's line one vote per category, +77 over the pin, +83 over main's measured 86639).
   // Then 86896 (fix/context-quiz-misses (owner-approved 2026-11-28, the context quiz q10), measured on 85a21375d: htf-to-ltf's no-Pullback-line entry, +174, the measured need).
-  assert.ok(Buffer.byteLength(prompt) <= 86896, `the head prompt is ${Buffer.byteLength(prompt)} bytes`);
+  // Then 86855 (fix/risk-manager-verdict-wording, owner-approved 2026-11-29: the policy's sizing call is its ceiling; -41, lowered to the measured size).
+  assert.ok(Buffer.byteLength(prompt) <= 86855, `the head prompt is ${Buffer.byteLength(prompt)} bytes`);
   // Only the head trader's prompt grows: no other role's prompt embeds trade-lifecycle (the risk manager's embeds
   // confluence-counting and invalidation as before; its prompt is pinned in trade-session-split.test.js, +83 with the six-votes line).
   for (const [name, a] of Object.entries(index.agent)) if (name !== H.HEAD_AGENT && a.prompt) assert.ok(!a.prompt.includes('<skill name="trade-lifecycle">'), name);

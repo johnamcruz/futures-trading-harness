@@ -77,7 +77,7 @@ test('verdict-facts: phase 2\'s report has its verdict and its FACTS line, read 
 test('review and execute requests: phase 2 gets the record, the reports and the bars, the order_plan call to make and its output; the executor the exact arguments and the verdict line', () => {
   const ctx = { symbol: 'MNQ', contractId: 'MNQ', at: '2026-10-07T13:57:02.000Z', timeframe: 3, bars: '/b/MNQ-3m.json', strategy: 'trade_lifecycle', side: 'long', accountId: 7, record: 'compose_check MNQ long ... OK', reports: [{ role: 'risk-manager', text: '## Risk state: account 7' }, { role: 'market-structure-analyst', text: 'Data: x' }, { role: 'trend-momentum-analyst', text: ' ' }], lookups: { 'risk-manager': ['order-types'] } };
   const r = REQUESTS.review('risk-manager', ctx);
-  assert.match(r, /^Phase 2, plan verdict, for MNQ \(contractId MNQ\) at the 3-minute bar that closed by 2026-10-07T13:57:02\.000Z\./);
+  assert.match(r, /^Phase 2, plan check, for MNQ \(contractId MNQ\) at the 3-minute bar that closed by 2026-10-07T13:57:02\.000Z\./);
   assert.ok(r.includes('`order_plan {"bars":"/b/MNQ-3m.json","symbol":"MNQ","strategy":"trade_lifecycle","side":"long","accountId":7}`'), r);
   assert.match(r, /are in \/b\/MNQ-3m\.json \(get_bars format\)/);
   assert.match(r, /look up `order-types` before your report: `skill_lookup \{"skill": "<skill>", "role": "risk-manager"\}`/);

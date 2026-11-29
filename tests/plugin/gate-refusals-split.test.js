@@ -38,6 +38,9 @@ const ALLOWED = [
   { old: 'The order gate refused an order call: a message in brackets (`[stop-defined]`, `[max-risk]`, ...) or `Blocked by trading harness`.',
     now: 'The order gate refused an order call: a message in brackets (`[stop-defined]`, `[contract-specs]`, ...) or `Blocked by trading harness`.',
     reason: 'the example names a row of this piece, not one that moved' },
+  { old: "`[policy] setup:<policy>: the latest verdict's setup is from <name>: <name> has status \"paper\": <policy> trades only its active strategies live` (or `is not a known strategy`, `is not one of <policy>'s strategies`)",
+    now: "`[policy] setup:<policy>: the latest ceiling's setup is from <name>: <name> has status \"paper\": <policy> trades only its active strategies live` (or `is not a known strategy`, `is not one of <policy>'s strategies`)",
+    reason: REASON_RM_VERDICT },
   { old: "A paper strategy stays paper inside a policy: the verdict is for a setup of a strategy that isn't active (or one the gate can't find), so no live entry from it. Hard: it can't be skipped",
     now: "A paper strategy stays paper inside a policy: the ceiling is for a setup of a strategy that isn't active (or one the gate can't find), so no live entry from it. Hard: it can't be skipped",
     reason: REASON_RM_VERDICT },
@@ -59,6 +62,13 @@ const ADDED_ROWS = [
   { row: '`[phase2-size] size <n> is over the <m> risk-manager phase 2 approved`', reason: 'fix/phase2-verdict-format (owner-approved 2026-10-22): the gate\'s new tighten-only phase2-size refusal (order-gate.js, roles-ran.js sizeRefusal)' },
   { row: '`[phase1-cache] … from the report cache, but <what changed>`', reason: 'feat/stable-first-prompt (owner-approved 2026-11-01: smart phase-1 cache, "accurate, not stale and not late"): the gateway\'s check of a cached phase 1 against its own reads (trading/phase1-facts.js gateRefusal), a new refusal' },
   { row: '`[min-contracts] setup:<policy>: size <n> <ROOT> is under the floor of <m> contracts`', reason: 'feat/prop-min-contracts (owner-approved 2026-10-23, "sizing floor is 3"): the rulebook\'s min_contracts, a new prop refusal (prop-state.js minContractsRefusal)' },
+];
+
+// Rows whose message the gate reworded since the split, each with its reason: the old row is the new one.
+const RENAMED_ROWS = [
+  { from: '`[policy] setup:<policy>: the latest verdict\'s setup is from <name>: <name> has status "paper": <policy> trades only its active strategies live` (or `is not a known strategy`, `is not one of <policy>\'s strategies`)',
+    to: '`[policy] setup:<policy>: the latest ceiling\'s setup is from <name>: <name> has status "paper": <policy> trades only its active strategies live` (or `is not a known strategy`, `is not one of <policy>\'s strategies`)',
+    reason: REASON_RM_VERDICT },
 ];
 
 // Each piece's rows, by label (or the message's start when it has no label), in order: a row in the wrong piece fails.
@@ -83,7 +93,9 @@ test('gate-refusals split: every unit of the old skill is in exactly one new hom
   // Every row of the old table is a row in exactly one piece.
   const old = rowsOf(read(BEFORE));
   const now = homeTexts().flatMap(rowsOf);
-  assert.deepStrictEqual([...now].filter(r => !ADDED_ROWS.some(a => a.row === r)).sort(), [...old].sort());
+  const renamed = r => (RENAMED_ROWS.find(x => x.from === r) || { to: r }).to;
+  assert.deepStrictEqual([...now].filter(r => !ADDED_ROWS.some(a => a.row === r)).sort(), old.map(renamed).sort());
+  for (const r of RENAMED_ROWS) assert.ok(r.reason && old.includes(r.from) && now.includes(r.to) && !now.includes(r.from), r.to);
   for (const a of ADDED_ROWS) assert.ok(a.reason && now.filter(r => r === a.row).length === 1 && !old.includes(a.row), a.row);
   // And each row is in the piece of its family.
   const key = m => label(m) || m.replace(/^`|`.*$/g, '').replace(/ \(.*$/, '');

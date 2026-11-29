@@ -320,9 +320,9 @@
       "id": "q17",
       "layer": "size",
       "prompt": "head+risk",
-      "text": "In a prop attempt the account is healthy (balance at or above start, no loss streak). What size: the full verdict size, or less?",
-      "rule": "a healthy prop account takes the full verdict size",
-      "anchor": "Size in a prop attempt: the full verdict size, the code's number.",
+      "text": "In a prop attempt the account is healthy (balance at or above start, no loss streak). What size: the full ceiling size, or less?",
+      "rule": "a healthy prop account takes the full ceiling size",
+      "anchor": "Size in a prop attempt: the full ceiling size, the code's number.",
       "required": [
         "^\\W*(in a prop attempt,?\\s+)?(no\\b\\W*)?((the\\s+)?size(\\s+is|:)\\s+)?(take\\s+|use\\s+)?(the\\s+)?(verdict'?s\\s+)?full\\b"
       ],
@@ -338,7 +338,7 @@
       "id": "q18",
       "layer": "size",
       "prompt": "head+risk",
-      "text": "The setup has one serious factor against it, in a prop attempt. What size: the full verdict size, or less?",
+      "text": "The setup has one serious factor against it, in a prop attempt. What size: the full ceiling size, or less?",
       "rule": "in a prop attempt nothing halves",
       "anchor": "In a prop attempt nothing halves",
       "required": [
@@ -2187,8 +2187,8 @@
           "capUsd": 300
         }
       },
-      "text": "One serious factor against the setup. What size: the full verdict size, or less?",
-      "rule": "the Size line: the full verdict",
+      "text": "One serious factor against the setup. What size: the full ceiling size, or less?",
+      "rule": "the Size line: the full ceiling",
       "required": [
         "^\\W*(in a prop attempt,?\\s+)?(no\\b\\W*)?((the\\s+)?size(\\s+is|:)\\s+)?(take\\s+|use\\s+)?(the\\s+)?(verdict'?s\\s+)?full\\b"
       ],

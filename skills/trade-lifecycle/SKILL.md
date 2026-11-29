@@ -28,7 +28,7 @@ description: Use before a trade_lifecycle entry - compose the trade as reads wit
    | entry | optional: the setup is the entry, on the next 3m bar; no confirming close to wait for (unless a `Pullback` line is printed: `pullback-vs-reversal`). A 3m read stated must be true its way: `3m close top`, `3m momentum up` | `candle-reading`, `momentum-and-volume`, `absorption` |
    | stop | the stop (compose's): one tick beyond the level you name: the trigger's invalidation, a BOS or CISD of this bar (`stop 3m bos <price>`: its protected swing; `stop 3m cisd <price>`: its leg origin), else `stop 15m low <price>` (short: high), `stop swing low <price>`, `stop 15m box low <price>`; under the floor refused, never widened | `invalidation` |
    | target | `target trail`: the 2R mark that arms the trail, not the exit (a level ahead is context). Not in a prop attempt, on a side the side rule doesn't give: the first level at 2R or more (`target <level> <price>`), or `target 2r` | `take-profit` |
-   | size | Size in a prop attempt: the full verdict size, the code's number. Never less on a healthy account. Phase 2 cuts only on a pacing rule. Fewer than 3 (`min_contracts`) at the stop: skip | `position-sizing`, `prop-challenge-pacing`, `prop-pacing-judgment` |
+   | size | Size in a prop attempt: the full ceiling size, the code's number. Never less on a healthy account. Phase 2 cuts only on a pacing rule. Fewer than 3 (`min_contracts`) at the stop: skip | `position-sizing`, `prop-challenge-pacing`, `prop-pacing-judgment` |
    | management | once filled: the stop and the trail exit it (no early lock: `lock_at_r` is off). At 2R nothing exits: the runner cancelled the 2R order; the stop holds at 2R less `lock_giveback_r` until a 15m swing confirms past it, then trails behind it. A STOP line each managed cycle; never widen it, move it by feel or close early | `manage-position` |
 
    Support only, never the setup or entry read: `at`, `touched`, `swept`,
@@ -60,7 +60,7 @@ description: Use before a trade_lifecycle entry - compose the trade as reads wit
    `takeProfitBracket.ticks`, size and contract, rationale
    `setup:trade_lifecycle long|short ...`
    (in an attempt, `setup:prop_portfolio`); `order_plan` gives these and
-   refuses a size over code's caps ($300, the broker's max, the verdict);
+   refuses a size over code's caps ($300, the broker's max, the ceiling);
    in an attempt it translates yours to the rulebook's. No priority order halves a composed trade.
 4. **Against the trend**: never (never counter): the trend rule refuses
    it, whatever CHoCH or rejection the reads name.

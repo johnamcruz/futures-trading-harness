@@ -87,7 +87,7 @@ env:
   HOME=<home>
 home files: []
 === claude: entry risk-manager phase 2 ===
-request: Phase 2, plan verdict, for MNQ (contractId MNQ) at the 3-minute bar that closed by 2026-10-07T14:30:05.000Z. The head trader's plan is its compose record for this bar (compose_check said OK), below: trade_lifecycle long, its stop, target and size as the record states them. Closed 3-minute bars, oldest first, are in /bars/MNQ-3m.json (get_bars format): pass that exact path where a tool takes a bars file; don't fetch 3-minute bars. Check it by your phase 2 steps: `order_plan {"bars":"/bars/MNQ-3m.json","symbol":"MNQ","strategy":"trade_lifecycle","side":"long","accountId":7}` for its numbers, the bar briefing for the facts, then `reason_check` with your VERDICT and FACTS lines. The desk's reports this cycle (phase 1's among them) are below; don't ask for them again. End with your VERDICT line, then your FACTS line last (your phase 2 output).
+request: Phase 2, plan check, for MNQ (contractId MNQ) at the 3-minute bar that closed by 2026-10-07T14:30:05.000Z. The head trader's plan is its compose record for this bar (compose_check said OK), below: trade_lifecycle long, its stop, target and size as the record states them. Closed 3-minute bars, oldest first, are in /bars/MNQ-3m.json (get_bars format): pass that exact path where a tool takes a bars file; don't fetch 3-minute bars. Check it by your phase 2 steps: `order_plan {"bars":"/bars/MNQ-3m.json","symbol":"MNQ","strategy":"trade_lifecycle","side":"long","accountId":7}` for its numbers, the bar briefing for the facts, then `reason_check` with your VERDICT and FACTS lines. The desk's reports this cycle (phase 1's among them) are below; don't ask for them again. End with your VERDICT line, then your FACTS line last (your phase 2 output).
 --- compose record (MNQ long) ---
 record r1: long 27420.25
 --- end of compose record (MNQ long) ---
@@ -152,7 +152,7 @@ env:
   FTH_CYCLE_TRANSCRIPT=<home>/logs/cycle-transcript-<pid>-<rand>.jsonl
   FTH_DENIED_ROLES=strategy-researcher
   FTH_EARLY_CLOSE_DATES=2026-11-27,2026-12-24,2027-11-26
-  FTH_HEAD_PROMPT={"config":"<root>/workspace/opencode.json","sha256":"0be425763b62023b5ca2041f946482626d6e2a8dc9cf0ab99a509e8bbbb818b2","skills":["trade-session","multi-timeframe-analysis","trade-lifecycle","setup-judgment","trade-plan","autonomous-trading","trader-process","htf-to-ltf","bar-briefing","role-round","day-context","confluence-counting","invalidation","rejection","breakout"]}
+  FTH_HEAD_PROMPT={"config":"<root>/workspace/opencode.json","sha256":"e79884c894ba3a8136d083c59b0c53e93342c1a06102c69803b2cb930a85b17c","skills":["trade-session","multi-timeframe-analysis","trade-lifecycle","setup-judgment","trade-plan","autonomous-trading","trader-process","htf-to-ltf","bar-briefing","role-round","day-context","confluence-counting","invalidation","rejection","breakout"]}
   FTH_HOME=<home>
   FTH_ROLE_RUN=market-structure-analyst
   FTH_ROLE_SKILLS=index
@@ -181,7 +181,7 @@ env:
   FTH_CYCLE_TRANSCRIPT=<home>/logs/cycle-transcript-<pid>-<rand>.jsonl
   FTH_DENIED_ROLES=strategy-researcher
   FTH_EARLY_CLOSE_DATES=2026-11-27,2026-12-24,2027-11-26
-  FTH_HEAD_PROMPT={"config":"<root>/workspace/opencode.json","sha256":"0be425763b62023b5ca2041f946482626d6e2a8dc9cf0ab99a509e8bbbb818b2","skills":["trade-session","multi-timeframe-analysis","trade-lifecycle","setup-judgment","trade-plan","autonomous-trading","trader-process","htf-to-ltf","bar-briefing","role-round","day-context","confluence-counting","invalidation","rejection","breakout"]}
+  FTH_HEAD_PROMPT={"config":"<root>/workspace/opencode.json","sha256":"e79884c894ba3a8136d083c59b0c53e93342c1a06102c69803b2cb930a85b17c","skills":["trade-session","multi-timeframe-analysis","trade-lifecycle","setup-judgment","trade-plan","autonomous-trading","trader-process","htf-to-ltf","bar-briefing","role-round","day-context","confluence-counting","invalidation","rejection","breakout"]}
   FTH_HOME=<home>
   FTH_ROLE_RUN=trend-momentum-analyst
   FTH_ROLE_SKILLS=index
@@ -210,7 +210,7 @@ env:
   FTH_CYCLE_TRANSCRIPT=<home>/logs/cycle-transcript-<pid>-<rand>.jsonl
   FTH_DENIED_ROLES=strategy-researcher
   FTH_EARLY_CLOSE_DATES=2026-11-27,2026-12-24,2027-11-26
-  FTH_HEAD_PROMPT={"config":"<root>/workspace/opencode.json","sha256":"0be425763b62023b5ca2041f946482626d6e2a8dc9cf0ab99a509e8bbbb818b2","skills":["trade-session","multi-timeframe-analysis","trade-lifecycle","setup-judgment","trade-plan","autonomous-trading","trader-process","htf-to-ltf","bar-briefing","role-round","day-context","confluence-counting","invalidation","rejection","breakout"]}
+  FTH_HEAD_PROMPT={"config":"<root>/workspace/opencode.json","sha256":"e79884c894ba3a8136d083c59b0c53e93342c1a06102c69803b2cb930a85b17c","skills":["trade-session","multi-timeframe-analysis","trade-lifecycle","setup-judgment","trade-plan","autonomous-trading","trader-process","htf-to-ltf","bar-briefing","role-round","day-context","confluence-counting","invalidation","rejection","breakout"]}
   FTH_HOME=<home>
   FTH_ROLE_RUN=volume-liquidity-analyst
   FTH_ROLE_SKILLS=index
@@ -239,7 +239,7 @@ env:
   FTH_CYCLE_TRANSCRIPT=<home>/logs/cycle-transcript-<pid>-<rand>.jsonl
   FTH_DENIED_ROLES=strategy-researcher
   FTH_EARLY_CLOSE_DATES=2026-11-27,2026-12-24,2027-11-26
-  FTH_HEAD_PROMPT={"config":"<root>/workspace/opencode.json","sha256":"0be425763b62023b5ca2041f946482626d6e2a8dc9cf0ab99a509e8bbbb818b2","skills":["trade-session","multi-timeframe-analysis","trade-lifecycle","setup-judgment","trade-plan","autonomous-trading","trader-process","htf-to-ltf","bar-briefing","role-round","day-context","confluence-counting","invalidation","rejection","breakout"]}
+  FTH_HEAD_PROMPT={"config":"<root>/workspace/opencode.json","sha256":"e79884c894ba3a8136d083c59b0c53e93342c1a06102c69803b2cb930a85b17c","skills":["trade-session","multi-timeframe-analysis","trade-lifecycle","setup-judgment","trade-plan","autonomous-trading","trader-process","htf-to-ltf","bar-briefing","role-round","day-context","confluence-counting","invalidation","rejection","breakout"]}
   FTH_HOME=<home>
   FTH_ROLE_RUN=risk-manager
   FTH_ROLE_SKILLS=index
@@ -255,7 +255,7 @@ env:
   PWD=<root>/workspace
 home files: []
 === opencode: entry risk-manager phase 2 ===
-request: Phase 2, plan verdict, for MNQ (contractId MNQ) at the 3-minute bar that closed by 2026-10-07T14:30:05.000Z. The head trader's plan is its compose record for this bar (compose_check said OK), below: trade_lifecycle long, its stop, target and size as the record states them. Closed 3-minute bars, oldest first, are in /bars/MNQ-3m.json (get_bars format): pass that exact path where a tool takes a bars file; don't fetch 3-minute bars. Check it by your phase 2 steps: `order_plan {"bars":"/bars/MNQ-3m.json","symbol":"MNQ","strategy":"trade_lifecycle","side":"long","accountId":7}` for its numbers, the bar briefing for the facts, then `reason_check` with your VERDICT and FACTS lines. The desk's reports this cycle (phase 1's among them) are below; don't ask for them again. End with your VERDICT line, then your FACTS line last (your phase 2 output).
+request: Phase 2, plan check, for MNQ (contractId MNQ) at the 3-minute bar that closed by 2026-10-07T14:30:05.000Z. The head trader's plan is its compose record for this bar (compose_check said OK), below: trade_lifecycle long, its stop, target and size as the record states them. Closed 3-minute bars, oldest first, are in /bars/MNQ-3m.json (get_bars format): pass that exact path where a tool takes a bars file; don't fetch 3-minute bars. Check it by your phase 2 steps: `order_plan {"bars":"/bars/MNQ-3m.json","symbol":"MNQ","strategy":"trade_lifecycle","side":"long","accountId":7}` for its numbers, the bar briefing for the facts, then `reason_check` with your VERDICT and FACTS lines. The desk's reports this cycle (phase 1's among them) are below; don't ask for them again. End with your VERDICT line, then your FACTS line last (your phase 2 output).
 --- compose record (MNQ long) ---
 record r1: long 27420.25
 --- end of compose record (MNQ long) ---
@@ -275,7 +275,7 @@ env:
   FTH_CYCLE_TRANSCRIPT=<home>/logs/cycle-transcript-<pid>-<rand>.jsonl
   FTH_DENIED_ROLES=strategy-researcher,market-structure-analyst,trend-momentum-analyst,volume-liquidity-analyst
   FTH_EARLY_CLOSE_DATES=2026-11-27,2026-12-24,2027-11-26
-  FTH_HEAD_PROMPT={"config":"<root>/workspace/opencode.json","sha256":"0be425763b62023b5ca2041f946482626d6e2a8dc9cf0ab99a509e8bbbb818b2","skills":["trade-session","multi-timeframe-analysis","trade-lifecycle","setup-judgment","trade-plan","autonomous-trading","trader-process","htf-to-ltf","bar-briefing","role-round","day-context","confluence-counting","invalidation","rejection","breakout"]}
+  FTH_HEAD_PROMPT={"config":"<root>/workspace/opencode.json","sha256":"e79884c894ba3a8136d083c59b0c53e93342c1a06102c69803b2cb930a85b17c","skills":["trade-session","multi-timeframe-analysis","trade-lifecycle","setup-judgment","trade-plan","autonomous-trading","trader-process","htf-to-ltf","bar-briefing","role-round","day-context","confluence-counting","invalidation","rejection","breakout"]}
   FTH_HOME=<home>
   FTH_ROLE_RUN=risk-manager
   FTH_ROLE_SKILLS=index
@@ -305,7 +305,7 @@ env:
   FTH_CYCLE_TRANSCRIPT=<home>/logs/cycle-transcript-<pid>-<rand>.jsonl
   FTH_DENIED_ROLES=strategy-researcher,market-structure-analyst,trend-momentum-analyst,volume-liquidity-analyst
   FTH_EARLY_CLOSE_DATES=2026-11-27,2026-12-24,2027-11-26
-  FTH_HEAD_PROMPT={"config":"<root>/workspace/opencode.json","sha256":"0be425763b62023b5ca2041f946482626d6e2a8dc9cf0ab99a509e8bbbb818b2","skills":["trade-session","multi-timeframe-analysis","trade-lifecycle","setup-judgment","trade-plan","autonomous-trading","trader-process","htf-to-ltf","bar-briefing","role-round","day-context","confluence-counting","invalidation","rejection","breakout"]}
+  FTH_HEAD_PROMPT={"config":"<root>/workspace/opencode.json","sha256":"e79884c894ba3a8136d083c59b0c53e93342c1a06102c69803b2cb930a85b17c","skills":["trade-session","multi-timeframe-analysis","trade-lifecycle","setup-judgment","trade-plan","autonomous-trading","trader-process","htf-to-ltf","bar-briefing","role-round","day-context","confluence-counting","invalidation","rejection","breakout"]}
   FTH_HOME=<home>
   FTH_ROLE_RUN=trade-executor
   FTH_ROLE_SKILLS=index

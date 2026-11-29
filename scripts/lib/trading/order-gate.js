@@ -463,7 +463,7 @@ function evaluateOrder({ input = {}, entries = [], now = new Date(), config, bla
     // Inside a policy (the prop attempt's account layer): its verdict is the one sized on this very record.
     else if (named && named.signal === 'policy') {
       const v = latestVerdict(config.home, named.name, contractRoot(input.contractId));
-      if (!v || v.record !== composedCheck.record.id) violations.push({ check: 'policy', message: `setup:${named.name}: the latest verdict is not the one sized on the compose record of ${composedCheck.record.at} (order_plan records it): plan the entry again.` });
+      if (!v || v.record !== composedCheck.record.id) violations.push({ check: 'policy', message: `setup:${named.name}: the latest ceiling is not the one sized on the compose record of ${composedCheck.record.at} (order_plan records it): plan the entry again.` });
     }
     // Hard rule (the owner's "if you miss the move don't enter late"): a composed entry goes only while the market is
     // still at its plan, by the latest local price (late-entry.js): beyond the plan's stop, or past its entry against

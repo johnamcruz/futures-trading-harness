@@ -72,7 +72,7 @@ const executor = prompt => [
 ];
 function roles(w) {
   const runRole = async (role, request, limits) => {
-    const isPhase2 = role === 'risk-manager' && /^Phase 2, plan verdict/.test(request);
+    const isPhase2 = role === 'risk-manager' && /^Phase 2, plan check/.test(request);
     if (!isPhase2 && role !== 'trade-executor') return deskReport(role);
     const model = scriptedModel(isPhase2 ? phase2(w) : executor, { format: 'opencode' });
     return realRunRole(w.cfg, role, request, limits, { root: D.ROOT, home: w.home, env: D.passEnv(w, decisionAt(FIRED_BAR)), run: (argv, opts) => model(argv, opts) });

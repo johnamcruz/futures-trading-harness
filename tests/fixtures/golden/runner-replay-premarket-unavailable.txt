@@ -528,7 +528,7 @@ Prior 4h low 21440.50: 49.50 pts = 198 ticks, $99.00, 4.40R (extended).
 
 ## How It Works
 
-In a prop attempt: the ceiling's full size; a serious factor against never
+In a prop attempt: the full ceiling size; a serious factor against never
 cuts it; only a pacing rule does.
   The size translation computes it (`order_plan`).
   Fewer than 3
@@ -1462,6 +1462,6 @@ hypotheses):
   RTH VWAP +1 to +2.5, day's move +3 or more.
 - Not yet (false starts): RTH VWAP and EMA20 under 0 (EMA20 under -1
   worse), regime `against`, inside the overnight range (back third worst):
-  wait for it, in the count; size is the verdict's.
+  wait for it, in the count; size is the ceiling's.
  End with the cycle result as plain text in your final message, never as a tool call.
   Your last line must be exactly: CYCLE RESULT: <no-trade | planned | executed | managed | flattened | blocked | error> - <reason>.

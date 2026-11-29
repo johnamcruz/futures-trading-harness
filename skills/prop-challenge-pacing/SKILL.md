@@ -46,7 +46,7 @@ it:
 - **Read the attempt line before the setup:**
   - Near the floor: clearest setup only, at or under the ceiling's size, or
     pass (a pass costs a day, a blow the attempt).
-  - A healthy account: the ceiling's full size.
+  - A healthy account: the full ceiling size.
   - After a loss today: never trade to win it back.
   - A stop would take most of the day's room: done for the day.
   - Consistency is the account's rule, enforced by code: don't plan around it.
@@ -56,8 +56,8 @@ it:
   blocked, and each policy strategy's live ceiling. Read it before planning;
   quote it in the `plan` entry. The size budget is per policy strategy (each
   has its own `sizing`); the gate checks the ceiling's size against it.
-- Entries under an attempt go through `prop_portfolio`'s ceiling (tools
-  print it as `verdict`) on `trade_lifecycle`: `order_plan` for `trade_lifecycle` records it once per
+- Entries under an attempt go through `prop_portfolio`'s ceiling (its
+  sizing call) on `trade_lifecycle`: `order_plan` for `trade_lifecycle` records it once per
   compose record, from its side and stop, at its bar (`trade-lifecycle`): the
   side, `full` or `skip` (never anything else), the contract (the selected one: MNQ or NQ, MES or ES, ...), the budget's
   size (a ceiling), the stop in ticks, and its multiplier: the share of the budget the
@@ -71,8 +71,8 @@ it:
   that bar is still the last one recorded for the policy strategy's
   timeframe (the runner records each bar it scans). Once a newer bar is recorded
   without a ceiling for its setup, the old one is refused (`[policy] ... the latest
-  verdict is for the 3m bar opened X; the setup on the bar opened Y has no
-  verdict yet`), as is a ceiling that names no bar: stand aside until the
+  ceiling is for the 3m bar opened X; the setup on the bar opened Y has no
+  ceiling yet`), as is a ceiling that names no bar: stand aside until the
   next setup's ceiling. A ceiling permits one
   entry: after a stop-out, wait for the next setup's ceiling. Never exceed it
   or route around it. Once in, the rulebook's `exit` manages the trade (exit
@@ -102,7 +102,7 @@ it:
 - **A policy trades only its active strategies.** A `paper` component stays
   paper inside a policy: the gate refuses an entry whose latest ceiling names a strategy that
   isn't active, or none it knows (`[policy] setup:<policy>: the latest
-  verdict's setup is from <name>: <name> has status "paper": ...`; it can't
+  ceiling's setup is from <name>: <name> has status "paper": ...`; it can't
   be skipped). Stand aside: activating a strategy is the user's call. Exits
   and `[protect]` stops always go.
 - **A ceiling for the mini** (`NQ` while the bars are MNQ's): use the

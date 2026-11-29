@@ -35,7 +35,7 @@ failure: logged, and nothing runs.
 
 1. `review`: risk-manager phase 2 (its own run, the `review` request: the
    record, the desk's reports with phase 1's, the cycle's bars file). It counts
-   only if its run read data (`read-data`), ends with a verdict and its FACTS
+   only if its run read data (`read-data`), ends with a VERDICT line and its FACTS
    line (`verdict-facts`, read by the order gate's own readers), and, in index
    mode, looked up what the bar requires of it (`lookups`). Run once more if
    not, then missing: no order. A VETO ends the entry: the cycle is a no-trade
@@ -50,11 +50,11 @@ failure: logged, and nothing runs.
    discarded, never written to the role record, and phase 2 runs fresh on
    the final record (or not at all, when the head trader did not plan). A
    recompose stops the run and starts one on the new record. Its policy
-   verdicts are staged for its own reads alone and reach the real file only
+   ceilings are staged for its own reads alone and reach the real file only
    when it is adopted, so the head trader's reads never change because of it.
 2. Between the phases, in code: the order (`order_plan`'s path,
    `trading/lifecycle-order.js`, so its rationale, brackets and, in a prop
-   attempt, the policy verdict are what the gate checks) and the journal plan
+   attempt, the policy ceiling are what the gate checks) and the journal plan
    for this bar (through the broker adapter). Before them, an approving
    VERDICT line the reading still refuses (it reads as a veto, or its size
    can't be read) is restated once by phase 2 (`Size: <n>` and its VERDICT

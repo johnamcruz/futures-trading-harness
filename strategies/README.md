@@ -25,7 +25,7 @@ Each strategy is a folder with one `STRATEGY.md`, written like a skill:
 
 | Strategy | Signal | Status |
 |---|---|---|
-| `prop_portfolio` | policy: the prop account layer (sizing, exit, verdicts) over `trade_lifecycle` and `momentum_continuation` | active |
+| `prop_portfolio` | policy: the prop account layer (sizing, exit, ceilings) over `trade_lifecycle` and `momentum_continuation` | active |
 | `trade_lifecycle` | composed: the model composes the whole trade from its skills (docs/COMPOSED-ENTRY.md) | active |
 | `momentum_continuation` | rules: a closed 3m momentum candle the prevailing trend's way, 09:36-11:57 ET; a setup `trade_lifecycle` cites | active |
 
@@ -33,7 +33,7 @@ The one rules strategy that ships is `momentum_continuation`, and it never
 trades under its own tag: a rules strategy listed by a policy beside a
 composed one (strategies.js `citingPolicies`) is a **cited setup**. Its
 scan fires as any rules strategy's (the briefing's Setups line), it gets no
-verdict of its own, and the model trades it only by composing a
+ceiling of its own, and the model trades it only by composing a
 `trade_lifecycle` record whose setup read is `<name> fired up|down`: the
 record's plan takes the strategy's own entry (at market), stop and fixed-R
 target, and the gate re-checks that read on the cycle bar. Its own tag is
@@ -74,7 +74,7 @@ setup at the size translation's size (in the selected contract), or skipped, and
 - `prop_portfolio`: the account layer, on NQ, ES, YM, and RTY (micros or
   minis), one `topstep_100k` attempt and one position at a time across them.
   Its trades are `trade_lifecycle`'s compose records (order_plan records
-  the verdict on each); a record may cite `momentum_continuation`.
+  the ceiling on each); a record may cite `momentum_continuation`.
 
 A policy strategy trades one timeframe. Within one runner (one harness home)
 the gate holds one cushion and one position at a time across the account.
@@ -131,12 +131,12 @@ briefing, and the skills stay as they are.
 
 A record that still names one never breaks anything: an entry tagged with
 it is refused, saying it was retired (the order gate, `order_plan`, a
-policy verdict from it, a policy list naming it, a backtest asked for
+policy ceiling from it, a policy list naming it, a backtest asked for
 it), while an `[exit]` or `[protect]` order for a position it opened still
 goes and the runner keeps trailing that position by its remembered exit
 plan. A runner lane that lists one doesn't stop the runner: it starts and
 says so loudly (its log, a `lane_retired` event, and preflight), and that
-lane enters nothing: it scans no strategy, records no verdict, and the
+lane enters nothing: it scans no strategy, records no ceiling, and the
 order gate refuses any entry on its timeframe under any tag
 (`retired-lane`). Its bars, the trailing stops, end of day and every open
 position's management go on: it runs a manage cycle while a position or

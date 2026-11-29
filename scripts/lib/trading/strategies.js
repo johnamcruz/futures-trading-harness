@@ -71,7 +71,7 @@ const componentsNote = policy => {
   // Beside the composed trade, the others are setups its record cites (citingPolicies): no verdict of their own.
   const cites = list.includes('trade_lifecycle');
   const notes = [...(cites ? [`order_plan records one on each trade_lifecycle compose record${rules.length ? ` (which may cite ${rules.join(', ')})` : ''}`] : []), ...(rules.length && !cites ? [`the runner records one at each setup of ${rules.join(', ')}`] : [])];
-  return notes.length ? notes.join('; ') : 'it lists no strategies, so it has no setups and no verdicts: no entry';
+  return notes.length ? notes.join('; ') : 'it lists no strategies, so it has no setups and no ceilings: no entry';
 };
 /**
  * The loaded strategies under a retired name: a user's own copy (no shipped folder holds one). It loads and trades
@@ -633,7 +633,7 @@ function componentRefusal(policy, registry, name, { paper = false } = {}) {
   if (c.signal !== 'rules' && c.signal !== 'composed') return `${name} is signal: ${c.signal}; a policy trades rules strategies and composed ones only`;
   // A setup the policy's composed trade cites: traded only through that trade's compose record, never on a verdict.
   const via = c.signal === 'rules' ? composedOf(policy, registry) : [];
-  if (via.length) return `${name} is a setup ${via.join(', ')} cites in ${owner}: it is traded only through ${via[0]}'s compose record (the setup read "${name} fired up|down"), never on a verdict of its own`;
+  if (via.length) return `${name} is a setup ${via.join(', ')} cites in ${owner}: it is traded only through ${via[0]}'s compose record (the setup read "${name} fired up|down"), never on a ceiling of its own`;
   if (c.status === 'active' || (paper && c.status !== 'disabled')) return null;
   return `${name} has status "${c.status}": ${owner} trades only its active strategies${paper ? '' : ' live'} (a ${c.status} strategy stays ${c.status} inside a policy)`;
 }

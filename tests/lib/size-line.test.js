@@ -10,7 +10,7 @@ const { rulesHolding } = require('../../scripts/lib/prop/phase2-cut');
 
 const HEALTHY = { balance: 100200, start: 100000, peak: 100200, lossesToday: 0, lossStreak: 0, softRoom: 1000, dailyRoom: 2000, needed: 5800, nearTargetUsd: 500 };
 // The Size line names rulesHolding's own conditions (phase2-cut.js), not the floor stretch's health (the Min line's).
-const FULL = 'Size (prop attempt): the full verdict size; a serious factor against never cuts it. Phase 2 cuts only on a pacing rule; none holds now (no loss today or streak; balance at or above start and peak; room to the soft and daily stops; not near the target)';
+const FULL = 'Size (prop attempt): the full ceiling size; a serious factor against never cuts it. Phase 2 cuts only on a pacing rule; none holds now (no loss today or streak; balance at or above start and peak; room to the soft and daily stops; not near the target)';
 const lines = (facts, o = {}) => sizeLines({ facts, riskUsd: 300, minContracts: 3, stretchUsd: 500, capUsd: 300, ...o });
 
 test('a healthy account: the full verdict, the minimum, and the floor stretch it allows', () => {
@@ -58,7 +58,7 @@ test('the prompt prints the Size and Min lines for an active prop attempt only (
   const { accountText } = require('../../scripts/lib/autotrader');
   const base = { account: 'acct', status: 'active', balance: 100, floor: 90, cushion: 10, profit: 1, target: 6, dayPnl: 0, sessionsLeft: 3, sessionsDone: 1, asOf: '2026-06-02T14:00:00Z', budgets: [], entryBlock: null, sizing: lines(HEALTHY) };
   const text = a => accountText({ id: 1, at: '2026-06-02T14:00:00Z', balance: 100, positions: [], workingOrders: 0, attempts: [a] });
-  assert.match(text(base), /3 sessions left\. Size \(prop attempt\): the full verdict size; a serious factor against never cuts it\. Phase 2 cuts only on a pacing rule; none holds now \([^)]*\)\. Min: 3 contracts at the stop, never fewer\. Fewer fit under the \$300 cap → skip, or exactly 3 by the floor stretch [^\n]*all in\)\.$/);
+  assert.match(text(base), /3 sessions left\. Size \(prop attempt\): the full ceiling size; a serious factor against never cuts it\. Phase 2 cuts only on a pacing rule; none holds now \([^)]*\)\. Min: 3 contracts at the stop, never fewer\. Fewer fit under the \$300 cap → skip, or exactly 3 by the floor stretch [^\n]*all in\)\.$/);
   assert.doesNotMatch(text({ ...base, status: 'passed' }), /Size \(prop attempt\)|Min:/);
   assert.doesNotMatch(text({ ...base, sizing: undefined }), /Size \(prop attempt\)|Min:/);
   assert.doesNotMatch(accountText({ id: 1, at: '2026-06-02T14:00:00Z', balance: 100, positions: [], workingOrders: 0 }), /Size \(prop attempt\)/, 'no attempt: no Size line');

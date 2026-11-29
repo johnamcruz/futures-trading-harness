@@ -758,30 +758,30 @@ test('combine: every missed close is flagged, not only the first, so the floor i
 
 test('policy: an entry needs a fresh verdict for this contract and side, at no more than its size', () => {
   const none = propSetup({ policy: true });
-  assert.match(none(entryOrder()).violations.find(v => v.check === 'policy').message, /no verdict for MNQ/);
+  assert.match(none(entryOrder()).violations.find(v => v.check === 'policy').message, /no ceiling for MNQ/);
   const ok = propSetup({ policy: true, verdict: {} });
   assert.deepStrictEqual(ok(entryOrder({ size: 3 })).violations, []);
   // The verdict's entry carries its stop as the bracket too: the ticks only in the rationale are refused.
   assert.ok(ok(entryOrder({ size: 3, stopLossBracket: undefined, rationale: 'setup:orb long, stop 40 ticks' })).violations.some(v => v.check === 'stop-defined'));
-  assert.match(ok(entryOrder({ size: 4 })).violations[0].message, /size 4 is over the verdict's 3 MNQ/);
-  assert.match(ok(entryOrder({ stopLossBracket: { ticks: 60, type: 'stop' } })).violations.map(v => v.message).join(), /the stop is 60 ticks; the verdict was sized for 40/);
+  assert.match(ok(entryOrder({ size: 4 })).violations[0].message, /size 4 is over the ceiling's 3 MNQ/);
+  assert.match(ok(entryOrder({ stopLossBracket: { ticks: 60, type: 'stop' } })).violations.map(v => v.message).join(), /the stop is 60 ticks; the ceiling was sized for 40/);
   assert.match(ok(entryOrder({ side: 'sell' })).violations.find(v => v.check === 'policy').message, /for a long entry, not sell/);
   assert.match(ok(entryOrder(), { now: new Date(NOW.getTime() + 3 * 60000) }).violations.find(v => v.check === 'policy').message, /expired/);
   assert.match(propSetup({ policy: true, verdict: { action: 'skip', maxSize: 0, reason: 'cushion' } })(entryOrder()).violations[0].message, /the setup was skipped \(cushion\)/);
   // A verdict to trade the mini refuses a micro order, and the other way around.
-  assert.match(propSetup({ policy: true, verdict: { contract: 'NQ' } })(entryOrder()).violations[0].message, /the verdict trades NQ, not MNQ/);
+  assert.match(propSetup({ policy: true, verdict: { contract: 'NQ' } })(entryOrder()).violations[0].message, /the ceiling trades NQ, not MNQ/);
   // Only full allows an entry (R4: a verdict is full or skip; the retired half too): any other action refuses, never sized as full (fails closed).
   for (const action of ['close', 'hold', 'half', 'Full', '', null, undefined, 'toString', '__proto__']) {
-    assert.match(propSetup({ policy: true, verdict: { action } })(entryOrder({ size: 3 })).violations.map(v => v.message).join(), /allows no entry \(a verdict is full or skip\)/, String(action));
+    assert.match(propSetup({ policy: true, verdict: { action } })(entryOrder({ size: 3 })).violations.map(v => v.message).join(), /allows no entry \(a ceiling is full or skip\)/, String(action));
   }
   // A full verdict carries its multiplier (the rulebook's enforced items): 0 is a skip; missing, above 1, or not a number refuses.
   assert.match(propSetup({ policy: true, verdict: { multiplier: 0 } })(entryOrder({ size: 1 })).violations.map(v => v.message).join(), /the rulebook's enforced items skipped the setup \(multiplier 0\)/);
   for (const multiplier of [undefined, null, 1.0001, 2, -0.5, NaN, Infinity, '1', 'toString']) {
-    assert.match(propSetup({ policy: true, verdict: { multiplier } })(entryOrder({ size: 1 })).violations.map(v => v.message).join(), /the verdict's size multiplier \(.*\) is not above 0 and at most 1/, String(multiplier));
+    assert.match(propSetup({ policy: true, verdict: { multiplier } })(entryOrder({ size: 1 })).violations.map(v => v.message).join(), /the ceiling's size multiplier \(.*\) is not above 0 and at most 1/, String(multiplier));
   }
   // A verdict no longer names the policy that made it: an old one carrying a bundle name is judged like any other.
   assert.deepStrictEqual(propSetup({ policy: true, verdict: { policy: 'p1' } })(entryOrder({ size: 3 })).violations, []);
-  assert.match(propSetup({ policy: true, verdict: { contractId: 'MES', symbol: 'MES', contract: 'MES' } })(entryOrder()).violations[0].message, /no verdict/);
+  assert.match(propSetup({ policy: true, verdict: { contractId: 'MES', symbol: 'MES', contract: 'MES' } })(entryOrder()).violations[0].message, /no ceiling/);
   // Exits and protective orders are never gated, policy or not.
   assert.deepStrictEqual(none(entryOrder({ rationale: '[exit] policy close' })).violations, []);
 });
@@ -795,7 +795,7 @@ test('policy: a paper strategy stays paper inside a policy - an entry whose verd
   assert.deepStrictEqual(run('ema_cross')(entryOrder({ size: 3 })).violations, []);
   // Paper: refused, naming the component and its status.
   const paper = run('value_area');
-  assert.match(refusal(paper(entryOrder({ size: 3 }))), /^setup:orb: the latest verdict's setup is from value_area: value_area has status "paper": orb trades only its active strategies live \(a paper strategy stays paper inside a policy\); no live entry from it\.$/);
+  assert.match(refusal(paper(entryOrder({ size: 3 }))), /^setup:orb: the latest ceiling's setup is from value_area: value_area has status "paper": orb trades only its active strategies live \(a paper strategy stays paper inside a policy\); no live entry from it\.$/);
   // Disabled, invalid, or not a rules strategy: refused too.
   assert.match(refusal(run('value_area', [policy, EMA_CROSS, { ...VA, status: 'disabled' }])(entryOrder({ size: 3 }))), /value_area has status "disabled"/);
   assert.match(refusal(run('value_area', [policy, EMA_CROSS, { ...VA, status: 'active', valid: false, errors: ['bad'] }])(entryOrder({ size: 3 }))), /value_area\/STRATEGY\.md is invalid \(bad\)/);
@@ -828,18 +828,18 @@ test('policy: a verdict is tied to its own bar - the bar the signal record says 
   // The helpers' record (trendHome) is for the bar opened 13:57 (written "...00.000Z"); the verdict's text may differ.
   const same = propSetup({ policy: true, verdict: { bar: '2026-10-07T08:57:00-05:00' } });
   assert.deepStrictEqual(same(entryOrder({ size: 3 })).violations, [], 'the same bar in another format or offset passes');
-  // The runner recorded the next bar (the component fired again) but no verdict for it: the old bar's verdict
+  // The runner recorded the next bar (the component fired again) but no ceiling for it: the old bar's verdict
   // (unexpired, same side and stop) is never used for the new bar's setup.
   const older = propSetup({ policy: true, verdict: { bar: '2026-10-07T13:54:00Z' } });
   const o = older(entryOrder({ size: 3 }));
   assert.deepStrictEqual(o.violations.map(v => v.check), ['policy'], 'skipChecks (policy) cannot reach it');
-  assert.match(o.violations[0].message, /setup:orb: the latest verdict is for the 3m bar opened 2026-10-07T13:54:00Z; the setup on the bar opened 2026-10-07T13:57:00\.000Z has no verdict yet .*wait for the next setup's verdict\.$/);
+  assert.match(o.violations[0].message, /setup:orb: the latest ceiling is for the 3m bar opened 2026-10-07T13:54:00Z; the setup on the bar opened 2026-10-07T13:57:00\.000Z has no ceiling yet .*wait for the next setup's ceiling\.$/);
   // No bar, or one that can't be read: refused, never assumed current.
   for (const bar of [undefined, null, '', 'yesterday', 1791380220000]) {
-    assert.match(propSetup({ policy: true, verdict: { bar } })(entryOrder({ size: 3 })).violations.map(v => v.message).join(), /the latest verdict \(full, 2026-10-07T13:59:30Z\) names no bar, so it can't be tied to the setup on the 3m bar opened 2026-10-07T13:57:00\.000Z/, String(bar));
+    assert.match(propSetup({ policy: true, verdict: { bar } })(entryOrder({ size: 3 })).violations.map(v => v.message).join(), /the latest ceiling \(full, 2026-10-07T13:59:30Z\) names no bar, so it can't be tied to the setup on the 3m bar opened 2026-10-07T13:57:00\.000Z/, String(bar));
   }
   // A verdict for a bar after the last recorded one (the record fell behind): refused, never trusted ahead of it.
-  assert.match(propSetup({ policy: true, verdict: { bar: '2026-10-07T14:00:00Z' } })(entryOrder({ size: 3 })).violations[0].message, /after the last recorded 3m bar \(opened 2026-10-07T13:57:00\.000Z\): the signal record is behind the verdict/);
+  assert.match(propSetup({ policy: true, verdict: { bar: '2026-10-07T14:00:00Z' } })(entryOrder({ size: 3 })).violations[0].message, /after the last recorded 3m bar \(opened 2026-10-07T13:57:00\.000Z\): the signal record is behind the ceiling/);
   // Exits and protective orders are never held by it.
   assert.deepStrictEqual(older(entryOrder({ side: 'sell', rationale: '[exit] policy close' })).violations, []);
   assert.deepStrictEqual(older(entryOrder({ side: 'sell', rationale: '[protect] stop for the policy long', stopLossBracket: undefined })).violations, []);
@@ -856,7 +856,7 @@ test('policy: the verdict\'s bar is read from the strategy\'s own timeframe reco
   };
   const missing = trendHome();
   fs.rmSync(path.join(missing, 'signals'), { recursive: true });
-  assert.match(run(missing), /setup:orb: no 3m signal record for MNQ, so the bar the setup is on is unknown .*; the verdict can't be tied to it\./);
+  assert.match(run(missing), /setup:orb: no 3m signal record for MNQ, so the bar the setup is on is unknown .*; the ceiling can't be tied to it\./);
   const garbled = trendHome();
   fs.writeFileSync(path.join(garbled, 'signals', 'MNQ-3m.json'), '{ half');
   assert.match(run(garbled), /the 3m signal record for MNQ is unreadable/);
@@ -2159,7 +2159,7 @@ test('phase2-facts: an autonomous entry approved on a fact the briefing contradi
   B.writeBriefing(home, briefing);
   // A current briefing: an approval states at least 2 checkable claims (owner's decision); none, or one, is refused.
   fs.writeFileSync(file, approve('VERDICT: APPROVE - size 1, risk $8'));
-  assert.match(facts(run(entryOrder()))[0].message, /approved with 0 checkable facts \(at least 2 needed, in a FACTS line under the verdict/);
+  assert.match(facts(run(entryOrder()))[0].message, /approved with 0 checkable facts \(at least 2 needed, in a FACTS line under the VERDICT line/);
   fs.writeFileSync(file, approve('VERDICT: APPROVE - size 1\nFACTS: window opening drive'));
   assert.match(facts(run(entryOrder()))[0].message, /approved with 1 checkable fact \(at least 2 needed/);
   fs.writeFileSync(file, approve('VERDICT: APPROVE - size 1\nFACTS: window opening drive; trend long allowed; momentum strong'));
@@ -4087,8 +4087,8 @@ test('trade_lifecycle in an attempt: the record\'s size is a suggestion: the tra
   const four = LC.order({ accountId: 1, size: 4, rationale: 'setup:prop_portfolio long trade_lifecycle, stop 21512.50, target 21598.00' });
   const r = lcPropEval(home, four, { accounts: [LCP.THIN] });
   assert.ok(checks(r).includes('policy') && checks(r).includes('combine'), JSON.stringify(r.violations));
-  assert.ok(r.violations.some(v => /size 4 is over the verdict's 3 MNQ/.test(v.message)));
-  assert.match(r.violations.find(v => v.check === 'composed-reads').message, /size 4 is not the translated size 3 \(the rulebook's size at this stop: 3 MNQ \(the verdict's 3, the size budget's 3\); the record suggested 4\): order_plan gives it/);
+  assert.ok(r.violations.some(v => /size 4 is over the ceiling's 3 MNQ/.test(v.message)));
+  assert.match(r.violations.find(v => v.check === 'composed-reads').message, /size 4 is not the translated size 3 \(the rulebook's size at this stop: 3 MNQ \(the ceiling's 3, the size budget's 3\); the record suggested 4\): order_plan gives it/);
   assert.deepStrictEqual(lcPropEval(home, { ...four, size: 3 }, { accounts: [LCP.THIN] }).violations, [], 'the translated size goes');
   assert.deepStrictEqual(checks(lcPropEval(home, { ...four, size: 2 }, { accounts: [LCP.THIN] })), ['composed-reads'], 'any other size is refused');
   // A verdict sized on another record (the same bar and stop): refused.
@@ -4099,7 +4099,7 @@ test('trade_lifecycle in an attempt: the record\'s size is a suggestion: the tra
   assert.deepStrictEqual(checks(two), ['policy']);
   // Only this record's verdict translates it: any size on another record's verdict is refused on the verdict ([policy]) alone.
   assert.deepStrictEqual(checks(lcPropEval(p.home, LC.order({ accountId: 1, size: 2, rationale: 'setup:prop_portfolio long trade_lifecycle, stop 21512.50, target 21598.00' }))), ['policy']);
-  assert.match(two.violations[0].message, /the latest verdict is not the one sized on the compose record/);
+  assert.match(two.violations[0].message, /the latest ceiling is not the one sized on the compose record/);
   // An exit under the policy goes with nothing.
   assert.deepStrictEqual(lcPropEval(trendHome(), { accountId: 1, contractId: 'MNQ', side: 'sell', type: 'market', size: 2, rationale: '[exit] flatten the prop_portfolio long' }).violations, []);
 });

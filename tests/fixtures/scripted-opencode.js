@@ -77,7 +77,7 @@ function roleRun(role) {
  */
 function roleScript(role, prompt, w) {
   const C = require('./composed-cycle');
-  if (role === 'risk-manager' && /^Phase 2, plan verdict/.test(prompt)) {
+  if (role === 'risk-manager' && /^Phase 2, plan check/.test(prompt)) {
     const named = /The entry's size is (\d+) /.exec(prompt) || /size (\d+) risking/.exec(prompt);
     const side = (/trade_lifecycle (long|short)/.exec(prompt) || [])[1] || 'long';
     const bars = (/are in (\S+) \(get_bars format\)/.exec(prompt) || [])[1];

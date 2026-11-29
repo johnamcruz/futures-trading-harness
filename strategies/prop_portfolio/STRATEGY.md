@@ -62,8 +62,7 @@ on the replay broker, and there is no live trading until the owner says
    place for them; this file never restates them. An entry's size is the
    size translation's (`prop/size-translate.js`; the rulebook's "The size at
    entry"), in the selected contract.
-4. The ceiling (the code's sizing call; tools print it as a `verdict`,
-   `full` or `skip`): every setup gets the full size step 3 gives,
+4. The ceiling (the code's sizing call, `full` or `skip`): every setup gets the full size step 3 gives,
    times the ceiling's multiplier (the rulebook's enforced items; none yet,
    so 1), or a skip when the budget can't fund the rulebook's `min_contracts` at its stop, the
    attempt blocks entries (its soft daily stop, its loss streak stop:
