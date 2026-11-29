@@ -61,7 +61,7 @@ Behavioral evidence (owner): "Candle overlap. Lack of displacement.
 Repeated rejection from the same boundaries. Lack of meaningful higher
 highs or lower lows. Failure to make directional progress." The `chop:`
 line names which were met. The class word is the Market state line's
-(`trade-session`), never this definition's. One CHoCH warns of chop. Structure
+(`trade-session`), never this definition's. A CHoCH warns (chop, transition: `bos-vs-choch`). Structure
 broken both ways with no continuation is chop, not a run of reversals.
 Chop ends on displacement: a displaced 3m break or CISD, a displaced
 close beyond the IB, or a transition.
@@ -110,8 +110,8 @@ Chop: the line prints `chop: the down leg's last break failed, LH 21440.25 broke
   It prints `trend up: HL 21380.5 holds, BOS up 6 min ago (displaced)` -> trend-up.
 Take: 4h, 1h, 15m up; m3 trend-up (adx 24.10); overnight broke out its way. Read: trend, declared.
   Reads: 1h up, 15m bos up. Priority order: aligned; the count for -> take.
-Skip: m3 transition (adx 19.20); CHoCH down, previous CHoCH up; 15m up. Read: transition.
-  Reads: regime transition, read long mixed; the priority order's rule (contradicting facts) decided skip.
+Skip: m3 transition (adx 19.20); CHoCH down, prior CHoCH up; 15m up. Read: transition.
+  Reads: regime transition, read long mixed; Priority order: facts conflict -> skip.
 Loser: not yet declared (EMA20 -0.4); long at 21503.25, stop 21499.00 (4.25 pts = 17 ticks, $8.50 on 1 MNQ);
   CHoCH down, stopped: -17 ticks, -$8.50. A right read gives odds, not a promise.
 ```
