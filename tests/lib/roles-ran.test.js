@@ -629,6 +629,9 @@ test('verdict reading, fail closed: a real VETO, a conflicting refusal, or a ref
       .map(v => `Checks behind the verdict:\n- **Trigger:** the long\n- **Result:** ${v}`),
     ...['2 MNQ', 'size 1', 'one contract', 'approve 1', '3 -> 1', 'at most 1', 'multiplier 0', 'x0.5', 'two only', 'take one'].map(v => `On the full verdict, 1h up, ${v}`),
     'On the full verdict 10m\n0', // a bare zero on the next line
+    // A cut with no number, and a value stating no size: no size to compare, still no restatement.
+    'Checks behind the verdict:\n- **Trigger:** the long\n- **Result:** cut down to fit', 'Checks behind the verdict:\n- trim: to fit',
+    'on the full verdict, 1h up, trim to fit', 'on the full verdict, 1h up; the daily limit was hit','Checks behind the verdict:\n- **Trigger:** the long\n  then cut down to fit','Checks behind the verdict:\n- **Trigger:** the long\n- **Size read:** tbd',
     'Checks behind the verdict:\n- **Trigger:** the long\n  then trim to 1 after the loss', // a smaller size on a continuation line
     'Checks behind the verdict:\n- **Trigger:** the long\n  so do not take it', // refusing prose on a continuation line
     'Room is short on the full verdict, 1h up; skip this one.', // a refusal after the timeframe

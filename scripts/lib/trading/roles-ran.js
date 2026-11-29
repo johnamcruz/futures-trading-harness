@@ -375,33 +375,13 @@ const LABELLED_ITEM = /^\s*(?:[-*+•]|\d+[.)])\s+[*_`]*([A-Za-z][A-Za-z0-9'/-]*
 const PROSE_REFUSAL = /\b(?:do\s+not|don't|will\s+not|won't|would\s+not|wouldn't|cannot|can't|should\s+not|shouldn't|must\s+not|unable\s+to)\s+(?:\w+\s+)?(?:take|enter|trade|place|approve)\b|\bnot\b[^.;]{0,40}\bapprove\b|\bbreach(?:ed|es)?\b|\b(?:stop|limit)\s+(?:is\s+|was\s+)?(?:hit|reached)\b/i;
 // A refusal anywhere in a line: a refusal sentence (a veto word among them), a strong refusal, or refusing prose.
 const statesRefusal = s => SENTENCE_REFUSAL.test(s) || STRONG_REFUSAL.test(s) || PROSE_REFUSAL.test(s);
-// A list item's value that states a size: a zero or x0, a size word (zero, none, ...), a bare count ("2", "0 contracts"),
-// or a smaller size ("trim to 1", "reduced to 2", "halved"). Arithmetic that leads with a count ("6 x 86 ticks ...") is none.
-const SIZE_VALUE = /^[^A-Za-z0-9]*(?:x\s*)?0(?:\.0+)?(?![.\d])|^[^A-Za-z0-9]*\d+\s*(?:contracts?|lots?|micros?|minis?)?\s*[.,;]?\s*$/i;
+// A list item's value that states no size (zero, none, n/a, tbd, ...: NO_SIZE); a smaller size ("trim to 1", "cut down
+// to fit", "halved": SMALLER, read on an item's label and value together); any number is compared (restatableSizes).
 const SMALLER = /\b(?:cut|cuts|trim|trims|trimmed|reduce|reduces|reduced|lower|lowers|lowered|scaled?\s+down|down)\s+to\b|\bhal(?:f|ve|ves|ved)\b/i;
-const statesSizeValue = v => SIZE_VALUE.test(v) || NO_SIZE.has(firstWord(v)) || SMALLER.test(v);
-// After a timeframe: a zero multiplier ("x0"). Any size it states is compared with the VERDICT's (restatableSizes).
-const ZERO_MULTIPLIER = /\bx\s*0\b/i;
-// The sizes a restatable block states, compared with the restatement's ceiling (phase2-restate.js: one below it, or a
-// zero, is a cut or a refusal, so no restatement): "size 1", "the size is 1", "final size 0", "a smaller size, 2",
-// "at 1", "at size 1", "1 contract", "one contract", "take 1", "max 1", "only 1", "1 of the 3". A price ("at 18733")
-// is above any size and a distance ("at 2R", "at 40 ticks") is none.
-// Built on first use (SPELLED is defined below).
-const sizeSaidIn = () => new RegExp([
-  '\\bsize[\\s,:]+(?:is\\s+|of\\s+)?(\\d+)\\b',
-  '\\bat\\s+(?:size\\s+)?(\\d+)(?![.,:]\\d|\\d|\\s*(?:ticks?|points?|pts?|R\\b|x\\b|%|am\\b|pm\\b|ET\\b))',
-  `\\b(\\d+|${SPELLED.join('|')})\\s+(?:contracts?|lots?|micros?|minis?)\\b`,
-  '\\b(?:take|max(?:imum)?|only)\\s+(\\d+)\\b',
-  '\\b(\\d+)\\s+of\\s+(?:the\\s+)?\\d+\\b',
-].join('|'), 'gi');
-function sizesIn(text) {
-  const out = [];
-  for (const m of String(text).matchAll(sizeSaidIn())) {
-    const tok = m.slice(1).find(x => x !== undefined);
-    out.push(/^\d+$/.test(tok) ? Number(tok) : SPELLED.indexOf(tok.toLowerCase()) + 1);
-  }
-  return out;
-}
+const statesSizeValue = v => NO_SIZE.has(firstWord(v));
+// "size <n>", "size is <n>", "size, <n>", decimals too ("size 1.0", "size 0.5": countsIn reads no decimal).
+const SIZE_SAID_IN = /\bsize[\s,:]+(?:is\s+|of\s+)?(\d+)\b/gi;
+const sizesIn = text => [...String(text).matchAll(SIZE_SAID_IN)].map(m => Number(m[1]));
 // A number before a symbol ("2 MNQ", "1x MNQ"); a time zone is none.
 const BEFORE_SYMBOL = /(?<![\w$#/.-])(\d+)\s*x?\s*(?!(?:ET|UTC|EST|EDT|CT|CST|HST)\b)[A-Z]{2,5}\b/g;
 // A block that states a share, a multiplier of zero, a minimum or no size ("a third", "x0.5", "the floor size", "min
@@ -436,8 +416,9 @@ function listUnder(lines, i) {
     const value = item ? item[2] : lines[k];
     if (item && (!item[2].trim() || REFUSALS.has(firstWord(item[1])))) return null;
     if (REFUSALS.has(firstWord(value)) || statesSizeValue(value) || statesRefusal(lines[k])) return null;
-    // The label and its value read together ("- trim: to 2", "- **Loss limit:** hit").
-    if (item && (SMALLER.test(`${item[1]} ${value}`) || PROSE_REFUSAL.test(`${item[1]} ${value}`))) return null;
+    // An item's label and value read together ("- trim: to 2", "- **Loss limit:** hit"), a continuation line whole.
+    const said = item ? `${item[1]} ${value}` : lines[k];
+    if (SMALLER.test(said) || PROSE_REFUSAL.test(said)) return null;
   }
   return block.join('\n');
 }
@@ -454,7 +435,7 @@ function timeframeOnly(word, lines, i, after) {
   const at = new RegExp(`\\b${word}\\b`, 'i').exec(after);
   if (!at || !AFTER_TIMEFRAME.test(after.slice(at.index + at[0].length))) return false;
   if (statesRefusal(lines[i]) || [...String(after).matchAll(/[A-Za-z0-9]+/g)].some(t => REFUSALS.has(t[0].toLowerCase()))) return false;
-  if (ZERO_MULTIPLIER.test(after) || SMALLER.test(after)) return false;
+  if (SMALLER.test(after)) return false;
   const j = lines.findIndex((l, k) => k > i && l.trim());
   // The next line: no refusal, no refusal word first, not a bare number ("...verdict 10m" then "0").
   return j === -1 || !(statesRefusal(lines[j]) || REFUSALS.has(firstWord(lines[j])) || /^[^A-Za-z0-9]*\d+[^A-Za-z0-9]*$/.test(lines[j]));
