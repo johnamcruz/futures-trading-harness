@@ -110,8 +110,8 @@ Chop: the line prints `chop: the down leg's last break failed, LH 21440.25 broke
   It prints `trend up: HL 21380.5 holds, BOS up 6 min ago (displaced)` -> trend-up.
 Take: 4h, 1h, 15m up; m3 trend-up (adx 24.10); overnight broke out its way. Read: trend, declared.
   Reads: 1h up, 15m bos up. Priority order: aligned; the count for -> take.
-Skip: m3 transition (adx 19.20); CHoCH down, prior CHoCH up; 15m up. Read: transition.
-  Reads: regime transition, read long mixed; Priority order: facts conflict -> skip.
+Skip: m3 transition (adx 19.20); CHoCH down, previous CHoCH up; 15m up. Read: transition.
+  Reads: regime transition, read long mixed; no take by class and STATE -> pass.
 Loser: not yet declared (EMA20 -0.4); long at 21503.25, stop 21499.00 (4.25 pts = 17 ticks, $8.50 on 1 MNQ);
   CHoCH down, stopped: -17 ticks, -$8.50. A right read gives odds, not a promise.
 ```
