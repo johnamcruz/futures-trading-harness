@@ -60,7 +60,8 @@ const PINS = {
     'price rotating between a support and a resistance it keeps;',
     // feat/chop-read (owner-approved 2026-11-14): the owner's chop definition; chop is not range.
     // Round 17 (one authority): the class word is the line's, never the definition's.
-    'The class word is the Market state line\'s (`trade-session`), never this definition\'s. One CHoCH warns.',
+    // fix/context-quiz-misses (q57: "one CHoCH warns but does not make a transition"): the warning is of chop.
+    'The class word is the Market state line\'s (`trade-session`), never this definition\'s. One CHoCH warns of chop.',
     'Frames: transitional (old trend weakening, new one unconfirmed) is the frame `transition` in your STATE. The class word: the Market state line.',
     // The owner's trending and chop definitions: their one home since round 17 (the head core points here, reference only).
     'Trending: consistent BOS, directional displacement, follow-through. Chop: alternating BOS/CHoCH, overlapping candles, failed continuation.',

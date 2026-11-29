@@ -61,7 +61,7 @@ Behavioral evidence (owner): "Candle overlap. Lack of displacement.
 Repeated rejection from the same boundaries. Lack of meaningful higher
 highs or lower lows. Failure to make directional progress." The `chop:`
 line names which were met. The class word is the Market state line's
-(`trade-session`), never this definition's. One CHoCH warns. Structure
+(`trade-session`), never this definition's. One CHoCH warns of chop. Structure
 broken both ways with no continuation is chop, not a run of reversals.
 Chop ends on displacement: a displaced 3m break or CISD, a displaced
 close beyond the IB, or a transition.
@@ -90,8 +90,7 @@ reversal against the 4h + 1h side is never traded. Frames:
 transitional (old trend weakening, new one unconfirmed) is the frame
 `transition` in your STATE. The class word: the Market state line.
 
-The 3m read sits inside `h1.h4.trend`, `h1.h1.trend` (prop: both its
-way), `m15.frame.trend`;
+The 3m read sits inside `h1.h4.trend`, `h1.h1.trend`, `m15.frame.trend`;
 `m3.trendRule` wins where they differ. Indicators confirm structure, never
 override it. Side: `htf-to-ltf`.
 
@@ -109,7 +108,7 @@ hypotheses):
 ```text
 Chop: the line prints `chop: the down leg's last break failed, LH 21440.25 broken by a close, closed back below (a failed protected break, a failed break)` -> sit out.
   It prints `trend up: HL 21380.5 holds, BOS up 6 min ago (displaced)` -> trend-up.
-Take: 4h, 1h, 15m up; m3 trend-up (adx 24.10); overnight broke out its way. Read: trend.
+Take: 4h, 1h, 15m up; m3 trend-up (adx 24.10); overnight broke out its way. Read: trend, declared.
   Reads: 1h up, 15m bos up. Priority order: aligned; the count for -> take.
 Skip: m3 transition (adx 19.20); CHoCH down, previous CHoCH up; 15m up. Read: transition.
   Reads: regime transition, read long mixed; the priority order's rule (contradicting facts) decided skip.

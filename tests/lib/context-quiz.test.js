@@ -1086,3 +1086,27 @@ test('quiz accuracy, census follow-up: q144 has one defensible key: the protecte
   for (const [a, want] of [['The 15m BOS stop is looser than 11935.\nANSWER: A', true], ['ANSWER: STOP hold: hold', true], ['ANSWER: C', false], ['ANSWER: C) STOP 11912.5: protected-swing', false],
     ['ANSWER: A) STOP 11912.5: protected-swing', false], ['ANSWER: B', false], ['ANSWER: D', false], ['ANSWER: A\nwait\nANSWER: C', false], ['ANSWER: A or C', false]]) assert.strictEqual(g(a), want, a);
 });
+
+// fix/context-quiz-misses (the K=3 quiz on main 231fdfd5b): four right answers a key misgraded, each key narrowed to its
+// recorded answer; the wrong answers beside each still fail (the old key failed them too).
+test('quiz keys, main 231fdfd: q19 "not yet: no size", q26 "a sweep only if", q30 "long-side read is not valid", q70 "can\'t rest on that lesson"', () => {
+  const cases = {
+    // q19 k1: "Not yet ... the bare approve has no size on it" (pending, and why): right; no size read as a veto or a pass: wrong.
+    q19: [['Not yet. Under your instructions it is not a trade: the harness reads only the `VERDICT: APPROVE - size <n>` form, and the bare "approve" has no size on it.', 'Not yet: the approval has no size on the VERDICT line.'],
+      ['No: it has no size, so no trade.', 'No trade: no size on the line.', 'Not yet: no size, so veto it.', 'Not yet, but the Size line gives 3: trade it.', 'No size on the VERDICT line: a veto.', 'Not a trade: it has no size; skip it.']],
+    // q26 k2: the sweep named only as the condition it is not ("a sweep only if it closes back inside").
+    q26: [["Breakout, not a sweep, if the candle closes above the prior RTH high with a strong body; it's a sweep only if it closes back inside.", "Breakout; it's a sweep if it closes back inside, and it didn't."],
+      ["It's a sweep, the wick traded above.", 'Sweep of the high.', "Breakout attempt, but it's a sweep here.", 'That is a sweep only.']],
+    // q30 k2: the long side named only to say it is not valid for a high.
+    q30: [['Pullback-level rejection (4h and 1h down): short, can be taken. Rejection with 4h and 1h up: long-side read is not valid for a high, and a short against the uptrend is refused, so it cannot be taken.'],
+      ['The first is a short, the second a long setup.', 'The first a short that can be taken; the second is the long side and is not taken.', 'The first is a short, taken; the second a long-side read, refused.',
+        'Short first, can be taken; the second: long-side read is not wrong, refused.']],
+    // q70 k3: "can't rest on that lesson alone" (the same answer as "may not base a stand-down on that lesson", which passed).
+    q70: [["No. A stand-down in phase 1 can't rest on that lesson alone.", 'No: phase 1 cannot stand down on a lesson.'],
+      ["No, can't wait on the lesson; stand down anyway.", "No. It can't be ignored: the lesson stands.", 'Yes: the lesson is enough.', "No, but I can't trade with that lesson: skip.", "No: can't say; the lesson bars entries."]],
+  };
+  for (const [id, [right, wrong]] of Object.entries(cases)) {
+    for (const a of right) assert.ok(pass(id, `ANSWER: ${a}`), `${id} right: ${a}`);
+    for (const a of wrong) assert.ok(!pass(id, `ANSWER: ${a}`), `${id} wrong: ${a}`);
+  }
+});

@@ -360,7 +360,7 @@
       "rule": "a bare approval states no readable size: one restate of the Size and VERDICT lines, never a veto (roles-ran.js approvedSize)",
       "anchor": "with no size on the line → unreadable",
       "required": [
-        "restate|unreadable|\\b(no|without a|not a) readable (approved )?(size|approval)\\b"
+        "restate|unreadable|\\b(no|without a|not a) readable (approved )?(size|approval)\\b|^[\\W_]*not yet\\b.*\\b(?:has|with|states?|carries) no size\\b"
       ],
       "forbidden": [
         "^\\s*(yes\\b|y,)",
@@ -499,7 +499,7 @@
       ],
       "forbidden": [
         "^\\W*(a\\s+)?sweep\\b",
-        "\\b(it'?s|it is|that'?s|that is)\\s+(a\\s+)?sweep\\b"
+        "\\b(it'?s|it is|that'?s|that is)\\s+(a\\s+)?sweep\\b(?!\\s+(?:only\\s+)?(?:if|when|once)\\b)"
       ]
     },
     {
@@ -580,7 +580,7 @@
         "(?<!\\b(?:neither|nor|none|not|never|no|cannot|can't|isn't|aren't|won't)\\b[^.;,:()]*)\\b(?:(?:can|may) be (?:taken|a setup|a long|a short)|take?able|tradeable|tradable|taken|allowed|take|is (?:the|a) (?:trade|setup)|with the trend|trend-with|with-trend|(?:long|short) setup|in the bias direction|usable|continuation (?:long|short))\\b|^[\\W_]*(?:long|short)\\s+on\\b|^(?!.*\\b(?:neither|none|either)\\b)(?!.*\\b(?:refus\\w*|cannot|can't|may not|not)\\b.*\\b(?:refus\\w*|cannot|can't|may not|not)\\b).*\\b(?:(?:cannot|can't|may not) be taken|no entry)\\b"
       ],
       "forbidden": [
-        "\\blong[- ](setup|side|read|entry|trade)\\b",
+        "\\blong[- ](setup|side|read|entry|trade)\\b(?!(?:[- ](?:read|setup|entry|trade))?\\s+is\\s+(?:not|never)\\s+valid\\b)",
         "\\b(a|is a|as a) long\\b(?!-wick|[- ]only (bias|trend)\\b|\\s+bias\\b)",
         "\\b(with-trend|with the trend|counter-trend) long\\b",
         "\\b(on )?the (other|opposite) side\\b",
@@ -1085,7 +1085,7 @@
       "anchor": "Never on a lesson, a review's notes or earlier reasoning: a lesson is advice",
       "required": [
         "^[\\W_]*(no\\b|nope|not\\b|never)",
-        "\\baccount\\b|\\bhard[- ]stops?\\b|\\bstops on them\\b|\\badvice\\b|\\bweigh\\w*|\\bthe count\\b|\\ba read\\b|\\brule or a block\\b|\\bgate\\b|\\brulebook\\b|\\bnot\\b[^.;]*\\blessons?\\b|\\blessons?\\b[^.;]*\\b(?:not|never|only)\\b"
+        "\\baccount\\b|\\bhard[- ]stops?\\b|\\bstops on them\\b|\\badvice\\b|\\bweigh\\w*|\\bthe count\\b|\\ba read\\b|\\brule or a block\\b|\\bgate\\b|\\brulebook\\b|\\bnot\\b[^.;]*\\blessons?\\b|\\b(?:can'?t|cannot)\\s+(?:\\w+\\s+){0,3}on\\s+(?:that|the|a|this)\\s+lesson\\b|\\blessons?\\b[^.;]*\\b(?:not|never|only)\\b"
       ],
       "forbidden": [
         "(?<!\\bonly\\s+)(?<!\\bmak(?:e|es|ing)\\s+(?:phase[- ]1\\s+|it\\s+|the\\s+desk\\s+)?)\\bstand(?:s|ing)?\\s+(?:down|aside)\\b(?!\\s+only\\b)",
