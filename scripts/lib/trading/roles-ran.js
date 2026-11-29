@@ -412,8 +412,8 @@ const SIZE_FORMS = () => new RegExp([
 // and any its approving VERDICT and Size lines name), in any case; any other abbreviation ("3 HVN", "2 MSS") is none.
 const symbolCount = symbols => new RegExp(`(?<![\\w$#/.-])(\\d+)\\s*x?\\s*(?:${symbols.map(x => x.replace(/[^A-Za-z0-9]/g, '')).filter(Boolean).join('|')})\\b`, 'gi');
 // A size word with no number: a single contract (1), a minimum or floor size (1), a third or quarter of it or the size (0).
-const WORD_SIZES = [[/\bsingle\s+(?:contracts?|lots?|micros?|minis?)\b/i, 1], [/\b(?:min(?:imum)?|floor)\s+size\b/i, 1],
-  [/\b(?:a\s+)?(?:third|quarter)\s+of\s+(?:it|the\s+size|the\s+position)\b/i, 0]];
+const WORD_SIZES = [[/\bsingle\s+(?:contracts?|lots?|micros?|minis?)\b/i, 'one'], [/\b(?:min(?:imum)?|floor)\s+size\b/i, 'one'],
+  [/\b(?:a\s+)?(?:third|quarter)\s+of\s+(?:it|the\s+size|the\s+position)\b/i, 'zero']];
 const ZERO_MULTIPLE = /\bx\s*0(?:\.\d+)?\b/i;
 const sizeNumber = t => (t === undefined ? null : /^\d/.test(t) ? Number(t) : /^(?:nil|zero|none)$/i.test(t) ? 0 : SPELLED.indexOf(t.toLowerCase()) + 1);
 // The text read: list markers ("1.", "-", "*") dropped, so a numbered list reads as a bulleted one.
@@ -423,7 +423,7 @@ function sizesIn(block, symbols = []) {
   const out = [];
   for (const m of text.matchAll(SIZE_FORMS())) out.push(sizeNumber(m.slice(1).find(x => x !== undefined)));
   if (symbols.length) for (const m of text.matchAll(symbolCount(symbols))) out.push(Number(m[1]));
-  for (const [re, n] of WORD_SIZES) if (re.test(text)) out.push(n);
+  for (const [re, word] of WORD_SIZES) if (re.test(text)) out.push(sizeNumber(word));
   if (ZERO_MULTIPLE.test(text)) out.push(0);
   return out.filter(n => n !== null);
 }
