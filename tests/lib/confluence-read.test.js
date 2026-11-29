@@ -517,7 +517,7 @@ test('review M2: a labelled reason holding a vote word or another category is no
   assert.deepStrictEqual([ok.status, ok.votes], ['read', V6], 'a reason in plain words still reads');
 });
 
-test('review M3: another vote count anywhere at depth 0 (either order), or a side other than the Setup\'s, reads nothing', () => {
+test('review M3: another vote count anywhere at depth 0 (either order) reads nothing; a side other than the Setup\'s reads no bracket votes', () => {
   for (const l of [
     `long ${B6}; short 1 for, 4 against, 1 neutral`,
     `for 1, against 4 short; ${B6}`,
@@ -529,12 +529,16 @@ test('review M3: another vote count anywhere at depth 0 (either order), or a sid
     assert.match(r.why, /two counts/, l);
   }
   const short = C.parseConfluenceLine(`4 Setup: short, a 3m BOS down\n5 Confluence: long ${B6}`);
-  assert.deepStrictEqual([short.status, short.counts, short.votes], ['unknown', null, null]);
+  assert.deepStrictEqual([short.status, short.counts, short.votes, short.reasons], ['totals', { for: 3, against: 1, neutral: 2 }, null, 'not read'], 'a side the Setup did not state: the totals, never the brackets\' votes');
   assert.match(short.why, /side/);
   const both = C.parseConfluenceLine(`4 Setup: long\n5 Confluence: ${B6}; the short side is weaker`);
-  assert.deepStrictEqual([both.status, both.votes], ['unknown', null], 'a side the Setup did not state');
-  assert.strictEqual(P(`long ${B6}`).status, 'unknown', 'a side with no Setup line to state it');
-  assert.strictEqual(P('for 4, against 1, neutral 1 on the short').status, 'unknown', 'a plain count too');
+  assert.deepStrictEqual([both.status, both.counts, both.votes, both.reasons], ['totals', { for: 3, against: 1, neutral: 2 }, null, 'not read']);
+  const noSetup = P(`long ${B6}`);
+  assert.deepStrictEqual([noSetup.status, noSetup.counts, noSetup.votes, noSetup.reasons], ['totals', { for: 3, against: 1, neutral: 2 }, null, 'not read'], 'a side with no Setup line to state it');
+  const mainRead = C.parseConfluenceLine('4 Setup: long\n5 Confluence: for 1, against 2, neutral 3 for the long; the short is weaker');
+  assert.deepStrictEqual([mainRead.status, mainRead.totals, mainRead.counts, mainRead.votes, mainRead.reasons], ['totals', { for: 1, against: 2, neutral: 3 }, { for: 1, against: 2, neutral: 3 }, null, null], 'a plain count main reads is kept as main reads it');
+  const stated = C.parseConfluenceLine(`4 Setup: long\n5 Confluence: ${B6}: structure for; the short is weaker`);
+  assert.deepStrictEqual([stated.status, stated.votes.structure, stated.votes.location, stated.reasons], ['partial', 'for', 'unknown', 'not read'], 'a vote stated in the tail stays; the brackets\' are not read');
   assert.deepStrictEqual([P(`${B6}; a long-wick rejection`).status, P(`${B6}; waiting for 1h close, for 0.5R more`).status, P(`${B6}; the 18100.75 against VWAP`).status], ['read', 'read', 'read'], '"long-wick" is no side; a number glued to a unit, or a price\'s decimals, is no count');
   const same = C.parseConfluenceLine(`4 Setup: long\n5 Confluence: long ${B6}`);
   assert.deepStrictEqual([same.status, same.votes, same.side], ['read', V6, 'long'], 'the Setup\'s own side');
@@ -542,7 +546,7 @@ test('review M3: another vote count anywhere at depth 0 (either order), or a sid
   assert.deepStrictEqual([inBracket.status, inBracket.votes], ['unknown', null], 'a count in a remark after the counts');
   assert.match(inBracket.why, /two counts/);
   const sideInRemark = C.parseConfluenceLine(`4 Setup: long\n5 Confluence: (the short is weaker) ${B6}`);
-  assert.deepStrictEqual([sideInRemark.status, sideInRemark.votes], ['unknown', null], 'a side in a remark before the counts');
+  assert.deepStrictEqual([sideInRemark.status, sideInRemark.votes, sideInRemark.reasons], ['totals', null, 'not read'], 'a side in a remark before the counts');
   const ownReason = C.parseConfluenceLine(`4 Setup: long\n5 Confluence: for 3 (structure, location, trigger), against 1 (liquidity), neutral 2 (participation, context)`);
   assert.strictEqual(ownReason.status, 'read');
   const sideInOwn = C.parseConfluenceLine('4 Setup: long\n5 Confluence: for 1 (VWAP side, short), against 3 (a), neutral 2');

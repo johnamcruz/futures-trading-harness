@@ -29,7 +29,8 @@
  *
  * The counts are read from the line's depth-0 text only (a count inside a bracket is never one). Outside the counts and
  * their own brackets, another vote count (`for 1`, `4 against`) reads nothing (two counts: one may be another side's), and
- * so does a side (`long`, `short`) the line's Setup line does not state. The brackets give the six votes only when every
+ * a side (`long`, `short`) the line's Setup line does not state leaves the brackets unread (the totals and the tail's
+ * stated votes read as before). The brackets give the six votes only when every
  * count's bracket names exactly that many categories plainly (bare names `,` apart, or `<category>: <reason>` items `;`
  * apart, the reason holding no vote word and no category), none twice, closed, all six, no vote stated in the tail
  * disagrees and no tail item names a category without a readable vote (`reasons: read`); else the totals alone
@@ -255,6 +256,7 @@ function readLine(rest) {
   // says otherwise (a stated vote wins; one disagreeing leaves the brackets unread), and no tail item names a category
   // without a readable vote (`location (for now)`, a bare name, a dropped grouping's names).
   let reasons = null;
+  const stated = votes;
   if (own && own.some(Boolean)) {
     const said = bracketVotes(totals, own);
     const unclear = unvoted.some(item => CATEGORIES.includes(item.split(' ')[0]));
@@ -262,7 +264,7 @@ function readLine(rest) {
     if (reasons === 'read') votes = said;
   }
   const why = !totals && NO_NEUTRAL.test(top) ? 'for and against counted, no neutral: the totals are incomplete' : null;
-  return { totals, votes, grouping, reasons, why, sides, listed: listed.slice(0, CATEGORIES.length * 2), voted: CATEGORIES.filter(c => votes[c] !== UNKNOWN).length };
+  return { totals, votes, stated, grouping, reasons, why, sides, listed: listed.slice(0, CATEGORIES.length * 2), voted: CATEGORIES.filter(c => votes[c] !== UNKNOWN).length };
 }
 
 // The PLAN's step 4 line, its numbered label only: `4 Setup: <side, the setup reads | none>`. The side is its first
@@ -293,10 +295,12 @@ function parseConfluenceLine(text) {
   const all = found.slice(from).map((x, j) => ({ ...readLine(x.m[1]), line: cut(x.l.trim(), KEEP_LINE), at: from + j }));
   const read = all.filter(r => r.totals || r.voted);
   if (!read.length) return none(all[all.length - 1].why || 'no totals or votes in the Confluence line');
-  const last = read[read.length - 1];
-  const setup = setupAbove(lines, found[last.at].i, last.at > 0 ? found[last.at - 1].i : -1);
-  // A side named in the line that its Setup line does not state: the count may be the other side's, so none is read.
-  if (last.sides.some(x => x !== setup.side)) return { ...none('the line names a side its Setup line does not state'), line: last.line, side: setup.side, setupLine: setup.text };
+  const final = read[read.length - 1];
+  const setup = setupAbove(lines, found[final.at].i, final.at > 0 ? found[final.at - 1].i : -1);
+  // A side named in the line that its Setup line does not state: its brackets may be another side's, so they give no
+  // votes (the totals and the votes stated in the tail are read as before).
+  const otherSide = final.reasons === 'read' && final.sides.some(x => x !== setup.side);
+  const last = otherSide ? { ...final, votes: final.stated, reasons: 'not read', why: 'the line names a side its Setup line does not state: the brackets give no votes', voted: CATEGORIES.filter(c => final.stated[c] !== UNKNOWN).length } : final;
   const six = last.voted === CATEGORIES.length;
   const tally = six ? Object.fromEntries(VOTES.map(v => [v, CATEGORIES.filter(c => last.votes[c] === v).length])) : null;
   // Totals that don't add up to the six categories are no count (flagged); the six votes, when all stated, win over them.
