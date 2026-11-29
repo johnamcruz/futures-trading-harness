@@ -618,17 +618,16 @@ test('verdict reading, fail closed: a real VETO, a conflicting refusal, or a ref
     ...["I'd approve at 1", 'I would approve at 1 contract', 'approve, but at 1', 'go with 1 of the 3', 'take 1, not 3', 'fine at size 1', 'the size is 1', 'final size 0',
       'a smaller size, 2', 'one contract only', 'only 1 contract', 'max 1'].map(v => `Checks behind the verdict:\n- **Trigger:** the long\n- **Result:** ${v}`),
     'on the full verdict, 1h up, take 1 of 3', 'on the full verdict, 1h up, one contract', 'on the full verdict, 1h up, final size is 1',
-    // Review round 5: every other wording of a smaller size, a share, a multiplier or a minimum, in a list and after a
-    // timeframe (a count anywhere in the block, a number before a symbol, a share word, x0).
-    ...['go with 2 MNQ', 'I approve 1 MNQ only', 'the size: **1**', 'size → 1', 'size = 1', 'size=1', 'sized for 1', 'a single contract', 'one only', 'just two',
-      'two, not three', 'qty 1', 'quantity 1', '1 ct', '1x MNQ', 'a 1-lot', '1-contract entry', 'contracts: 1', 'the multiplier is x0', 'multiplier 0',
-      'x0.5 on the size', 'x 0.5', 'smaller than the 3, namely 1', 'I approve 1', 'approve 1', 'enter with 1', 'enter 1', 'buy 1', '1 instead of 3', 'from 3 to 1',
-      '3 -> 1', '3 → 1', 'not 3 but 1', 'size 3, then size 1', 'size 3 (I would rather 1)', 'at most 1', 'no more than 1', 'up to 1', 'cap it at 1', 'min size',
-      'the minimum', 'the floor size', 'a third of it', 'a quarter', 'size 03', 'size 1.0', 'size 0.5', 'zero size', 'no size', 'size nil', 'take a 1', 'max is 1',
-      'maximum of 1', 'only the 1', '1 unit', 'size one', 'size is two', 'at one', 'take one', 'only one', 'one of three']
+    // Review rounds 5 and 6: a size named with a size word or unit, in a list and after a timeframe (round 6: only numbers
+    // tied to a size word or unit count; see ACCEPTED below for the free prose that stays one strict re-ask).
+    ...['go with 2 MNQ', 'I approve 1 MNQ only', 'the size: **1**', 'size \u2192 1', 'size = 1', 'size=1', 'sized for 1', 'qty 1', 'quantity 1', '1 ct', '1x MNQ',
+      'a 1-lot', '1-contract entry', 'contracts: 1', 'the multiplier is x0', 'multiplier 0', 'x0.5 on the size', 'x 0.5', 'I approve 1', 'approve 1',
+      'enter with 1', 'enter 1', 'buy 1', '1 instead of 3', 'from 3 to 1', '3 -> 1', '3 \u2192 1', 'not 3 but 1', 'size 3, then size 1', 'at most 1', 'no more than 1',
+      'up to 1', 'cap it at 1', 'size 1.0', 'size 0.5', 'zero size', 'no size', 'size nil', 'take a 1', 'max is 1', 'maximum of 1', 'only the 1', '1 unit',
+      'size one', 'size is two', 'at one', 'take one', 'only one', 'one of three', 'go with 1 of the 3', 'a smaller size, 2',
+      'one only', 'two, not three', 'smaller than the 3, namely 1', 'size 3 (I would rather 1)', '2 e-minis']
       .map(v => `Checks behind the verdict:\n- **Trigger:** the long\n- **Result:** ${v}`),
-    ...['2 MNQ', 'size 1', 'one contract', 'approve 1', '3 -> 1', 'at most 1', 'multiplier 0', 'x0.5', 'two only', 'take one'].map(v => `On the full verdict, 1h up, ${v}`),
-    'On the full verdict 10m\n0', // a bare zero on the next line
+    ...['2 MNQ', 'size 1', 'one contract', 'approve 1', '3 -> 1', 'at most 1', 'multiplier 0', 'x0.5', 'take one', 'two only'].map(v => `On the full verdict, 1h up, ${v}`),
     // A cut with no number, and a value stating no size: no size to compare, still no restatement.
     'Checks behind the verdict:\n- **Trigger:** the long\n- **Result:** cut down to fit', 'Checks behind the verdict:\n- trim: to fit',
     'on the full verdict, 1h up, trim to fit', 'on the full verdict, 1h up; the daily limit was hit','Checks behind the verdict:\n- **Trigger:** the long\n  then cut down to fit','Checks behind the verdict:\n- **Trigger:** the long\n- **Size read:** tbd',
@@ -665,6 +664,38 @@ test('verdict reading, fail closed: a real VETO, a conflicting refusal, or a ref
   }
   // An approval with no size on its line beside the shape: nothing bounds a restatement, so none (no trade).
   assert.strictEqual(RESTATE.restateDue(CASE_B('VERDICT: APPROVE - risk $180.00, on the full verdict, 1h up').replace('Size: 12\n', '')), null);
+});
+
+test('verdict reading, round 6: ordinary checks wording, a numbered list and counts that are no size still restate; only a size word or unit makes a number a size', () => {
+  const V6 = 'Size: 6\nVERDICT: APPROVE - size 6, risk $258.00, trade_lifecycle short with the 1h down trend, 2.47R\nFACTS: window opening drive';
+  const L = 'Checks behind the verdict:\n- **Trigger:** the compose record is the entry, limit 20110, stop 86 ticks, size 6.\n';
+  const due = t => (RESTATE.restateDue(t) || {}).kind;
+  for (const it of ['- **Pacing:** 0 losses today, no streak, so no cut.', '- **Pacing:** 1 loss in a row, $-186 on the day; the rules do not hold.',
+    '- **Floor:** 6 MNQ is over the min-contracts floor.', '- **Floor:** the rulebook floor is met.', '- **Trend:** the 1h is down; the BOS was 2 bars ago.',
+    '- **Trend:** the 4h and 1h agree, 15 min into the window.', '- **Context:** first half of the opening drive.', '- **Room:** 2 levels ahead, the first at 20080.',
+    '- **R:** minimum R:R 2 is met at 2.47R.', '- **Analysts:** 3 reports, 2 agree.', '- **Counter-reads:** a single 5m wick against, not decisive.',
+    '- **Budget:** $258 of $900, a third of the budget.', '- **Step 5:** sizing is the translated full size.', '- **News:** clear until 10 ET.',
+    '- **News:** clear until 10:00 ET.', '- **Levels:** 5 EMA above the 20 EMA.', '- **Stop:** 86 ticks, 1 ATR beyond the swing.']) {
+    assert.strictEqual(due(`${L}${it}\n\n${V6}`), 'reads-as-veto', it);
+  }
+  // A numbered list behaves as a bulleted one (its markers are no counts).
+  const numbered = 'Checks behind the verdict:\n1. **Trigger:** the compose record is the entry, size 6.\n2. **Risk:** 6 x 86 ticks x $0.50 = $258.00.\n3. **Trend:** the 1h is down.\n4. **Room:** 2R.\n5. **Budget:** $900.\n';
+  assert.strictEqual(due(`${numbered}\n${V6}`), 'reads-as-veto');
+  // Under a "decision" label (main's reading, no restatable mark at all) a numbered list restates as on main.
+  assert.strictEqual(due(`${numbered.replace('the verdict', 'the decision')}\n${V6}`), 'reads-as-veto');
+  // The timeframe shape with counts that are no size.
+  for (const tail of ['on the prop_portfolio full verdict, 1h up, 4h up, late morning window', 'after 1 loss today, on the prop_portfolio full verdict, 1h up, 4h up',
+    '2 bars after the BOS, on the full verdict, 1h up', 'at the min-contracts floor, on the full verdict, 1h up', 'on the full verdict, 1h up, 4h up, news clear until 10 ET']) {
+    assert.strictEqual(due(`Size: 21\nVERDICT: APPROVE - size 21, risk $262.50, trade_lifecycle long limit 19117 (stop 25 ticks, target 50 ticks, 2R) ${tail}\nFACTS: a`), 'reads-as-veto', tail);
+  }
+  // ACCEPTED by design (round 6): a cut in free prose with no number ("size down", "starter size", "50% of the size", "a
+  // third", "the minimum", "min size", "the floor size", "a single contract", "just two", "fewer contracts", a lower-case
+  // symbol) is one strict re-ask: the restatement is read by the strict
+  // readers and capped at the VERDICT line's own size, so it can never approve more than the first report did.
+  for (const it of ['size down', 'starter size', 'take 50% of the size', 'a third of it', 'a quarter', 'the minimum', 'min size', 'the floor size',
+    'a single contract', 'just two', 'fewer contracts than planned', 'size 6 is too big', '5 mnq']) {
+    assert.strictEqual(due(`${L}- **Result:** ${it}\n\n${V6}`), 'reads-as-veto', it);
+  }
 });
 
 test('verdict reading, unchanged: every reader keeps main\'s reading (the shapes read as a veto, alone too); a line-start keyword still decides on any word', () => {

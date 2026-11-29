@@ -376,28 +376,52 @@ const PROSE_REFUSAL = /\b(?:do\s+not|don't|will\s+not|won't|would\s+not|wouldn't
 // A refusal anywhere in a line: a refusal sentence (a veto word among them), a strong refusal, or refusing prose.
 const statesRefusal = s => SENTENCE_REFUSAL.test(s) || STRONG_REFUSAL.test(s) || PROSE_REFUSAL.test(s);
 // A list item's value that states no size (zero, none, n/a, tbd, ...: NO_SIZE); a smaller size ("trim to 1", "cut down
-// to fit", "halved": SMALLER, read on an item's label and value together); any number is compared (restatableSizes).
-const SMALLER = /\b(?:cut|cuts|trim|trims|trimmed|reduce|reduces|reduced|lower|lowers|lowered|scaled?\s+down|down)\s+to\b|\bhal(?:f|ve|ves|ved)\b/i;
+// to fit": SMALLER, read on an item's label and value together); any number is compared (restatableSizes).
+const SMALLER = /\b(?:cut|cuts|trim|trims|trimmed|reduce|reduces|reduced|lower|lowers|lowered|scaled?\s+down|down)\s+to\b/i;
 const statesSizeValue = v => NO_SIZE.has(firstWord(v));
-// "size <n>", "size is <n>", "size, <n>", decimals too ("size 1.0", "size 0.5": countsIn reads no decimal).
-const SIZE_SAID_IN = /\bsize[\s,:]+(?:is\s+|of\s+)?(\d+)\b/gi;
-const sizesIn = text => [...String(text).matchAll(SIZE_SAID_IN)].map(m => Number(m[1]));
-// A number before a symbol ("2 MNQ", "1x MNQ"); a time zone is none.
-const BEFORE_SYMBOL = /(?<![\w$#/.-])(\d+)\s*x?\s*(?!(?:ET|UTC|EST|EDT|CT|CST|HST)\b)[A-Z]{2,5}\b/g;
-// A block that states a share, a multiplier of zero, a minimum or no size ("a third", "x0.5", "the floor size", "min
-// size", "a single contract", "size nil", "size 03"): no size it states can be compared, so it reads as a zero.
-const NO_COMPARABLE = /\bx\s*0(?:\.\d+)?\b|\b(?:min|floor|single|nil|zero)\b|(?<![\d.,:$])\b0\d+\b/i;
-/**
- * Every size the report's restatable blocks state (decisionLines' `block`): what restateDue compares with its ceiling.
- * Per block: sizesIn's wordings, every prose count (countsIn, the Size lines' broad reader), a number before a symbol,
- * and a 0 for a share word (SHARE_WORD) or NO_COMPARABLE.
- */
-function restatableSizes(text) {
-  return decisionLines(text).filter(l => l.restatable).flatMap(({ block }) => [
-    ...sizesIn(block), ...countsIn(block), ...[...String(block).matchAll(BEFORE_SYMBOL)].map(m => Number(m[1])),
-    ...(SHARE_WORD.test(block) || NO_COMPARABLE.test(block) ? [0] : []),
-  ]);
+// The sizes a restatable block states (round 6: only a number tied to a size word or unit is a size; a count of losses,
+// bars, levels or reports, a step number or a list marker is none): "size 1", "size is 1", "size: **1**", "size = 1",
+// "size -> 1", "size 1.0", "size 0.5", "size nil" (0), "sized for 1", "at [size] 1" (not a price's, a time's or a
+// distance's "at": "at 18733" is above any size, "at 10:05", "at 2R", "at 40 ticks" are none), "1 contract", "a 1-lot",
+// "one contract", "contracts: 1", "qty 1", "take / max / only / approve / enter / buy 1", "at most / up to / no more than /
+// cap it at 1", "one only", "two, not three", "namely / rather 1", "1 of the 3", "1 instead of 3", "from 3 to 1",
+// "3 -> 1", "not 3 but 1", "multiplier 0", and a number before an upper-case symbol ("2 MNQ", "1x MNQ"; a time zone or an indicator is none). x0 / x0.5 reads as a zero.
+const NUM = () => `(\\d+(?:\\.\\d+)?|${SPELLED.join('|')})`;
+const SIZE_FORMS = () => new RegExp([
+  `\\bsize\\s*(?:is\\s+|of\\s+|[=:,]\\s*|->\\s*|\\u2192\\s*)?[*_]*${NUM()}(?![\\d:]|\\.\\d)`,
+  `\\b(?:namely|rather)\\s+${NUM()}\\b`,
+  `\\b${NUM()}(?:\\s+only\\b|,\\s*not\\s+(?:\\d+|${SPELLED.join('|')})\\b)`,
+  '\\bsize\\s+(nil|zero|none)\\b',
+  `\\bsized\\s+(?:for|at)\\s+${NUM()}\\b`,
+  `\\bat\\s+(?:size\\s+)?${NUM()}(?![.,:]\\d|\\d|\\s*(?:ticks?|points?|pts?|R\\b|x\\b|%|am\\b|pm\\b|ET\\b))`,
+  `(?<![$\\d.,])\\b${NUM()}[\\s-]+(?:contracts?|lots?|micros?|(?:e-)?minis?|cts?|units?)\\b`,
+  `\\b(?:contracts?|qty|quantity)[*_]*\\s*[:=]?[*_]*\\s*${NUM()}\\b`,
+  `\\b(?:take|max(?:imum)?|only|approve|enter|buy|sell|go\\s+with)\\s+(?:is\\s+|of\\s+|the\\s+|a\\s+|with\\s+)?${NUM()}(?![\\d.:]|\\s*(?:ticks?|points?|R\\b|%))`,
+  `\\b(?:at\\s+most|up\\s+to|no\\s+more\\s+than|cap(?:ped)?\\s+(?:it\\s+)?at)\\s+${NUM()}\\b`,
+  `(?<![$\\d.,])\\b${NUM()}\\s+(?:of\\s+(?:the\\s+)?(?:\\d+|${SPELLED.join('|')})\\b|instead\\s+of\\b)`,
+  `\\bfrom\\s+\\d+\\s+to\\s+${NUM()}\\b`,
+  `\\b\\d+\\s*(?:->|\\u2192)\\s*${NUM()}\\b`,
+  `\\bnot\\s+\\d+\\s+but\\s+${NUM()}\\b`,
+  `\\bmultiplier\\s+(?:is\\s+)?(?:x\\s*)?${NUM()}`,
+].join('|'), 'gi');
+const SYMBOL_COUNT = /(?<![\w$#/.-])(\d+)\s*x?\s*(?!(?:ET|UTC|EST|EDT|CT|CST|HST|EMA|SMA|ATR|VWAP|RSI|MACD|ADX|BOS|FVG|POC|VAH|VAL|IB|ORB|RTH|ETH|HTF|LTF|OTE|CISD|AM|PM|R)\b)[A-Z]{2,5}\b/g;
+const ZERO_MULTIPLE = /\bx\s*0(?:\.\d+)?\b/i;
+const sizeNumber = t => (t === undefined ? null : /^\d/.test(t) ? Number(t) : /^(?:nil|zero|none)$/i.test(t) ? 0 : SPELLED.indexOf(t.toLowerCase()) + 1);
+// The text read: list markers ("1.", "-", "*") dropped, so a numbered list reads as a bulleted one.
+const unmarked = block => String(block).split('\n').map(l => l.replace(/^\s*(?:[-*+•]|\d+[.)])\s+/, '')).join('\n');
+function sizesIn(block) {
+  const text = unmarked(block);
+  const out = [];
+  for (const m of text.matchAll(SIZE_FORMS())) out.push(sizeNumber(m.slice(1).find(x => x !== undefined)));
+  for (const m of text.matchAll(SYMBOL_COUNT)) out.push(Number(m[1]));
+  if (ZERO_MULTIPLE.test(text)) out.push(0);
+  return out.filter(n => n !== null);
 }
+/**
+ * Every size the report's restatable VERDICT-keyword blocks state (decisionLines' `block`, sizesIn): what restateDue
+ * compares with its ceiling. A "decision" keyword's block is read as on main (restated or not by main's rules).
+ */
+const restatableSizes = text => decisionLines(text).filter(l => l.restatable && l.keyword === 'verdict').flatMap(l => sizesIn(l.block));
 /**
  * A mid-line label at its line's end heading a list ("Checks behind the verdict:" over "- **Trigger:** ..."), with no
  * refusal anywhere in the list: the next non-empty line a labelled item with a value, the first value not a number;
@@ -414,7 +438,7 @@ function listUnder(lines, i) {
     block.push(lines[k]);
     const item = LABELLED_ITEM.exec(lines[k]);
     const value = item ? item[2] : lines[k];
-    if (item && (!item[2].trim() || REFUSALS.has(firstWord(item[1])))) return null;
+    if (item && (!item[2].trim() || (REFUSALS.has(firstWord(item[1])) && firstWord(item[1]) !== 'stop'))) return null;
     if (REFUSALS.has(firstWord(value)) || statesSizeValue(value) || statesRefusal(lines[k])) return null;
     // An item's label and value read together ("- trim: to 2", "- **Loss limit:** hit"), a continuation line whole.
     const said = item ? `${item[1]} ${value}` : lines[k];
@@ -437,8 +461,8 @@ function timeframeOnly(word, lines, i, after) {
   if (statesRefusal(lines[i]) || [...String(after).matchAll(/[A-Za-z0-9]+/g)].some(t => REFUSALS.has(t[0].toLowerCase()))) return false;
   if (SMALLER.test(after)) return false;
   const j = lines.findIndex((l, k) => k > i && l.trim());
-  // The next line: no refusal, no refusal word first, not a bare number ("...verdict 10m" then "0").
-  return j === -1 || !(statesRefusal(lines[j]) || REFUSALS.has(firstWord(lines[j])) || /^[^A-Za-z0-9]*\d+[^A-Za-z0-9]*$/.test(lines[j]));
+  // The next line: no refusal, no refusal word first.
+  return j === -1 || !(statesRefusal(lines[j]) || REFUSALS.has(firstWord(lines[j])));
 }
 
 // What follows a keyword: the rest of its line and the next non-empty line (a refusal may sit in either).
