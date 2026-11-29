@@ -93,9 +93,11 @@ const TRAINING = {
   // pointer to it): bos-vs-choch 8996, pullback-vs-reversal 10455, at the measured need; then bos-vs-choch 10181 (SPEC v3, owner-approved 2026-11-18: the
   // clean CHoCH invalidation, the reading-direction and Above bullets, the Entry stop clause), at the measured need; then
   // bos-vs-choch 9972 (lowered, SPEC v4 2026-11-18: the Above bullet removed, the below line's frame named), the measured need.
+  // htf-to-ltf 3623 (fix/context-quiz-misses (owner-approved 2026-11-28, the context quiz q10): no 3m BOS or CISD to wait for without a Pullback line, the Pullback entry labelled, the
+  // no-Pullback-line example; the head trader entered on the first 3m BOS or CISD), the measured need.
   // P1: the MTF candidate lines' read check (eval/mtf-readcheck.js): each field's share of right answers must reach it.
   mtfReadCheck: { bar: frac() },
-  skillCaps: { skillBytes: int(1), setupSkillBytes: int(1), perSkill: { 'candle-reading': int(1), 'pullback-vs-reversal': int(1), 'trend-vs-range': int(1), 'bos-vs-choch': int(1) } },
+  skillCaps: { skillBytes: int(1), setupSkillBytes: int(1), perSkill: { 'candle-reading': int(1), 'pullback-vs-reversal': int(1), 'trend-vs-range': int(1), 'bos-vs-choch': int(1), 'htf-to-ltf': int(1) } },
   compose: { maxExpects: int(1), maxWhy: int(1) },
   lessons: { maxLines: int(1), maxChars: int(1), refusedChars: int(1) },
   probeEdit: { maxLine: int(1), growBytes: int(0) },
@@ -326,7 +328,7 @@ const PINS = deepFreeze({
     'screen.gainAlpha': 0.1, 'screen.harmAlpha': 0.2, 'screen.minDiscordant': 4, 'screen.minPairs': 10, 'screen.minEffect': 0.1, 'exitScreen.epsR': 0.05, 'exitScreen.runnerMfeR': 3,
     'loop.limits.maxIterations.max': 100, 'loop.limits.maxModelCalls.max': 100000, 'loop.limits.maxWallMinutes.max': 10080,
     'proposal.maxEdits': 3, 'proposal.maxText': 2000, 'proposal.maxChanged': 3000, 'looks.maxArms': 3,
-    'skillCaps.skillBytes': 3459, 'skillCaps.setupSkillBytes': 4000, 'skillCaps.perSkill.candle-reading': 7637, 'skillCaps.perSkill.pullback-vs-reversal': 10455, 'skillCaps.perSkill.trend-vs-range': 5715, 'skillCaps.perSkill.bos-vs-choch': 9972,
+    'skillCaps.skillBytes': 3459, 'skillCaps.setupSkillBytes': 4000, 'skillCaps.perSkill.candle-reading': 7637, 'skillCaps.perSkill.pullback-vs-reversal': 10455, 'skillCaps.perSkill.trend-vs-range': 5715, 'skillCaps.perSkill.bos-vs-choch': 9972, 'skillCaps.perSkill.htf-to-ltf': 3623,
     'goalRegression.tolerance.passRate': 0.005, 'goalRegression.tolerance.meanR': 0.005, 'goalRegression.tolerance.rCaught': 0,
     'goalRegression.tier2.tolerance.trades': 0, 'goalRegression.tier2.tolerance.totalR': 0.05, 'goalRegression.tier2.tolerance.fills': 0, 'goalRegression.tier2.tolerance.moveShare': 0, 'goalRegression.tier2.maxLossR': 1.25,
     'goalRegression.seed': 1, 'goalRegression.split': '2022-11-23', 'goalRegression.blocksPerHalf': 3, 'goalRegression.blockSessions': 5, 'goalRegression.trendPerHalf': 8,
@@ -491,7 +493,7 @@ const SPECS = Object.freeze({
     'loop.limits.maxIterations.max': 'down', 'loop.limits.maxModelCalls.max': 'down', 'loop.limits.maxWallMinutes.max': 'down',
     'proposal.maxEdits': 'down', 'proposal.maxText': 'down', 'proposal.maxChanged': 'down',
     'looks.maxArms': 'down',
-    'skillCaps.skillBytes': 'down', 'skillCaps.setupSkillBytes': 'down', 'skillCaps.perSkill.candle-reading': 'down', 'skillCaps.perSkill.pullback-vs-reversal': 'down', 'skillCaps.perSkill.trend-vs-range': 'down', 'skillCaps.perSkill.bos-vs-choch': 'down',
+    'skillCaps.skillBytes': 'down', 'skillCaps.setupSkillBytes': 'down', 'skillCaps.perSkill.candle-reading': 'down', 'skillCaps.perSkill.pullback-vs-reversal': 'down', 'skillCaps.perSkill.trend-vs-range': 'down', 'skillCaps.perSkill.bos-vs-choch': 'down', 'skillCaps.perSkill.htf-to-ltf': 'down',
     // The goal regression's tolerances below main's baseline: only fall (a looser one lets a worse strategy pass).
     'goalRegression.tolerance.passRate': 'down', 'goalRegression.tolerance.meanR': 'down', 'goalRegression.tolerance.rCaught': 'down',
     'goalRegression.tier2.tolerance.trades': 'down', 'goalRegression.tier2.tolerance.totalR': 'down', 'goalRegression.tier2.tolerance.fills': 'down', 'goalRegression.tier2.tolerance.moveShare': 'down', 'goalRegression.tier2.maxLossR': 'down',

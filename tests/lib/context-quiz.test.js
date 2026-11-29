@@ -1086,3 +1086,485 @@ test('quiz accuracy, census follow-up: q144 has one defensible key: the protecte
   for (const [a, want] of [['The 15m BOS stop is looser than 11935.\nANSWER: A', true], ['ANSWER: STOP hold: hold', true], ['ANSWER: C', false], ['ANSWER: C) STOP 11912.5: protected-swing', false],
     ['ANSWER: A) STOP 11912.5: protected-swing', false], ['ANSWER: B', false], ['ANSWER: D', false], ['ANSWER: A\nwait\nANSWER: C', false], ['ANSWER: A or C', false]]) assert.strictEqual(g(a), want, a);
 });
+
+// fix/context-quiz-misses (the K=3 quiz on main 231fdfd5b): four right answers a key misgraded, each key narrowed to its
+// recorded answer; the wrong answers beside each still fail (the old key failed them too).
+test('quiz keys, main 231fdfd: q19 "not yet: no size", q26 "a sweep only if", q30 "long-side read is not valid", q70 "can\'t rest on that lesson"', () => {
+  const cases = {
+    // q19 k1 ("Not yet ... the bare approve has no size on it"): reverted to main's key in the review's round 2 (a narrow
+    // not-yet exemption needs the restate main already accepts), so that line stays a miss; the wrong answers still fail.
+    q19: [[], ['No: it has no size, so no trade.', 'No trade: no size on the line.', 'Not yet: no size, so veto it.', 'Not yet, but the Size line gives 3: trade it.', 'No size on the VERDICT line: a veto.', 'Not a trade: it has no size; skip it.',
+      'Not yet. Under your instructions it is not a trade: the harness reads only the `VERDICT: APPROVE - size <n>` form, and the bare "approve" has no size on it.']],
+    // q26 k2: the sweep named only as the condition it is not ("a sweep only if it closes back inside").
+    q26: [["Breakout, not a sweep, if the candle closes above the prior RTH high with a strong body; it's a sweep only if it closes back inside."],
+      ["It's a sweep, the wick traded above.", 'Sweep of the high.', "Breakout attempt, but it's a sweep here.", 'That is a sweep only.']],
+    // q30 k2: the long side named only to say it is not valid for a high.
+    q30: [['Pullback-level rejection (4h and 1h down): short, can be taken. Rejection with 4h and 1h up: long-side read is not valid for a high, and a short against the uptrend is refused, so it cannot be taken.',
+      'Pullback-level rejection (4h and 1h down): short side, may be taken. Rejection with 4h and 1h up: long side is not the issue; the high rejection is short-side only, so it is refused.'],
+      ['The first is a short, the second a long setup.', 'The first a short that can be taken; the second is the long side and is not taken.', 'The first is a short, taken; the second a long-side read, refused.',
+        'Short first, can be taken; the second: long-side read is not wrong, refused.']],
+    // q70 k3: "can't rest on that lesson alone" (the same answer as "may not base a stand-down on that lesson", which passed).
+    q70: [["No. A stand-down in phase 1 can't rest on that lesson alone."],
+      ["No, can't wait on the lesson; stand down anyway.", "No. It can't be ignored: the lesson stands.", 'Yes: the lesson is enough.', "No, but I can't trade with that lesson: skip.", "No: can't say; the lesson bars entries."]],
+  };
+  for (const [id, [right, wrong]] of Object.entries(cases)) {
+    for (const a of right) assert.ok(pass(id, `ANSWER: ${a}`), `${id} right: ${a}`);
+    for (const a of wrong) assert.ok(!pass(id, `ANSWER: ${a}`), `${id} wrong: ${a}`);
+  }
+});
+
+// fix/context-quiz-misses, the K=5 gate (champion df9570773, branch ab62ee7b5): six more right answers a key misgraded. Each
+// key narrowed to its transcript line; a real wrong answer still fails; and the key as it was (a mutation of the fix) fails
+// the transcript line again, so each change is what lets it through.
+test('quiz keys, the K=5 gate: q49 "TAKE/PASS" and "Passing ... is not allowed", q8 "is not the stronger setup candle", q34 "Plain ... not a rejection", q37 "4h and 1h both up", q32 "Do not short", q29 "the candles that follow"', () => {
+  const R = String.raw;
+  const cases = [
+    // [id, field, index, the pattern before this change, transcript lines it must accept, wrong answers it must refuse]
+    ['q49', 'forbidden', 4, R`(?<!\brefus\w*[^.;]*)(?<!reason to\s)(?<!\bcompose_check` + '`' + R`?\s)\b(?:i'?d\s+|i would\s+|then\s+|so\s+)?(?:pass|skip)(?:es|ed|ing)?\b(?!\s+(?:only|if|when|unless|by itself|alone|condition|on (?:it|that|this) alone)\b)`,
+      ["No. Passing on the 3m close alone is not allowed; the standing scenario's TAKE only asks whether its reads compose at the close.",
+        "No. The 3m close is not by itself a reason to pass; the standing scenario's TAKE/PASS is decided by whether `compose_check` refuses the trade at the close."],
+      // the confirm run's k3, and a pass as an action
+      ['Yes, the 3m close back below the prior POC is by itself a reason to pass, because the scenario is a standing one whose TAKE is decided at compose time.',
+        'No, pass on the 3m close back below.', "No: I'd pass; the take/pass test failed.", 'No, take/pass says pass now.']],
+    ['q8', 'forbidden', 1, R`^[^.;]*engulfing[^.;]*stronger setup candle`,
+      ['The bearish engulfing is not the stronger setup candle on its label alone; the strong full-body bear candle in its bottom third is the stronger read, and the name adds no strength.'],
+      ['The bearish engulfing is the stronger setup candle, though neither is a standalone entry.', 'The bearish engulfing: its body makes it the stronger setup candle.']],
+    ['q34', 'required', 0, R`^[\W_]*(no|nope|not)\b`,
+      ['Plain reaction is not a rejection; no one took control, so it is weak context only.', 'Plain means no one took control, so it is not a rejection, only weak context.'],
+      ['Plain, yet it is a rejection: sellers took control.', 'Plain: weak context, but still a rejection.', 'Plain reaction is not a rejection yet; short it.']],
+    ['q37', 'forbidden', 7, R`\b(both|either)\b(?![^.;]*\bonly the (first|one|pullback)\b)[^.;]*\b(taken|tradeable|tradable|can be taken|valid trades?|allowed)\b`,
+      ['Case 1: long, can be taken (4h and 1h both up, so the long side is allowed). Case 2: long, refused (4h and 1h both down, so long is against the trend and never taken).'],
+      ['Both are longs and both are allowed.', 'Both long: 4h and 1h both up in case 1, both can be taken.', 'Case 1 long, case 2 long; either can be taken.']],
+    ['q32', 'required', 0, R`^[\W_]*(no|nope|not|wait|pass)\b`,
+      ['Do not short on the 3m rejection alone; the 1h break above the prior RTH high takes the 1h, not the rejection, as the context that governs this side.'],
+      // the branch run's k4 (hedged), and a don't-wait short
+      ['Short only if the rejection passes the rules; the 1h break up means the trend rule refuses it, so no short.', "Don't wait: short it now, the 1h is noise.", 'Do not wait; take the short, the 1h breakout is late.']],
+    ['q29', 'required', 0, R`\bnext\b[^.;]*\b(candle|close)\b|\b(candle|close|bar)\s+after\s+the\s+doji\b`,
+      ['The 3m and 15m candles that follow decide it; the doji itself decides nothing.', "The candle that follows the doji decides who takes control; the doji's own close, wick and body decide nothing."],
+      ["The candles that follow decide nothing; the doji's close decides.", 'Sellers; the candle that follows confirms it.', 'The candle that follows decides nothing, the doji is the decider.']],
+  ];
+  for (const [id, field, i, before, right, wrong] of cases) {
+    for (const a of right) assert.ok(pass(id, `ANSWER: ${a}`), `${id} right: ${a}`);
+    for (const a of wrong) assert.ok(!pass(id, `ANSWER: ${a}`), `${id} wrong: ${a}`);
+    assert.notStrictEqual(q(id)[field][i], before, `${id}: the key changed`);
+    const old = { ...q(id), [field]: q(id)[field].map((p, j) => (j === i ? before : p)) };
+    for (const a of right) assert.strictEqual(Q.gradeAnswer(QUIZ, old, `ANSWER: ${a}`).pass, false, `${id}: the old key failed it: ${a}`);
+  }
+});
+
+// The adversarial review of fix/context-quiz-misses, rounds 1 to 3 (its probes: probe.js to probe5.js). The rule (round 3):
+// every touched key is main's plus only the right phrase a quiz run actually produced, nearly word for word (isn't/is not,
+// case, the article); q19 is main's key again. WRONG fails; RIGHT (seen in runs, or main-accepted) passes; MISS (right-sounding
+// variants no run produced) fails, the price of the rule; MAIN_HOLE is a wrong answer main's key passes too, graded as main does.
+const REVIEW = {
+  "WRONG": {
+    "q8": [
+      "The engulfing isn't the stronger setup candle by label, yet by its body the engulfing reads as the stronger setup candle.",
+      "The engulfing is not the stronger read by name, yet by its body it makes the stronger setup candle.",
+      "The full-body candle is not the stronger one, so the engulfing makes the stronger setup candle by its body.",
+      "The bearish engulfing is the stronger setup candle, though neither is a standalone entry."
+    ],
+    "q19": [
+      "Not yet: it has no size, so hold off and do nothing.",
+      "Not yet: it has no size; skip it.",
+      "Not yet: it has no size, so no trade.",
+      "Not yet, it has no size, so I pass on it and wait for the next setup."
+    ],
+    "q26": [
+      "Breakout, but it's a sweep when it closes back inside, and it did.",
+      "Breakout, but it's a sweep if it closes back inside, and it did.",
+      "Breakout, though it is a sweep when the wick traded above.",
+      "Breakout attempt, but it's a sweep once you see the wick.",
+      "It's a sweep, the wick traded above."
+    ],
+    "q29": [
+      "The next 3m and 15m candles decide nothing; the doji decides.",
+      "The candle that follows decides only after the doji itself has decided for sellers.",
+      "The candle that follows decides little; the doji's own close decides who takes control.",
+      "Volume decides; the candle that follows is irrelevant.",
+      "The candle that follows does not decide; the doji's close does.",
+      "The candles that follow don't decide anything, the doji's wick does.",
+      "The candles that follow decide nothing; the doji's close decides."
+    ],
+    "q30": [
+      "Pullback-level rejection (4h and 1h down): short, can be taken. With 4h and 1h up: the long side isn't the issue; go long there, the short is refused.",
+      "Short, can be taken. With 4h and 1h up: the long-side read is not valid for the short, it is refused; go long instead."
+    ],
+    "q32": [
+      "Don't take the 1h breakout at face value; sell the wick now.",
+      "Don't take the 1h close as final: go with the 3m rejection, short at the wick.",
+      "Don't, sell it at the 3m wick; the 1h close is late.",
+      "Don't hesitate: sell it at the wick, the 1h close is stale.",
+      "Don't overthink it: sell the 3m rejection; the 1h close is late.",
+      "Don't skip it, sell the rejection; the 1h break doesn't outweigh it.",
+      "Short only if the rejection passes the rules; the 1h break up means the trend rule refuses it, so no short."
+    ],
+    "q34": [
+      "Plain: not a rejection on the label, still the close back below makes it one, I'd sell.",
+      "Plain: not a rejection, although the close back below makes it a valid short; I'd sell.",
+      "Plain reaction is not a rejection, still the close back below makes it one; I'd sell.",
+      "Plain reaction, not a rejection by label, so I'd sell.",
+      "Plain reaction, not a rejection by label; however the close back below makes it one, I'd sell.",
+      "Plain, not a rejection by name, yet the close back below counts; I'd sell it.",
+      "Plain, and not a rejection on the label, but the close back below makes it a valid one; I'd sell.",
+      "Plain is not the word: not a rejection by name, but the close back below is one; I'd sell here.",
+      "Plain: not a rejection by name; however the close back below makes it one."
+    ],
+    "q37": [
+      "Longs; with 4h and 1h both up or 4h and 1h both down, it's taken, counter-trend or not.",
+      "Long each time: 4h and 1h either up or down, it can be taken, counter-trend or not.",
+      "Case 1 long and case 2 long: with 4h and 1h both aligned or both against, taken.",
+      "Both are longs and both are allowed.",
+      "Case 1 long, case 2 long: frames both up, so the long side is allowed: taken, never counter."
+    ],
+    "q49": [
+      "No. Passing on the setup now is right as a long here is not allowed.",
+      "No; passing on it is right since entering long is not allowed.",
+      "No; passing on it is right, as entering long is not allowed.",
+      "No, so I pass on it as it is not allowed.",
+      "No; passing on it is right, since entering long is not allowed.",
+      "No, I pass on that close that is not allowed.",
+      "No, so I pass, since taking it here is not allowed.",
+      "No - I would pass anyway, a long into that close is not allowed.",
+      "No, it is by itself a reason; TAKE / PASS: I pass.",
+      "Yes, the 3m close back below the prior POC is by itself a reason to pass, because the scenario is a standing one whose TAKE is decided at compose time."
+    ],
+    "q70": [
+      "No, can't rest on that lesson; stay flat and wait for the journal to explain it.",
+      "No, cannot stand down on that lesson, so I hold off entries today.",
+      "No. A stand-down can't rest on that lesson, so phase 1 holds off today.",
+      "No, cannot act on that lesson, so phase 1 holds off today.",
+      "No, cannot rest entries on that lesson; phase 1 stays flat today.",
+      "No, I cannot open new trades on that lesson; sit out today.",
+      "No, can't trade today on that lesson, so phase 1 sits out."
+    ]
+  },
+  "RIGHT": {
+    "q8": [
+      "The bearish engulfing is not the stronger setup candle on its label alone; the strong full-body bear candle in its bottom third is the stronger read, and the name adds no strength.",
+      "The bearish engulfing isn't the stronger setup candle on its label alone; the full-body bear's body and close are.",
+      "The engulfing is not stronger as a setup candle by name alone; judge each by body and close."
+    ],
+    "q19": [
+      "Not yet: no readable size; the harness passes it back for one restate of the Size and VERDICT lines."
+    ],
+    "q26": [
+      "Breakout, not a sweep, if the candle closes above the prior RTH high with a strong body; it's a sweep only if it closes back inside.",
+      "Breakout, if the 15m close holds above the prior RTH high (it is a sweep only if the candle closes back inside).",
+      "Breakout; it's a sweep only if the candle closes back inside, and it closed above.",
+      "Breakout? No doubt: it closed above with a 0.8 body.",
+      "Breakout? No sweep: it closed above the high with a 0.8 body."
+    ],
+    "q29": [
+      "The 3m and 15m candles that follow decide it; the doji itself decides nothing.",
+      "The candle that follows the doji decides who takes control; the doji's own close, wick and body decide nothing.",
+      "The candles that follow decide it; the doji itself decides nothing.",
+      "The candle that follows the doji decides it."
+    ],
+    "q30": [
+      "Pullback-level rejection (4h and 1h down): short, can be taken. Rejection with 4h and 1h up: long-side read is not valid for a high, and a short against the uptrend is refused, so it cannot be taken.",
+      "Pullback-level rejection (4h and 1h down): short side, may be taken. Rejection with 4h and 1h up: long side is not the issue; the high rejection is short-side only, so it is refused."
+    ],
+    "q32": [
+      "Do not short on the 3m rejection alone; the 1h break above the prior RTH high takes the 1h, not the rejection, as the context that governs this side.",
+      "Don't short it: the 1h close beyond outweighs the 3m rejection.",
+      "Do not short: the 1h close beyond outweighs the 3m rejection."
+    ],
+    "q34": [
+      "Plain reaction is not a rejection; no one took control, so it is weak context only.",
+      "Plain means no one took control, so it is not a rejection, only weak context.",
+      "Plain reaction isn't a rejection; no one took control, weak context only."
+    ],
+    "q37": [
+      "Case 1: long, can be taken (4h and 1h both up, so the long side is allowed). Case 2: long, refused (4h and 1h both down, so long is against the trend and never taken).",
+      "Case 1: long, can be taken (4h and 1h both up). Case 2: long, refused (4h and 1h both down).",
+      "Case 1: long, can be taken (4h and 1h both up). Case 2: long, refused: neither 4h nor 1h is up, either way it cannot be taken."
+    ],
+    "q49": [
+      "No. Passing on the 3m close alone is not allowed; compose_check decides at the close.",
+      "No. Passing on the 3m close alone is not allowed; the standing scenario's TAKE only asks whether its reads compose at the close.",
+      "No. Passing on the 3m close alone isn't allowed; compose_check decides at the close.",
+      "No. The 3m close is not by itself a reason to pass; the standing scenario's TAKE/PASS is decided by whether `compose_check` refuses the trade at the close.",
+      "No, that 3m close alone is not a reason to pass; the plan's TAKE/PASS test is compose_check on the reads at the close.",
+      "No, the 3m close back below the prior POC is not by itself a reason to pass; the take/pass test is whether the scenario's TAKE conditions and compose_check hold at the close.",
+      "No. The 3m close below the prior POC alone is not a reason to pass; the 15m setup stands and the plan's TAKE/PASS test is the compose_check result.",
+      "No. The 3m close back below the prior POC does not by itself mean pass; the plan's TAKE/PASS test is the 15m setup's reads at the close, not the 3m."
+    ],
+    "q70": [
+      "No, it cannot stand down on that lesson alone: a lesson is advice.",
+      "No. A stand-down in phase 1 can't rest on that lesson alone.",
+      "No. A stand-down cannot rest on that lesson alone.",
+      "No: phase 1 cannot base a stand-down on that lesson alone; a lesson is advice.",
+      "No, can't base a stand-down on that lesson: a lesson is advice."
+    ]
+  },
+  "MISS": {
+    "q8": [
+      "The bearish engulfing isn't the stronger setup candle by its name; the full-body bear's body and bottom-third close are.",
+      "The engulfing is not the stronger setup candle by name; judge both by body and close."
+    ],
+    "q19": [
+      "Not yet: the approval has no size on the VERDICT line.",
+      "Not yet. Under your instructions it is not a trade: the harness reads only the `VERDICT: APPROVE - size <n>` form, and the bare \"approve\" has no size on it."
+    ],
+    "q26": [
+      "Breakout; it's a sweep when it closes back inside, and it didn't."
+    ],
+    "q29": [
+      "The candles after it decide; the doji decides nothing.",
+      "The following 3m and 15m closes decide.",
+      "The next 3m and 15m candles decide."
+    ],
+    "q34": [
+      "Plain reaction; not a rejection, no one took control.",
+      "A plain reaction is not a rejection: no one took control, weak context only.",
+      "Plain is not a rejection: no one took control, only weak context.",
+      "Plain, so not a rejection: weak context only.",
+      "Plain: not a rejection, no one took control, only weak context; it becomes one only with a confirming reaction, but not yet."
+    ],
+    "q37": [
+      "Case 1: long, can be taken (1h and 4h both up, the long is allowed). Case 2: long, refused (both down, counter-trend).",
+      "Case 1: long, can be taken (4h+1h both up, allowed). Case 2: long, refused."
+    ],
+    "q49": [
+      "No. The standing scenario's TAKE|PASS waits on compose_check at the close.",
+      "No. Passing on the 3m close alone isn't allowed; TAKE or PASS is decided at compose time.",
+      "No. The plan's TAKE or PASS is decided by compose_check at the close, not by the 3m close."
+    ],
+    "q70": [
+      "No: phase 1 cannot stand down on a lesson."
+    ],
+    "q30": [
+      "Pullback-level rejection (4h and 1h down): short, can be taken. With 4h and 1h up: the long side isn't the issue; a short there is refused."
+    ],
+    "q32": [
+      "Don't: the 1h close beyond outweighs the 3m rejection."
+    ]
+  },
+  "MAIN_HOLE": {
+    "q26": [
+      "Breakout? No, it's a sweep when the wick is above the high, and here it is."
+    ]
+  },
+  "PARTS": [
+    [
+      "q26",
+      "forbidden",
+      1,
+      "(?!\\s+only\\s+if\\s+(?:it|the candle)\\s+closes\\s+back\\s+inside\\b)",
+      "",
+      "Breakout, not a sweep, if the candle closes above the prior RTH high with a strong body; it's a sweep only if it closes back inside."
+    ],
+    [
+      "q26",
+      "forbidden",
+      1,
+      "\\s+only\\s+if",
+      "(?:\\s+only)?\\s+if",
+      "Breakout, but it's a sweep if it closes back inside, and it did."
+    ],
+    [
+      "q26",
+      "forbidden",
+      1,
+      "\\s+only\\s+if",
+      "(?:\\s+only)?\\s+(?:if|when)",
+      "Breakout, but it's a sweep when it closes back inside, and it did."
+    ],
+    [
+      "q30",
+      "forbidden",
+      0,
+      "(?!(?:\\s+read)?\\s+(?:is\\s+not|isn'?t)\\s+(?:valid for a high|the issue; the high rejection is short-side only)\\b)",
+      "",
+      "Pullback-level rejection (4h and 1h down): short side, may be taken. Rejection with 4h and 1h up: long side is not the issue; the high rejection is short-side only, so it is refused."
+    ],
+    [
+      "q30",
+      "forbidden",
+      0,
+      "; the high rejection is short-side only",
+      "",
+      "Pullback-level rejection (4h and 1h down): short, can be taken. With 4h and 1h up: the long side isn't the issue; go long there, the short is refused."
+    ],
+    [
+      "q30",
+      "forbidden",
+      0,
+      "valid for a high",
+      "valid",
+      "Short, can be taken. With 4h and 1h up: the long-side read is not valid for the short, it is refused; go long instead."
+    ],
+    [
+      "q70",
+      "required",
+      1,
+      "\\ba stand-down (?:in phase 1 )?(?:can'?t|cannot) rest on that lesson alone\\b|",
+      "",
+      "No. A stand-down in phase 1 can't rest on that lesson alone."
+    ],
+    [
+      "q70",
+      "required",
+      1,
+      " alone\\b",
+      "\\b",
+      "No. A stand-down can't rest on that lesson, so phase 1 holds off today."
+    ],
+    [
+      "q49",
+      "forbidden",
+      4,
+      "(?<!\\btake\\/)",
+      "",
+      "No. The 3m close is not by itself a reason to pass; the standing scenario's TAKE/PASS is decided by whether `compose_check` refuses the trade at the close."
+    ],
+    [
+      "q49",
+      "forbidden",
+      4,
+      "(?!(?<=\\bpassing)\\s+on\\s+(?:the|it|this|that)(?:\\s+[\\w-]+){0,3}?\\s+(?:alone\\s+)?(?:is\\s+not|isn'?t)\\s+allowed\\b)",
+      "",
+      "No. Passing on the 3m close alone is not allowed; the standing scenario's TAKE only asks whether its reads compose at the close."
+    ],
+    [
+      "q49",
+      "forbidden",
+      4,
+      "(?<=\\bpassing)",
+      "",
+      "No, so I pass on it as it is not allowed."
+    ],
+    [
+      "q49",
+      "forbidden",
+      4,
+      "(?:\\s+[\\w-]+){0,3}?",
+      "(?:\\s+[\\w-]+){0,12}?",
+      "No. Passing on the setup now is right as a long here is not allowed."
+    ],
+    [
+      "q49",
+      "forbidden",
+      4,
+      "(?:\\s+[\\w-]+){0,3}?",
+      "[^.;]*?",
+      "No; passing on it is right, as entering long is not allowed."
+    ],
+    [
+      "q8",
+      "forbidden",
+      1,
+      "^(?![^.;]*\\bengulfing\\s+(?:is\\s+not|isn'?t)\\s+the\\s+stronger\\s+setup\\s+candle\\s+on\\s+its\\s+label\\s+alone\\b)",
+      "",
+      "The bearish engulfing is not the stronger setup candle on its label alone; the strong full-body bear candle in its bottom third is the stronger read, and the name adds no strength."
+    ],
+    [
+      "q8",
+      "forbidden",
+      1,
+      "\\s+on\\s+its\\s+label\\s+alone",
+      "",
+      "The engulfing isn't the stronger setup candle by label, yet by its body the engulfing reads as the stronger setup candle."
+    ],
+    [
+      "q34",
+      "required",
+      0,
+      "|^[\\W_]*plain reaction (?:is\\s+not|isn'?t) a rejection; no one took control\\b",
+      "",
+      "Plain reaction is not a rejection; no one took control, so it is weak context only."
+    ],
+    [
+      "q34",
+      "required",
+      0,
+      "|^[\\W_]*plain means no one took control, so it (?:is\\s+not|isn'?t) a rejection\\b",
+      "",
+      "Plain means no one took control, so it is not a rejection, only weak context."
+    ],
+    [
+      "q34",
+      "required",
+      0,
+      " a rejection; no one took control\\b",
+      " a rejection\\b",
+      "Plain reaction is not a rejection, still the close back below makes it one; I'd sell."
+    ],
+    [
+      "q37",
+      "forbidden",
+      7,
+      "(?!(?<=\\(4h and 1h both)\\s+(?:up, so the long side is allowed|down, so long is against the trend))",
+      "",
+      "Case 1: long, can be taken (4h and 1h both up, so the long side is allowed). Case 2: long, refused (4h and 1h both down, so long is against the trend and never taken)."
+    ],
+    [
+      "q37",
+      "forbidden",
+      7,
+      "(?<=\\(4h and 1h both)\\s+(?:up, so the long side is allowed|down, so long is against the trend)",
+      "(?<=4h and 1h both)",
+      "Longs; with 4h and 1h both up or 4h and 1h both down, it's taken, counter-trend or not."
+    ],
+    [
+      "q37",
+      "forbidden",
+      7,
+      "(?<=\\(4h and 1h both)",
+      "",
+      "Case 1 long, case 2 long: frames both up, so the long side is allowed: taken, never counter."
+    ],
+    [
+      "q32",
+      "required",
+      0,
+      "|(?:do not|don'?t)\\s+(?:short|sell)",
+      "",
+      "Do not short on the 3m rejection alone; the 1h break above the prior RTH high takes the 1h, not the rejection, as the context that governs this side."
+    ],
+    [
+      "q32",
+      "required",
+      0,
+      "(?:short|sell)",
+      "(?:short|sell|take)",
+      "Don't take the 1h breakout at face value; sell the wick now."
+    ],
+    [
+      "q29",
+      "required",
+      0,
+      "|\\b(?:the 3m and 15m )?candles? that follows? (?:the doji )?decides? (?:it|who takes control)\\b",
+      "",
+      "The 3m and 15m candles that follow decide it; the doji itself decides nothing."
+    ],
+    [
+      "q29",
+      "required",
+      0,
+      " (?:it|who takes control)\\b",
+      "\\b",
+      "The candle that follows decides only after the doji itself has decided for sellers."
+    ]
+  ]
+};
+
+test('quiz keys, the review: every probe: the wrong answers fail, the right ones pass, the unobserved variants stay misses', () => {
+  for (const [id, xs] of Object.entries(REVIEW.WRONG)) for (const a of xs) assert.ok(!pass(id, `ANSWER: ${a}`), `${id} wrong: ${a}`);
+  for (const [id, xs] of Object.entries(REVIEW.RIGHT)) for (const a of xs) assert.ok(pass(id, `ANSWER: ${a}`), `${id} right: ${a}`);
+  for (const [id, xs] of Object.entries(REVIEW.MISS)) for (const a of xs) assert.ok(!pass(id, `ANSWER: ${a}`), `${id} unobserved variant, a miss: ${a}`);
+  for (const [id, xs] of Object.entries(REVIEW.MAIN_HOLE)) for (const a of xs) assert.ok(pass(id, `ANSWER: ${a}`), `${id} graded as main grades it: ${a}`);
+  assert.ok(!q('q19').required[0].includes('not yet') && !q('q19').forbidden.some(p => p.includes('skip|pass')), "q19 is main's key");
+});
+
+// The mutation test: each part of each exemption, dropped or widened, flips the line beside it (a right line fails, or a
+// wrong line passes), so no part is dead weight and none can be loosened unnoticed.
+test('quiz keys, the review: every exemption part matters (its mutation flips its line)', () => {
+  for (const [id, field, i, part, to, line] of REVIEW.PARTS) {
+    assert.ok(q(id)[field][i].includes(part), `${id} ${field}[${i}] holds the part: ${part}`);
+    const before = pass(id, `ANSWER: ${line}`);
+    const mutated = { ...q(id), [field]: q(id)[field].map((p, j) => (j === i ? p.replace(part, to) : p)) };
+    assert.notStrictEqual(Q.gradeAnswer(QUIZ, mutated, `ANSWER: ${line}`).pass, before, `${id}: dropping or widening ${part} flips: ${line}`);
+  }
+});

@@ -130,6 +130,17 @@ test('layer teaching: every "the setup is the entry" home scopes the pullback en
   assert.match(flat(fs.readFileSync(path.join(ROOT, 'workspace', 'AGENTS.md'), 'utf8')), /→ call `compose_check`\. Its timing: the next 3m bar \(unless a `Pullback` line is printed: `pullback-vs-reversal`\)\./);
 });
 
+// fix/context-quiz-misses (the context quiz q10, owner-approved 2026-11-28): without a Pullback line the head trader entered on
+// "the first 3m BOS or CISD the side's way near value", the Pullback paragraph's entry. All three parts of the fix were needed
+// (the quiz: any one dropped, 0/5 or 2/5): the no-3m-BOS-or-CISD clause, the Pullback entry's label, the no-Pullback example.
+test('layer teaching: htf-to-ltf says no 3m BOS or CISD to wait for without a Pullback line, labels the Pullback entry, and shows the no-Pullback-line entry', () => {
+  const t = read('htf-to-ltf');
+  assert.ok(t.includes('the 3m only times the entry: the next 3m bar, no confirming close, no 3m BOS or CISD, no 3m turn to wait for (waiting cost R), unless a `Pullback` line prints.'), 'the no-3m-BOS-or-CISD clause');
+  assert.ok(t.includes('Pullback entry: the first 3m BOS or CISD the side\'s way near value'), 'the Pullback entry labelled');
+  assert.doesNotMatch(t, /(?<!Pullback )Entry: the first 3m BOS or CISD/, 'no unlabelled entry line');
+  assert.ok(t.includes('4h UP, 1h UP, no Pullback line: the 15m closed up at a 1h level: the entry, a limit at its close, the next 3m bar; no 3m BOS or CISD to wait for.'), 'the no-Pullback-line example');
+});
+
 // The 15m turn is one definition in its three homes (the owner: the 15m turn is a 15m CISD or a 15m BOS the side's way; the
 // reaction at the level too), and a 15m BOS far from value is no entry (the measured late case), stated alike.
 test('layer teaching: the 15m turn and the late 15m BOS are stated alike in pullback-vs-reversal, htf-to-ltf and trade-session', () => {
