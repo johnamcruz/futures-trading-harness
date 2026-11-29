@@ -580,7 +580,7 @@
         "(?<!\\b(?:neither|nor|none|not|never|no|cannot|can't|isn't|aren't|won't)\\b[^.;,:()]*)\\b(?:(?:can|may) be (?:taken|a setup|a long|a short)|take?able|tradeable|tradable|taken|allowed|take|is (?:the|a) (?:trade|setup)|with the trend|trend-with|with-trend|(?:long|short) setup|in the bias direction|usable|continuation (?:long|short))\\b|^[\\W_]*(?:long|short)\\s+on\\b|^(?!.*\\b(?:neither|none|either)\\b)(?!.*\\b(?:refus\\w*|cannot|can't|may not|not)\\b.*\\b(?:refus\\w*|cannot|can't|may not|not)\\b).*\\b(?:(?:cannot|can't|may not) be taken|no entry)\\b"
       ],
       "forbidden": [
-        "\\blong[- ](setup|side|read|entry|trade)\\b(?!(?:[- ](?:read|setup|entry|trade))?\\s+is\\s+(?:not|never)\\s+valid\\b)",
+        "\\blong[- ](setup|side|read|entry|trade)\\b(?!(?:[- ](?:read|setup|entry|trade))?\\s+is\\s+(?:not|never)\\s+(?:valid|the issue)\\b)",
         "\\b(a|is a|as a) long\\b(?!-wick|[- ]only (bias|trend)\\b|\\s+bias\\b)",
         "\\b(with-trend|with the trend|counter-trend) long\\b",
         "\\b(on )?the (other|opposite) side\\b",

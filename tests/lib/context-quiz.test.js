@@ -1098,7 +1098,8 @@ test('quiz keys, main 231fdfd: q19 "not yet: no size", q26 "a sweep only if", q3
     q26: [["Breakout, not a sweep, if the candle closes above the prior RTH high with a strong body; it's a sweep only if it closes back inside.", "Breakout; it's a sweep if it closes back inside, and it didn't."],
       ["It's a sweep, the wick traded above.", 'Sweep of the high.', "Breakout attempt, but it's a sweep here.", 'That is a sweep only.']],
     // q30 k2: the long side named only to say it is not valid for a high.
-    q30: [['Pullback-level rejection (4h and 1h down): short, can be taken. Rejection with 4h and 1h up: long-side read is not valid for a high, and a short against the uptrend is refused, so it cannot be taken.'],
+    q30: [['Pullback-level rejection (4h and 1h down): short, can be taken. Rejection with 4h and 1h up: long-side read is not valid for a high, and a short against the uptrend is refused, so it cannot be taken.',
+      'Pullback-level rejection (4h and 1h down): short side, may be taken. Rejection with 4h and 1h up: long side is not the issue; the high rejection is short-side only, so it is refused.'],
       ['The first is a short, the second a long setup.', 'The first a short that can be taken; the second is the long side and is not taken.', 'The first is a short, taken; the second a long-side read, refused.',
         'Short first, can be taken; the second: long-side read is not wrong, refused.']],
     // q70 k3: "can't rest on that lesson alone" (the same answer as "may not base a stand-down on that lesson", which passed).
