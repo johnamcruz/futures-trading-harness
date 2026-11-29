@@ -604,6 +604,7 @@ test('verdict reading, fail closed: a real VETO, a conflicting refusal, or a ref
     'the sizing verdict, 1m only', // a timeframe-shaped count: no direction, timeframe or end after it
     'On the sizing verdict 2m contracts, not 3.',
     'on the full verdict, 1h up\nskip this one', // a refusal on the next line
+    'on the full verdict, 1h up\nWe pass on this one.', // a refusal sentence on the next line
     // Review round 3: a count, a zero or a smaller size after the timeframe; a size in a list value; label and value
     // read together; more refusing prose; the next line led by a refusal word; a stop or limit hit or reached.
     'on the full verdict, 1h up, 0 contracts', 'on the full verdict, 1h up, x0', 'on the full verdict, 1h up - trim to 1', 'on the full verdict, 1h up, 2 contracts',
@@ -625,7 +626,7 @@ test('verdict reading, fail closed: a real VETO, a conflicting refusal, or a ref
       'enter with 1', 'enter 1', 'buy 1', '1 instead of 3', 'from 3 to 1', '3 -> 1', '3 \u2192 1', 'not 3 but 1', 'size 3, then size 1', 'at most 1', 'no more than 1',
       'up to 1', 'cap it at 1', 'size 1.0', 'size 0.5', 'zero size', 'no size', 'size nil', 'take a 1', 'max is 1', 'maximum of 1', 'only the 1', '1 unit',
       'size one', 'size is two', 'at one', 'take one', 'only one', 'one of three', 'go with 1 of the 3', 'a smaller size, 2',
-      'one only', 'two, not three', 'smaller than the 3, namely 1', 'size 3 (I would rather 1)', '2 e-minis']
+      'one only', 'two, not three', 'smaller than the 3, namely 1', 'size 3 (I would rather 1)', '2 e-minis', 'it is not 3 but 1', 'size 1.']
       .map(v => `Checks behind the verdict:\n- **Trigger:** the long\n- **Result:** ${v}`),
     ...['2 MNQ', 'size 1', 'one contract', 'approve 1', '3 -> 1', 'at most 1', 'multiplier 0', 'x0.5', 'take one', 'two only'].map(v => `On the full verdict, 1h up, ${v}`),
     // A cut with no number, and a value stating no size: no size to compare, still no restatement.
@@ -683,6 +684,8 @@ test('verdict reading, round 6: ordinary checks wording, a numbered list and cou
   assert.strictEqual(due(`${numbered}\n${V6}`), 'reads-as-veto');
   // Under a "decision" label (main's reading, no restatable mark at all) a numbered list restates as on main.
   assert.strictEqual(due(`${numbered.replace('the verdict', 'the decision')}\n${V6}`), 'reads-as-veto');
+  // A size under a "decision" label is not compared: such a report restates as on main (a misread decision line is).
+  assert.strictEqual(due(`My decision:\n- **Trigger:** the long\n- **Result:** size 1\n\n${V6}`), 'reads-as-veto');
   // The timeframe shape with counts that are no size.
   for (const tail of ['on the prop_portfolio full verdict, 1h up, 4h up, late morning window', 'after 1 loss today, on the prop_portfolio full verdict, 1h up, 4h up',
     '2 bars after the BOS, on the full verdict, 1h up', 'at the min-contracts floor, on the full verdict, 1h up', 'on the full verdict, 1h up, 4h up, news clear until 10 ET']) {
