@@ -2425,7 +2425,7 @@ test('roles-ran: prose naming the verdict is no decision (fix/verdict-line-misre
   const p2 = output => JSON.stringify({ type: 'tool_use', timestamp: 1, sessionID: 's', part: { type: 'tool', tool: 'task', state: { status: 'completed', input: { subagent_type: 'risk-manager' }, output, time: { start: T + 2000, end: T + 3000 } } } });
   const auto = { ...config, autonomous: true, cycle: 'full', cycleTranscript: file, roleSkills: 'full', cycleRoles: rolesFile };
   const rolesRan = () => evaluateOrder({ input: entryOrder(), entries: [plan()], now: NOW, config: auto }).violations.find(v => v.check === 'roles-ran');
-  const CHECKS = 'Checks behind the verdict:\n- **Trigger:** the compose record\'s long is the entry, size 1.\n- **Risk:** 1 x 40 ticks x $0.50 = $20.00.\n';
+  const CHECKS = 'Checks behind the verdict:\n- **Trigger:** a long, 1 contract.\n- **Risk:** 1 x 40 ticks x $0.50 = $20.00.\n';
   const B = 'VERDICT: APPROVE - size 1, risk $20.00, trade_lifecycle long (stop 40 ticks, 2R) on the prop_portfolio full verdict, 1h up, 4h up';
   for (const text of [`${CHECKS}\nVERDICT: APPROVE - size 1, risk $20.00`, B]) {
     fs.writeFileSync(file, [...ocSkills, p2(text)].join('\n'));

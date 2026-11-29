@@ -215,8 +215,9 @@ const NOT_APPROVED = 'risk-manager phase 2 approving the plan (its latest verdic
 // refuses only when it states a refusal: a label separator after it (up to three words between: ':', '=', '|', an
 // arrow, an ellipsis, a dash; "Sizing verdict: skip", "My decision here: skip") and the decision after that separator
 // not approve/take, or with none, a refusal word or a number (not a timeframe: "full verdict, 1h up") right after it
-// ("Room is short; decision pass"), or at the line's end, with a separator or none, a refusal starting the next line
-// (proseRefusal; "Checks behind the verdict:" over a list decides nothing). Other prose ("the verdict's size", "the verdict ceiling",
+// ("Room is short; decision pass"), or at the line's end a refusal starting the next line (proseRefusal). A label
+// separator at the line's end: the next line's first word decides, unless that line is a labelled list item stating no
+// refusal ("Checks behind the verdict:" over "- **Trigger:** ..." decides nothing: listUnder). Other prose ("the verdict's size", "the verdict ceiling",
 // "a decision on ...") decides nothing. Owner-approved 2026-10-24 (a replay's approvals read as vetoes by prose naming
 // the verdict). A decision occurrence: after it, qualifier tokens (final, phase, risk, overall, a
 // number) and anything in (), [] or \u00ab\u00bb are skipped, then the first token after any separators (':', '-', '|', '/', '=',
@@ -369,6 +370,22 @@ function sentenceRefusal(line, rest) {
   return m ? { word: m[0].toLowerCase().split(/[\s-]+/)[0], line } : null;
 }
 
+// A list item with its own short label: a marker or numbering, markup, up to four words, ':' ("- **Trigger:** a short at
+// ...", "1. Context: the window is open").
+const LABELLED_ITEM = /^\s*(?:[-*+•]|\d+[.)])\s+[*_`]*([A-Za-z][A-Za-z0-9'/-]*(?:\s+[A-Za-z0-9'/-]+){0,3})[*_`]*\s*:[*_`]*\s*(.*)$/;
+/**
+ * A mid-line label at its line's end heads a list ("Checks behind the verdict:" over "- **Trigger:** ..."): true when the
+ * next non-empty line is a labelled list item whose value states no refusal (no veto word, no refusal sentence, no
+ * refusal word first). Such a label decides nothing; any other next line decides on its first word, as before.
+ */
+function listUnder(lines, i) {
+  const j = lines.findIndex((l, k) => k > i && l.trim());
+  const item = j === -1 ? null : LABELLED_ITEM.exec(lines[j]);
+  if (!item) return false;
+  const value = item[2];
+  return !VETO_WORD.test(lines[j]) && !SENTENCE_REFUSAL.test(value) && !STRONG_REFUSAL.test(value) && !REFUSALS.has(firstWord(value));
+}
+
 // What follows a keyword: the rest of its line and the next non-empty line (a refusal may sit in either).
 const restOf = (lines, i, after) => {
   const j = lines.findIndex((l, k) => k > i && l.trim());
@@ -420,14 +437,7 @@ function decisionLines(text) {
       }
       let { word } = d;
       let line = lines[i];
-      if (!word && label) {
-        // A mid-line label at its line's end ("Checks behind the verdict:" over a list): the next line refuses only as
-        // prose at a line's end does (a refusal word first, or a bare number), never on any word (a list item's own
-        // label, "- **Trigger:** ...", is no decision). It never approves.
-        const refused = proseRefusal(lines, i, '');
-        if (refused) out.push({ keyword: m[1].toLowerCase(), word: refused.word, line: refused.line, mid: true, rest: restOf(lines, i, after) });
-        continue;
-      }
+      if (!word && label && listUnder(lines, i)) continue;
       if (!word) {
         // A heading: the decision is the next non-empty line's first token, unless that line holds the word itself.
         const j = lines.findIndex((l, k) => k > i && l.trim());

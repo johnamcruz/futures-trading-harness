@@ -490,10 +490,10 @@ test('approvedPhase2: the latest phase-2 report of a complete round that approve
 const RR = require('../../scripts/lib/trading/roles-ran');
 const RESTATE = require('../../scripts/lib/trading/phase2-restate');
 const CHECKS = [
-  'Size is 4 MNQ. Nothing in the rulebook or the attempt cuts it: day P&L is $0, no losses.',
+  'Four MNQ fit the budget; no pacing rule applies today.',
   '',
   'Checks behind the verdict:',
-  '- **Trigger:** the compose record\'s `trade_lifecycle` short is the entry; `order_plan` reproduces it: limit 20110, stop 20125.00 (60 ticks), target 20080 (120 ticks, 2R), size 4.',
+  '- **Trigger:** a short at limit 20110 with its stop at 20125.00 (60 ticks) and target 20080 (120 ticks, 2R), 4 contracts.',
   '- **Risk:** 4 x 60 ticks x $0.50 = $120.00, under the cap.',
   '- **Trend:** the 1h is down, so the short is with the rule.',
   '',
@@ -563,9 +563,20 @@ test('verdict reading, no new approval path: the label, the list and the mid-lin
     'Checks behind the verdict:\n1. Stand aside, no room']) {
     for (const text of [`${r}\n${B_LINE(3)}`, `${B_LINE(3)}\n${r}`]) assert.strictEqual(RR.verdictOf(text), 'VETO', text);
   }
+  // Under a mid-line label at a line's end, only a list item with its own label ("- **Trigger:** ...") is no decision; any
+  // other next line decides on its first word, as before (a lowercase veto, a count, a cut, prose); a labelled item that
+  // states a refusal or a veto still refuses (a "passed" item too: fails closed).
+  for (const r of ['The verdict:\nI veto this', 'The verdict:\nveto', 'The sizing verdict:\n2 contracts', 'The sizing verdict:\nsize 2', 'The sizing verdict:\ntrim to 2',
+    'The sizing verdict:\nSit this one out', 'The sizing verdict:\nDo not take it', 'The verdict:\nwe pass on it', 'Checks behind the verdict:\n- the room is short, so skip',
+    'Checks behind the verdict:\n- **Call:** skip', 'Checks behind the verdict:\n- **Call:** hold', 'Checks behind the verdict:\n- **Room:** I veto it, no room', 'Checks behind the verdict:\n- **Vetoed on:** room',
+    'Checks behind the verdict:\n- **Room:** stand aside', 'Checks behind the verdict:\n- **Reason check:** passed']) {
+    for (const text of [`${r}\n${B_LINE(3)}`, `${B_LINE(3)}\n${r}`]) assert.strictEqual(RR.verdictOf(text), 'VETO', text);
+  }
+  // A bare label ending the report (nothing under it) still refuses, as on main.
+  for (const r of ['Checks behind the verdict:', 'Checks behind the verdict:\n\n']) assert.strictEqual(RR.verdictOf(`${B_LINE(3)}\n${r}`), 'VETO', r);
   // A number of contracts after a mid-line keyword still refuses; so does any word after its label separator, a timeframe too.
   for (const r of ['the full verdict, 0 contracts', 'the full verdict 3', 'my verdict, 2 lots', 'the decision 0 contracts', 'Sizing verdict: 1h', 'Sizing verdict: trigger',
-    'the full verdict, 0.5x', 'the full verdict 1.5']) {
+    'the full verdict, 0.5x', 'the full verdict 1.5', 'the full verdict, 2x', 'on the full verdict, 21 MNQ', 'on the full verdict - 1h up', 'on the full verdict: 1h up']) {
     for (const text of [`${r}\n${B_LINE(3)}`, `${B_LINE(3)}\n${r}`]) assert.strictEqual(RR.verdictOf(text), 'VETO', text);
   }
   // A line-start keyword still decides on whatever follows it, a list item's label or a timeframe too.

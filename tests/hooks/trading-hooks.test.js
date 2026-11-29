@@ -3899,7 +3899,7 @@ test('order gate wiring: prose naming the verdict is no decision (fix/verdict-li
   const role = (id, subagent_type, text) => [content({ type: 'tool_use', id, name: 'Task', input: { subagent_type, prompt: 'p' } }),
     JSON.stringify({ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: id, content: text } ] } })];
   const cycle = p2 => [...skills, ...['market-structure-analyst', 'trend-momentum-analyst', 'volume-liquidity-analyst', 'risk-manager'].flatMap((t, i) => role(`a${i}`, t, 'report')), ...role('p2', 'risk-manager', p2)].join('\n');
-  const CHECKS = 'Checks behind the verdict:\n- **Trigger:** the compose record\'s trade_lifecycle long is the entry: stop 40 ticks, size 2.\n- **Risk:** 2 x 40 ticks x $0.50 = $40.00, under the cap.\n';
+  const CHECKS = 'Checks behind the verdict:\n- **Trigger:** a long with a 40-tick stop, 2 contracts.\n- **Risk:** 2 x 40 ticks x $0.50 = $40.00, under the cap.\n';
   const cases = [
     ['case A', `${CHECKS}\nSize: 2\nVERDICT: APPROVE - size 2, risk $40.00, trade_lifecycle long with the 1h up trend, 2R\nFACTS: none`],
     ['case B', 'Size: 2\nVERDICT: APPROVE - size 2, risk $40.00, trade_lifecycle long (stop 40 ticks, 2R) on the prop_portfolio full verdict, 1h up, 4h up, late morning window\nFACTS: none'],

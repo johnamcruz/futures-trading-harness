@@ -433,7 +433,7 @@ test('runEntry: the trade-executor gets the decisive VERDICT line phase 2 approv
 test('runEntry: prose naming the verdict is no decision (fix/verdict-line-misread): a checks list under "Checks behind the verdict:" and "full verdict, 1h up" on the VERDICT line approve and execute, no restatement; the same prose with a VETO line still vetoes', async () => {
   const p2 = text => ({ roles: { phase2: { ok: true, timedOut: false, text, tools: ['harness_order_plan'], lookups: [], output: '' } } });
   const FACTS = 'FACTS: window opening drive; trend long allowed';
-  const CHECKS = 'Size is 1 MNQ; nothing cuts it.\n\nChecks behind the verdict:\n- **Trigger:** the compose record\'s trade_lifecycle long is the entry: limit 21500, stop 21490 (40 ticks), size 1.\n- **Risk:** 1 x 40 ticks x $0.50 = $20.00, under the cap.\n';
+  const CHECKS = 'One MNQ fits the budget.\n\nChecks behind the verdict:\n- **Trigger:** a long at limit 21500, stop 21490 (40 ticks), 1 contract.\n- **Risk:** 1 x 40 ticks x $0.50 = $20.00, under the cap.\n';
   const A = 'VERDICT: APPROVE - size 1, risk $20.00, trade_lifecycle long with the 1h up trend, 2R';
   const B = 'VERDICT: APPROVE - size 1, risk $20.00, trade_lifecycle long limit 21500 (stop 40 ticks, target 80 ticks, 2R) on the prop_portfolio full verdict, 1h up, 4h up, late morning window';
   for (const [label, text, line] of [['case A', `${CHECKS}\nSize: 1\n${A}\n${FACTS}`, A], ['case B', `7 Risk: order_plan gives 1 MNQ, stop 40 ticks, $20.00.\nSize: 1\n${B}\n${FACTS}`, B]]) {
@@ -452,6 +452,10 @@ test('runEntry: prose naming the verdict is no decision (fix/verdict-line-misrea
     const r = await E.runEntry(s.deps, s.cycle());
     assert.deepStrictEqual([s.calls.map(c => c.role), r.entry.outcome, r.entry.why, s.journal], [['phase2'], 'vetoed', VETO, []], label);
   }
+  // The checks list with no VERDICT line: no approval (phase 2 asked again, as for any report without one), no order.
+  const s = setup(p2(`${CHECKS}\nSize: 1\n${FACTS}`));
+  const r = await E.runEntry(s.deps, s.cycle());
+  assert.deepStrictEqual([s.calls.map(c => c.role).filter(x => x !== 'phase2'), r.entry.outcome, s.journal], [[], 'no-trade', []]);
 });
 
 test('runEntry: phase 2\'s approved size sets the order: exactly the smaller of it and the record\'s (a cut built by order_plan); no readable size, or order_plan over it, no order', async () => {
