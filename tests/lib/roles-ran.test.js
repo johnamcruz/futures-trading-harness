@@ -536,10 +536,15 @@ test('verdict reading: both replay shapes still read as a veto (every reader, th
   }
   // A size equal to the ceiling, or a number above it (a price), in the list or the timeframe line: still restated.
   for (const extra of ['- **Plan:** limit 20110, 2R, size 4.', '- **Read:** price at 20110, below the VWAP', '- **Plan:** at 4 contracts, the size is 4', '- **Plan:** size 4, take 4, max 4',
-    '- **Room:** the next level at 12.5 points', '- **Placement:** at 2 ticks under the low, at 2R, at 10:05 ET']) {
+    '- **Room:** the next level at 12.5 points', '- **Placement:** at 2 ticks under the low, at 2R, at 10:05 ET',
+    '- **Plan:** size 6., price at 18733, stop at 40 ticks, at 2R, at 10:12, size 4']) {
     assert.strictEqual((RESTATE.restateDue(CASE_A(A_APPROVE).replace('- **Trend:**', `${extra}\n- **Trend:**`)) || {}).kind, 'reads-as-veto', extra);
   }
   assert.strictEqual(RESTATE.restateDue(CASE_B(B_LINE(12, 'on the full verdict, 1h up, take 12'))).kind, 'reads-as-veto');
+  // A time or a time zone is no size (under the ceiling of 12 here).
+  for (const tail of ['on the full verdict, 1h up, at 10:05', 'on the full verdict, 1h up, into the 10 ET open']) {
+    assert.strictEqual((RESTATE.restateDue(CASE_B(B_LINE(12, tail))) || {}).kind, 'reads-as-veto', tail);
+  }
   // A risk item led by its arithmetic (the replay's own: "6 × 86 ticks ...") is no count: still restated.
   const arith = CASE_A(A_APPROVE).replace('- **Risk:** 4 x 60 ticks', '- **Risk:** 4 × 60 ticks');
   assert.strictEqual(RESTATE.restateDue(arith).kind, 'reads-as-veto');
@@ -613,6 +618,17 @@ test('verdict reading, fail closed: a real VETO, a conflicting refusal, or a ref
     ...["I'd approve at 1", 'I would approve at 1 contract', 'approve, but at 1', 'go with 1 of the 3', 'take 1, not 3', 'fine at size 1', 'the size is 1', 'final size 0',
       'a smaller size, 2', 'one contract only', 'only 1 contract', 'max 1'].map(v => `Checks behind the verdict:\n- **Trigger:** the long\n- **Result:** ${v}`),
     'on the full verdict, 1h up, take 1 of 3', 'on the full verdict, 1h up, one contract', 'on the full verdict, 1h up, final size is 1',
+    // Review round 5: every other wording of a smaller size, a share, a multiplier or a minimum, in a list and after a
+    // timeframe (a count anywhere in the block, a number before a symbol, a share word, x0).
+    ...['go with 2 MNQ', 'I approve 1 MNQ only', 'the size: **1**', 'size → 1', 'size = 1', 'size=1', 'sized for 1', 'a single contract', 'one only', 'just two',
+      'two, not three', 'qty 1', 'quantity 1', '1 ct', '1x MNQ', 'a 1-lot', '1-contract entry', 'contracts: 1', 'the multiplier is x0', 'multiplier 0',
+      'x0.5 on the size', 'x 0.5', 'smaller than the 3, namely 1', 'I approve 1', 'approve 1', 'enter with 1', 'enter 1', 'buy 1', '1 instead of 3', 'from 3 to 1',
+      '3 -> 1', '3 → 1', 'not 3 but 1', 'size 3, then size 1', 'size 3 (I would rather 1)', 'at most 1', 'no more than 1', 'up to 1', 'cap it at 1', 'min size',
+      'the minimum', 'the floor size', 'a third of it', 'a quarter', 'size 03', 'size 1.0', 'size 0.5', 'zero size', 'no size', 'size nil', 'take a 1', 'max is 1',
+      'maximum of 1', 'only the 1', '1 unit', 'size one', 'size is two', 'at one', 'take one', 'only one', 'one of three']
+      .map(v => `Checks behind the verdict:\n- **Trigger:** the long\n- **Result:** ${v}`),
+    ...['2 MNQ', 'size 1', 'one contract', 'approve 1', '3 -> 1', 'at most 1', 'multiplier 0', 'x0.5', 'two only', 'take one'].map(v => `On the full verdict, 1h up, ${v}`),
+    'On the full verdict 10m\n0', // a bare zero on the next line
     'Checks behind the verdict:\n- **Trigger:** the long\n  then trim to 1 after the loss', // a smaller size on a continuation line
     'Checks behind the verdict:\n- **Trigger:** the long\n  so do not take it', // refusing prose on a continuation line
     'Room is short on the full verdict, 1h up; skip this one.', // a refusal after the timeframe

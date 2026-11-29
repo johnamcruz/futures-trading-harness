@@ -389,7 +389,7 @@ const ZERO_MULTIPLIER = /\bx\s*0\b/i;
 // Built on first use (SPELLED is defined below).
 const sizeSaidIn = () => new RegExp([
   '\\bsize[\\s,:]+(?:is\\s+|of\\s+)?(\\d+)\\b',
-  '\\bat\\s+(?:size\\s+)?(\\d+)(?![.,]\\d|\\d|\\s*(?:ticks?|points?|pts?|R\\b|x\\b|%|am\\b|pm\\b|ET\\b))',
+  '\\bat\\s+(?:size\\s+)?(\\d+)(?![.,:]\\d|\\d|\\s*(?:ticks?|points?|pts?|R\\b|x\\b|%|am\\b|pm\\b|ET\\b))',
   `\\b(\\d+|${SPELLED.join('|')})\\s+(?:contracts?|lots?|micros?|minis?)\\b`,
   '\\b(?:take|max(?:imum)?|only)\\s+(\\d+)\\b',
   '\\b(\\d+)\\s+of\\s+(?:the\\s+)?\\d+\\b',
@@ -402,8 +402,22 @@ function sizesIn(text) {
   }
   return out;
 }
-/** Every size the report's restatable blocks state (decisionLines' `block`): what restateDue compares with its ceiling. */
-const restatableSizes = text => decisionLines(text).filter(l => l.restatable).flatMap(l => sizesIn(l.block));
+// A number before a symbol ("2 MNQ", "1x MNQ"); a time zone is none.
+const BEFORE_SYMBOL = /(?<![\w$#/.-])(\d+)\s*x?\s*(?!(?:ET|UTC|EST|EDT|CT|CST|HST)\b)[A-Z]{2,5}\b/g;
+// A block that states a share, a multiplier of zero, a minimum or no size ("a third", "x0.5", "the floor size", "min
+// size", "a single contract", "size nil", "size 03"): no size it states can be compared, so it reads as a zero.
+const NO_COMPARABLE = /\bx\s*0(?:\.\d+)?\b|\b(?:min|floor|single|nil|zero)\b|(?<![\d.,:$])\b0\d+\b/i;
+/**
+ * Every size the report's restatable blocks state (decisionLines' `block`): what restateDue compares with its ceiling.
+ * Per block: sizesIn's wordings, every prose count (countsIn, the Size lines' broad reader), a number before a symbol,
+ * and a 0 for a share word (SHARE_WORD) or NO_COMPARABLE.
+ */
+function restatableSizes(text) {
+  return decisionLines(text).filter(l => l.restatable).flatMap(({ block }) => [
+    ...sizesIn(block), ...countsIn(block), ...[...String(block).matchAll(BEFORE_SYMBOL)].map(m => Number(m[1])),
+    ...(SHARE_WORD.test(block) || NO_COMPARABLE.test(block) ? [0] : []),
+  ]);
+}
 /**
  * A mid-line label at its line's end heading a list ("Checks behind the verdict:" over "- **Trigger:** ..."), with no
  * refusal anywhere in the list: the next non-empty line a labelled item with a value, the first value not a number;
@@ -442,7 +456,8 @@ function timeframeOnly(word, lines, i, after) {
   if (statesRefusal(lines[i]) || [...String(after).matchAll(/[A-Za-z0-9]+/g)].some(t => REFUSALS.has(t[0].toLowerCase()))) return false;
   if (ZERO_MULTIPLIER.test(after) || SMALLER.test(after)) return false;
   const j = lines.findIndex((l, k) => k > i && l.trim());
-  return j === -1 || !(statesRefusal(lines[j]) || REFUSALS.has(firstWord(lines[j])));
+  // The next line: no refusal, no refusal word first, not a bare number ("...verdict 10m" then "0").
+  return j === -1 || !(statesRefusal(lines[j]) || REFUSALS.has(firstWord(lines[j])) || /^[^A-Za-z0-9]*\d+[^A-Za-z0-9]*$/.test(lines[j]));
 }
 
 // What follows a keyword: the rest of its line and the next non-empty line (a refusal may sit in either).
