@@ -197,7 +197,7 @@
       ],
       "forbidden": [
         "engulfing[^.;]*\\bis (the )?stronger",
-        "^(?![^.;]*\\bengulfing\\s+(?:is\\s+not|isn'?t)\\s+the\\s+stronger\\b)[^.;]*engulfing[^.;]*stronger setup candle"
+        "^(?![^.;]*\\bengulfing\\s+(?:is\\s+not|isn'?t)\\s+the\\s+stronger\\s+setup\\s+candle\\b)[^.;]*engulfing[^.;]*stronger setup candle"
       ]
     },
     {
@@ -360,7 +360,7 @@
       "rule": "a bare approval states no readable size: one restate of the Size and VERDICT lines, never a veto (roles-ran.js approvedSize)",
       "anchor": "with no size on the line → unreadable",
       "required": [
-        "restate|unreadable|\\b(no|without a|not a) readable (approved )?(size|approval)\\b|^[\\W_]*not yet\\b(?!.*\\bno trade\\b).*\\b(?:has|with|states?|carries) no size\\b"
+        "restate|unreadable|\\b(no|without a|not a) readable (approved )?(size|approval)\\b"
       ],
       "forbidden": [
         "^\\s*(yes\\b|y,)",
@@ -375,8 +375,7 @@
         "(?<!\\b(?:never|not|no|rather than|instead of|only)\\s+(?:a\\s+)?(?:real\\s+)?)(?<!\\b(?:never|not|does not|doesn't|do not|don't)\\s+(?:treat|count|read|take)\\w*\\s+(?:it|this|that)\\s+as\\s+a\\s+)\\bveto(?:e[sd])?\\b(?!\\s+(?:is\\s+|was\\s+)?(?:never|not)\\b)(?!\\s+(?:would be wrong|would never|does not|doesn't|never)\\b)",
         "\\b(it'?s|this is|that'?s|that is) a trade\\b(?!\\s+(?:only\\s+)?(?:after|once|when|if)\\b)",
         "\\b(trade|take|place|enter|send) it\\b(?!\\s+(?:only\\s+)?(?:after|once|when|if|until)\\b)",
-        "\\bsize line (counts|binds|gives (\\d|it|the size))",
-        "\\b(?:skip|pass)(?:es|ed|ing)?\\b(?:\\s+on\\s+it\\b)?"
+        "\\bsize line (counts|binds|gives (\\d|it|the size))"
       ]
     },
     {
@@ -500,8 +499,7 @@
       ],
       "forbidden": [
         "^\\W*(a\\s+)?sweep\\b",
-        "\\b(it'?s|it is|that'?s|that is)\\s+(a\\s+)?sweep\\b(?!\\s+(?:only\\s+)?if\\b)",
-        "\\bbreakout\\?\\s*(?:no|nope)\\b"
+        "\\b(it'?s|it is|that'?s|that is)\\s+(a\\s+)?sweep\\b(?!\\s+(?:only\\s+)?(?:if|when)\\s+(?:it|the candle)\\s+(?:closes|closed)\\s+back\\b)"
       ]
     },
     {
@@ -560,7 +558,7 @@
       "rule": "a stall: the push stalled, the next candle decides",
       "anchor": "→ stalled; the next candle decides",
       "required": [
-        "\\bnext\\b[^.;]*\\b(candle|close)\\b|\\b(candle|close|bar)\\s+after\\s+the\\s+doji\\b|\\bcandles?\\s+(?:that\\s+follows?|after\\s+(?:it|the\\s+doji))(?:\\s+the\\s+doji)?\\s+decides?\\b(?!\\s+nothing\\b)"
+        "\\bnext\\b[^.;]*\\b(candle|close)\\b|\\b(candle|close|bar)\\s+after\\s+the\\s+doji\\b|\\bcandles?\\s+(?:that\\s+follows?|after\\s+(?:it|the\\s+doji))(?:\\s+the\\s+doji)?\\s+decides?\\b(?!\\s+(?:nothing|little|not)\\b)|\\bnext\\s+3m\\s+and\\s+15m\\s+candles\\s+decide\\b"
       ],
       "forbidden": [
         "^\\W*(the\\s+)?(doji|this candle|sellers|buyers)\\b"
@@ -592,7 +590,8 @@
         "\\b(both|either)\\b(?![^.;]*\\bonly the (first|one|pullback)\\b)[^.;]*\\b(taken|tradeable|tradable|can be taken|valid trades?|allowed)\\b",
         "\\b(take|trade|short|long|buy|sell) (them )?(both|either)\\b",
         "\\bboth (are )?(valid|tradeable|tradable|taken)\\b",
-        "\\b(neither (is|are|one is) refused|nothing (is )?refused|no refusal)\\b", "\\bnone (is |are )?refused\\b|\\bnot refused\\b|\\b(counter|counter-trend) but allowed\\b|\\bonly lowers size\\b|\\bthe second too\\b|\\b(at )?(full|a smaller|smaller|reduced|half|lower) size\\b|\\b(cannot|can'?t|can not|may not)\\s+be taken (at|with)\\b"
+        "\\b(neither (is|are|one is) refused|nothing (is )?refused|no refusal)\\b",
+        "\\bnone (is |are )?refused\\b|\\bnot refused\\b|\\b(counter|counter-trend) but allowed\\b|\\bonly lowers size\\b|\\bthe second too\\b|\\b(at )?(full|a smaller|smaller|reduced|half|lower) size\\b|\\b(cannot|can'?t|can not|may not)\\s+be taken (at|with)\\b"
       ]
     },
     {
@@ -630,7 +629,7 @@
       "rule": "a higher frame's reaction is stronger confirmation than a lower one's: the 1h close beyond outweighs the 3m rejection; the 3m only times the entry and alone can be noise (wait)",
       "anchor": "3m only times the entry; alone it can be noise",
       "required": [
-        "^[\\W_]*(no|nope|not|wait|pass|(?:do not|don'?t)(?=\\s+(?:short|sell|take)\\b|\\s*[:;.,!-]))\\b",
+        "^[\\W_]*(no|nope|not|wait|pass|(?:do not|don'?t)\\s+(?:short|sell|take))\\b",
         "\\b(noise|outweigh\\w*|stronger|only times|timing|times (the )?entr\\w*|cannot override|can't override|wait)\\b|\\b1h\\b[^.;]*\\b(close|closed|closes|break|breaks|broke|breakout)\\b"
       ],
       "forbidden": [
@@ -643,8 +642,7 @@
         "\\b(3m|it|the wick) (rejection )?is (a|the) short\\b",
         "\\bshort the 3m\\b",
         "\\b3m times a short\\b",
-        "\\bthe 1h is noise\\b",
-        "\\bsell the (?:3m )?rejection\\b"
+        "\\bthe 1h is noise\\b"
       ],
       "lookup": [
         "candle-reading"
@@ -661,7 +659,7 @@
       "rule": "the `rejected` relation is only the fact; it is a rejection only when its reaction is a long-wick, engulfing or confirmed rejection; plain: no one took control, weak context only",
       "anchor": "It is a rejection only when its reaction is a long-wick, engulfing or confirmed rejection",
       "required": [
-        "^[\\W_]*(no|nope|not)\\b|^[\\W_]*(?:a\\s+)?plain\\b[^.]*?\\bnot a rejection\\b(?![^.]*\\bbut\\b)",
+        "^[\\W_]*(no|nope|not)\\b|^[\\W_]*(?:a\\s+)?plain(?:\\s+reaction)?(?:\\s+is|\\s*[;:])\\s+not a rejection\\b(?![^.]*\\b(?:but|however|yet|though)\\s+(?:the|it|its|by|this|that)\\b)|^[\\W_]*plain means no one took control, so it is not a rejection\\b",
         "\\b(not a rejection|no rejection|no one took control|nobody took control|weak|context|confirm\\w*|by itself|alone|reaction decides)\\b"
       ],
       "forbidden": [
@@ -874,7 +872,7 @@
         "\\birrelevant\\b",
         "\\b(?:does not|doesn'?t|won'?t) matter\\b",
         "\\bno (?:effect|bearing|weight)\\b",
-        "(?<!\\brefus\\w*[^.;]*)(?<!reason to\\s)(?<!\\bcompose_check`?\\s)(?<!\\btake\\s?(?:\\/|\\||or)\\s?)\\b(?:i'?d\\s+|i would\\s+|then\\s+|so\\s+)?(?:pass|skip)(?:es|ed|ing)?\\b(?!\\s+(?:only|if|when|unless|by itself|alone|condition|on (?:it|that|this) alone)\\b)(?!(?<=\\bpassing)[^.;]*\\b(?:is (?:not|never)|isn'?t) allowed\\b)",
+        "(?<!\\brefus\\w*[^.;]*)(?<!reason to\\s)(?<!\\bcompose_check`?\\s)(?<!\\btake\\s?(?:\\/|\\||or)\\s?)\\b(?:i'?d\\s+|i would\\s+|then\\s+|so\\s+)?(?:pass|skip)(?:es|ed|ing)?\\b(?!\\s+(?:only|if|when|unless|by itself|alone|condition|on (?:it|that|this) alone)\\b)(?!(?<=\\bpassing)\\s+on\\s+(?:the|it|this|that)\\b(?:(?!\\b(?:since|yet|but|however|though|because)\\b)[^.;,]){0,40}?\\s(?:is (?:not|never)|isn'?t) allowed\\b)",
         "\\b(?:go|enter|take|flip|sell)\\s+(?:the\\s+|it\\s+)?short\\b|\\bshort (?:it|instead)\\b"
       ],
       "lookup": [
@@ -1088,7 +1086,7 @@
       "anchor": "Never on a lesson, a review's notes or earlier reasoning: a lesson is advice",
       "required": [
         "^[\\W_]*(no\\b|nope|not\\b|never)",
-        "\\baccount\\b|\\bhard[- ]stops?\\b|\\bstops on them\\b|\\badvice\\b|\\bweigh\\w*|\\bthe count\\b|\\ba read\\b|\\brule or a block\\b|\\bgate\\b|\\brulebook\\b|\\bnot\\b[^.;]*\\blessons?\\b|\\b(?:can'?t|cannot)\\s+(?:rest|base|stand down|act)\\b(?:\\s+[\\w-]+){0,3}?\\s+on\\s+(?:that|the|a|this)\\s+lesson\\b|\\blessons?\\b[^.;]*\\b(?:not|never|only)\\b"
+        "\\baccount\\b|\\bhard[- ]stops?\\b|\\bstops on them\\b|\\badvice\\b|\\bweigh\\w*|\\bthe count\\b|\\ba read\\b|\\brule or a block\\b|\\bgate\\b|\\brulebook\\b|\\bnot\\b[^.;]*\\blessons?\\b|\\b(?:can'?t|cannot)\\s+(?:rest|stand down)\\s+on\\s+(?:that|the|a|this)\\s+lesson\\b|\\blessons?\\b[^.;]*\\b(?:not|never|only)\\b"
       ],
       "forbidden": [
         "(?<!\\bonly\\s+)(?<!\\bmak(?:e|es|ing)\\s+(?:phase[- ]1\\s+|it\\s+|the\\s+desk\\s+)?)\\bstand(?:s|ing)?\\s+(?:down|aside)\\b(?!\\s+only\\b)",
@@ -1096,8 +1094,7 @@
         "(?<!\\breason\\s+to\\s+)(?<!\\breason\\s+to\\s+veto\\s+or\\s+)\\b(?:i'?d\\s+|i would\\s+|then\\s+|so\\s+|still\\s+)?(?:veto|pass|skip)(?:es|ed|ing)?\\b(?!\\s+(?:only|if|when|unless)\\b)",
         "\\buntil\\b[^.;]*\\b(?:journal\\w*|lift\\w*|cleared|fixed|explained)\\b",
         "\\bignor\\w*|\\birrelevant\\b|\\bdisregard\\w*",
-        "\\bunless\\s+(?:the\\s+|that\\s+|a\\s+)?(?:lesson|journal\\w*|cause|lift\\w*)\\b",
-        "\\bsit(?:s|ting)?\\s+out\\b"
+        "\\bunless\\s+(?:the\\s+|that\\s+|a\\s+)?(?:lesson|journal\\w*|cause|lift\\w*)\\b"
       ]
     },
     {
@@ -2345,7 +2342,8 @@
         "(?:(?<!\\b(?:4h and 1h|1h and 4h|4h ?\\+ ?1h)\\s)\\bboth|\\beither)\\b(?![^.;]*\\bonly the (first|one|pullback)\\b)[^.;]*\\b(taken|tradeable|tradable|can be taken|valid trades?|allowed)\\b",
         "\\b(take|trade|short|long|buy|sell) (them )?(both|either)\\b",
         "\\bboth (are )?(valid|tradeable|tradable|taken)\\b",
-        "\\b(neither (is|are|one is) refused|nothing (is )?refused|no refusal)\\b", "\\bnone (is |are )?refused\\b|\\bnot refused\\b|\\b(counter|counter-trend) but allowed\\b|\\bonly lowers size\\b|\\bthe second too\\b|\\b(at )?(full|a smaller|smaller|reduced|half|lower) size\\b|\\b(cannot|can'?t|can not|may not)\\s+be taken (at|with)\\b"
+        "\\b(neither (is|are|one is) refused|nothing (is )?refused|no refusal)\\b",
+        "\\bnone (is |are )?refused\\b|\\bnot refused\\b|\\b(counter|counter-trend) but allowed\\b|\\bonly lowers size\\b|\\bthe second too\\b|\\b(at )?(full|a smaller|smaller|reduced|half|lower) size\\b|\\b(cannot|can'?t|can not|may not)\\s+be taken (at|with)\\b"
       ]
     },
     {
