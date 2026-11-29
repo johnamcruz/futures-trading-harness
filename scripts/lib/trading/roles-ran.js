@@ -370,15 +370,21 @@ function sentenceRefusal(line, rest) {
 // A list item with its own short label: a marker or numbering, markup, up to four words, ':' ("- **Trigger:** a short at
 // ...", "1. Context: the window is open"); [1] the label, [2] its value.
 const LABELLED_ITEM = /^\s*(?:[-*+•]|\d+[.)])\s+[*_`]*([A-Za-z][A-Za-z0-9'/-]*(?:\s+[A-Za-z0-9'/-]+){0,3})[*_`]*\s*:[*_`]*\s*(.*)$/;
-// Prose that refuses without a refusal word: an entry not taken ("do not take this trade"), a limit breached or hit.
-const PROSE_REFUSAL = /\b(?:do\s+not|don't|will\s+not|won't|cannot|can't|should\s+not|shouldn't|must\s+not)\s+(?:take|enter|trade|place|approve)\b|\bbreach(?:ed|es)?\b|\b(?:stop|limit)\s+(?:is\s+|was\s+)?(?:hit|reached)\b/i;
+// Prose that refuses without a refusal word: an entry not taken ("do not take this trade", "unable to approve", "not a
+// trade I can approve"), a limit breached, a stop or limit hit or reached.
+const PROSE_REFUSAL = /\b(?:do\s+not|don't|will\s+not|won't|would\s+not|wouldn't|cannot|can't|should\s+not|shouldn't|must\s+not|unable\s+to)\s+(?:\w+\s+)?(?:take|enter|trade|place|approve)\b|\bnot\b[^.;]{0,40}\bapprove\b|\bbreach(?:ed|es)?\b|\b(?:stop|limit)\s+(?:is\s+|was\s+)?(?:hit|reached)\b/i;
 // A refusal anywhere in a line: a refusal sentence (a veto word among them), a strong refusal, or refusing prose.
 const statesRefusal = s => SENTENCE_REFUSAL.test(s) || STRONG_REFUSAL.test(s) || PROSE_REFUSAL.test(s);
 // A list item's value that states a size: a zero or x0, a size word (zero, none, ...), a bare count ("2", "0 contracts"),
 // or a smaller size ("trim to 1", "reduced to 2", "halved"). Arithmetic that leads with a count ("6 x 86 ticks ...") is none.
 const SIZE_VALUE = /^[^A-Za-z0-9]*(?:x\s*)?0(?:\.0+)?(?![.\d])|^[^A-Za-z0-9]*\d+\s*(?:contracts?|lots?|micros?|minis?)?\s*[.,;]?\s*$/i;
 const SMALLER = /\b(?:cut|cuts|trim|trims|trimmed|reduce|reduces|reduced|lower|lowers|lowered|scaled?\s+down|down)\s+to\b|\bhal(?:f|ve|ves|ved)\b/i;
-const statesSizeValue = v => SIZE_VALUE.test(v) || NO_SIZE.has(firstWord(v)) || SMALLER.test(v);
+// A value led by a size ("size 0", "approve at 1", "at 2"); a size later in a value ("..., 2.47R, size 6.") restates the
+// order's own and is none.
+const SIZE_LED = /^[^A-Za-z0-9]*(?:size\s+\d|(?:approve[sd]?|take|enter)\s+(?:it\s+)?at\s+\d|at\s+\d)/i;
+const statesSizeValue = v => SIZE_VALUE.test(v) || SIZE_LED.test(v) || NO_SIZE.has(firstWord(v)) || SMALLER.test(v);
+// After a timeframe: a count, a zero multiplier or a size ("0 contracts", "x0", "size 1", "only 1"), or a smaller size.
+const COUNT_AFTER = /\b\d+\s*(?:contracts?|lots?|micros?|minis?)\b|\bx\s*0\b|\bsize\s+\d|\bonly\s+\d/i;
 /**
  * A mid-line label at its line's end heading a list ("Checks behind the verdict:" over "- **Trigger:** ..."), with no
  * refusal anywhere in the list: the next non-empty line a labelled item with a value, the first value not a number;
@@ -394,6 +400,8 @@ function listUnder(lines, i) {
     const value = item ? item[2] : lines[k];
     if (item && (!item[2].trim() || REFUSALS.has(firstWord(item[1])))) return false;
     if (REFUSALS.has(firstWord(value)) || statesSizeValue(value) || statesRefusal(lines[k])) return false;
+    // The label and its value read together ("- trim: to 2", "- **Loss limit:** hit").
+    if (item && (SMALLER.test(`${item[1]} ${value}`) || PROSE_REFUSAL.test(`${item[1]} ${value}`))) return false;
   }
   return true;
 }
@@ -410,6 +418,7 @@ function timeframeOnly(word, lines, i, after) {
   const at = new RegExp(`\\b${word}\\b`, 'i').exec(after);
   if (!at || !AFTER_TIMEFRAME.test(after.slice(at.index + at[0].length))) return false;
   if (statesRefusal(lines[i]) || [...String(after).matchAll(/[A-Za-z0-9]+/g)].some(t => REFUSALS.has(t[0].toLowerCase()))) return false;
+  if (COUNT_AFTER.test(after) || SMALLER.test(after)) return false;
   const j = lines.findIndex((l, k) => k > i && l.trim());
   return j === -1 || !(statesRefusal(lines[j]) || REFUSALS.has(firstWord(lines[j])));
 }
@@ -516,7 +525,8 @@ const approvingLines = text => decisionLines(text).filter(l => l.keyword === 've
 /**
  * The line a report's verdict was decided on (verdictOf's own reading, never a second one), trimmed, or '':
  *   APPROVE   the first approving VERDICT line (a markdown heading never is: "## Phase 2 verdict: MNQ long" decides nothing)
- *   VETO      the first decision line that refuses (not approve/take), else the first line saying veto
+ *   VETO      the first line-start VERDICT line that refuses, else the first refusing line not restatable, else the
+ *             first decision line that refuses (not approve/take), else the first line saying veto
  *   none      '' (no verdict line)
  * What the runner hands the trade-executor and names in a veto's why.
  */
@@ -526,8 +536,10 @@ function decisiveLine(text) {
   if (v === 'APPROVE') return one(approvingLines(text)[0].line);
   if (v !== 'VETO') return '';
   const lines = decisionLines(text);
-  // A real refusal before a restatable one (the VETO line, not the checks list above it).
-  const refusing = lines.find(l => !AGREE.has(l.word) && !l.restatable) || lines.find(l => !AGREE.has(l.word)) || lines.find(l => VETO_WORD.test(l.line));
+  // A line-start refusing VERDICT line first ("VERDICT: VETO - room"), whatever mid-line refusal comes before it; then a
+  // refusal not restatable; then any.
+  const refusing = lines.find(l => !AGREE.has(l.word) && l.keyword === 'verdict' && l.mid === false) || lines.find(l => !AGREE.has(l.word) && !l.restatable)
+    || lines.find(l => !AGREE.has(l.word)) || lines.find(l => VETO_WORD.test(l.line));
   if (refusing) return one(refusing.line);
   // The report says VETO elsewhere (verdictProblem's last rule): that line, as shown.
   const veto = plainLine(String(text || '')).split(/\r\n|\r|\n/).find(l => VETO_WORD.test(l));

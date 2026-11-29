@@ -456,7 +456,7 @@ test('runEntry: prose naming the verdict (fix/verdict-line-misread): a checks li
   }
   // The same prose around a real VETO: vetoed on its own line, no restatement, no order.
   const VETO = 'VERDICT: VETO - room: stand aside';
-  for (const [label, text] of [['case A', `${CHECKS}\n${VETO}\n${FACTS}`], ['case B', `7 Risk: on the prop_portfolio full verdict, 1h up, 4h up.\nSize: 1\n${VETO}\n${FACTS}`]]) {
+  for (const [label, text] of [['case A', `${CHECKS}\n${VETO}\n${FACTS}`], ['case B', `7 Risk: on the prop_portfolio full verdict, 1h up, 4h up.\n${VETO}\n${FACTS}`]]) {
     const s = setup(p2(text));
     const r = await E.runEntry(s.deps, s.cycle());
     assert.deepStrictEqual([s.calls.map(c => c.role), r.entry.outcome, r.entry.why, s.journal], [['phase2'], 'vetoed', VETO, []], label);

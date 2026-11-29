@@ -546,6 +546,12 @@ test('verdict reading, fail closed: a real VETO, a conflicting refusal, or a ref
     assert.match(RR.decisiveLine(text), /VETO/, text);
     assert.strictEqual(RESTATE.restateDue(text), null, text);
   }
+  // The veto's line is a line-start refusing VERDICT line before any mid-line refusal, marked or not.
+  for (const before of ['Room is short; decision pass.', 'the sizing verdict, 1m only', 'on the full verdict, 1h up', `${CHECKS}`]) {
+    assert.strictEqual(RR.decisiveLine(`${before}\n${VETO_LINE}`), VETO_LINE, before);
+  }
+  // With no such line, a refusal that is not restatable before a restatable one.
+  assert.strictEqual(RR.decisiveLine(`${CHECKS}\nRoom is short; decision pass.\n${V3}`), 'Room is short; decision pass.');
   // A second VERDICT-keyword refusal beside the shape: a veto, never restated.
   for (const other of [VETO_LINE, 'VERDICT: skip', 'Sizing verdict: skip x0.5', 'The verdict: stand aside']) {
     for (const text of [`${other}\n${CASE_A(A_APPROVE)}`, `${CASE_A(A_APPROVE)}\n${other}`, `${other}\n${CASE_B()}`, `${CASE_B()}\n${other}`]) {
@@ -584,6 +590,18 @@ test('verdict reading, fail closed: a real VETO, a conflicting refusal, or a ref
     'the sizing verdict, 1m only', // a timeframe-shaped count: no direction, timeframe or end after it
     'On the sizing verdict 2m contracts, not 3.',
     'on the full verdict, 1h up\nskip this one', // a refusal on the next line
+    // Review round 3: a count, a zero or a smaller size after the timeframe; a size in a list value; label and value
+    // read together; more refusing prose; the next line led by a refusal word; a stop or limit hit or reached.
+    'on the full verdict, 1h up, 0 contracts', 'on the full verdict, 1h up, x0', 'on the full verdict, 1h up - trim to 1', 'on the full verdict, 1h up, 2 contracts',
+    'on the full verdict, 15m ranging, size 1', 'on the full verdict, 1h up but only 1 contract',
+    'Checks behind the verdict:\n- **Trigger:** the long\n- **Size:** size 0', 'Checks behind the verdict:\n- **Trigger:** the long\n- **Result:** approve at 1',
+    'Checks behind the verdict:\n- **Trigger:** the long\n- **Result:** size 2', 'Checks behind the verdict:\n- trim: to 2', 'Checks behind the verdict:\n- **Loss limit:** hit',
+    'Checks behind the verdict:\n- **Trigger:** the long\n- **Daily:** the stop was reached', 'Checks behind the verdict:\n- **Result:** unable to approve',
+    'Checks behind the verdict:\n- **Result:** this is not a trade I can approve', 'Checks behind the verdict:\n- **Result:** I would not approve it',
+    'Checks behind the verdict:\n- **Result:** I wouldn\'t take it',
+    'On the full verdict, 1h up\nHold for the next close.',
+    'Checks behind the verdict:\n- **Trigger:** the long\n  then trim to 1 after the loss', // a smaller size on a continuation line
+    'Checks behind the verdict:\n- **Trigger:** the long\n  so do not take it', // refusing prose on a continuation line
     'Room is short on the full verdict, 1h up; skip this one.', // a refusal after the timeframe
     'on the full verdict, 1h up, so stand aside', // a strong refusal after it
     'on the full verdict, 1h up, hold', // a refusal word after it
