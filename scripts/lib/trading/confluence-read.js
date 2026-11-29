@@ -75,6 +75,7 @@ const HOLE = '\uE000';
 const TOTALS = /\bfor\s*(?:[:=]\s*)?(\d+)\s*(\uE000\s*)?(?:[,;]\s*)?against\s*(?:[:=]\s*)?(\d+)\s*(\uE000\s*)?(?:[,;]\s*)?neutral\s*(?:[:=]\s*)?(\d+)(\s*\uE000)?/i;
 // Another vote count, either order: a vote word by a whole number, then a separator, a bracket, the end or another vote
 // word (so never a number glued to a unit, a price's decimals or a time: `1h`, `0.5R`, `10:30`, `10:09 against`).
+const OTHER_COUNT = /\b(?:for|against|neutral)\s*(?:\(\s*\d+\s*\)|[-\u2013\u2014]\s*\d|[\uFF10-\uFF19]|(?:zero|one|two|three|four|five|six)\b|\d+\s*\.(?!\d)|\d+\s*\/\s*\d)|\b\d+\s*\/\s*\d+\s*\/\s*\d+\b/i;
 const COUNT = /\b(?:for|against|neutral)\s*(?:[:=]\s*)?\d+(?=\s*(?:[,;|()\uE000]|$|(?:for|against|neutral)\b))|(?<![\w.:])\d+\s*(?:for|against|neutral)\b(?=\s*(?:[,;|()\uE000]|$|\d))/i;
 // Outside the counts, what lets the brackets vote: nothing but punctuation and spaces.
 const BARE = /^[\s.,;:!*_`"'|>#-]*$/;
@@ -218,8 +219,10 @@ function readLine(rest) {
   // side's. Main's own form (no bracket in the counts) loses its totals only to a second count of its own grammar.
   const expand = (part, from) => part.split(HOLE).map((p, i) => (i ? `(${groups[from + i - 1].text}) ${p}` : p)).join('');
   const outside = m ? `${expand(top.slice(0, m.index), 0)} ${expand(top.slice(at), g)}` : '';
-  const bracketed = Boolean(m && (m[2] || m[4] || m[6]));
-  if (m && (TOTALS.test(`${top.slice(0, m.index)} ${top.slice(at)}`) || (bracketed && COUNT.test(outside)))) return { totals: null, votes: null, grouping: null, reasons: null, why: 'two counts in the line: neither read', listed: [], voted: 0 };
+  // Counts read through a bracket on for or against (main never read them) also refuse a second count in another form
+  // (`for (1)`, `1/4/1`, `for - 1`, `for 1.`, fullwidth digits, number words). A bracket on neutral alone is main's own form.
+  const bracketed = Boolean(m && (m[2] || m[4]));
+  if (m && (TOTALS.test(`${top.slice(0, m.index)} ${top.slice(at)}`) || (bracketed && (COUNT.test(outside) || OTHER_COUNT.test(outside))))) return { totals: null, votes: null, grouping: null, reasons: null, why: 'two counts in the line: neither read', listed: [], voted: 0 };
   const totals = m ? { for: Number(m[1]), against: Number(m[3]), neutral: Number(m[5]) } : null;
   const tail = top.slice(at).split(HOLE).map((part, i) => (i ? remarkOf(groups[g++]) + part : part)).join('');
   const entries = [];

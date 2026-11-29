@@ -604,3 +604,23 @@ test('review L5: every unknown record has the same keys as a read one (reasons a
   const thrown = C.cycleConfluenceRead({ text: { toString() { throw new Error('boom'); } } });
   assert.deepStrictEqual([thrown.status, thrown.reasons, thrown.grouping, thrown.votes, thrown.counts], ['unknown', null, null, null, null]);
 });
+
+test('review round 3 L1: a bracket on neutral alone keeps main\'s totals beside a tail with "for 3" prose', () => {
+  for (const rest of ['for 4, against 1, neutral 1 (liquidity): structure held for 3, location for', 'for 4, against 1, neutral 1 (participation): wait for 2, then enter']) {
+    const r = P(rest);
+    assert.notStrictEqual(r.status, 'unknown', rest);
+    assert.deepStrictEqual(r.counts, { for: 4, against: 1, neutral: 1 }, rest);
+  }
+});
+
+test('review round 3 L2: an "=" second count after bracketed counts is a second count', () => {
+  assert.strictEqual(P(`${B6}; short for=1, against=4`).status, 'unknown');
+});
+
+test('review round 3 L3: after bracketed counts, a second count in another form reads nothing', () => {
+  for (const tail of ['; short for (1), against (4), neutral (1)', '; short 1/4/1', '; short for one, against four', '; short for - 1, against - 4', '; short for 1. against 4.', '; short for １, against ４']) {
+    const r = P(`${B6}${tail}`);
+    assert.deepStrictEqual([r.status, r.counts], ['unknown', null], tail);
+  }
+  assert.deepStrictEqual(P(`${B6}; wait for 10:30, price 19000 against resistance, held for 5 bars`).counts, { for: 3, against: 1, neutral: 2 }, 'times and prices are no count');
+});
