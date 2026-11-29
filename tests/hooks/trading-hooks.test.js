@@ -3893,6 +3893,47 @@ test('order gate wiring: phase2-size on the replay\'s real phase-2 reports (fix/
   assert.match(text(gp.byId[1]), /\[phase2-size\] Risk-manager phase 2's approval states no size the gate can read/);
 });
 
+test('order gate wiring: prose naming the verdict is no decision (fix/verdict-line-misread), in the hook and the gateway: a checks list under "Checks behind the verdict:" and "full verdict, 1h up" approve at their size; the same prose with a VETO line is refused', async () => {
+  const content = c => JSON.stringify({ type: 'assistant', message: { content: [c] } });
+  const skills = ['trade-session', 'multi-timeframe-analysis', 'strategy-library', 'strategy-scan', 'strategy-gate-checks', 'setup-judgment', 'trade-plan'].map(skill => content({ type: 'tool_use', name: 'Skill', input: { skill } }));
+  const role = (id, subagent_type, text) => [content({ type: 'tool_use', id, name: 'Task', input: { subagent_type, prompt: 'p' } }),
+    JSON.stringify({ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: id, content: text } ] } })];
+  const cycle = p2 => [...skills, ...['market-structure-analyst', 'trend-momentum-analyst', 'volume-liquidity-analyst', 'risk-manager'].flatMap((t, i) => role(`a${i}`, t, 'report')), ...role('p2', 'risk-manager', p2)].join('\n');
+  const CHECKS = 'Checks behind the verdict:\n- **Trigger:** the compose record\'s trade_lifecycle long is the entry: stop 40 ticks, size 2.\n- **Risk:** 2 x 40 ticks x $0.50 = $40.00, under the cap.\n';
+  const cases = [
+    ['case A', `${CHECKS}\nSize: 2\nVERDICT: APPROVE - size 2, risk $40.00, trade_lifecycle long with the 1h up trend, 2R\nFACTS: none`],
+    ['case B', 'Size: 2\nVERDICT: APPROVE - size 2, risk $40.00, trade_lifecycle long (stop 40 ticks, 2R) on the prop_portfolio full verdict, 1h up, 4h up, late morning window\nFACTS: none'],
+  ];
+  const vetoes = [['case A veto', `${CHECKS}\nVERDICT: VETO - room: stand aside\nFACTS: none`], ['case B veto', 'On the prop_portfolio full verdict, 1h up, 4h up.\nVERDICT: VETO - room: stand aside\nFACTS: none']];
+  const { env, dir } = setup([{ ts: minutesAgo(5), kind: 'plan', contractId: entryOrder().contractId, text: 'plan' }],
+    { FTH_AUTONOMOUS: '1', FTH_ROLE_SKILLS: 'full', FTH_CYCLE: 'full', FTH_SYMBOLS: 'MNQ' });
+  const transcript = path.join(dir, 'session.jsonl');
+  const gdir = tmpDir();
+  const stream = path.join(gdir, 'cycle-transcript.jsonl');
+  const auto = { FTH_AUTONOMOUS: '1', FTH_ROLE_SKILLS: 'full', FTH_CYCLE: 'full', FTH_SYMBOLS: 'MNQ', FTH_CYCLE_TRANSCRIPT: stream, FAKE_POSITIONS: LONG1 };
+  const text = r => r.result.content[0].text;
+  for (const [label, report] of cases) {
+    // The hook: at its size no roles-ran or phase2-size refusal; over it, phase2-size.
+    fs.writeFileSync(transcript, cycle(report));
+    assert.doesNotMatch(gate({ ...orderPayload({ ...ORDER, size: 2 }), transcript_path: transcript }, env).stderr, /\[roles-ran\]|\[phase2-size\]/, label);
+    const over = gate({ ...orderPayload({ ...ORDER, size: 3 }), transcript_path: transcript }, env).stderr;
+    assert.match(over, /\[phase2-size\] size 3 is over the 2 risk-manager phase 2 approved/, label);
+    assert.doesNotMatch(over, /\[roles-ran\]/, `${label}: the approval is read as one`);
+    // The gateway.
+    fs.writeFileSync(stream, cycle(report));
+    const g = await gatewayRun(auto, [call(1, 'place_order', { ...ORDER, size: 2 }), call(2, 'place_order', { ...ORDER, size: 3 })], { dir: gdir });
+    assert.doesNotMatch(text(g.byId[1]), /\[roles-ran\]|\[phase2-size\]/, label);
+    assert.match(text(g.byId[2]), /\[phase2-size\] size 3 is over the 2 risk-manager phase 2 approved/, label);
+  }
+  for (const [label, report] of vetoes) {
+    fs.writeFileSync(transcript, cycle(report));
+    assert.match(gate({ ...orderPayload({ ...ORDER, size: 2 }), transcript_path: transcript }, env).stderr, /\[roles-ran\][^\n]*its latest verdict is not "VERDICT: APPROVE"/, label);
+    fs.writeFileSync(stream, cycle(report));
+    const g = await gatewayRun(auto, [call(1, 'place_order', { ...ORDER, size: 2 })], { dir: gdir });
+    assert.match(text(g.byId[1]), /\[roles-ran\][^\n]*its latest verdict is not "VERDICT: APPROVE"/, label);
+  }
+});
+
 test('order gate wiring: phase 2 restated (feat/phase2-restate-retry), in the hook and the gateway: both read the same decisive record, the latest in the role record; its size never above the first VERDICT line\'s, however large the restatement says', async () => {
   const RR = require('../../scripts/lib/trading/runner-roles');
   const { restateDue, readRestatement } = require('../../scripts/lib/trading/phase2-restate');

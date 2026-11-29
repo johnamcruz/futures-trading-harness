@@ -430,6 +430,30 @@ test('runEntry: the trade-executor gets the decisive VERDICT line phase 2 approv
   }
 });
 
+test('runEntry: prose naming the verdict is no decision (fix/verdict-line-misread): a checks list under "Checks behind the verdict:" and "full verdict, 1h up" on the VERDICT line approve and execute, no restatement; the same prose with a VETO line still vetoes', async () => {
+  const p2 = text => ({ roles: { phase2: { ok: true, timedOut: false, text, tools: ['harness_order_plan'], lookups: [], output: '' } } });
+  const FACTS = 'FACTS: window opening drive; trend long allowed';
+  const CHECKS = 'Size is 1 MNQ; nothing cuts it.\n\nChecks behind the verdict:\n- **Trigger:** the compose record\'s trade_lifecycle long is the entry: limit 21500, stop 21490 (40 ticks), size 1.\n- **Risk:** 1 x 40 ticks x $0.50 = $20.00, under the cap.\n';
+  const A = 'VERDICT: APPROVE - size 1, risk $20.00, trade_lifecycle long with the 1h up trend, 2R';
+  const B = 'VERDICT: APPROVE - size 1, risk $20.00, trade_lifecycle long limit 21500 (stop 40 ticks, target 80 ticks, 2R) on the prop_portfolio full verdict, 1h up, 4h up, late morning window';
+  for (const [label, text, line] of [['case A', `${CHECKS}\nSize: 1\n${A}\n${FACTS}`, A], ['case B', `7 Risk: order_plan gives 1 MNQ, stop 40 ticks, $20.00.\nSize: 1\n${B}\n${FACTS}`, B]]) {
+    const s = setup(p2(text));
+    const r = await E.runEntry(s.deps, s.cycle());
+    assert.deepStrictEqual(s.calls.map(c => c.role), ['phase2', 'trade-executor'], `${label}: no restatement, the executor runs`);
+    assert.strictEqual(r.entry.outcome, 'executed', label);
+    assert.strictEqual(r.entry.vetoBasis, undefined, label);
+    assert.deepStrictEqual(r.entry.size, { approved: 1, record: 1, ordered: 1 }, label);
+    assert.ok(s.calls[1].request.includes(`The risk manager's line: ${line}.`), `${label}: ${s.calls[1].request}`);
+  }
+  // The same prose around a real VETO: vetoed on its own line, no restatement, no order.
+  const VETO = 'VERDICT: VETO - room: stand aside';
+  for (const [label, text] of [['case A', `${CHECKS}\n${VETO}\n${FACTS}`], ['case B', `7 Risk: on the prop_portfolio full verdict, 1h up, 4h up.\n${VETO}\n${FACTS}`]]) {
+    const s = setup(p2(text));
+    const r = await E.runEntry(s.deps, s.cycle());
+    assert.deepStrictEqual([s.calls.map(c => c.role), r.entry.outcome, r.entry.why, s.journal], [['phase2'], 'vetoed', VETO, []], label);
+  }
+});
+
 test('runEntry: phase 2\'s approved size sets the order: exactly the smaller of it and the record\'s (a cut built by order_plan); no readable size, or order_plan over it, no order', async () => {
   const p2 = text => ({ roles: { phase2: { ok: true, timedOut: false, text, tools: ['harness_order_plan'], lookups: [], output: '' } } });
   const FACTS = 'FACTS: window opening drive; trend long allowed';
