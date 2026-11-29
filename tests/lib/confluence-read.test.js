@@ -346,10 +346,10 @@ test('bracketed totals: the five real shapes read their totals (a missing neutra
 });
 
 test('bracketed totals: votes when every bracket names its categories plainly (bare or "category:") and all six add to the totals', () => {
-  const labelled = P('for 5 (structure: 1h down, 15m CHoCH down; location: below VWAP and session value; trigger: 15m displacement; participation: 3.54x vol; context: VWAP, value), against 0, neutral 1 (liquidity: untaken overnight low below, prior close above). The 3m engulfing is timing.');
+  const labelled = P('for 5 (structure: 1h down, 15m CHoCH down; location: below VWAP and session value; trigger: 15m displacement; participation: 3.54x vol; context: VWAP, value), against 0, neutral 1 (liquidity: untaken overnight low below, prior close above).');
   assert.deepStrictEqual([labelled.status, labelled.totalsMatch, labelled.reasons], ['read', true, 'read']);
   assert.deepStrictEqual(labelled.votes, { structure: 'for', location: 'for', liquidity: 'neutral', trigger: 'for', participation: 'for', context: 'for' });
-  const bare = P('for 0, against 3 (structure, location, context), neutral 3 (trigger, liquidity, participation): no valid setup');
+  const bare = P('for 0, against 3 (structure, location, context), neutral 3 (trigger, liquidity, participation):');
   assert.deepStrictEqual([bare.status, bare.counts], ['read', { for: 0, against: 3, neutral: 3 }]);
   assert.deepStrictEqual(bare.votes, { structure: 'against', location: 'against', liquidity: 'neutral', trigger: 'neutral', participation: 'neutral', context: 'against' });
   const md = P('**for 4 (Structure, `location`, trigger, context); against 0; neutral 2 (liquidity, participation.)**');
@@ -439,15 +439,17 @@ test('bracketed totals: two counts in one line (a side each) are unknown, never 
   assert.strictEqual(plain.status, 'unknown');
 });
 
-test('bracketed totals: votes stated in the tail win; one disagreeing drops the brackets\' votes', () => {
+test('bracketed totals: a tail after the counts leaves the brackets unread; its stated votes read as before', () => {
   const agree = P('for 4 (structure, location, trigger, context), against 0, neutral 2 (liquidity, participation): structure for');
-  assert.deepStrictEqual([agree.status, agree.votes], ['read', SIX]);
+  assert.deepStrictEqual([agree.status, agree.votes.structure, agree.votes.location, agree.reasons], ['partial', 'for', 'unknown', 'not read']);
   const clash = P('for 4 (structure, location, trigger, context), against 0, neutral 2 (liquidity, participation): structure against');
   assert.deepStrictEqual([clash.status, clash.votes.structure, clash.votes.location, clash.reasons], ['partial', 'against', 'unknown', 'not read']);
   const grouped = P('for 4 (x), against 0, neutral 2 (y): structure, location, trigger, context for; liquidity, participation neutral');
   assert.deepStrictEqual([grouped.status, grouped.votes, grouped.grouping], ['read', SIX, 'kept'], 'the grouped form after bracketed totals');
   const before = P('note (15m rejection): for 4 (structure, location, trigger, context), against 0, neutral 2 (liquidity, participation)');
-  assert.deepStrictEqual([before.status, before.votes], ['read', SIX], 'a bracket before the counts is not theirs');
+  assert.deepStrictEqual([before.status, before.votes, before.reasons, before.counts], ['totals', null, 'not read', { for: 4, against: 0, neutral: 2 }], 'words before the counts: totals only');
+  const marks = P('- **for 4 (structure, location, trigger, context), against 0, neutral 2 (liquidity, participation).** ');
+  assert.deepStrictEqual([marks.status, marks.votes], ['read', SIX], 'only marks and punctuation around the counts');
 });
 
 test('bracketed totals: the hole mark in the input is never a bracket', () => {
@@ -473,6 +475,7 @@ test('bounds: the bracket walk is linear (200k+ characters), and a 2000-characte
     `for 4 (${'structure: (x; y), '.repeat(100)}), against 0, neutral 2 (${'liquidity, '.repeat(60)})`, 'for 1 against 1 '.repeat(120),
     `for${' '.repeat(1990)}1`, `for 1 (${' '.repeat(1990)}`, `for 1 ${C.HOLE.repeat(1990)}`, `for 1 (a) ${' '.repeat(1980)}against`,
     `for 3 (a), against 1 (b), neutral 2 ${'1'.repeat(1960)}x`, '1 '.repeat(990), `for 3 (structure, location, trigger), against 1 (liquidity), neutral 2 (participation, context) ${'for '.repeat(450)}`, `for 3 (structure, location, trigger), against 1 (liquidity), neutral 2 (participation, context) ${'long '.repeat(350)}`,
+    `for 3 (structure, location, trigger), against 1 (liquidity), neutral 2 (participation, context) ${'1 '.repeat(900)}`, `for 3 (structure, location, trigger), against 1 (liquidity), neutral 2 (participation, context) for${' '.repeat(1800)}1x`, `for 3 (structure, location, trigger), against 1 (liquidity), neutral 2 (participation, context) ${'for 1 x '.repeat(220)}`,
   ];
   for (const l of lines) {
     const { r, ms: t } = ms(() => P(l));
@@ -487,16 +490,16 @@ test('bounds: the bracket walk is linear (200k+ characters), and a 2000-characte
 const B6 = 'for 3 (structure, location, trigger), against 1 (liquidity), neutral 2 (participation, context)';
 const V6 = { structure: 'for', location: 'for', liquidity: 'against', trigger: 'for', participation: 'neutral', context: 'neutral' };
 
-test('review M1: a tail that names a category without a readable vote, or a dropped grouping, leaves the brackets unread; never a read without a count', () => {
+test('review M1: a tail after the counts (a bare name, an unclear remark, a dropped grouping, prose) leaves the brackets unread; never a read without a count', () => {
   const dropped = P(`${B6}: location, liquidity against`);
   assert.deepStrictEqual([dropped.grouping, dropped.reasons, dropped.votes.location, dropped.votes.liquidity], ['dropped', 'not read', 'unknown', 'against']);
   assert.notStrictEqual(dropped.status, 'read');
   const forNow = P(`${B6}: location (for now)`);
-  assert.deepStrictEqual([forNow.status, forNow.reasons, forNow.votes], ['totals', 'not read', null], 'an unreadable remark on a category: the brackets are not its vote');
+  assert.deepStrictEqual([forNow.status, forNow.reasons, forNow.votes], ['totals', 'not read', null]);
   const bareTail = P(`${B6}: structure, level`);
   assert.deepStrictEqual([bareTail.status, bareTail.reasons], ['totals', 'not read']);
   const prose = P(`${B6}. Not decisive; the class decides.`);
-  assert.deepStrictEqual([prose.status, prose.votes], ['read', V6], 'prose in the tail names no category: the brackets stand');
+  assert.deepStrictEqual([prose.status, prose.votes, prose.reasons, prose.counts], ['totals', null, 'not read', { for: 3, against: 1, neutral: 2 }], 'an allow-list: any prose after the counts, totals only');
   for (const c of [dropped, forNow, bareTail, prose]) assert.ok(c.status !== 'read' || c.counts, 'a read always has a count');
 });
 
@@ -517,40 +520,74 @@ test('review M2: a labelled reason holding a vote word or another category is no
   assert.deepStrictEqual([ok.status, ok.votes], ['read', V6], 'a reason in plain words still reads');
 });
 
-test('review M3: another vote count anywhere at depth 0 (either order) reads nothing; a side other than the Setup\'s reads no bracket votes', () => {
+test('review M3: another count reads nothing; a side, or any word, outside the counts reads no bracket votes', () => {
   for (const l of [
     `long ${B6}; short 1 for, 4 against, 1 neutral`,
     `for 1, against 4 short; ${B6}`,
     `${B6}; the other side: against 4`,
-    `${B6}; 2 neutral on the short`,
   ]) {
     const r = P(l);
     assert.deepStrictEqual([r.status, r.totals, r.counts, r.votes], ['unknown', null, null, null], l);
     assert.match(r.why, /two counts/, l);
   }
+  const three = { for: 3, against: 1, neutral: 2 };
   const short = C.parseConfluenceLine(`4 Setup: short, a 3m BOS down\n5 Confluence: long ${B6}`);
-  assert.deepStrictEqual([short.status, short.counts, short.votes, short.reasons], ['totals', { for: 3, against: 1, neutral: 2 }, null, 'not read'], 'a side the Setup did not state: the totals, never the brackets\' votes');
-  assert.match(short.why, /side/);
+  assert.deepStrictEqual([short.status, short.counts, short.votes, short.reasons], ['totals', three, null, 'not read'], 'a side before the counts: the totals, never the brackets\' votes');
   const both = C.parseConfluenceLine(`4 Setup: long\n5 Confluence: ${B6}; the short side is weaker`);
-  assert.deepStrictEqual([both.status, both.counts, both.votes, both.reasons], ['totals', { for: 3, against: 1, neutral: 2 }, null, 'not read']);
-  const noSetup = P(`long ${B6}`);
-  assert.deepStrictEqual([noSetup.status, noSetup.counts, noSetup.votes, noSetup.reasons], ['totals', { for: 3, against: 1, neutral: 2 }, null, 'not read'], 'a side with no Setup line to state it');
+  assert.deepStrictEqual([both.status, both.counts, both.votes, both.reasons], ['totals', three, null, 'not read']);
+  const same = C.parseConfluenceLine(`4 Setup: long\n5 Confluence: long ${B6}`);
+  assert.deepStrictEqual([same.status, same.counts, same.votes, same.reasons], ['totals', three, null, 'not read'], 'even the Setup\'s own side: a word outside the counts');
   const mainRead = C.parseConfluenceLine('4 Setup: long\n5 Confluence: for 1, against 2, neutral 3 for the long; the short is weaker');
   assert.deepStrictEqual([mainRead.status, mainRead.totals, mainRead.counts, mainRead.votes, mainRead.reasons], ['totals', { for: 1, against: 2, neutral: 3 }, { for: 1, against: 2, neutral: 3 }, null, null], 'a plain count main reads is kept as main reads it');
   const stated = C.parseConfluenceLine(`4 Setup: long\n5 Confluence: ${B6}: structure for; the short is weaker`);
   assert.deepStrictEqual([stated.status, stated.votes.structure, stated.votes.location, stated.reasons], ['partial', 'for', 'unknown', 'not read'], 'a vote stated in the tail stays; the brackets\' are not read');
-  assert.deepStrictEqual([P(`${B6}; a long-wick rejection`).status, P(`${B6}; waiting for 1h close, for 0.5R more`).status, P(`${B6}; the 18100.75 against VWAP`).status], ['read', 'read', 'read'], '"long-wick" is no side; a number glued to a unit, or a price\'s decimals, is no count');
-  const same = C.parseConfluenceLine(`4 Setup: long\n5 Confluence: long ${B6}`);
-  assert.deepStrictEqual([same.status, same.votes, same.side], ['read', V6, 'long'], 'the Setup\'s own side');
   const inBracket = C.parseConfluenceLine(`4 Setup: long\n5 Confluence: ${B6} (the other side: for 1, against 4)`);
   assert.deepStrictEqual([inBracket.status, inBracket.votes], ['unknown', null], 'a count in a remark after the counts');
   assert.match(inBracket.why, /two counts/);
   const sideInRemark = C.parseConfluenceLine(`4 Setup: long\n5 Confluence: (the short is weaker) ${B6}`);
-  assert.deepStrictEqual([sideInRemark.status, sideInRemark.votes, sideInRemark.reasons], ['totals', null, 'not read'], 'a side in a remark before the counts');
-  const ownReason = C.parseConfluenceLine(`4 Setup: long\n5 Confluence: for 3 (structure, location, trigger), against 1 (liquidity), neutral 2 (participation, context)`);
-  assert.strictEqual(ownReason.status, 'read');
+  assert.deepStrictEqual([sideInRemark.status, sideInRemark.votes, sideInRemark.reasons], ['totals', null, 'not read'], 'a remark before the counts');
+  const ownReason = C.parseConfluenceLine(`4 Setup: long\n5 Confluence: ${B6}`);
+  assert.deepStrictEqual([ownReason.status, ownReason.votes], ['read', V6]);
   const sideInOwn = C.parseConfluenceLine('4 Setup: long\n5 Confluence: for 1 (VWAP side, short), against 3 (a), neutral 2');
   assert.deepStrictEqual([sideInOwn.status, sideInOwn.totals], ['totals', { for: 1, against: 3, neutral: 2 }], 'a side word inside a count\'s own reason is that reason\'s');
+});
+
+// Review round 2: bracket votes by an allow-list (the counts alone), the second-count guard no stricter than main.
+test('review round 2: other counts in any form, or a category word anywhere in the tail, read no bracket votes', () => {
+  for (const tail of [
+    '; short for=1, against=4, neutral=1', '; other side for=1, against=4, neutral=1', '; other side: for (1), against (4), neutral (1)',
+    '; other side: for one, against four, neutral one', '; other side 1/4/1', '; the other side scores for - 1, against - 4',
+    '; reversed: for: 1, against: 4, neutral: 1', '; the other: For１, against４',
+    ': though structure against on 15m', '. But 15m structure is against', ': the location is unclear',
+  ]) {
+    const r = P(`${B6}${tail}`);
+    assert.strictEqual(r.votes, null, tail);
+    assert.notStrictEqual(r.reasons, 'read', tail);
+  }
+  assert.strictEqual(P(`${B6}; other for:1,`).status, 'unknown', '"for:1" is a count');
+  const grammar = P(`${B6}; other side for=1, against=4, neutral=1`);
+  assert.deepStrictEqual([grammar.status, grammar.why], ['unknown', 'two counts in the line: neither read'], 'a second count in the totals\' own grammar');
+  const colon = P('for 3, against 1, neutral 2; reversed: for: 1, against: 4, neutral: 1');
+  assert.strictEqual(colon.status, 'unknown', 'main\'s own form too, with ":"');
+});
+
+test('review round 2: a vote word by a number that is no count (a time, bars, a price, a stop) keeps main\'s totals', () => {
+  const main = { for: 3, against: 1, neutral: 2 };
+  for (const tail of [': wait for 10:30 open', ': closed at 10:09 against the trend', ': held for 5 bars', ': price 19000 against resistance', ': stop 2 against entry', ': 1h for, 0.5R target, 18592.25 against']) {
+    const plain = P(`for 3, against 1, neutral 2${tail}`);
+    assert.deepStrictEqual([plain.status, plain.totals, plain.counts], ['totals', main, main], tail);
+    const bracketed = P(`${B6}${tail}`);
+    assert.deepStrictEqual([bracketed.status, bracketed.totals, bracketed.votes, bracketed.reasons], ['totals', main, null, 'not read'], `bracketed${tail}`);
+  }
+  for (const tail of [': closed 10:09 against, then up', ': 1.5 against, then 1h for,']) assert.deepStrictEqual(P(`${B6}${tail}`).totals, main, `no count${tail}`);
+  const plainOther = P('for 3, against 1, neutral 2; short 1 for, 4 against');
+  assert.deepStrictEqual([plainOther.status, plainOther.totals], ['totals', main], 'main\'s own form keeps its totals against any other count but a complete one');
+  assert.strictEqual(P('for 3, against 1, neutral 2; for 1 (d), against 4 (e), neutral 1 (f)').status, 'unknown', 'a complete second count with its brackets');
+  const remarkAfter = P('(a) for 4, against 1, neutral 1: structure (against)');
+  assert.strictEqual(remarkAfter.votes.structure, 'against', 'a bracket before the counts shifts no tail remark');
+  for (const tail of ['; short 1 for', '; short against 4;', '; for 1 against 4', '; 2 neutral 3', '; for 1 (x)']) {
+    assert.strictEqual(P(`${B6}${tail}`).status, 'unknown', `a count${tail}`);
+  }
 });
 
 test('review L4: an empty segment or bracket is skipped (a trailing ";", "()" for a zero)', () => {
