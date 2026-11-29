@@ -370,7 +370,8 @@ function sentenceRefusal(line, rest) {
 // A list item with its own short label: a marker or numbering, markup, up to four words, ':' ("- **Trigger:** a short at
 // ...", "1. Context: the window is open"); [1] the label, [2] its value.
 const LABELLED_ITEM = /^\s*(?:[-*+•]|\d+[.)])\s+[*_`]*([A-Za-z][A-Za-z0-9'/-]*(?:\s+[A-Za-z0-9'/-]+){0,3})[*_`]*\s*:[*_`]*\s*(.*)$/;
-const statesRefusal = s => VETO_WORD.test(s) || SENTENCE_REFUSAL.test(s) || STRONG_REFUSAL.test(s);
+// A refusal anywhere in a line: a refusal sentence (a veto word among them) or a strong refusal.
+const statesRefusal = s => SENTENCE_REFUSAL.test(s) || STRONG_REFUSAL.test(s);
 /**
  * A mid-line label at its line's end heading a list ("Checks behind the verdict:" over "- **Trigger:** ..."), with no
  * refusal anywhere in the list: the next non-empty line a labelled item with a value, the first value not a number;

@@ -558,6 +558,10 @@ test('verdict reading, fail closed: a real VETO, a conflicting refusal, or a ref
     'Checks behind the verdict:\n- **Trigger:** the long\n- **Call:** hold', // a refusal word first
     'Checks behind the verdict:\n- **Vetoed on:** room', // a veto word
     'Checks behind the verdict:\n- **Trigger:**', // no value
+    'Checks behind the verdict:\n- **Trigger:** the long\n  hold until the retest', // a continuation line led by a refusal word
+    'Checks behind the verdict:\n- **Room:** short, so wait for the retest', // a strong refusal inside a value
+    'Room is short, so we sit this one out on the full verdict, 1h up', // a strong refusal before the timeframe
+    'We decline on the full verdict, 1h up', // a refusal sentence before it
     'Room is short on the full verdict, 1h up; skip this one.', // a refusal after the timeframe
     'on the full verdict, 1h up, so stand aside', // a strong refusal after it
     'on the full verdict, 1h up, hold', // a refusal word after it
