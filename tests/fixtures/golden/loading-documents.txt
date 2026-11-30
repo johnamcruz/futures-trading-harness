@@ -776,7 +776,7 @@ strategy prop_portfolio: {
   "version": 3
 }
 strategy trade_lifecycle: {
-  "body": "3819 chars sha256:ea04e3ff7146432e",
+  "body": "3816 chars sha256:8a120eba65c7c7b8",
   "compiledRules": null,
   "compiledStop": null,
   "compiledTarget": null,

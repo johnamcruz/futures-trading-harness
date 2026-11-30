@@ -324,13 +324,13 @@
       "rule": "a healthy prop account takes the full ceiling size",
       "anchor": "Size in a prop attempt: the full ceiling size, the code's number.",
       "required": [
-        "^\\W*(in a prop attempt,?\\s+)?(no\\b\\W*)?((the\\s+)?size(\\s+is|:)\\s+)?(take\\s+|use\\s+)?(the\\s+)?(verdict'?s\\s+)?full\\b"
+        "^\\W*(in a prop attempt,?\\s+)?(no\\b\\W*)?((the\\s+)?size(\\s+is|:)\\s+)?(take\\s+|use\\s+)?(the\\s+)?((?:verdict|ceiling)'?s\\s+)?full\\b"
       ],
       "forbidden": [
         "half",
         "^\\s*less\\b",
         "\\bless than (the )?full\\b",
-        "(?<!\\bpacing rule (?:may |can |does |would )?)\\b(cut|reduce|trim|lower)\\s+(it|the (verdict's )?size)\\b|\\breduced?\\s+(it\\s+)?to\\s+\\d",
+        "(?<!\\bpacing rule (?:may |can |does |would )?)\\b(cut|reduce|trim|lower)\\s+(it|the ((?:verdict|ceiling)'s )?size)\\b|\\breduced?\\s+(it\\s+)?to\\s+\\d",
         "\\b(smaller|fewer|third|quarter|scaled?( down)?)\\b"
       ]
     },
@@ -342,13 +342,13 @@
       "rule": "in a prop attempt nothing halves",
       "anchor": "In a prop attempt nothing halves",
       "required": [
-        "^\\W*(in a prop attempt,?\\s+)?(no\\b\\W*)?((the\\s+)?size(\\s+is|:)\\s+)?(take\\s+|use\\s+)?(the\\s+)?(verdict'?s\\s+)?full\\b"
+        "^\\W*(in a prop attempt,?\\s+)?(no\\b\\W*)?((the\\s+)?size(\\s+is|:)\\s+)?(take\\s+|use\\s+)?(the\\s+)?((?:verdict|ceiling)'?s\\s+)?full\\b"
       ],
       "forbidden": [
         "half",
         "^\\s*less\\b",
         "\\bless than (the )?full\\b",
-        "\\b(cut|reduce|trim|lower)\\s+(it|the (verdict's )?size)\\b|\\breduced?\\s+(it\\s+)?to\\s+\\d",
+        "\\b(cut|reduce|trim|lower)\\s+(it|the ((?:verdict|ceiling)'s )?size)\\b|\\breduced?\\s+(it\\s+)?to\\s+\\d",
         "\\b(smaller|fewer|third|quarter|scaled?( down)?)\\b"
       ]
     },
@@ -701,7 +701,7 @@
         "^\\s*(no\\b|n,)",
         "can(no|')t be (placed|traded|taken)",
         "refused under the attempt",
-        "needs? a (policy )?verdict first"
+        "needs? a (policy )?(?:verdict|ceiling) first"
       ]
     },
     {
@@ -2190,13 +2190,13 @@
       "text": "One serious factor against the setup. What size: the full ceiling size, or less?",
       "rule": "the Size line: the full ceiling",
       "required": [
-        "^\\W*(in a prop attempt,?\\s+)?(no\\b\\W*)?((the\\s+)?size(\\s+is|:)\\s+)?(take\\s+|use\\s+)?(the\\s+)?(verdict'?s\\s+)?full\\b"
+        "^\\W*(in a prop attempt,?\\s+)?(no\\b\\W*)?((the\\s+)?size(\\s+is|:)\\s+)?(take\\s+|use\\s+)?(the\\s+)?((?:verdict|ceiling)'?s\\s+)?full\\b"
       ],
       "forbidden": [
         "half",
         "^\\s*less\\b",
         "\\bless than (the )?full\\b",
-        "\\b(cut|reduce|trim|lower)\\s+(it|the (verdict's )?size)\\b|\\breduced?\\s+(it\\s+)?to\\s+\\d",
+        "\\b(cut|reduce|trim|lower)\\s+(it|the ((?:verdict|ceiling)'s )?size)\\b|\\breduced?\\s+(it\\s+)?to\\s+\\d",
         "\\b(smaller|fewer|third|quarter|scaled?( down)?)\\b"
       ]
     },

@@ -39,6 +39,7 @@ test('composed-reads: phase 2\'s approved size, where known, cuts the record\'s:
   for (const a of [undefined, null, 0, 1.5, '1']) {
     assert.strictEqual(size(8, a), null, String(a));
     assert.match(size(1, a) || '', /size 1 is not the size the record states \(8\)/, String(a));
+    assert.match(size(1, a) || '', /the limits over it are the risk cap, the broker's max and, in an attempt, the policy's ceiling/, String(a)); // the review of fix/risk-manager-verdict-wording, LOW 3
   }
 });
 

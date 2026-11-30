@@ -469,7 +469,7 @@ test('prop and sizing splits: each new skill answers one question in a short ind
   assert.match(rm, /^role-index: \[[^\]]*\bmicro-mini-specs\b/m);
   assert.doesNotMatch(rm, /^role-index: \[[^\]]*\bprop-pacing-judgment\b/m);
   // No attempt (stage 1): pace by judgment, and the cushion cap never reads as $0 (a model vetoed a $31.50 trade on it).
-  assert.match(rm.replace(/\s+/g, ' '), /No running attempt \(no policy strategy in play, or `combine_status` lists none\): pace by `prop-pacing-judgment`; no cushion cap, never \$0; the other caps bound size, a ceiling \(a policy strategy's entries need an attempt: the gate\)\./);
+  assert.match(rm.replace(/\s+/g, ' '), /No running attempt \(no policy strategy in play, or `combine_status` lists none\): pace by `prop-pacing-judgment`; no cushion cap, never \$0; the other caps bound size, a limit \(a policy strategy's entries need an attempt: the gate\)\./);
   const ps = skill('position-sizing').replace(/\s+/g, ' ');
   assert.match(ps, /10% of the trailing-drawdown cushion \(balance \u2212 loss floor\), when shown\. None shown \(no attempt\): skip this cap, never \$0\./);
   assert.match(pj, /≤ 10% of the cushion \(none known: no cap, never \$0\)/);

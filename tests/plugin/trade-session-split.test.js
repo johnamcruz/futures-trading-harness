@@ -686,9 +686,11 @@ test('trade-session split: no head-trader path reads more than the base\'s every
 // lowered to its measured size: full market-structure 124885 -> 124824, news 10967 -> 10959, risk manager 96761 -> 96715,
 // researcher 25728 -> 25726, trend 83024 -> 82960, volume 57219 -> 57211; index market-structure 54486 -> 54476, news
 // 10967 -> 10959, risk manager 82649 -> 82603, researcher 25728 -> 25726, trend 50446 -> 50436, volume 37147 -> 37139.
+// Then its review's wording ("a limit", "the policy's"), lowered again to the measured size: full market-structure 124824 -> 124823,
+// risk manager 96715 -> 96713, trend 82960 -> 82959; index risk manager 82603 -> 82601.
 const ROLE_PROMPTS = {
-  full: { 'market-structure-analyst': 124824, 'news-calendar-analyst': 10959, 'risk-manager': 96715, 'strategy-researcher': 25726, 'trade-executor': 30768, 'trade-reviewer': 9400, 'trend-momentum-analyst': 82960, 'volume-liquidity-analyst': 57211 },
-  index: { 'market-structure-analyst': 54476, 'news-calendar-analyst': 10959, 'risk-manager': 82603, 'strategy-researcher': 25726, 'trade-executor': 30757, 'trade-reviewer': 9400, 'trend-momentum-analyst': 50436, 'volume-liquidity-analyst': 37139 },
+  full: { 'market-structure-analyst': 124823, 'news-calendar-analyst': 10959, 'risk-manager': 96713, 'strategy-researcher': 25726, 'trade-executor': 30768, 'trade-reviewer': 9400, 'trend-momentum-analyst': 82959, 'volume-liquidity-analyst': 57211 },
+  index: { 'market-structure-analyst': 54476, 'news-calendar-analyst': 10959, 'risk-manager': 82601, 'strategy-researcher': 25726, 'trade-executor': 30757, 'trade-reviewer': 9400, 'trend-momentum-analyst': 50436, 'volume-liquidity-analyst': 37139 },
 };
 
 test('trade-session split: no role prompt grows, in full or index mode, and no role lists a piece', () => {

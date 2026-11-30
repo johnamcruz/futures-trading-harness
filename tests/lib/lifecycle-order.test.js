@@ -20,7 +20,7 @@ test('order_plan, composed: the record\'s limit, brackets and stated size; the d
     rationale: `setup:trade_lifecycle long limit 21540.25 (the record's entry price), stop 21512.50 (111 ticks, one beyond 21512.75), target 21598.00 (231 ticks, 2.08R), 1 MNQ risks $55.50, record ${r.plan.record}`,
   });
   assert.strictEqual(r.policy, null);
-  assert.match(r.line, /size 1: yours, at or under the ceiling 5 \(trade_lifecycle's risk.max_risk_usd \$300.00 at \$55.50 a contract\)/);
+  assert.match(r.line, /size 1: yours, at or under the cap 5 \(trade_lifecycle's risk.max_risk_usd \$300.00 at \$55.50 a contract\)/);
   // The model stated 5 ($277.50): goes; 6 ($333.00) is over the $300 cap: refused, never cut.
   const five = trendHome();
   LC.writeScenario(five, { size: 5 });
@@ -36,7 +36,7 @@ test('order_plan, composed: a cut (`size`, the runner\'s entry: phase 2 approved
   const r = order(home, { size: 2 });
   assert.deepStrictEqual([r.args.size, r.args.stopLossBracket.ticks, r.args.takeProfitBracket.ticks, r.args.limitPrice, r.plan.size, r.plan.recordSize, r.plan.riskUsd], [2, 111, 231, 21540.25, 2, 5, 111]);
   assert.match(r.args.rationale, /, 2 MNQ risks \$111\.00, record /);
-  assert.match(r.line, /size 2: phase 2 cut the record's 5 \(yours 5, at or under the ceiling 5:/);
+  assert.match(r.line, /size 2: phase 2 cut the record's 5 \(yours 5, at or under the cap 5:/);
   // The record's own size, or none given: no cut.
   for (const size of [5, undefined, null]) assert.deepStrictEqual([order(home, { size }).args.size, 'recordSize' in order(home, { size }).plan], [5, false], String(size));
   for (const size of [6, 0, -1, 1.5, '2']) assert.throws(() => order(home, { size }), /a cut is a whole size from 1 to the record's 5; no order/, String(size));

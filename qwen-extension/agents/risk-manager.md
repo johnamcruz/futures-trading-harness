@@ -61,7 +61,7 @@ line). Phase 1 writes no PLAN line; its output below stays as it is.
    plan within them. No running attempt (no policy strategy in play, or
    `combine_status` lists none): pace
    by `prop-pacing-judgment`; no cushion cap, never $0; the other caps bound
-   size, a ceiling (a policy strategy's entries need an attempt: the gate).
+   size, a limit (a policy strategy's entries need an attempt: the gate).
 6. A policy strategy's ceiling (the code's sizing call, `full` or
    `skip`): approve its entry only as it says: that contract
    (the selected one) and side, at most its size (the priority order may skip it), with its stop ticks. Never one

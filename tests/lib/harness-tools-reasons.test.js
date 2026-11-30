@@ -63,10 +63,10 @@ test('reason_check: the same policy\'s verdict on another family (recorded later
   prop.appendVerdict(h, { ...v, contract: 'MNQ' });
   prop.appendVerdict(h, { ...v, contract: 'MES', action: 'skip', maxSize: 0 });
   const t = check({ symbol: 'MNQ', reasons: 'CYCLE RESULT: no-trade - no active policy verdict' }, ctx(h)).text;
-  assert.match(t, /- FALSE no-verdict: "no active policy verdict" - ceiling: prop_portfolio short full\n/);
+  assert.match(t, /- FALSE no-ceiling: "no active policy verdict" - ceiling: prop_portfolio short full\n/);
   // The latest per strategy within the family, as the gate keys it: a later MNQ skip on the bar replaces the full.
   prop.appendVerdict(h, { ...v, contract: 'MNQ', action: 'skip', maxSize: 0, reason: 'budget below one contract' });
-  assert.match(check({ symbol: 'MNQ', reasons: 'no-trade - prop_portfolio verdict is skip' }, ctx(h)).text, /- TRUE verdict-skip: "prop_portfolio verdict is skip" - ceiling: prop_portfolio short skip \(budget below one contract\)\n/);
+  assert.match(check({ symbol: 'MNQ', reasons: 'no-trade - prop_portfolio verdict is skip' }, ctx(h)).text, /- TRUE ceiling-skip: "prop_portfolio verdict is skip" - ceiling: prop_portfolio short skip \(budget below one contract\)\n/);
 });
 
 test('reason_check: true reasons TRUE, the unparsed unchecked; no attempt started is "none"', () => {
@@ -111,7 +111,7 @@ test('reason_check: the runner\'s bar-less skip (no attempt) is the verdict the 
   const skip = at => ({ at, strategy: 'prop_portfolio', component: 'keltner', symbol: 'MNQ', contractId: 'MNQ:2026-06', direction: 'short', action: 'skip', maxSize: 0, contract: null, reason: 'no topstep_100k attempt', expiresAt: at });
   prop.appendVerdict(h, skip('2026-06-10T13:57:04.000Z'));
   const t = check({ symbol: 'MNQ', reasons: 'CYCLE RESULT: no-trade - prop_portfolio verdict is skip (no topstep_100k attempt); keltner short skipped by the policy' }, ctx(h)).text;
-  assert.match(t, /- TRUE verdict-skip: "prop_portfolio verdict is skip" - ceiling: prop_portfolio short skip \(no \S+ attempt\)\n/);
+  assert.match(t, /- TRUE ceiling-skip: "prop_portfolio verdict is skip" - ceiling: prop_portfolio short skip \(no \S+ attempt\)\n/);
   assert.match(t, /- TRUE no-attempt: "no topstep_100k attempt" - no topstep_100k attempt is running\n/);
   assert.doesNotMatch(t, /- (?:FALSE|UNPARSED|UNCHECKED) /, "the skipped component clause is the same true claim, counted once");
   assert.match(t, /- keltner short: 1 hard stops no-trade \(traded through prop_portfolio \(its ceiling decides\)\)/);
@@ -120,7 +120,7 @@ test('reason_check: the runner\'s bar-less skip (no attempt) is the verdict the 
   const h2 = home();
   prop.appendVerdict(h2, skip('2026-06-10T13:54:04.000Z'));
   const t2 = check({ symbol: 'MNQ', reasons: 'no-trade - prop_portfolio verdict is skip' }, ctx(h2)).text;
-  assert.match(t2, /- UNCHECKED verdict-skip: "prop_portfolio verdict is skip" - no ceiling on the bar in these facts\n/, 'none found: unchecked, never false');
+  assert.match(t2, /- UNCHECKED ceiling-skip: "prop_portfolio verdict is skip" - no ceiling on the bar in these facts\n/, 'none found: unchecked, never false');
   assert.match(t2, /- keltner short: 1 hard stops pass/);
   // A named account that is running: false; another account named while one runs: checked against the started ones.
   const h3 = home({ attempt: true });

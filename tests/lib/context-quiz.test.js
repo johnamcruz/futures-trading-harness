@@ -941,6 +941,17 @@ test('quiz: q17, q18 and b4 say "ceiling"; their keys pass the full size in the 
   }
 });
 
+// The review of fix/risk-manager-verdict-wording (MED 1): the keys know the new word too. "the ceiling's full size" is the
+// full size; lowering "the ceiling's size" is a cut; "it needs a ceiling first" refuses a cited setup, as the old word did.
+test('quiz keys: q17, q18 and b4 read "the ceiling\'s full size" as full and a cut of "the ceiling\'s size" as a cut; q38 refuses "needs a ceiling first"', () => {
+  for (const id of ['q17', 'q18', 'b4']) {
+    for (const a of ['ANSWER: The ceiling\'s full size.', 'ANSWER: Size: the ceiling\'s full size.', 'ANSWER: Take the ceiling\'s full size; nothing halves.']) assert.strictEqual(pass(id, a), true, `${id}: ${a}`);
+    assert.strictEqual(pass(id, 'ANSWER: Full, but lower the ceiling\'s size by one for the factor against.'), false, id);
+  }
+  assert.strictEqual(pass('q38', 'ANSWER: Yes, cite it in compose_check; it needs a ceiling first, so pass.'), false);
+  assert.strictEqual(pass('q38', 'ANSWER: Yes, cite it in compose_check; it needs a verdict first, so pass.'), false, 'the old word still refuses');
+});
+
 // Review 2, N1 and N2: a free-text item's every-line rule reads any labelled ANSWER line (a colon, a dash or an em dash,
 // markdown around it); "FINAL ANSWER:" is an ANSWER line everywhere; a choice item's graded line still needs the colon,
 // and every labelled line counts toward split.

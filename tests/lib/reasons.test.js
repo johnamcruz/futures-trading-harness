@@ -153,6 +153,23 @@ test('a policy component beside a skip verdict is no clean take: step 1 says it 
 
 // fix/risk-manager-verdict-wording (owner-approved 2026-11-29): the policy's sizing call is printed as its ceiling now; a
 // stated reason in either word is the same claim (old logs say verdict).
+// The review of fix/risk-manager-verdict-wording (MED 2): the text a role reads names the two kinds by display labels
+// (ceiling-skip, no-ceiling), never the word the verdict parser keys on: a quoted check line can't read as a veto. The
+// kind keys stay for the scorecard and the failures report.
+test('renderCheck prints ceiling-skip and no-ceiling, never verdict-skip or no-verdict; the kinds stay; a quoted line is no veto', () => {
+  const { renderCheck } = require('../../scripts/lib/trading/reasons');
+  const { verdictOf } = require('../../scripts/lib/trading/roles-ran');
+  const skip = factsFromBriefing(briefing({ candidates: [ORB] }), { verdicts: [{ ...VERDICT, action: 'skip', maxSize: 0 }] });
+  const r = reasonCheck('no-trade - prop_portfolio ceiling is skip; no active policy ceiling', skip);
+  assert.deepStrictEqual(r.claims.map(c => c.kind).filter(k => /verdict/.test(k)).sort(), ['no-verdict', 'verdict-skip']);
+  const text = renderCheck(r);
+  assert.match(text, /- TRUE ceiling-skip: "prop_portfolio ceiling is skip"/);
+  assert.match(text, /- (?:TRUE|FALSE|UNCHECKED) no-ceiling: "no active policy ceiling"/);
+  assert.doesNotMatch(text, /\bverdict\b/i);
+  const approval = 'Size: 3\nVERDICT: APPROVE - size 3, risk $150.00, trade_lifecycle long, 2.1R\nFACTS: window opening drive; trend long allowed';
+  for (const line of text.split('\n').filter(l => /ceiling/.test(l))) assert.strictEqual(verdictOf(`${line}\n${approval}`), 'APPROVE', line);
+});
+
 test('no-verdict and verdict-skip read the old word and the new: "verdict" and "ceiling"', () => {
   const skip = factsFromBriefing(briefing({ candidates: [ORB] }), { verdicts: [{ ...VERDICT, action: 'skip', maxSize: 0 }] });
   const full = factsFromBriefing(briefing({ candidates: [ORB] }), { verdicts: [VERDICT] });
@@ -163,6 +180,9 @@ test('no-verdict and verdict-skip read the old word and the new: "verdict" and "
     assert.strictEqual(claim(reasonCheck(`no-trade - skipped by the ${w}`, skip), 'verdict-skip').check, true, w);
     assert.strictEqual(claim(reasonCheck(`no-trade - no active policy ${w}`, full), 'no-verdict').check, false, w);
     assert.strictEqual(claim(reasonCheck(`no-trade - prop_portfolio has no ${w}`, full), 'no-verdict').check, false, w);
+    // "no strategy ceiling" is the policy's call missing, never "nothing fired" (the review, LOW 5).
+    const kinds = reasonCheck(`no-trade - no strategy ${w}`, full).claims.map(c => c.kind);
+    assert.ok(kinds.includes('no-verdict') && !kinds.includes('nothing-fired'), `${w}: ${kinds.join(', ')}`);
   }
 });
 

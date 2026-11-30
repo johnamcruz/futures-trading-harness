@@ -503,11 +503,14 @@ function reasonCheck(text, facts) {
 }
 
 const WORD = { true: 'TRUE', false: 'FALSE', unchecked: 'UNCHECKED' };
+// The label a role reads for a kind: the kind itself, but for the two named after the policy's sizing call, shown by its
+// printed word (a quoted "verdict-skip:" line reads as a veto to the verdict parser); the kinds stay for the scorecard.
+const LABEL = { 'verdict-skip': 'ceiling-skip', 'no-verdict': 'no-ceiling' };
 
 /** The check as text: each claim with its fact, the clauses it can't check, each setup's steps, and what to do. */
 function renderCheck(r) {
   const out = ['Reasons checked against this bar\'s facts:'];
-  for (const c of r.claims) out.push(`- ${WORD[String(c.check)]} ${c.kind}: "${c.clause}" - ${c.why}${c.incidental ? ' (about a setup or side the bar doesn\'t have)' : ''}`);
+  for (const c of r.claims) out.push(`- ${WORD[String(c.check)]} ${LABEL[c.kind] || c.kind}: "${c.clause}" - ${c.why}${c.incidental ? ' (about a setup or side the bar doesn\'t have)' : ''}`);
   for (const c of r.judgment) out.push(`- JUDGMENT "${c}": yours to weigh (no fact here checks it)`);
   for (const c of r.unparsed) out.push(`- UNPARSED "${c}": no fact recognized; check it yourself against the briefing`);
   if (!r.claims.length && !r.judgment.length && !r.unparsed.length) out.push('- no reason stated to check');

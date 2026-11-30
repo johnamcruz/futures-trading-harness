@@ -70,7 +70,7 @@ read is the level it sits beyond) and fixed-R target (`target 2r` for its
 
 A normal trade risks about $200-300, sized by the model from its sizing
 skills: smaller, or a pass, is always allowed; never above $300, the hard
-cap. In a prop attempt the ceiling is the lower of $300 and the account's
+cap. In a prop attempt the limit is the lower of $300 and the policy's
 ceiling; where $300 fits fewer than the rulebook's floor at the stop, code
 may trade exactly the floor, up to the rulebook's floor stretch, while the
 attempt is healthy (its RULEBOOK.md). The trail exits (the owner: always
