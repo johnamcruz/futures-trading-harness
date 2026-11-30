@@ -615,7 +615,7 @@ test('verdict reading, fail closed: a real VETO, a conflicting refusal, or a ref
     // Review round 8: label words that stop; a Stop value with no distance or price; whole-value shares and minimums.
     ...['**Stopped:** for the day', '**Stopping:** here today', '**Halt:** yes', '**Done:** for today', '**Stop:** 0 more trades today',
       '**Stop:** 1 more loss and we are done, so no'].map(v => `Checks behind the verdict:\n- **Trigger:** the long\n- ${v}`),
-    ...['cut by half', 'quarter size', 'one-third size', 'third size', 'a quarter of the 6', 'the minimum', 'a quarter', 'just 1 for now']
+    ...['cut by half', 'the size goes down by half', 'quarter size', 'one-third size', 'third size', 'a quarter of the 6', 'the minimum', 'a quarter', 'just 1 for now']
       .map(v => `Checks behind the verdict:\n- **Trigger:** the long\n- **Result:** ${v}`),
     'on the full verdict, 1h up\nWe pass on this one.', // a refusal sentence on the next line
     // Review round 3: a count, a zero or a smaller size after the timeframe; a size in a list value; label and value
@@ -699,7 +699,7 @@ test('verdict reading, round 6: ordinary checks wording, a numbered list and cou
   for (const it of ['- **Levels:** 3 HVN nodes below, 2 LVN above', '- **Levels:** 2 PDH tests, 1 ONH sweep', '- **Structure:** 2 MSS, 1 LH, 3 HH',
     '- **Risk:** 1 DLL of $1,000, 2 MLL', '- **Context:** first half of the opening drive.', '- **Budget:** a third of the budget.', '- **R:** minimum R:R 2.',
     '- **Stop:** 86 ticks above the swing', '- **Stop:** 18754.50, 1 ATR beyond', '- **Trend:** just 2 bars since the BOS',
-    '- **Stop:** 18754, above the swing', '- **Stop:** 12 points, 2 ATR', '- **Context:** the minimum R:R is met', '- **Levels:** price is under the 5 EMA and the 20 EMA.']) {
+    '- **Stop:** 18754, above the swing', '- **Stop:** 12 points, 2 ATR', '- **Stop:** 875.25 above the swing', '- **Context:** the minimum R:R is met', '- **Levels:** price is under the 5 EMA and the 20 EMA.']) {
     assert.strictEqual((RESTATE.restateDue(`${L}${it}\n\n${V6}`, { root: 'MNQ' }) || {}).kind, 'reads-as-veto', it);
   }
   // A contract-month root names its symbol before the colon; a root is one symbol (NQ is not MNQ).
@@ -713,6 +713,8 @@ test('verdict reading, round 6: ordinary checks wording, a numbered list and cou
   assert.strictEqual((RESTATE.restateDue(`${L}${E}\n\n${V6.replace('2.47R', '2.47R, above the 20 EMA')}`, { root: 'MNQ' }) || {}).kind, 'reads-as-veto');
   assert.strictEqual((RESTATE.restateDue(`${L}- **Levels:** 1 ATR beyond the swing.\n\n${V6.replace('2.47R', '2.47R, stop 2 ATR wide')}`, { root: 'MNQ' }) || {}).kind, 'reads-as-veto');
   assert.strictEqual(RESTATE.restateDue(`${L}- **Levels:** 2 mnq highs\n\n${V6.replace('Size: 6', 'Size: 6 MNQ')}`), null, 'the Size line names MNQ');
+  // A lower-case word after the size is no symbol ("size 6 with the trend" names none).
+  assert.strictEqual((RESTATE.restateDue(`${L}- **Levels:** 2 with the flow\n\n${V6.replace('size 6, risk', 'size 6 with the trend, risk')}`) || {}).kind, 'reads-as-veto');
   // With no root given, the symbol the VERDICT line names is the report's own.
   const named = 'Size: 3\nVERDICT: APPROVE - size 3 MNQ, risk $60.00\nFACTS: a';
   assert.strictEqual(RESTATE.restateDue(`${L}- **Levels:** 2 mnq highs swept\n\n${named}`), null);
