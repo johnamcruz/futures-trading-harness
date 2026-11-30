@@ -141,7 +141,7 @@ Summary (MNQ 3m, 10:33 ET):
 - News: no blackout ahead.
 - Room above (R = the 3m reference stop): overnight low 27344.25 (18.75 pts, 1.29R), session VAL 27344.75 (19.36 pts, 1.33R), opening range low 27353.5 (28 pts, 1.93R).
 - Room below (R = the 3m reference stop): round number 27300 (25.5 pts, 1.76R), day low / IB low / session low / 15m swing low 27298.5 (27 pts, 1.86R), prior VAL 27246.5 (78.96 pts, 5.44R).
-- Level overnight low 27344.25 (18.75 above): swept-open: the sweep bar (this bar) traded 91 ticks (0.74 x 3m ATR(14)) beyond, vol 1.17x; 1 close beyond of 2 needed, none back.
+- Level overnight low 27344.25 (18.75 above): swept-open: the sweep bar (this bar) traded 91 ticks (0.74 x 3m ATR(14)) below it, vol 1.17x; 1 close below it of 2 needed, none back.
 - Level 15m swing low 27298.5 (27 below): untouched (no bar within reach in 11 bars of the session).
 - Level prior VAL 27246.5 (79 below): untouched (no bar within reach in 331 bars of the session).
 - Level 15m swing high 27435 (109.5 above): untouched (no bar within reach in 16 bars of the session).
