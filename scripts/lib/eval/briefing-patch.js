@@ -177,8 +177,11 @@ const CANDLE = /^- (\d+[mh]) \((?:[a-z, ]+, )?closed ((?:\d\d-\d\d )?\d\d:\d\d)\
 
 /** One summary candle line as frame-state reads a candle: pattern, dir, rangeAtr, closedAt, sweep (null: it stayed inside). */
 function candleOf(rest, sep, closedAt) {
-  const swept = /(?:^|; )swept the (.+?), closed back inside/.exec(rest);
-  const beyond = /(?:^|; )traded beyond the (.+?), closed (above its high|below its low)/.exec(rest);
+  // Today's words name one side ("swept above the previous 15m high, closed back below it"; "traded below the previous
+  // 3m low, closed below it"); both sides, and older recordings, say "swept the ..., closed back inside" and "traded
+  // beyond the ..., closed above its high". Either reads back to the same sweep.
+  const swept = /(?:^|; )swept (?:above |below )?the (.+?), closed back (?:inside|below it|above it)/.exec(rest);
+  const beyond = /(?:^|; )traded (?:beyond|above|below) the (.+?), closed (above its high|below its low|above it|below it)/.exec(rest);
   const sweep = swept ? { of: swept[1], closedBack: true, closedBeyond: null }
     : beyond ? { of: beyond[1], closedBack: false, closedBeyond: /above/.test(beyond[2]) ? 'high' : 'low' } : null;
   if (sep === '; ') return { closedAt, sweep }; // an event frame's sweep-only line: no shape shown
