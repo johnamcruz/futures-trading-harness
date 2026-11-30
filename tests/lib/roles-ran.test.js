@@ -703,7 +703,8 @@ test('verdict reading, round 6: ordinary checks wording, a numbered list and cou
     // Review round 9: a stop distance, price or placement anywhere in a Stop item's value; the replay's own three shapes.
     ...['18754.50 (86 ticks)', '875 on a three-digit market', '875.5', 'at 18754.50, 86 ticks', 'above 18754.50', 'limit 18754.50', '40-tick stop above the swing',
       '2R away', '5.25 pts', '2 ATR', '$258 at risk', 'the 1h swing high, 86 ticks', '1h swing high 18754.50', 'beyond the 15m swing', 'on the right side of the entry',
-      'bracket attached, 86 ticks', '`order_plan` gives entry 11875, stop 11907.25 (129 ticks)', 'the stop is 151 ticks at 15265.25', 'the stop is 32 ticks beyond the low']
+      'bracket attached, 86 ticks', '`order_plan` gives entry 11875, stop 11907.25 (129 ticks)', 'the stop is 151 ticks at 15265.25', 'the stop is 32 ticks beyond the low',
+      'a 40-tick stop', '18.25 under the open', '$90 of risk', '86 ticks from here']
       .map(v => `- **Stop:** ${v}`), '- **Context:** the minimum R:R is met', '- **Levels:** price is under the 5 EMA and the 20 EMA.']) {
     assert.strictEqual((RESTATE.restateDue(`${L}${it}\n\n${V6}`, { root: 'MNQ' }) || {}).kind, 'reads-as-veto', it);
   }
