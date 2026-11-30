@@ -155,7 +155,7 @@ test('facts: the gate\'s refusal - false facts, fewer than 2 checked with a curr
   }
   // A current briefing: at least 2 checkable claims; none, one, or unknown forms only are refused, naming the forms.
   for (const text of ['VERDICT: APPROVE - size 1', 'VERDICT: APPROVE\nFACTS: none', 'VERDICT: APPROVE\nFACTS: entries allowed']) {
-    assert.match(run(text), /approved with [01] checkable facts? \(at least 2 needed, in a FACTS line under the verdict, in the forms window <name>, [^)]*e\.g\. "FACTS: window opening drive; trend long allowed"\)/, text);
+    assert.match(run(text), /approved with [01] checkable facts? \(at least 2 needed, in a FACTS line under the VERDICT line, in the forms window <name>, [^)]*e\.g\. "FACTS: window opening drive; trend long allowed"\)/, text);
   }
   // A claim the briefing can't confirm (the order's setup isn't on the bar) refuses; written `unknown`, it is true and
   // doesn't count.
@@ -469,7 +469,7 @@ test('facts: the gate counts distinct checked claims, and refuses more than 20 i
   assert.strictEqual(run('FACTS: 15m down; 1h down'), null, 'two frames are two facts');
   // More than 20 items: refused, so no false claim hides past the 20th.
   const many = Array.from({ length: 21 }, () => 'window opening drive').concat(['trend long allowed']);
-  assert.match(run(`FACTS: ${many.join('; ')}`), /states 22 facts, more than 20: state the few your verdict rests on/);
+  assert.match(run(`FACTS: ${many.join('; ')}`), /states 22 facts, more than 20: state the few your VERDICT line rests on/);
   assert.strictEqual(F.checkFacts(`FACTS: ${many.join('; ')}`, briefing()).claims.at(-1).check, false, 'every item checked');
   // A pinned bar whose briefing is missing or corrupt: refused, even with FACTS: none.
   assert.match(F.gateRefusal({ report: { text: 'FACTS: none' }, home: tmpDir(), root: 'MNQ', cycleBars: { MNQ: AS_OF }, now: NOW }), /The bar briefing for this cycle's MNQ bar \(2026-06-10T13:54:00.000Z\) can't be read \(no bar briefing for MNQ\)/);

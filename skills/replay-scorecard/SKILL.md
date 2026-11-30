@@ -18,10 +18,10 @@ session (the `live-session-records` skill).
 1. **Scorecard.** `node scripts/replay.js scorecard <run dir>` scores every
    decision against the priority order (`strategy-library`): the facts the
    trader had at that time, from the run's own records (the scan's candidates
-   and verdict, the trend rule per side, the room and the multi-timeframe read
+   and ceiling, the trend rule per side, the room and the multi-timeframe read
    from the briefing rebuilt with the runner's own code on the bars closed by
    then, confluence, the session window, the attempt); the decision the
-   order's mechanical steps expect (no trade, or take at most the verdict's
+   order's mechanical steps expect (no trade, or take at most the ceiling's
    size, halved once; a step it can't compute leaves it `unchecked`, and the
    skip rules and secondary context are left to judgment; an entry is judged
    against the setup it traded, a skip against the best one on the bar; a
@@ -88,7 +88,7 @@ session (the `live-session-records` skill).
    market outcome is hidden (owner, 2026-10-13): no trade results, no
    skipped setup's counterfactual, no account balance or P&L, and an exit
    is never scored from its excursion, and a dollar amount in any text (an
-   entry block, a verdict reason, the trader's own words) reads `$…`; only
+   entry block, a ceiling reason, the trader's own words) reads `$…`; only
    the reasoning and fact
    failures show. A tuning look, or a live session, shows everything. Like
    labels, it is written in the run's own

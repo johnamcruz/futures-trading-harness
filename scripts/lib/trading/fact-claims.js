@@ -317,7 +317,7 @@ const WORD = { true: 'TRUE', false: 'FALSE', unchecked: 'UNCHECKED' };
 
 /** The check as text: each FACTS claim with the briefing's fact, and what a false one means. */
 function renderFacts(r) {
-  if (!r.stated) return 'FACTS: none stated (state the facts your verdict rests on: agents/risk-manager.md).\n';
+  if (!r.stated) return 'FACTS: none stated (state the facts your VERDICT line rests on: agents/risk-manager.md).\n';
   const out = [`FACTS checked against the bar briefing${r.unavailable ? ` (unavailable: ${r.unavailable})` : ''}:`];
   for (const c of r.claims) out.push(`- ${WORD[String(c.check)]} ${c.type}: "${c.text}" - ${c.fact}`);
   if (!r.claims.length) out.push('- none stated');
@@ -381,11 +381,11 @@ function gateRefusal({ report, home, root, cycleBars = null, now = new Date(), o
     const got = briefingFor(home, root, { cycleBar, now });
     // The order's own setup: every room fact is about it (none named: no room fact can be matched).
     const r = checkFacts(report.text, got.briefing || null, got.why, order || { strategy: null, side: null });
-    if (r.tooMany) return `The phase-2 report that approved this entry states ${r.tooMany} facts, more than ${MAX_ITEMS}: state the few your verdict rests on (at least ${MIN_CHECKED}): no entry this cycle. ${tail}`;
+    if (r.tooMany) return `The phase-2 report that approved this entry states ${r.tooMany} facts, more than ${MAX_ITEMS}: state the few your VERDICT line rests on (at least ${MIN_CHECKED}): no entry this cycle. ${tail}`;
     if (r.labels > 1) return `The phase-2 report that approved this entry has ${r.labels} FACTS lines: one FACTS line per report, the last: no entry this cycle. ${tail}`;
     const otherSym = (r.symbols || []).filter(x => x && x !== String(root).toUpperCase());
     if (otherSym.length) return `The FACTS line names ${otherSym.join(', ')}, not this order's ${String(root).toUpperCase()}: its facts aren't this order's: no entry this cycle. ${tail}`;
-    if (r.verdictProblem) return `The phase-2 report that approved this entry is no single approval: ${r.verdictProblem}. One verdict per report, then its FACTS line last: no entry this cycle. ${tail}`;
+    if (r.verdictProblem) return `The phase-2 report that approved this entry is no single approval: ${r.verdictProblem}. One VERDICT line per report, then its FACTS line last: no entry this cycle. ${tail}`;
     const ambiguous = r.claims.filter(c => c.type === 'ambiguous');
     if (ambiguous.length) return `Risk-manager phase 2 approved on facts that can't be read plainly: ${ambiguous.map(c => `"${c.text}"`).join('; ')} (a negation, a parenthesis or bracket, or a character outside plain ASCII). State each fact plainly, in its own form, with no "not" and nothing in parentheses: no entry this cycle. ${tail}`;
     // With a current briefing every item must be a known form: one that isn't can't be checked, so the report isn't.
@@ -405,7 +405,7 @@ function gateRefusal({ report, home, root, cycleBars = null, now = new Date(), o
     // An approval states at least MIN_CHECKED claims the briefing checks (owner's decision): distinct facts, by kind and
     // the setup or side they are about (the same fact twice counts once), `<thing> unknown` never among them.
     const checked = new Set(r.claims.filter(c => c.check === true && !c.unknownValue).map(sourceOf)).size;
-    if (checked < MIN_CHECKED) return `Risk-manager phase 2 approved with ${checked} checkable fact${checked === 1 ? '' : 's'} (at least ${MIN_CHECKED} needed, in a FACTS line under the verdict, in the forms ${FORMS}, e.g. "FACTS: window opening drive; trend long allowed"): no entry this cycle. ${tail}`;
+    if (checked < MIN_CHECKED) return `Risk-manager phase 2 approved with ${checked} checkable fact${checked === 1 ? '' : 's'} (at least ${MIN_CHECKED} needed, in a FACTS line under the VERDICT line, in the forms ${FORMS}, e.g. "FACTS: window opening drive; trend long allowed"): no entry this cycle. ${tail}`;
     return null;
   } catch (err) {
     return `The check of the facts risk-manager phase 2 approved on failed (${err.message}): no entry this cycle (fails closed).`;

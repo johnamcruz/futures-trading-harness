@@ -74,10 +74,10 @@ const TOOLS = [
   },
   {
     name: 'order_plan', op: 'order_plan', script: 'strategies',
-    description: 'A calculator for the order arithmetic of a trade you chose (strategy and side are yours, from the skills and STRATEGY.md; it never picks, ranks, or advises): for a strategy that is a candidate on the last closed bar of a bars file (at the harness clock), or a policy strategy\'s live verdict, it shows its working (entry reference, the stop and target in points and whole ticks, prices on the tick with the stop below a long\'s entry and above a short\'s, how the size was derived, $ risk) and gives the exact place_order arguments as JSON, with the rationale tag the order gate reads. It never places an order. Refused, with the reason, when the strategy is not a candidate now, its rules did not fire on that side, or the bars are not on its timeframe or are older than the gate\'s signal age.',
+    description: 'A calculator for the order arithmetic of a trade you chose (strategy and side are yours, from the skills and STRATEGY.md; it never picks, ranks, or advises): for a strategy that is a candidate on the last closed bar of a bars file (at the harness clock), or a policy strategy\'s live ceiling, it shows its working (entry reference, the stop and target in points and whole ticks, prices on the tick with the stop below a long\'s entry and above a short\'s, how the size was derived, $ risk) and gives the exact place_order arguments as JSON, with the rationale tag the order gate reads. It never places an order. Refused, with the reason, when the strategy is not a candidate now, its rules did not fire on that side, or the bars are not on its timeframe or are older than the gate\'s signal age.',
     inputSchema: object({
       bars: BARS, symbol: SYMBOL,
-      strategy: { type: 'string', pattern: '^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$', description: 'The strategy you chose, by its registered name (a scan candidate, or a policy strategy for its verdict).' },
+      strategy: { type: 'string', pattern: '^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$', description: 'The strategy you chose, by its registered name (a scan candidate, or a policy strategy for its ceiling).' },
       side: { type: 'string', enum: ['long', 'short'], description: 'The side you chose (refused when the strategy\'s rules did not fire on it).' },
       accountId: { type: 'integer', minimum: 1, description: 'The broker account\'s id, put into the place_order arguments.' },
     }, ['bars', 'symbol', 'strategy', 'side']),
@@ -150,7 +150,7 @@ const TOOLS = [
   },
   {
     name: 'combine_status', op: 'combine_status', script: 'combine',
-    description: 'The prop challenge status: each started attempt\'s balance, floor, cushion, progress, size budget and whether entries are allowed, and the policy strategies\' live verdicts.',
+    description: 'The prop challenge status: each started attempt\'s balance, floor, cushion, progress, size budget and whether entries are allowed, and the policy strategies\' live ceilings.',
     inputSchema: object({ account: { type: 'string', pattern: '^[a-z0-9][a-z0-9_-]*$', maxLength: 64, description: 'One account profile (default: every started attempt).' }, json: JSON_FLAG }),
     args: i => ({ ...pick(i, { account: 'account' }), json: i.json === true }),
     clockFirst: true,
@@ -187,7 +187,7 @@ const TOOLS = [
   },
   {
     name: 'reason_check', op: 'reason_check', script: 'reason-check',
-    description: 'Check the reasons you state for a decision (your CYCLE RESULT or VERDICT line, or the reasons alone) against the facts of the bar you decide: the bar briefing (the session window and whether it allows entries, the trend rule per side, the candidates, the room in R against the room needed, the multi-timeframe read per side), the policy verdicts on that bar, and the started prop attempts. Returns each claim it recognizes as TRUE, FALSE (with the fact) or UNCHECKED, the clauses that are your judgment or that it can\'t read, and each setup\'s priority-order steps as the facts answer them. Read-only; it decides nothing.',
+    description: 'Check the reasons you state for a decision (your CYCLE RESULT or VERDICT line, or the reasons alone) against the facts of the bar you decide: the bar briefing (the session window and whether it allows entries, the trend rule per side, the candidates, the room in R against the room needed, the multi-timeframe read per side), the policy ceilings on that bar, and the started prop attempts. Returns each claim it recognizes as TRUE, FALSE (with the fact) or UNCHECKED, the clauses that are your judgment or that it can\'t read, and each setup\'s priority-order steps as the facts answer them. Read-only; it decides nothing.',
     inputSchema: object({
       symbol: SYMBOL,
       reasons: { type: 'string', minLength: 1, maxLength: 2000, description: 'The decision and the reasons you stated, e.g. "CYCLE RESULT: no-trade - opening print window until 10:00 ET".' },

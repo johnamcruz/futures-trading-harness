@@ -1179,10 +1179,10 @@ test('labels: when the policy\'s screen failed, the strategies it names lose the
   const dir = path.join(run.home, 'logs', 'cycles', '2026-10-10');
   const files = fs.readdirSync(dir).sort();
   const unavailable = [
-    ['MNQ policy screen (account check failed: x: no verdict, so no entry for orb): no verdict, so no entry for crt_1h this bar'],
-    ['MNQ policy screen (boom): no verdict, so no entry for crt_1h, value_area_breakout this bar'],
+    ['MNQ policy screen (account check failed: x: no ceiling, so no entry for orb): no ceiling, so no entry for crt_1h this bar'],
+    ['MNQ policy screen (boom): no verdict, so no entry for crt_1h, value_area_breakout this bar'], // the old word, as runs before the rewording logged it
     // Not named: the whole label is flagged. Another symbol's line is not this one's.
-    ['MES policy screen (boom): no verdict, so no entry for orb this bar', 'MNQ policy screen (boom): no verdict, so no entry for its strategies this bar'],
+    ['MES policy screen (boom): no ceiling, so no entry for orb this bar', 'MNQ policy screen (boom): no ceiling, so no entry for its strategies this bar'],
   ];
   files.forEach((f, i) => {
     const doc = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));

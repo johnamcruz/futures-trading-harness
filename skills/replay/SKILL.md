@@ -8,7 +8,7 @@ description: Use when the user wants to set up, run or read a replay of the trad
 A replay is the live harness run on replayed data. Nothing about the trader
 changes: the runner builds each cycle as it does live (bars through the broker
 adapter, the bars file, the trend and signal records, the strategy scan, a
-policy's verdicts, the account), the harness CLI the runner config selects
+policy's ceilings, the account), the harness CLI the runner config selects
 (Qwen Code, Claude Code, Codex, opencode, or a custom one) runs the cycle with
 the same agents and skills, and every order goes through the same order gate
 to the broker. Only the data, the clock and the fills are simulated, by a replay
@@ -191,7 +191,7 @@ month    times  cycles  failed  stand-aside  trades  win rate  mean R (n)  expec
 2024-03  2520   2541    0       91.3%        38      44.7%     0.21 (38)   $9.42       $357.96  -0.48  1.12   plan-required 6, mtf-trend 3  0
 total    2520   2541    0       91.3%        38      44.7%     0.21 (38)   $9.42       $357.96  -0.48  1.12   plan-required 6, mtf-trend 3  0
 
-Prop Monte Carlo, 30-day attempts (<account>, prop_portfolio's rulebook): real; 44 distinct day(s), 1 independent attempt(s); every entry sized at the code's ceiling (the verdict's), not the model's own size
+Prop Monte Carlo, 30-day attempts (<account>, prop_portfolio's rulebook): real; 44 distinct day(s), 1 independent attempt(s); every entry sized at the code's ceiling, not the model's own size
   1. Zero blows (hard gate): held: 0 blow(s) over 14 real attempts, 2000 resampled paths and the expectancy cuts
   2. Pass within 30 trading days: 100.0% of 14 real attempts (bootstrap [0.0%, 100.0%], Wilson at 1 independent [27.0%, 100.0%]); resampled 92.7% of 2000 paths (Wilson [91.6%, 93.5%], conditional on these 44 days)
   3. Days to pass: median 21, p90 22 (real); median 22, p90 27 (resampled)

@@ -110,7 +110,7 @@ test('an old policy verdict whose setup came from a retired strategy is refused 
       maxSize: 3, bar: '2026-10-07T13:57:00Z', at: '2026-10-07T13:59:30Z', expiresAt: new Date(NOW.getTime() + 120000).toISOString(),
     });
     const r = evaluateOrder({ input: entryOrder({ size: 3, rationale: `setup:prop_portfolio ${n} long, stop 40 ticks` }), entries: [plan()], now: NOW, config, strategies: registry, accounts: [account] });
-    assert.ok(r.violations.some(v => new RegExp(`the latest verdict's setup is from ${n}: ${n} is not one of prop_portfolio's strategies; no live entry from it`).test(v.message)), `${n}: ${JSON.stringify(r.violations)}`);
+    assert.ok(r.violations.some(v => new RegExp(`the latest ceiling's setup is from ${n}: ${n} is not one of prop_portfolio's strategies; no live entry from it`).test(v.message)), `${n}: ${JSON.stringify(r.violations)}`);
   }
 });
 
@@ -477,7 +477,7 @@ test('the shipped prop_portfolio is active with trade_lifecycle and the setup it
   const home = trendHome();
   const config = { ...loadConfig({}), killSwitchFile: '/nonexistent/fth/STOP', home, mtfMaxAgeMin: 1e9, signalMaxAgeBars: 1e9, signalMaxAgeCeilingMin: 1e9 };
   const order = rationale => evaluateOrder({ input: entryOrder({ rationale }), entries: [plan()], now: NOW, config, strategies: SHIPPED, accounts });
-  const noVerdict = /setup:prop_portfolio: no verdict for MNQ \(order_plan records one on each trade_lifecycle compose record \(which may cite momentum_continuation\)\)/;
+  const noVerdict = /setup:prop_portfolio: no ceiling for MNQ \(order_plan records one on each trade_lifecycle compose record \(which may cite momentum_continuation\)\)/;
   const check = label => {
     const r = order('setup:prop_portfolio long, stop 40 ticks');
     assert.strictEqual(r.intent, 'entry');
@@ -504,5 +504,5 @@ test('the shipped prop_portfolio is active with trade_lifecycle and the setup it
     maxSize: 1, bar: '2026-10-07T13:57:00Z', at: '2026-10-07T13:59:30Z', expiresAt: new Date(NOW.getTime() + 120000).toISOString(),
   });
   const stale = order('setup:prop_portfolio orb long, stop 40 ticks');
-  assert.ok(stale.violations.some(v => /the latest verdict's setup is from orb: orb is not one of prop_portfolio's strategies/.test(v.message)), JSON.stringify(stale.violations));
+  assert.ok(stale.violations.some(v => /the latest ceiling's setup is from orb: orb is not one of prop_portfolio's strategies/.test(v.message)), JSON.stringify(stale.violations));
 });

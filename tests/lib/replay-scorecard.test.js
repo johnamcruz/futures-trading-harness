@@ -52,7 +52,7 @@ test('reasons: "Opening print window until 10:00 ET" is false when the window al
   assert.match(claim(r, 'no-entry-window').why, /opening drive window allows entries/);
   // The verdict on the bar: "no strategy candidates" is false too.
   assert.strictEqual(claim(r, 'nothing-fired').check, false);
-  assert.match(claim(r, 'nothing-fired').why, /prop_portfolio short \(verdict full 22\)/);
+  assert.match(claim(r, 'nothing-fired').why, /prop_portfolio short \(ceiling full 22\)/);
   assert.strictEqual(r.status, 'false');
   // In the opening print, but it ends at 09:35, not 10:00.
   const early = checkReasons(text, facts({ window: WINDOW.opening }));
@@ -118,6 +118,7 @@ test('reasons: room, mixed, counter, confluence, verdict and entry block against
   assert.strictEqual(roomy.claims[0].check, false);
   assert.strictEqual(claim(checkReasons('CYCLE RESULT: no-trade - counter read', facts({ setups: [setup()] })), 'counter').check, false);
   assert.strictEqual(claim(checkReasons('CYCLE RESULT: no-trade - policy strategy prop_portfolio has no verdict for MNQ', facts({ setups: [setup()] })), 'no-verdict').check, false);
+  assert.strictEqual(claim(checkReasons('CYCLE RESULT: no-trade - policy strategy prop_portfolio has no ceiling for MNQ', facts({ setups: [setup()] })), 'no-verdict').check, false); // the new word too (fix/risk-manager-verdict-wording)
   // A room claim with no room fact, a cooldown with no entry block recorded: unchecked, and the status says so.
   const unknown = checkReasons('CYCLE RESULT: no-trade | Account on 2-loss cooldown until 17:00 CT; insufficient room', facts({ setups: [setup({ room: null })] }));
   assert.deepStrictEqual(unknown.claims.map(c => [c.kind, c.check]), [['entry-block', 'unchecked'], ['no-room', 'unchecked']]);

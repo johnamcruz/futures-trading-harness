@@ -1,5 +1,7 @@
 'use strict';
 
+const REASON_RM_VERDICT = "fix/risk-manager-verdict-wording (owner-approved 2026-11-29): \"verdict\" names only the risk manager's VERDICT line; a policy's sizing call is its ceiling (two approvals read as vetoes on prose naming the verdict)";
+
 // prop-challenge-pacing and position-sizing were split by job. prop-challenge-pacing keeps the harness-tracked attempt
 // (its state, its verdicts, what the gate refuses); prop-evaluator takes scoring a policy on history, and
 // prop-pacing-judgment pacing with no running attempt. position-sizing keeps the sizing steps; micro-mini-specs takes
@@ -87,6 +89,57 @@ const SPLITS = {
         reason: "fix/no-attempt-cushion: an unknown cushion is no cap, never $0 (a model vetoed a $31.50 trade reading it as $0)" },
       { from: "**A verdict is a ceiling, never an order**: take it only when the priority order (the strategy-library skill) says so, and then as given: rationale `setup:<policy strategy> ...`, the record's contract and side, at most the lower of the verdict's size and the composed cap, the record's ticks (`order_plan` for `trade_lifecycle` gives exactly these arguments, or refuses with the gate's reason).", to: null,
         reason: "feat/bias-bg (the context quiz, Q17): the verdict is the full size, the cap limits the stop" },
+      { from: "Its numbers (the `sizing`, the `exit`, the soft daily stop, the loss streak stop, and the verdict's multiplier items) are in the account's rulebook, `accounts/<name>/RULEBOOK.md`, the one place for them: read them there, never from a strategy or this skill.",
+        to: "Its numbers (the `sizing`, the `exit`, the soft daily stop, the loss streak stop, and the ceiling's multiplier items) are in the account's rulebook, `accounts/<name>/RULEBOOK.md`, the one place for them: read them there, never from a strategy or this skill.",
+        reason: REASON_RM_VERDICT },
+      { from: "In autonomous runs the cycle prompt carries each running attempt's state (balance, floor, cushion, profit, the day, sessions left, the size budget, any entry block) and the live verdicts, from the runner's latest snapshot.",
+        to: "In autonomous runs the cycle prompt carries each running attempt's state (balance, floor, cushion, profit, the day, sessions left, the size budget, any entry block) and the live ceilings, from the runner's latest snapshot.",
+        reason: REASON_RM_VERDICT },
+      { from: "The harness tool `combine_status` shows the balance, floor, cushion, profit, sessions left, the size budget in dollars, whether entries are blocked, and each policy strategy's live verdict.",
+        to: "The harness tool `combine_status` shows the balance, floor, cushion, profit, sessions left, the size budget in dollars, whether entries are blocked, and each policy strategy's live ceiling.",
+        reason: REASON_RM_VERDICT },
+      { from: "The size budget is per policy strategy (each has its own `sizing`); the gate checks the verdict's size against it.",
+        to: "The size budget is per policy strategy (each has its own `sizing`); the gate checks the ceiling's size against it.",
+        reason: REASON_RM_VERDICT },
+      { from: "Entries under an attempt go through `prop_portfolio`'s verdict on `trade_lifecycle`: `order_plan` for `trade_lifecycle` records it once per compose record, from its side and stop, at its bar (`trade-lifecycle`): the side, `full` or `skip` (never anything else), the contract (the selected one: MNQ or NQ, MES or ES, ...), the budget's size (a ceiling), the stop in ticks, and its multiplier: the share of the budget the rulebook's enforced items allow (1 while it lists none; 0 is a skip, as is an item whose fact is missing or stale).",
+        to: "Entries under an attempt go through `prop_portfolio`'s ceiling (its sizing call) on `trade_lifecycle`: `order_plan` for `trade_lifecycle` records it once per compose record, from its side and stop, at its bar (`trade-lifecycle`): the side, `full` or `skip` (never anything else), the contract (the selected one: MNQ or NQ, MES or ES, ...), the budget's size (a ceiling), the stop in ticks, and its multiplier: the share of the budget the rulebook's enforced items allow (1 while it lists none; 0 is a skip, as is an item whose fact is missing or stale).",
+        reason: REASON_RM_VERDICT },
+      { from: "The verdict's size already counts it.",
+        to: "Its size already counts it.",
+        reason: REASON_RM_VERDICT },
+      { from: "A verdict is for its own bar: the gate takes it only while that bar is still the last one recorded for the policy strategy's timeframe (the runner records each bar it scans).",
+        to: "A ceiling is for its own bar: the gate takes it only while that bar is still the last one recorded for the policy strategy's timeframe (the runner records each bar it scans).",
+        reason: REASON_RM_VERDICT },
+      { from: "Once a newer bar is recorded without a verdict for its setup, the old one is refused (`[policy] ... the latest verdict is for the 3m bar opened X; the setup on the bar opened Y has no verdict yet`), as is a verdict that names no bar: stand aside until the next setup's verdict.",
+        to: "Once a newer bar is recorded without a ceiling for its setup, the old one is refused (`[policy] ... the latest ceiling is for the 3m bar opened X; the setup on the bar opened Y has no ceiling yet`), as is a ceiling that names no bar: stand aside until the next setup's ceiling.",
+        reason: REASON_RM_VERDICT },
+      { from: "A verdict permits one entry: after a stop-out, wait for the next setup's verdict.",
+        to: "A ceiling permits one entry: after a stop-out, wait for the next setup's ceiling.",
+        reason: REASON_RM_VERDICT },
+      { from: "**Before the first live entry** (the user's steps, not an agent's): the policy strategy must be `active` (`prop_portfolio` is; its sizing rules decide each verdict), and the user starts the attempt with `combine.js start`.",
+        to: "**Before the first live entry** (the user's steps, not an agent's): the policy strategy must be `active` (`prop_portfolio` is; its sizing rules decide each ceiling), and the user starts the attempt with `combine.js start`.",
+        reason: REASON_RM_VERDICT },
+      { from: "A policy strategy at `paper` stays so until the user activates it, and every verdict entry is refused (`[strategy] ... status \"paper\"`): report it and stand aside.",
+        to: "A policy strategy at `paper` stays so until the user activates it, and every entry is refused (`[strategy] ... status \"paper\"`): report it and stand aside.",
+        reason: REASON_RM_VERDICT },
+      { from: "**A policy trades only its active strategies.** A `paper` component stays paper inside a policy: the gate refuses an entry whose latest verdict names a strategy that isn't active, or none it knows (`[policy] setup:<policy>: the latest verdict's setup is from <name>: <name> has status \"paper\": ...`; it can't be skipped).",
+        to: "**A policy trades only its active strategies.** A `paper` component stays paper inside a policy: the gate refuses an entry whose latest ceiling names a strategy that isn't active, or none it knows (`[policy] setup:<policy>: the latest ceiling's setup is from <name>: <name> has status \"paper\": ...`; it can't be skipped).",
+        reason: REASON_RM_VERDICT },
+      { from: "**A verdict for the mini** (`NQ` while the bars are MNQ's): use the contract name `NQ` as the contractId (the harness translates it to the broker's id), and write the plan **and** the order with it; a plan for `MNQ` doesn't count for an NQ order.",
+        to: "**A ceiling for the mini** (`NQ` while the bars are MNQ's): use the contract name `NQ` as the contractId (the harness translates it to the broker's id), and write the plan **and** the order with it; a plan for `MNQ` doesn't count for an NQ order.",
+        reason: REASON_RM_VERDICT },
+      { from: "The order gate refuses (`[combine]`, `[policy]`, `[prop-one-position]`; none can be skipped): no started attempt (`node <root>/scripts/combine.js start --account <name>`, the user's call); a snapshot older than 10 minutes or dated in the future (a clock that stepped back: tell the user); a missed close (the user records it with `combine.js record-day`: tell them the exact command); a passed or finished attempt; the soft or firm daily limit; the loss streak stop; a size over the budget (at the verdict's multiplier); a verdict that isn't `full`, or carries no multiplier above 0 and at most 1; any entry that doesn't match the verdict, or whose verdict is not for the last recorded bar, or is for a setup of a strategy that isn't active; any position already open on the account, or any order working on it (a resting entry elsewhere could fill next to it); any entry once another went in, or a position closed, since the last snapshot (\"wait for the next bar's snapshot\"; one whose journal time is unreadable counts as since it: tell the user); and, while an attempt runs, any entry from a strategy that isn't its policy strategy.",
+        to: "The order gate refuses (`[combine]`, `[policy]`, `[prop-one-position]`; none can be skipped): no started attempt (`node <root>/scripts/combine.js start --account <name>`, the user's call); a snapshot older than 10 minutes or dated in the future (a clock that stepped back: tell the user); a missed close (the user records it with `combine.js record-day`: tell them the exact command); a passed or finished attempt; the soft or firm daily limit; the loss streak stop; a size over the budget (at the ceiling's multiplier); a ceiling that isn't `full`, or carries no multiplier above 0 and at most 1; any entry that doesn't match the ceiling, or whose ceiling is not for the last recorded bar, or is for a setup of a strategy that isn't active; any position already open on the account, or any order working on it (a resting entry elsewhere could fill next to it); any entry once another went in, or a position closed, since the last snapshot (\"wait for the next bar's snapshot\"; one whose journal time is unreadable counts as since it: tell the user); and, while an attempt runs, any entry from a strategy that isn't its policy strategy.",
+        reason: REASON_RM_VERDICT },
+      { from: "When two markets have verdicts on the same bar, place one (the first listed in the prompt, unless a verdict says skip) and stand aside on the other: the gate refuses it until the account is flat again and a new verdict comes.",
+        to: "When two markets have ceilings on the same bar, place one (the first listed in the prompt, unless a ceiling says skip) and stand aside on the other: the gate refuses it until the account is flat again and a new ceiling comes.",
+        reason: REASON_RM_VERDICT },
+      { from: "Never split the budget between markets; each verdict's budget is the whole cushion.",
+        to: "Never split the budget between markets; each ceiling's budget is the whole cushion.",
+        reason: REASON_RM_VERDICT },
+      { from: "each started prop attempt and the policy verdicts; an `account` that isn't a profile (a run id, the broker's account) reads every started attempt and says so",
+        to: "each started prop attempt and the policy ceilings; an `account` that isn't a profile (a run id, the broker's account) reads every started attempt and says so",
+        reason: REASON_RM_VERDICT },
     ],
     moved: {
       // "Scoring a policy strategy on history (the evaluator)", its body.
@@ -192,12 +245,21 @@ const SPLITS = {
       { from: "The budget (step 3) and the caps stay your judgement: a budget below its risk is a skip; a raised size (a rules setup with 30+ reviewed trades) changes only `size`, the risk scaling with it.",
         to: "The budget and the caps stay your judgement: a budget below its risk is a skip; a raised size (a rules setup with 30+ reviewed trades) changes only `size`, the risk scaling with it.",
         reason: REORDER },
+      { from: "A stop can fill a tick or more past its price: when the room to the loss floor or the daily limit sets the size, count a tick of slippage per contract too (a policy verdict already does).",
+        to: "A stop can fill a tick or more past its price: when the room to the loss floor or the daily limit sets the size, count a tick of slippage per contract too (a ceiling already does).",
+        reason: REASON_RM_VERDICT },
+      { from: "**A policy verdict replaces the 25% / 10% / size-1 caps.** While a prop attempt runs a policy strategy, the entry's contract (the selected one), size, and stop ticks come from the size translation (`order_plan` gives them); place at most that size and don't apply the 25% / 10% / size-1 caps to it.",
+        to: "**A policy's ceiling replaces the 25% / 10% / size-1 caps.** While a prop attempt runs a policy strategy, the entry's contract (the selected one), size, and stop ticks come from the size translation (`order_plan` gives them); place at most that size and don't apply the 25% / 10% / size-1 caps to it.",
+        reason: REASON_RM_VERDICT },
+      { from: "**The arithmetic from `order_plan`** (the `order-plan` skill): step 2 and the size for a compose record (refused over its cap), a policy verdict or a rules candidate; use its numbers, never your own.",
+        to: "**The arithmetic from `order_plan`** (the `order-plan` skill): step 2 and the size for a compose record (refused over its cap), a policy's ceiling or a rules candidate; use its numbers, never your own.",
+        reason: REASON_RM_VERDICT },
     ],
     // Units moved out of their old order on purpose, each with its reason (the order check skips them). Where they
     // went is pinned instead: `after` (in this order) comes before each of `follow` (the exempt units, the halving).
     reordered: {
       units: [RB_NEW, SZ_NEW],
-      after: ['In a prop attempt: the full verdict size; a serious factor against never cuts it; only a pacing rule does.', 'Outside a prop attempt'],
+      after: ['In a prop attempt: the full ceiling size; a serious factor against never cuts it; only a pacing rule does.', 'Outside a prop attempt'],
       follow: [RB_NEW, SZ_NEW, 'A trade marked smaller is halved: half is `floor(size / 2)`, 0 means no trade (at size 1 every halving is a skip).'],
       reason: REORDER,
     },
@@ -407,7 +469,7 @@ test('prop and sizing splits: each new skill answers one question in a short ind
   assert.match(rm, /^role-index: \[[^\]]*\bmicro-mini-specs\b/m);
   assert.doesNotMatch(rm, /^role-index: \[[^\]]*\bprop-pacing-judgment\b/m);
   // No attempt (stage 1): pace by judgment, and the cushion cap never reads as $0 (a model vetoed a $31.50 trade on it).
-  assert.match(rm.replace(/\s+/g, ' '), /No running attempt \(no policy strategy in play, or `combine_status` lists none\): pace by `prop-pacing-judgment`; no cushion cap, never \$0; the other caps bound size, a ceiling \(a policy strategy's entries need an attempt: the gate\)\./);
+  assert.match(rm.replace(/\s+/g, ' '), /No running attempt \(no policy strategy in play, or `combine_status` lists none\): pace by `prop-pacing-judgment`; no cushion cap, never \$0; the other caps bound size, a limit \(a policy strategy's entries need an attempt: the gate\)\./);
   const ps = skill('position-sizing').replace(/\s+/g, ' ');
   assert.match(ps, /10% of the trailing-drawdown cushion \(balance \u2212 loss floor\), when shown\. None shown \(no attempt\): skip this cap, never \$0\./);
   assert.match(pj, /≤ 10% of the cushion \(none known: no cap, never \$0\)/);

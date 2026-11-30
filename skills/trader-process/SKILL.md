@@ -42,7 +42,7 @@ It adds no filter and no veto:
    Read: `candle-reading`, `momentum-and-volume`.
 7. **Risk.** Stop (`invalidation`) and target (`take-profit`) reads,
    size; R:R: the compose record's, never yours.
-8. **Decision.** Compose OK → take (a prop attempt: the full verdict
+8. **Decision.** Compose OK → take (a prop attempt: the full
    size; else step 5 sizes it); refused → pass. The head trader alone:
    its own STATE read, the last line of its PLAN, off the setup's side →
    pass (`trade-session`, step 3). One reason.

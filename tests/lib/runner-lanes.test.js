@@ -169,7 +169,7 @@ test('lanes: two policies\' entry verdicts in one cycle: the higher priority sta
   assert.strictEqual(shared.length, 3);
   for (const c of shared) {
     assert.deepStrictEqual(c.context.skipped.map(s => [s.policy, s.lane, s.skipped, s.by]), [['pol1', '1m', 'lower priority', 'pol3']]);
-    assert.match(c.prompt, /MNQ pol3: long setup from a3, verdict full: enter only as setup:pol3/);
+    assert.match(c.prompt, /MNQ pol3: long setup from a3, ceiling full: enter only as setup:pol3/);
     assert.match(c.prompt, /MNQ pol1: the long setup from a1 is skipped \(skipped: lower priority \(pol3 goes first when both have a setup in one cycle\)\); no entry\./);
     assert.deepStrictEqual(c.context.symbols.find(x => x.lane === '1m').verdicts.map(v => v.action), ['skip']);
   }

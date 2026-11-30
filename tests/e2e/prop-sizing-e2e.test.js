@@ -109,7 +109,7 @@ const executor = hooked => prompt => [
 function roles(w, verdict, hooked = null) {
   const runs = [];
   const runRole = async (role, request, limits) => {
-    const isPhase2 = role === 'risk-manager' && /^Phase 2, plan verdict/.test(request);
+    const isPhase2 = role === 'risk-manager' && /^Phase 2, plan check/.test(request);
     runs.push({ role: isPhase2 ? 'phase2' : role, request });
     if (!isPhase2 && role !== 'trade-executor') return deskReport(role);
     const model = scriptedModel(isPhase2 ? phase2(w, verdict) : executor(hooked), { format: 'opencode' });

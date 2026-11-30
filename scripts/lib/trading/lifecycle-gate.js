@@ -233,7 +233,7 @@ function composedRefusal({ name, strategy = null, home, root, input = {}, now = 
     }
     if (restore && restore.restored) return { message: null, check, record: rec, plan: p, room: roomOf(p, tick), expiresAt: new Date(expiry).toISOString(), briefing: b, restored: restore.restored };
     if (t && Number(input.size) !== want) return say(cut ? `size ${JSON.stringify(input.size)} is not ${want}, risk-manager phase 2's cut of the translated ${base}: the order is exactly the smaller` : `size ${JSON.stringify(input.size)} is not the translated size ${base} (${t.reason}; the record suggested ${stated}): order_plan gives it`, check);
-    if (Number(input.size) !== want) return say(cut ? `size ${JSON.stringify(input.size)} is not ${want}, risk-manager phase 2's cut of the record's ${stated}: the order is exactly the smaller` : `size ${JSON.stringify(input.size)} is not the size the record states (${stated}); the ceilings over it are the risk cap, the broker's max and, in an attempt, the verdict`, check);
+    if (Number(input.size) !== want) return say(cut ? `size ${JSON.stringify(input.size)} is not ${want}, risk-manager phase 2's cut of the record's ${stated}: the order is exactly the smaller` : `size ${JSON.stringify(input.size)} is not the size the record states (${stated}); the limits over it are the risk cap, the broker's max and, in an attempt, the policy's ceiling`, check);
     // The room a phase-2 room fact is checked against (fact-claims.js): the plan's first level in the way, in its R,
     // against the R its target needs.
     return { message: null, check, record: rec, plan: p, room: roomOf(p, tick), expiresAt: new Date(expiry).toISOString(), briefing: b };

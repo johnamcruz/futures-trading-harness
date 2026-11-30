@@ -6,7 +6,7 @@
  * conditions a cut stands on) and the floor stretch's health (size-translate.js attemptHealth). Pure: no files.
  *
  *   sizeLines({ facts, riskUsd, minContracts, stretchUsd, capUsd, healthyUsd })   (healthyUsd: the cap in force while healthy)
- *       [size, min]: "Size (prop attempt): the full verdict size; ... none holds now (...)", or "Size (prop
+ *       [size, min]: "Size (prop attempt): the full ceiling size; ... none holds now (...)", or "Size (prop
  *       attempt): phase 2 may cut (pacing: after-loss, drawdown)"; "Min: 3 contracts at the stop, never fewer. Fewer fit under the
  *       $300 cap → skip, or exactly 3 by the floor stretch (balance ≥ start, no loss today; up to the stretch all in)"
  *       (the dollars the caller's). Each line names its own condition, as its code defines it: the Size
@@ -28,7 +28,7 @@ function sizeLines({ facts, riskUsd, minContracts, stretchUsd = null, capUsd = n
   const held = rulesHolding(facts, riskUsd);
   const size = held.includes('unknown') ? 'Size (prop attempt): phase 2 may cut (the attempt\'s pacing facts can\'t all be read)'
     : held.length ? `Size (prop attempt): phase 2 may cut (pacing: ${held.join(', ')})`
-      : 'Size (prop attempt): the full verdict size; a serious factor against never cuts it. Phase 2 cuts only on a pacing rule; none holds now (no loss today or streak; balance at or above start and peak; room to the soft and daily stops; not near the target)';
+      : 'Size (prop attempt): the full ceiling size; a serious factor against never cuts it. Phase 2 cuts only on a pacing rule; none holds now (no loss today or streak; balance at or above start and peak; room to the soft and daily stops; not near the target)';
   if (!(Number.isInteger(minContracts) && minContracts >= 1)) return [size];
   const f = facts || {};
   const h = attemptHealth({ balance: f.balance, start: f.start, lossesToday: f.lossesToday });

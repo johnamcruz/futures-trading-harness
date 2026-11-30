@@ -608,7 +608,7 @@ Prior 4h low 21440.50: 49.50 pts = 198 ticks, $99.00, 4.40R (extended).
 
 ## How It Works
 
-In a prop attempt: the full verdict size; a serious factor against never
+In a prop attempt: the full ceiling size; a serious factor against never
 cuts it; only a pacing rule does.
   The size translation computes it (`order_plan`).
   Fewer than 3
@@ -625,7 +625,7 @@ stretch takes exactly 3: the Min line).
    fees from the account, if known).
   A stop can fill a tick or more past its
    price: when the room to the loss floor or the daily limit sets the size,
-   count a tick of slippage per contract too (a policy verdict already does).
+   count a tick of slippage per contract too (a ceiling already does).
 3.
   **Caps:** the broker server's `maxOrderSize` and `maxPositionSize`
    (`get_server_config`); size 1 on micros for a rules strategy until
@@ -646,23 +646,23 @@ stretch takes exactly 3: the Min line).
    placed: a `[protect]` stop that later repairs the position's protection
    goes where the rationale said, never farther.
 4.
-  **A policy verdict replaces the 25% / 10% / size-1 caps.** While a prop
+  **A policy's ceiling replaces the 25% / 10% / size-1 caps.** While a prop
    attempt runs a policy strategy, the entry's contract (the selected one),
    size, and stop ticks come from the size translation (`order_plan` gives
    them); place at most that size and don't apply the 25% / 10% / size-1 caps to it.
   The gate
-   checks the verdict, not these caps; it still refuses a size over the
+   checks the ceiling, not these caps; it still refuses a size over the
    broker's `maxOrderSize`, and over the policy strategy's own
    `risk.max_risk_usd` if it sets one (a rules component's caps don't apply;
    `trade_lifecycle`'s cap does, through the size translation).
   Everything else (stop first, protective
    stop always working) still applies.
-  The verdict is the most the account
+  The ceiling is the most the account
    allows: phase 2 cuts it only on a pacing rule (a losing account, a loss
    streak, drawdown: `Size: <n> (<rule>)`) or passes.
 5.
   **The arithmetic from `order_plan`** (the `order-plan` skill): step 2
-   and the size for a compose record (refused over its cap), a policy verdict or a
+   and the size for a compose record (refused over its cap), a policy's ceiling or a
    rules candidate; use its numbers, never your own.
   The budget
    and the caps stay your judgement: a budget below its risk is a skip; a
@@ -1542,7 +1542,7 @@ hypotheses):
   RTH VWAP +1 to +2.5, day's move +3 or more.
 - Not yet (false starts): RTH VWAP and EMA20 under 0 (EMA20 under -1
   worse), regime `against`, inside the overnight range (back third worst):
-  wait for it, in the count; size is the verdict's.
+  wait for it, in the count; size is the policy's.
  End with the cycle result as plain text in your final message, never as a tool call.
   Your last line must be exactly: CYCLE RESULT: <no-trade | planned | executed | managed | flattened | blocked | error> - <reason>.
 === 2026-04-27T14:37:02.000Z trade 1m ===
@@ -2174,7 +2174,7 @@ Prior 4h low 21440.50: 49.50 pts = 198 ticks, $99.00, 4.40R (extended).
 
 ## How It Works
 
-In a prop attempt: the full verdict size; a serious factor against never
+In a prop attempt: the full ceiling size; a serious factor against never
 cuts it; only a pacing rule does.
   The size translation computes it (`order_plan`).
   Fewer than 3
@@ -2191,7 +2191,7 @@ stretch takes exactly 3: the Min line).
    fees from the account, if known).
   A stop can fill a tick or more past its
    price: when the room to the loss floor or the daily limit sets the size,
-   count a tick of slippage per contract too (a policy verdict already does).
+   count a tick of slippage per contract too (a ceiling already does).
 3.
   **Caps:** the broker server's `maxOrderSize` and `maxPositionSize`
    (`get_server_config`); size 1 on micros for a rules strategy until
@@ -2212,23 +2212,23 @@ stretch takes exactly 3: the Min line).
    placed: a `[protect]` stop that later repairs the position's protection
    goes where the rationale said, never farther.
 4.
-  **A policy verdict replaces the 25% / 10% / size-1 caps.** While a prop
+  **A policy's ceiling replaces the 25% / 10% / size-1 caps.** While a prop
    attempt runs a policy strategy, the entry's contract (the selected one),
    size, and stop ticks come from the size translation (`order_plan` gives
    them); place at most that size and don't apply the 25% / 10% / size-1 caps to it.
   The gate
-   checks the verdict, not these caps; it still refuses a size over the
+   checks the ceiling, not these caps; it still refuses a size over the
    broker's `maxOrderSize`, and over the policy strategy's own
    `risk.max_risk_usd` if it sets one (a rules component's caps don't apply;
    `trade_lifecycle`'s cap does, through the size translation).
   Everything else (stop first, protective
    stop always working) still applies.
-  The verdict is the most the account
+  The ceiling is the most the account
    allows: phase 2 cuts it only on a pacing rule (a losing account, a loss
    streak, drawdown: `Size: <n> (<rule>)`) or passes.
 5.
   **The arithmetic from `order_plan`** (the `order-plan` skill): step 2
-   and the size for a compose record (refused over its cap), a policy verdict or a
+   and the size for a compose record (refused over its cap), a policy's ceiling or a
    rules candidate; use its numbers, never your own.
   The budget
    and the caps stay your judgement: a budget below its risk is a skip; a
@@ -3108,6 +3108,6 @@ hypotheses):
   RTH VWAP +1 to +2.5, day's move +3 or more.
 - Not yet (false starts): RTH VWAP and EMA20 under 0 (EMA20 under -1
   worse), regime `against`, inside the overnight range (back third worst):
-  wait for it, in the count; size is the verdict's.
+  wait for it, in the count; size is the policy's.
  End with the cycle result as plain text in your final message, never as a tool call.
   Your last line must be exactly: CYCLE RESULT: <no-trade | planned | executed | managed | flattened | blocked | error> - <reason>.

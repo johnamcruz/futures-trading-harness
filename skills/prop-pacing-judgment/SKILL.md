@@ -16,7 +16,7 @@ for a running one, the `prop-challenge-pacing` skill):
 ## How It Works
 
 **Not in a prop attempt.** Only while no harness-tracked attempt is running (`combine_status` lists none): a
-running attempt is paced by its verdicts (the `prop-challenge-pacing` skill), never
+running attempt is paced by its ceilings (the `prop-challenge-pacing` skill), never
 by these rules.
 
 Interactive: ask the user for the account's current rules; don't assume

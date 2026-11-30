@@ -21,7 +21,7 @@ description: Use when deciding a cycle, and before any entry - each setup's fact
   (`confluence-counting`) is the trade this harness looks for, when
   it isn't `blocked`: the strategy's normal size (position-sizing and the prop
   budget), and let its own exit work (don't bank before its trail or
-  target). The priority order decides: a policy strategy's verdict
+  target). The priority order decides: a policy strategy's ceiling
   too.
 - Tabulate each analyst's bias and confidence. Each read is in its category of the count.
 - Start from the computed regime (the briefing's `m3` `regime`, the same value
@@ -29,8 +29,8 @@ description: Use when deciding a cycle, and before any entry - each setup's fact
   plus volatility: a read, not the class (the `Market state` line's). Don't override it
   with a narrative; if the analysts disagree with it, say why in the plan.
 - **A prop attempt with a policy strategy is running** (the prompt lists
-  verdicts, or `combine_status` names a policy strategy): the policy
-  strategy's verdict is the only trade there can be. Plan it (`setup:<policy
+  ceilings, or `combine_status` names a policy strategy): the policy
+  strategy's ceiling is the only trade there can be. Plan it (`setup:<policy
   strategy>`, its contract and side, its stop ticks, at most its size) per the
   `prop-challenge-pacing` skill only when the priority order says take, at
   the size it allows; no trade when there is none, it says skip, or the
@@ -54,7 +54,7 @@ description: Use when deciding a cycle, and before any entry - each setup's fact
   `reason_check {"symbol": "<SYMBOL>", "reasons": "<your CYCLE RESULT line>"}`
   once. It checks each reason against the bar briefing (the session window
   and whether it allows entries, the trend rule per side, the candidates
-  and verdict, the first level ahead in R against the R it aims for, the multi-timeframe
+  and ceiling, the first level ahead in R against the R it aims for, the multi-timeframe
   read for the side) and the attempt line, and lists each setup's
   priority-order steps as the facts answer them: judge each step on its
   own. A reason marked FALSE: name it, drop it, and decide again from the

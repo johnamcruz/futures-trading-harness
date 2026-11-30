@@ -19,13 +19,13 @@ bar), filled within `valid_bars`) → call
 (unless a `Pullback` line is printed: `pullback-vs-reversal`). Never estimate room or R:R: the briefing's "Standard
 plan" line states it; OK → compose with its reads, refused → pass,
 naming it.
-OK → **a valid setup is the trade**. In a prop attempt nothing halves: a serious factor against doesn't cut the size; the code sets the full verdict size. The against:
+OK → **a valid setup is the trade**. In a prop attempt nothing halves: a serious factor against doesn't cut the size; the code sets the full size. The against:
 
 - **Decisive** → pass: a 1h CHoCH against while the 1h ranges (with the
   4h and 1h your way: context), or a hard step fails.
 - Serious (2+ categories against, the setup into the other side's level,
   or a 3m close beyond the leg's 15m swing, `m3.htfLevels` `brokenAt`): in a
-  prop attempt no cut, the full verdict size; outside one, half. Closed
+  prop attempt no cut, the full size; outside one, half. Closed
   back inside, it is a sweep (`breakout-vs-fakeout`): liquidity for.
 - **Minor** → full size, never a reason not to compose: thin volume, the
   first level ahead, VWAP distance or "chasing" (no edge in the census),
@@ -63,7 +63,7 @@ Take: valid long: structure (15m cisd, 3m momentum: one), location, trigger, con
 Skip: long: structure (the 15m pullback): neutral; the 1h CHoCH down, the 1h ranging.
   for 2, against 0, neutral 4: decisive -> pass.
 Serious: valid long: structure (the pullback): neutral; context, participation: against.
-  for 2, against 2, neutral 2: serious -> in a prop attempt the full verdict size (outside one, half).
+  for 2, against 2, neutral 2: serious -> in a prop attempt the full size (outside one, half).
 Loser: for 4, against 0, neutral 2; long at 21540.25, stop 21512.50
   (27.75 pts = 111 ticks, $55.50 on 1 MNQ). -111 ticks, -$55.50. A high count is odds, not a promise.
 ```

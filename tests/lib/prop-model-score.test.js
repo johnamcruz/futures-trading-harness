@@ -288,7 +288,7 @@ test('scorePaired sized "own": a challenger that cuts its losers early scores ap
   assert.ok(own.blows.a > 0 && own.blows.b === 0, `the holder blows, the cutter never (${JSON.stringify(own.blows)})`);
   assert.strictEqual(own.verdict, 'B better');
   // Beside it, labelled: the ceiling under the policy exit, where both runs are the same trades.
-  assert.match(own.ceiling.label, /code's ceiling .* never judged/);
+  assert.match(own.ceiling.label, /code's ceiling.* never judged/);
   assert.deepStrictEqual(own.ceiling.a, own.ceiling.b, 'at the ceiling every exit is the bracket\'s: no difference');
   assert.ok(own.ceiling.blows.b > 0, 'at the ceiling the cutter rides into the gap too');
   assert.strictEqual(own.ceiling.verdict, 'no significant difference');
@@ -464,7 +464,7 @@ test('scoreRun: a finished practice-validate run scored end to end, logged besid
   // Two days hold no whole attempt: the first line says the resampled numbers are not evidence, and the resampled
   // interval is labelled conditional on the run's days, never a count of independent attempts.
   assert.match(text.split('\n')[0], /^0 independent attempts: resampled only, not evidence\. Prop Monte Carlo/);
-  assert.match(text.split('\n')[0], /2 distinct day\(s\), 0 independent attempt\(s\); every entry sized at the code's ceiling \(the verdict's\), not the model's own size/);
+  assert.match(text.split('\n')[0], /2 distinct day\(s\), 0 independent attempt\(s\); every entry sized at the code's ceiling, not the model's own size/);
   assert.match(text, /resampled [\d.]+% of 50 paths \(Wilson \[[^\]]+\], conditional on these 2 days\)/);
   const long = scoreText({ ...r, runDays: 75, real: { ...r.real, attempts: 45 } });
   assert.match(long.split('\n')[0], /^Prop Monte Carlo, .*75 distinct day\(s\), 2 independent attempt\(s\)/, 'real attempts: no warning, floor(75 / 30) independent');

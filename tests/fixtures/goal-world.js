@@ -260,7 +260,7 @@ const deskReport = (w, role) => ({
 /** The runner's runRole: the desk scripted, phase 2 and the executor through the production glue (entry-workflow-e2e). */
 function roles(w, at, opts) {
   const runRole = async (role, request, limits) => {
-    const isPhase2 = role === 'risk-manager' && /^Phase 2, plan verdict/.test(request);
+    const isPhase2 = role === 'risk-manager' && /^Phase 2, plan check/.test(request);
     const restate = role === 'risk-manager' && /^Phase 2, restate/.test(request);
     if (!isPhase2 && !restate && role !== 'trade-executor') return deskReport(w, role);
     const side = /trade_lifecycle (long|short)/.exec(request);

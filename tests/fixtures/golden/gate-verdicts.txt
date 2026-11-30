@@ -42,7 +42,7 @@ entry: the shipped prop_portfolio with no verdict on a compose record (an attemp
   [entry-rule] setup:prop_portfolio: the entry rule can't be checked: no bar briefing for MNQ. Exits, protective stops and stop moves still go.
   [combine] <name-43f416>: 1 MNQ is not within the account's size budget for a 40-tick stop (4 NQ at $207.80 risk each; contracts: auto).
   [min-contracts] setup:prop_portfolio: size 1 MNQ is under the floor of 3 contracts (its account's rulebook, sizing.min_contracts): trade 3 or more within the size budget, or no trade; never a tighter stop. Exits, protective stops, stop moves, cancels and closes still go.
-  [policy] setup:prop_portfolio: no verdict for MNQ (order_plan records one on each trade_lifecycle compose record (which may cite momentum_continuation)).
+  [policy] setup:prop_portfolio: no ceiling for MNQ (order_plan records one on each trade_lifecycle compose record (which may cite momentum_continuation)).
 exit: under the shipped prop_portfolio, an attempt running (allowed): ALLOWED (intent risk-reducing)
 entry: the side named is not the order side: REFUSED (intent entry)
   [order-consistency] The order doesn't agree with itself: the rationale says short but the order side is buy. Fix the order or the rationale so both say the same trade.
@@ -75,30 +75,30 @@ modify: a size change with a [protect] reason (allowed): ALLOWED (intent modify)
 modify: a stop move (allowed): ALLOWED (intent modify)
 prop: no attempt started: REFUSED (intent entry)
   [combine] mini: no mini attempt is started (starting one is the user's: node scripts/combine.js start --account mini).
-  [policy] setup:fx_orb: no verdict for MNQ (the runner records one at each setup of fx_cross).
+  [policy] setup:fx_orb: no ceiling for MNQ (the runner records one at each setup of fx_cross).
 prop: no account snapshot: REFUSED (intent entry)
   [combine] mini: the mini account snapshot is missing or older than 10 minutes, or dated in the future (the runner updates it each bar).
 prop: a stale snapshot: REFUSED (intent entry)
   [combine] mini: the mini account snapshot is missing or older than 10 minutes, or dated in the future (the runner updates it each bar).
-  [policy] setup:fx_orb: the latest verdict (2026-10-07T13:57:00Z) expired at 2026-10-07T14:02:00.000Z.
+  [policy] setup:fx_orb: the latest ceiling (2026-10-07T13:57:00Z) expired at 2026-10-07T14:02:00.000Z.
 prop: within the size budget (allowed): ALLOWED (intent entry)
 prop: over the size budget: REFUSED (intent entry)
   [combine] mini: 19 MNQ is not within the account's size budget for a 40-tick stop (18 MNQ at $21.24 risk each; contracts: micro).
 prop: past the soft daily limit: REFUSED (intent entry)
   [combine] mini: down $600 today, at the soft daily limit ($500): no new entries until the next session.
 policy: no verdict: REFUSED (intent entry)
-  [policy] setup:fx_orb: no verdict for MNQ (the runner records one at each setup of fx_cross).
+  [policy] setup:fx_orb: no ceiling for MNQ (the runner records one at each setup of fx_cross).
 policy: within its verdict (allowed): ALLOWED (intent entry)
 policy: over the verdict's size: REFUSED (intent entry)
-  [policy] setup:fx_orb: size 4 is over the verdict's 3 MNQ (full).
+  [policy] setup:fx_orb: size 4 is over the ceiling's 3 MNQ (full).
 policy: another stop than the verdict's: REFUSED (intent entry)
-  [policy] setup:fx_orb: the stop is 60 ticks; the verdict was sized for 40.
+  [policy] setup:fx_orb: the stop is 60 ticks; the ceiling was sized for 40.
 policy: the other side: REFUSED (intent entry)
   [mtf-trend] setup:fx_cross short is against the 4h up trend: no entry against a trending 4h or 1h (4h up, 1h up, 15m up, as of the bar closed 2026-10-07T13:57:00.000Z). Stand aside, or trade a setup with the trend.
-  [policy] setup:fx_orb: the verdict is for a long entry, not sell.
+  [policy] setup:fx_orb: the ceiling is for a long entry, not sell.
   [order-consistency] The order doesn't agree with itself: a short needs the target below the stop (stop 21480, target 21540). Fix the order or the rationale so both say the same trade.
 policy: an expired verdict: REFUSED (intent entry)
-  [policy] setup:fx_orb: the latest verdict (2026-10-07T13:57:00Z) expired at 2026-10-07T14:02:00.000Z.
+  [policy] setup:fx_orb: the latest ceiling (2026-10-07T13:57:00Z) expired at 2026-10-07T14:02:00.000Z.
 policy: a skipped setup: REFUSED (intent entry)
   [policy] setup:fx_orb: the setup was skipped (cushion).
 prop: an exit during an attempt (allowed): ALLOWED (intent risk-reducing)

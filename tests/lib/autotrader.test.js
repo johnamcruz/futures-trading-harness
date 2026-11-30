@@ -754,7 +754,7 @@ test('a policy strategy\'s verdicts go into the cycle prompt as the only allowed
     { strategy: 'prop_flow_1m', component: 'ofi', direction: 'short', action: 'skip', reason: 'the size budget is below one contract at this stop' },
   ];
   const text = p.trade([{ symbol: 'MNQ', bar: { t: '2026-10-07T14:00:00Z', c: 21500, file: '/b.json', contractId: 'MNQ' }, verdicts }]);
-  assert.match(text, /prop_portfolio: long setup from supertrend, verdict full: enter only as setup:prop_portfolio, NQ buy, at most 3, stopLossBracket \{ticks: 40, type: "stop"\}/);
+  assert.match(text, /prop_portfolio: long setup from supertrend, ceiling full: enter only as setup:prop_portfolio, NQ buy, at most 3, stopLossBracket \{ticks: 40, type: "stop"\}/);
   assert.match(text, /prop_flow_1m: the short setup from ofi is skipped \(the size budget is below one contract at this stop\); no entry/);
 });
 
@@ -871,7 +871,7 @@ test('the fired line names a running attempt\'s cited setup as the attempt\'s, c
   // is told both "cite it" and "never as setup:<component>".
   const orb = { name: 'orb', status: 'active', candidate: true, direction: 'long', signal: 'rules', confluence: { with: [], against: [] } };
   const mixed = p.trade([{ symbol: 'MNQ', bar, scan: [s2, orb], cited: ['momentum_continuation'], verdicts: [{ strategy: 'prop_portfolio', component: 'orb', action: 'full' }] }]);
-  assert.match(mixed, / orb is one of prop_portfolio's components: enter only as its verdict below says \(setup:prop_portfolio\), never as setup:<component>\./);
+  assert.match(mixed, / orb is one of prop_portfolio's components: enter only as its ceiling below says \(setup:prop_portfolio\), never as setup:<component>\./);
   assert.doesNotMatch(mixed, /These are prop_portfolio's components/);
   assert.match(mixed, /momentum_continuation fired up \(long\): a setup in this attempt/);
   // Only a verdict's components fired: the sentence as before.
@@ -922,8 +922,8 @@ test('the fired line: a paper strategy is marked, manage-only lists nothing, a p
   assert.strictEqual(manage.match(/manage-only/g).length, 1, manage);
   const verdicts = [{ strategy: 'prop_portfolio', component: 'orb', direction: 'long', action: 'full', contract: 'MNQ', contractId: 'MNQ', maxSize: 3, stopTicks: 40 }];
   const prop = p.trade([{ symbol: 'MNQ', bar, scan, verdicts }]);
-  assert.match(prop, /These are prop_portfolio's components: enter only as its verdict below says \(setup:prop_portfolio\), never as setup:<component>\./);
-  assert.match(prop, /prop_portfolio: long setup from orb, verdict full: enter only as setup:prop_portfolio/);
+  assert.match(prop, /These are prop_portfolio's components: enter only as its ceiling below says \(setup:prop_portfolio\), never as setup:<component>\./);
+  assert.match(prop, /prop_portfolio: long setup from orb, ceiling full: enter only as setup:prop_portfolio/);
 });
 
 test('a section that could not be built is named; positions without trade details are still listed', () => {
@@ -976,9 +976,9 @@ test('the trade prompt says when the runner flattens, the cycles left when few, 
   // A failed policy screen: no verdict, no entry.
   const scan = [{ name: 'orb', status: 'active', candidate: true, direction: 'long', signal: 'rules', confluence: { with: [], against: [] } }];
   // A failed screen is named once (in the unavailable line); the fired line only marks them as not entries.
-  const failedScreen = p.trade([{ symbol: 'MNQ', bar, scan, notEntries: ['orb'] }], { unavailable: ['MNQ policy screen (attempt file unreadable): no verdict, so no entry for orb this bar'] });
-  assert.match(failedScreen, /orb long \(its policy has no verdict this bar: not an entry\)\./);
-  assert.strictEqual(failedScreen.match(/no verdict, so no entry/g).length, 1, 'the reason, once');
+  const failedScreen = p.trade([{ symbol: 'MNQ', bar, scan, notEntries: ['orb'] }], { unavailable: ['MNQ policy screen (attempt file unreadable): no ceiling, so no entry for orb this bar'] });
+  assert.match(failedScreen, /orb long \(its policy has no ceiling this bar: not an entry\)\./);
+  assert.strictEqual(failedScreen.match(/no ceiling, so no entry/g).length, 1, 'the reason, once');
   assert.doesNotMatch(failedScreen, /The policy screen failed this bar/);
   // Verdicts name their symbol (two symbols can each have one).
   const verdicts = [{ strategy: 'prop_portfolio', component: 'orb', direction: 'long', action: 'skip', reason: 'cushion' }];

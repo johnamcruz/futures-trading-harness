@@ -30,7 +30,7 @@ function setup({ records = [record()], roles = {}, plan = null, journalFails = f
   const barReads = [];
   const journal = [];
   const runRole = async (role, request, limits) => {
-    const phase = /^Phase 2, plan verdict/.test(request) ? 'phase2' : /^Phase 2, restate/.test(request) ? 'restate' : role;
+    const phase = /^Phase 2, plan check/.test(request) ? 'phase2' : /^Phase 2, restate/.test(request) ? 'restate' : role;
     calls.push({ role: phase, request, limits });
     const scripted = roles[phase];
     if (typeof scripted === 'function') return scripted(request, limits);
@@ -986,7 +986,7 @@ test('runEntry restated: its time is charged (the harness clock moves on), and t
 test('runEntry restated: the entry\'s budget bounds it (none left: a failed restatement, no order)', async () => {
   const s = restateSetup(fixture('2021-05-11T153914Z-size-unreadable.txt'), answer('Size: 4\nVERDICT: APPROVE - size 4'));
   // The first report uses the whole budget: the restatement gets none.
-  s.deps.runRole = (orig => async (role, request, limits) => { const out = await orig(role, request, limits); if (/^Phase 2, plan verdict/.test(request)) s.spend(); return out; })(s.deps.runRole);
+  s.deps.runRole = (orig => async (role, request, limits) => { const out = await orig(role, request, limits); if (/^Phase 2, plan check/.test(request)) s.spend(); return out; })(s.deps.runRole);
   const r = await E.runEntry(s.deps, cycle8(s));
   assert.deepStrictEqual([r.entry.outcome, r.entry.restated.outcome, s.calls.map(c => c.role)], ['no-trade', 'failed', ['phase2']]);
 });
@@ -1028,7 +1028,7 @@ function overlapSetup(o = {}) {
   const p2 = [];
   const orig = s.deps.runRole;
   s.deps.runRole = async (role, request, limits) => {
-    if (/^Phase 2, plan verdict/.test(request)) {
+    if (/^Phase 2, plan check/.test(request)) {
       const run = { request, limits, result: null };
       p2.push(run);
       s.calls.push({ role: 'phase2', request, limits });
@@ -1153,7 +1153,7 @@ test('overlapFor in a prop attempt: the early run\'s verdicts (the runner\'s siz
     const held = [];
     const orig = s.deps.runRole;
     s.deps.runRole = async (role, request, limits) => {
-      if (!/^Phase 2, plan verdict/.test(request)) return orig(role, request, limits);
+      if (!/^Phase 2, plan check/.test(request)) return orig(role, request, limits);
       s.calls.push({ role: 'phase2', request, limits });
       // Phase 2's own order_plan, in its own run (its stage in force there, as its environment names it).
       const stage = limits.context && limits.context.verdictStage;
@@ -1183,7 +1183,7 @@ test('overlapFor in a prop attempt: the early run\'s verdicts (the runner\'s siz
   };
   // Adopted: staged while the head trader ran (it saw none), the real file holds the record's verdict once after.
   const a = await scenario();
-  assert.deepStrictEqual(a.atHeadEnd, { verdicts: 0, reason: 0, latest: null }, 'the head trader sees no verdict for the record');
+  assert.deepStrictEqual(a.atHeadEnd, { verdicts: 0, reason: 0, latest: null }, 'the head trader sees no ceiling for the record');
   assert.ok(a.staged >= 1, 'the early run read its own staged verdict');
   assert.strictEqual(a.r.entry.overlap.adopted, true);
   assert.strictEqual(a.r.entry.outcome, 'executed');
@@ -1204,9 +1204,9 @@ test('overlapFor in a prop attempt: the early run\'s verdicts (the runner\'s siz
 });
 
 test('adoptsRun: the adopted early phase 2 is the engine\'s run only for its own role and exactly its own request, once', () => {
-  const adopted = { role: 'risk-manager', request: 'Phase 2, plan verdict, on record A' };
-  assert.strictEqual(E.adoptsRun(adopted, 'risk-manager', 'Phase 2, plan verdict, on record A'), true);
-  assert.strictEqual(E.adoptsRun(adopted, 'risk-manager', 'Phase 2, plan verdict, on record B'), false, 'another request');
+  const adopted = { role: 'risk-manager', request: 'Phase 2, plan check, on record A' };
+  assert.strictEqual(E.adoptsRun(adopted, 'risk-manager', 'Phase 2, plan check, on record A'), true);
+  assert.strictEqual(E.adoptsRun(adopted, 'risk-manager', 'Phase 2, plan check, on record B'), false, 'another request');
   assert.strictEqual(E.adoptsRun(adopted, 'risk-manager', 'Phase 2, restate, ...'), false, 'the restatement');
   assert.strictEqual(E.adoptsRun(adopted, 'trade-executor', adopted.request), false, 'another role');
   assert.strictEqual(E.adoptsRun({ ...adopted, used: true }, 'risk-manager', adopted.request), false, 'once only (a retry runs fresh)');

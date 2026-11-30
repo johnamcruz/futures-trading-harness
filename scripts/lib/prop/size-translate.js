@@ -205,13 +205,13 @@ function translateSize({ suggested = null, home, root, policy, account, verdict,
   const skip = reason => ({ skip: true, size: 0, contract: null, suggested, reason });
   const name = policy ? policy.name : 'the policy';
   if (!policy || !account || !account.valid) return skip(`${name} has no valid account to size from: no size`);
-  if (!verdict) return skip(`${name} has no verdict on this record: no size`);
+  if (!verdict) return skip(`${name} has no ceiling on this record: no size`);
   // The broker server's tick specs only (the caller's specOf: docs/BROKER-MCP-INTERFACE.md "Tick specs"), never the table.
   if (typeof specOf !== 'function') return skip(`${name}: no broker tick specs to size from: no size`);
   if (verdict.action !== 'full' || !(verdict.maxSize >= 1)) return skip(`${name} skipped the setup${verdict.reason ? ` (${verdict.reason})` : ''}`);
   const m = prop.verdictMultiplier(verdict);
-  if (m === null) return skip(`${name}'s verdict carries no size multiplier above 0 and at most 1: no size`);
-  if (verdict.contract !== root) return skip(`${name}'s verdict trades ${verdict.contract}, not ${root}: a size is a number of its own contract`);
+  if (m === null) return skip(`${name}'s ceiling carries no size multiplier above 0 and at most 1: no size`);
+  if (verdict.contract !== root) return skip(`${name}'s ceiling trades ${verdict.contract}, not ${root}: a size is a number of its own contract`);
   if (!(capUsd > 0) || !(perContract > 0)) return skip('the composed strategy states no risk.max_risk_usd, or the stop has no risk: no size');
   // Sized in the verdict's own contract (the runner's verdict is the run's contract: selected [root]); with none selected,
   // never a mini the entry doesn't trade that the cap would then price out (the owner, 2026-10-30).
@@ -219,7 +219,7 @@ function translateSize({ suggested = null, home, root, policy, account, verdict,
   if (b.error) return skip(`${account.name}: ${b.error}`);
   if (b.root !== verdict.contract || !(b.size >= 1)) return skip(`${account.name}: the size budget now allows nothing at a ${verdict.stopTicks}-tick stop${b.floor ? ` (${b.floor})` : ''}`);
   const others = [
-    [verdict.maxSize, `the verdict's ${verdict.maxSize}`],
+    [verdict.maxSize, `the ceiling's ${verdict.maxSize}`],
     [b.size, `the size budget's ${b.size}`],
   ];
   // Near the target (owner-approved 2026-10-28): the floor, never more (the rulebook's sizing.near_target_usd at or

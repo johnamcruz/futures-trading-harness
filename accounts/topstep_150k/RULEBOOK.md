@@ -26,7 +26,7 @@ policy that names this account gets its sizing, exit and multipliers here (`poli
 
 ## How It Works
 
-The kinds, the verdict's multiplier and the evidence work as in every
+The kinds, the ceiling's multiplier and the evidence work as in every
 rulebook (`scripts/lib/trading/rulebook.js`): an `enforced` item is held in
 code, a `taught` item is taught by the priority order in the
 `strategy-library` skill.

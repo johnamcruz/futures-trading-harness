@@ -473,7 +473,7 @@ function scoreStream(stream, opts) {
       entryDelayMs: stream.entryDelayMs, faults: { ...rates, measured: Boolean(faults.measured) },
       // Trades a stop fault can't reach (no no-stop path): with a fault rate above 0 they run as recorded.
       noFaultPath: inWindow.filter(t => !t.noStop).length, rBasis: stream.rBasis || 'gross',
-      multiplier: rulebook.multiplier ? 'rulebook' : 'full (today\'s verdict)',
+      multiplier: rulebook.multiplier ? 'rulebook' : 'full (today\'s ceiling)',
     },
     runtimeMs: { layer1: stream.runtimeMs ?? null, layer2: Date.now() - started },
   };
@@ -679,7 +679,7 @@ function scorePaired(streamA, streamB, opts) {
 }
 
 const SIZED = Object.freeze(['ceiling', 'own']);
-const CEILING_LABEL = 'every entry at the code\'s ceiling (the verdict\'s size) not the model\'s own size, exits as the rulebook gives them (none: as the run recorded them): reported beside, never judged';
+const CEILING_LABEL = 'every entry at the code\'s ceiling, not the model\'s own size, exits as the rulebook gives them (none: as the run recorded them): reported beside, never judged';
 const pick = (o, keys) => Object.fromEntries(keys.map(k => [k, o[k]]));
 
 /** One paired scoring of two runs' days (scorePaired's body); decide: each trade's share (ownShare), or null for the ceiling. */

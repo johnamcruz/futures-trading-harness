@@ -20,7 +20,7 @@ test('order_plan, composed: the record\'s limit, brackets and stated size; the d
     rationale: `setup:trade_lifecycle long limit 21540.25 (the record's entry price), stop 21512.50 (111 ticks, one beyond 21512.75), target 21598.00 (231 ticks, 2.08R), 1 MNQ risks $55.50, record ${r.plan.record}`,
   });
   assert.strictEqual(r.policy, null);
-  assert.match(r.line, /size 1: yours, at or under the ceiling 5 \(trade_lifecycle's risk.max_risk_usd \$300.00 at \$55.50 a contract\)/);
+  assert.match(r.line, /size 1: yours, at or under the cap 5 \(trade_lifecycle's risk.max_risk_usd \$300.00 at \$55.50 a contract\)/);
   // The model stated 5 ($277.50): goes; 6 ($333.00) is over the $300 cap: refused, never cut.
   const five = trendHome();
   LC.writeScenario(five, { size: 5 });
@@ -36,7 +36,7 @@ test('order_plan, composed: a cut (`size`, the runner\'s entry: phase 2 approved
   const r = order(home, { size: 2 });
   assert.deepStrictEqual([r.args.size, r.args.stopLossBracket.ticks, r.args.takeProfitBracket.ticks, r.args.limitPrice, r.plan.size, r.plan.recordSize, r.plan.riskUsd], [2, 111, 231, 21540.25, 2, 5, 111]);
   assert.match(r.args.rationale, /, 2 MNQ risks \$111\.00, record /);
-  assert.match(r.line, /size 2: phase 2 cut the record's 5 \(yours 5, at or under the ceiling 5:/);
+  assert.match(r.line, /size 2: phase 2 cut the record's 5 \(yours 5, at or under the cap 5:/);
   // The record's own size, or none given: no cut.
   for (const size of [5, undefined, null]) assert.deepStrictEqual([order(home, { size }).args.size, 'recordSize' in order(home, { size }).plan], [5, false], String(size));
   for (const size of [6, 0, -1, 1.5, '2']) assert.throws(() => order(home, { size }), /a cut is a whole size from 1 to the record's 5; no order/, String(size));
@@ -71,7 +71,7 @@ test('order_plan, composed, in an attempt: the policy sizes the record once (its
   const over = P.propHome({ size: 4, account: P.THIN });
   const three = order(over.home, { strategy: P.LC_DOC, strategies, accounts: [P.THIN] });
   assert.deepStrictEqual([three.args.size, three.plan.suggestedSize, three.plan.translatedSize], [3, 4, 3]);
-  assert.match(three.line, /size 3: the rulebook's size at this stop: 3 MNQ \(the verdict's 3, the size budget's 3\); the record suggested 4/);
+  assert.match(three.line, /size 3: the rulebook's size at this stop: 3 MNQ \(the ceiling's 3, the size budget's 3\); the record suggested 4/);
   assert.strictEqual(latestVerdict(over.home, 'prop_portfolio', 'MNQ').record, over.rec.id);
   assert.strictEqual(order(P.propHome({ size: 3, account: P.THIN }).home, { strategy: P.LC_DOC, strategies, accounts: [P.THIN] }).args.size, 3);
   // A suggestion over the cap (6, $333.00; 20) is never refused in an attempt: it translates to the cap's 5.
@@ -83,7 +83,7 @@ test('order_plan, composed, in an attempt: the policy sizes the record once (its
   // A verdict on another contract than the record's: refused.
   const nq = P.propHome({ size: 1 });
   require('../../scripts/lib/trading/prop-state').appendVerdict(nq.home, { ...order(nq.home, { strategy: P.LC_DOC, strategies }).verdict, contract: 'NQ' });
-  assert.throws(() => order(nq.home, { strategy: P.LC_DOC, strategies }), /verdict trades NQ, not MNQ: a size is a number of its own contract; no order/);
+  assert.throws(() => order(nq.home, { strategy: P.LC_DOC, strategies }), /ceiling trades NQ, not MNQ: a size is a number of its own contract; no order/);
   // An attempt runs but no policy that trades it lists the composed strategy: no entry.
   assert.throws(() => order(home, { strategy: P.LC_DOC, strategies: [P.policy({ strategies: [] }), P.LC_DOC] }), /no policy strategy that trades it lists trade_lifecycle/);
   assert.strictEqual(attemptPolicy(trendHome(), P.LC_DOC, strategies, 'MNQ'), null, 'no attempt: none');

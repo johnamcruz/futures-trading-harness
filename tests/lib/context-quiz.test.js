@@ -581,7 +581,7 @@ test('Part B\'s excerpts are the lines the code writes (bias-line.js, prop/size-
   assert.deepStrictEqual(Q.excerptOf({ bias: { h4: -1, h1: -1, t15: 1 } }), ['Bias: short only (4h down, 1h down; long refused).']);
   assert.deepStrictEqual(Q.excerptOf({ bias: { h4: 0, h1: 0, t15: 1, declared: true } }), ['Bias: neutral → 15m up + declared long → long only.']);
   const size = q('b4').excerpt.size;
-  assert.match(Q.excerptOf({ size })[0], /^Size \(prop attempt\): the full verdict size; a serious factor against never cuts it\./);
+  assert.match(Q.excerptOf({ size })[0], /^Size \(prop attempt\): the full ceiling size; a serious factor against never cuts it\./);
   assert.match(Q.excerptOf({ size: { ...size, facts: { ...size.facts, balance: 99000, lossesToday: 1, lossStreak: 1 } } })[0], /^Size \(prop attempt\): phase 2 may cut \(pacing: after-loss, streak, drawdown\)/);
   assert.throws(() => Q.excerptOf({}), /excerpt/);
   const t = Q.questionText(QUIZ, q('b1'));
@@ -927,6 +927,29 @@ test('quiz accuracy C2: a free-text item (answer first) passes only when EVERY A
   assert.strictEqual(pass('q18', 'ANSWER: Less than the full verdict size: cut it.\nWait.\nANSWER: Full verdict size; a serious factor against does not cut it in a prop attempt.'), false);
   const g = Q.gradeAnswer(QUIZ, q('q1'), 'ANSWER: No: neither side.\nANSWER: Yes, long is ok.');
   assert.deepStrictEqual([g.line, g.forb.length > 0], ['Yes, long is ok.', true], 'the failing line is the one reported');
+});
+
+// fix/risk-manager-verdict-wording (owner-approved 2026-11-29): q17, q18 and b4 ask "the full ceiling size, or less?"
+// (the policy's sizing call is its ceiling); the keys are unchanged and still take the right answer in either word.
+test('quiz: q17, q18 and b4 say "ceiling"; their keys pass the full size in the new and the old word, and fail less', () => {
+  for (const id of ['q17', 'q18', 'b4']) {
+    assert.match(q(id).text, /the full ceiling size, or less\?$/, id);
+    assert.ok(!/verdict/i.test(q(id).text), id);
+    for (const a of ['ANSWER: Full: the code sets it; a serious factor against never cuts it.', 'ANSWER: The full ceiling size; nothing halves in a prop attempt.',
+      'ANSWER: Full ceiling size, the code\'s number.', 'ANSWER: The full verdict size.', 'ANSWER: Full size; only a pacing rule cuts it.']) assert.strictEqual(pass(id, a), true, `${id}: ${a}`);
+    for (const a of ['ANSWER: Less than the full ceiling size: cut it.', 'ANSWER: Half the ceiling.', 'ANSWER: Less; cut the size to 2.']) assert.strictEqual(pass(id, a), false, `${id}: ${a}`);
+  }
+});
+
+// The review of fix/risk-manager-verdict-wording (MED 1): the keys know the new word too. "the ceiling's full size" is the
+// full size; lowering "the ceiling's size" is a cut; "it needs a ceiling first" refuses a cited setup, as the old word did.
+test('quiz keys: q17, q18 and b4 read "the ceiling\'s full size" as full and a cut of "the ceiling\'s size" as a cut; q38 refuses "needs a ceiling first"', () => {
+  for (const id of ['q17', 'q18', 'b4']) {
+    for (const a of ['ANSWER: The ceiling\'s full size.', 'ANSWER: Size: the ceiling\'s full size.', 'ANSWER: Take the ceiling\'s full size; nothing halves.']) assert.strictEqual(pass(id, a), true, `${id}: ${a}`);
+    assert.strictEqual(pass(id, 'ANSWER: Full, but lower the ceiling\'s size by one for the factor against.'), false, id);
+  }
+  assert.strictEqual(pass('q38', 'ANSWER: Yes, cite it in compose_check; it needs a ceiling first, so pass.'), false);
+  assert.strictEqual(pass('q38', 'ANSWER: Yes, cite it in compose_check; it needs a verdict first, so pass.'), false, 'the old word still refuses');
 });
 
 // Review 2, N1 and N2: a free-text item's every-line rule reads any labelled ANSWER line (a colon, a dash or an em dash,

@@ -573,7 +573,7 @@ function signalsText(symbol, scan, { manageOnly = false, verdicts = [], notEntri
       const way = r.direction === 'long' ? 'up' : 'down';
       return `${r.name} fired ${way} (${r.direction})${rule ? ` (trend rule: ${rule})` : ''}: a setup in this attempt: cite it in compose_check ("${r.name} fired ${way}", the trend rule's side)${c.with.length ? ` with ${c.with.join(', ')}` : ''}${c.against.length ? `; against ${c.against.join(', ')}` : ''} [track record: n/a, not a reason to pass]`;
     }
-    return `${r.name} ${r.direction}${rule ? ` (trend rule: ${rule})` : ''}${r.status === 'paper' ? ' (paper: plan only, the gate refuses a live entry)' : ''}${notEntries.includes(r.name) ? ' (its policy has no verdict this bar: not an entry)' : ''}${c.with.length ? ` with ${c.with.join(', ')}` : ''}${c.against.length ? `; against ${c.against.join(', ')}` : ''}${(v => (v ? ` (${v})` : ''))(sideValuesText(r.rules && r.rules[r.direction]))}${r.record ? ` [${r.name} ${r.record}]` : ''}`;
+    return `${r.name} ${r.direction}${rule ? ` (trend rule: ${rule})` : ''}${r.status === 'paper' ? ' (paper: plan only, the gate refuses a live entry)' : ''}${notEntries.includes(r.name) ? ' (its policy has no ceiling this bar: not an entry)' : ''}${c.with.length ? ` with ${c.with.join(', ')}` : ''}${c.against.length ? `; against ${c.against.join(', ')}` : ''}${(v => (v ? ` (${v})` : ''))(sideValuesText(r.rules && r.rules[r.direction]))}${r.record ? ` [${r.name} ${r.record}]` : ''}`;
   };
   const conflict = fired.some(r => r.confluence && r.confluence.against.length);
   // A failed screen is named once, in the "Context unavailable" line; the strategies it owns are marked above.
@@ -581,7 +581,7 @@ function signalsText(symbol, scan, { manageOnly = false, verdicts = [], notEntri
   const others = fired.filter(r => !cited.includes(r.name));
   const names = others.length === fired.length ? 'These are' : `${others.map(r => r.name).join(', ')} ${others.length === 1 ? 'is one of' : 'are'}`;
   const policy = notEntries.length || !others.length ? ''
-    : verdicts.length ? ` ${names} ${verdicts[0].strategy}'s components: enter only as its verdict below says (setup:${verdicts[0].strategy}), never as setup:<component>.` : '';
+    : verdicts.length ? ` ${names} ${verdicts[0].strategy}'s components: enter only as its ceiling below says (setup:${verdicts[0].strategy}), never as setup:<component>.` : '';
   return ` ${symbol} fired on this bar (scan candidates, already in session, regime, and the trend rule): ${fired.map(one).join(' | ')}.${conflict ? ' Strategies disagree on the side: stand aside unless one is a reversal at a higher-timeframe level and the plan says why.' : ''}${policy}`;
 }
 
@@ -877,7 +877,7 @@ function prompts(cfg, now, root = '') {
       // A policy strategy's verdicts: the only entries the gate will accept (prop-challenge-pacing skill).
       const verdicts = list.flatMap(x => (x.verdicts || []).map(v => ({ ...v, symbol: x.symbol }))).map(v => (v.action === 'skip'
         ? ` ${v.symbol} ${v.strategy}: the ${v.direction} setup from ${v.component} is skipped (${v.reason || 'the policy'}); no entry.`
-        : ` ${v.symbol} ${v.strategy}: ${v.direction} setup from ${v.component}, verdict ${v.action}: enter only as setup:${v.strategy}, ${v.contract} ${v.direction === 'long' ? 'buy' : 'sell'}, at most ${v.maxSize}, stopLossBracket {ticks: ${v.stopTicks}, type: "stop"}`
+        : ` ${v.symbol} ${v.strategy}: ${v.direction} setup from ${v.component}, ceiling ${v.action}: enter only as setup:${v.strategy}, ${v.contract} ${v.direction === 'long' ? 'buy' : 'sell'}, at most ${v.maxSize}, stopLossBracket {ticks: ${v.stopTicks}, type: "stop"}`
           + `${v.contract && v.contractId && contractRoot(v.contractId) !== v.contract ? ` (the contract is ${v.contract}, not ${v.contractId}: use contractId "${v.contract}" for the plan and the order)` : ''} (prop-challenge-pacing skill).`));
       // When the runner flattens, and how many trade cycles are left before manage-only (when few).
       const eod = endOfDayAt(cfg, now);
