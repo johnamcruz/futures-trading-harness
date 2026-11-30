@@ -62,6 +62,8 @@
  *   prevSweep(c, prev)                     { side: 'high' | 'low' | 'both', closedBack, closedBeyond } when c traded
  *                                          beyond prev's high or low (closedBack: closed inside prev's range; closedBeyond:
  *                                          'high' | 'low', the side it closed beyond, else null), else null
+ *   sweepField(m, c, prev)                 { sweep }: the candle's `sweep` on the m-minute frame (prevSweep named by its
+ *                                          frame, with prev's high and low as prevHigh, prevLow), null without one
  *
  * The definitions below are HYPOTHESES to test against outcomes, not established edges. R = high - low, B = |close -
  * open|, U = high - max(open, close), D = min(open, close) - low; prev is the previous completed candle on the same
@@ -696,12 +698,13 @@ function gapRelation(rel, name, side) {
 }
 
 /**
- * A candle's `sweep` of its previous candle: { of, closedBack, closedBeyond } when it traded beyond its high or low;
- * null when it stayed inside, or without a previous candle.
+ * A candle's `sweep` of its previous candle: { of, closedBack, closedBeyond, prevHigh, prevLow } when it traded beyond
+ * its high or low (prevHigh, prevLow: that candle's high and low, so a close exactly on one is said as such: briefing.js
+ * sweepText); null when it stayed inside, or without a previous candle.
  */
 function sweepField(m, c, prev) {
   const s = prevSweep(c, prev);
-  return { sweep: s ? { of: `previous ${label(m)} ${s.side === 'both' ? 'high and low' : s.side}`, closedBack: s.closedBack, closedBeyond: s.closedBeyond } : null };
+  return { sweep: s ? { of: `previous ${label(m)} ${s.side === 'both' ? 'high and low' : s.side}`, closedBack: s.closedBack, closedBeyond: s.closedBeyond, prevHigh: prev.h, prevLow: prev.l } : null };
 }
 
 /**
@@ -806,6 +809,6 @@ function completedCandlesAt({ bars, base, fine = null, minutes, at = bars.length
 module.exports = {
   TIMEFRAMES, DEF, LABELS, MAX_LEVELS, LEVEL_ORDER, label, completedSeries, boundaryOpen, shape, closeLocation, patternsOf, patternLabel, patternText, relation,
   candleSeries, relationSeries, swingTargetSeries, holdingSwingsAt, briefingCandles, briefingTargets, RELATION_TEXT,
-  prevSweep, RANGE_FRAMES, briefingRangeTargets, completedCandlesAt, gapRelation, insideStackOf, insideStacks, factsOf, basisOf, volRatioAt, factOf, nextBasisOf, levelReactionsOf, confirmedText, MOVING_LEVEL,
+  prevSweep, sweepField, RANGE_FRAMES, briefingRangeTargets, completedCandlesAt, gapRelation, insideStackOf, insideStacks, factsOf, basisOf, volRatioAt, factOf, nextBasisOf, levelReactionsOf, confirmedText, MOVING_LEVEL,
   tradedBeyond, breakReach, RELATION_RULE, relationRuleText, extendCandle, formingCandle,
 };

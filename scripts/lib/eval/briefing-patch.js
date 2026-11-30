@@ -178,12 +178,14 @@ const CANDLE = /^- (\d+[mh]) \((?:[a-z, ]+, )?closed ((?:\d\d-\d\d )?\d\d:\d\d)\
 /** One summary candle line as frame-state reads a candle: pattern, dir, rangeAtr, closedAt, sweep (null: it stayed inside). */
 function candleOf(rest, sep, closedAt) {
   // Today's words name one side ("swept above the previous 15m high, closed back below it"; "traded below the previous
-  // 3m low, closed below it"); both sides, and older recordings, say "swept the ..., closed back inside" and "traded
-  // beyond the ..., closed above its high". Either reads back to the same sweep.
+  // 3m low, closed below it") and a close exactly on a previous extreme ("closed on it", the one taken; "closed on the
+  // previous 3m low"; "closed on its high", both taken); both sides, and older recordings, say "swept the ..., closed
+  // back inside" and "traded beyond the ..., closed above its high". Each reads back to the same sweep.
   const swept = /(?:^|; )swept (?:above |below )?the (.+?), closed back (?:inside|below it|above it)/.exec(rest);
-  const beyond = /(?:^|; )traded (?:beyond|above|below) the (.+?), closed (above its high|below its low|above it|below it)/.exec(rest);
+  const beyond = /(?:^|; )traded (?:beyond|above|below) the (.+?), closed (above its high|below its low|above it|below it|on it|on its (?:high|low)|on the previous \S+ (?:high|low))(?=[.;]|$)/.exec(rest);
+  const closedOn = (of, words) => (/^(?:above|below)/.test(words) ? (/^above/.test(words) ? 'high' : 'low') : (/ (high|low)$/.exec(words === 'on it' ? of : words) || [])[1] || null);
   const sweep = swept ? { of: swept[1], closedBack: true, closedBeyond: null }
-    : beyond ? { of: beyond[1], closedBack: false, closedBeyond: /above/.test(beyond[2]) ? 'high' : 'low' } : null;
+    : beyond ? { of: beyond[1], closedBack: false, closedBeyond: closedOn(beyond[1], beyond[2]) } : null;
   if (sep === '; ') return { closedAt, sweep }; // an event frame's sweep-only line: no shape shown
   const head = rest.split(';')[0];
   const [shape] = head.split(', ');

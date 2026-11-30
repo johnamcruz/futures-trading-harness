@@ -97,7 +97,7 @@ test('the briefing\'s 4h candle: the sweep of the prior 4h low and the close bac
   assert.strictEqual(h4.t, '2026-06-15T14:00:00.000Z');
   assert.strictEqual(h4.l, 96);
   assert.strictEqual(h4.c, 100.5);
-  assert.deepStrictEqual(h4.sweep, { of: 'previous 4h low', closedBack: true, closedBeyond: null });
+  assert.deepStrictEqual(h4.sweep, { of: 'previous 4h low', closedBack: true, closedBeyond: null, prevHigh: 101, prevLow: 99 });
   assert.strictEqual(h4.levels['previous 4h low'], 'rejected: closed back above');
   // Every timeframe states its own (the one place the briefing says it), named by its timeframe.
   const all = CF.briefingCandles({ bars: b, base: 3 });
@@ -115,7 +115,7 @@ test('the briefing\'s 4h candle: the sweep of the prior 4h low and the close bac
   // Its relation to the previous 4h low may be past the four levels listed (rejected levels sort by level first): the
   // sweep is stated on its own, so the read never depends on that cut.
   assert.ok(!('previous 4h low' in brief.sections.m3.data.candles['4h'].levels));
-  assert.deepStrictEqual(brief.sections.m3.data.candles['4h'].sweep, { of: 'previous 4h low', closedBack: true, closedBeyond: null });
+  assert.deepStrictEqual(brief.sections.m3.data.candles['4h'].sweep, { of: 'previous 4h low', closedBack: true, closedBeyond: null, prevHigh: 101, prevLow: 99 });
 });
 
 test('the summary: a sweep only when the close is back inside; else the side it closed beyond', () => {
@@ -149,7 +149,7 @@ test('a 4h candle is a fact only once completed: rebuilt with the bars cut at ea
     assert.strictEqual(out.t, c.t, `bar ${i}`);
     assert.ok(Date.parse(out.closedAt) <= Date.parse(b[i].t) + 3 * MIN, `bar ${i}: closed by the bar's close`);
     assert.deepStrictEqual([out.o, out.h, out.l, out.c], [c.o, c.h, c.l, c.c], `bar ${i}`);
-    assert.deepStrictEqual(out.sweep, (o => (o ? { of: `previous 4h ${o.side === 'both' ? 'high and low' : o.side}`, closedBack: o.closedBack, closedBeyond: o.closedBeyond } : null))(CF.prevSweep(c, s.candles[j - 1] || null)), `bar ${i}`);
+    assert.deepStrictEqual(out.sweep, (o => (o ? { of: `previous 4h ${o.side === 'both' ? 'high and low' : o.side}`, closedBack: o.closedBack, closedBeyond: o.closedBeyond, prevHigh: s.candles[j - 1].h, prevLow: s.candles[j - 1].l } : null))(CF.prevSweep(c, s.candles[j - 1] || null)), `bar ${i}`);
     // Bars after bar i, however wild, never change the candle the series says was completed by bar i.
     const wild = [...cut, ...b.slice(i + 1).map(x => ({ ...x, h: x.h + 40, l: x.l - 40, c: x.c + 7 }))];
     const ws = CF.completedSeries(wild, 240, 3);

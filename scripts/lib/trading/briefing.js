@@ -1218,27 +1218,41 @@ const relationPrice = (c, name) => {
   return at && Number.isFinite(at.price) ? at.price : NaN;
 };
 
+/** Today's words for a sweep (both sides, or what nothing better can say): closed back inside, or the side it closed beyond. */
+const sweepWords = s => (s.closedBack ? `; swept the ${s.of}, closed back inside`
+  : `; traded beyond the ${s.of}, closed ${s.closedBeyond === 'high' ? 'above its high' : 'below its low'}`);
+
 /**
- * A candle beyond its previous candle's high or low (candle-facts.js prevSweep), as the summary says it: a sweep only
- * when it closed back inside; else where it closed. '' when it stayed inside. One side (the high or the low) is named
- * with its side: "swept above the previous 15m high, closed back below it" (back inside is strictly below the high),
- * "traded above the previous 3m high, closed above it". Today's words ("swept the ..., closed back inside", "traded
- * beyond the ..., closed above its high") stay for both sides, and for a close on a previous extreme: on the other
- * one (a high taken and the close exactly on the low: prevSweep's closedBeyond is then the other side), or on the one
- * taken when the candle's relations give its price. The entry frame, and any frame at or below the base bars, lists no
- * previous-candle level (candle-facts.js prevLevels), so a close exactly on it there still reads "closed above it"
- * (prevSweep counts a close at the high as beyond it).
+ * A candle beyond its previous candle's high or low (candle-facts.js prevSweep, sweepField), as the summary says it: a
+ * sweep only when it closed back inside; else where it closed. '' when it stayed inside. One side (the high or the low)
+ * is named with its side: "swept above the previous 15m high, closed back below it" (back inside is strictly below the
+ * high), "traded above the previous 3m high, closed above it". A close exactly on a previous extreme says so: "closed on
+ * it" (the one taken), "closed on the previous 3m low" (the other one: a high taken and closedBeyond 'low' is only ever
+ * that), and with both sides taken "closed on its high". The prices are the sweep's (prevHigh, prevLow), else the
+ * candle's relations' (a sweep recorded before it carried them). Both sides otherwise keep today's words (sweepWords),
+ * and so does a close the prices contradict. With no price at all (an old recording) a close exactly on the level taken
+ * still reads "closed above it" (prevSweep counts a close at the high as beyond it).
  */
 const sweepText = (s, c) => {
   if (!s) return '';
-  const one = /^previous \S+ (high|low)$/.exec(s.of);
-  const up = one && one[1] === 'high';
-  if (one && s.closedBack) return `; swept ${up ? 'above' : 'below'} the ${s.of}, closed back ${up ? 'below' : 'above'} it`;
-  const p = relationPrice(c, s.of);
-  const beyond = one && s.closedBeyond === one[1] && c && !(Number.isFinite(p) && !(up ? c.c > p : c.c < p));
-  if (beyond) return `; traded ${up ? 'above' : 'below'} the ${s.of}, closed ${up ? 'above' : 'below'} it`;
-  return s.closedBack ? `; swept the ${s.of}, closed back inside`
-    : `; traded beyond the ${s.of}, closed ${s.closedBeyond === 'high' ? 'above its high' : 'below its low'}`;
+  const m = /^(previous \S+) (high|low|high and low)$/.exec(s.of);
+  if (!m) return sweepWords(s);
+  const [, frame, taken] = m;
+  const one = taken === 'high and low' ? null : taken;
+  const up = one === 'high';
+  if (s.closedBack) return one ? `; swept ${up ? 'above' : 'below'} the ${s.of}, closed back ${up ? 'below' : 'above'} it` : sweepWords(s);
+  const k = s.closedBeyond;
+  if (k !== 'high' && k !== 'low') return sweepWords(s);
+  const own = s[k === 'high' ? 'prevHigh' : 'prevLow'];
+  const p = Number.isFinite(own) ? own : relationPrice(c, `${frame} ${k}`);
+  const close = c && Number.isFinite(c.c) ? c.c : NaN;
+  const known = Number.isFinite(p) && Number.isFinite(close);
+  const on = known && close === p;
+  if (!one) return on ? `; traded beyond the ${s.of}, closed on its ${k}` : sweepWords(s);
+  const head = `; traded ${up ? 'above' : 'below'} the ${s.of}, closed `;
+  if (k !== one) return !known || on ? `${head}on the ${frame} ${k}` : sweepWords(s);
+  if (on) return `${head}on it`;
+  return !known || (up ? close > p : close < p) ? `${head}${up ? 'above' : 'below'} it` : sweepWords(s);
 };
 
 /** One level of a prior candle's range: its price, distance with its side, and R. */
