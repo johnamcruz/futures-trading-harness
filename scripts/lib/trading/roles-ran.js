@@ -451,7 +451,8 @@ function restatableSizes(text, { root = null } = {}) {
  * word, no value stating a size (statesSizeValue), no refusal sentence, strong refusal or refusing prose. The list's
  * lines (its sizes compared later: restatableSizes), or null.
  */
-const STOP_VALUE = /^[^A-Za-z0-9]*(?:\d+(?:\.\d+)?\s*(?:ticks?|points?|pts?|ATR)\b|\d+\.\d+|\d{4,})/i;
+const STOP_VALUE = /\b\d+(?:\.\d+)?\s*(?:ticks?|points?|pts?|ATR)\b|\b\d+-tick\b|\b\d+(?:\.\d+)?R\b|\d+\.\d+|\b\d{3,}\b|\$\d+|\b(?:swing|entry|level|bracket|vwap|structure)\b/i;
+const STOP_REFUSAL = /\bthis\s+trade\b|\bfor\s+(?:the\s+day|today)\b|^[^A-Za-z0-9]*here[^A-Za-z0-9]*$/i;
 // Label words that stop a list's trade beyond REFUSALS ("- **Stopped:** for the day", "- **Done:** for today").
 const LABEL_REFUSALS = new Set(['stopped', 'stopping', 'halt', 'halted', 'done']);
 function listUnder(lines, i) {
@@ -463,8 +464,9 @@ function listUnder(lines, i) {
     block.push(lines[k]);
     const item = LABELLED_ITEM.exec(lines[k]);
     const value = item ? item[2] : lines[k];
-    // A "Stop:" label is the stop-loss only before a distance or a price ("86 ticks", "2 ATR", "18754.50", "18754").
-    const stopLoss = firstWord(item ? item[1] : '') === 'stop' && STOP_VALUE.test(item ? item[2] : '');
+    // A "Stop:" label is the stop-loss when its value places a stop (a distance, a price, a risk, a swing or the entry)
+    // and stops no trade ("this trade", "for the day", "for today", "here"); its value's other checks still apply.
+    const stopLoss = firstWord(item ? item[1] : '') === 'stop' && STOP_VALUE.test(item ? item[2] : '') && !STOP_REFUSAL.test(item ? item[2] : '');
     if (item && (!item[2].trim() || ((REFUSALS.has(firstWord(item[1])) || LABEL_REFUSALS.has(firstWord(item[1]))) && !stopLoss))) return null;
     if (REFUSALS.has(firstWord(value)) || statesSizeValue(value) || statesRefusal(lines[k])) return null;
     // An item's label and value read together ("- trim: to 2", "- **Loss limit:** hit"), a continuation line whole.

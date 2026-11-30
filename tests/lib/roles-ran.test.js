@@ -614,7 +614,7 @@ test('verdict reading, fail closed: a real VETO, a conflicting refusal, or a ref
     'on the full verdict, 1h up, halved', 'on the full verdict, 1h up, half size', 'On the full verdict 10m\n0',
     // Review round 8: label words that stop; a Stop value with no distance or price; whole-value shares and minimums.
     ...['**Stopped:** for the day', '**Stopping:** here today', '**Halt:** yes', '**Done:** for today', '**Stop:** 0 more trades today',
-      '**Stop:** 1 more loss and we are done, so no'].map(v => `Checks behind the verdict:\n- **Trigger:** the long\n- ${v}`),
+      '**Stop:** 1 more loss and we are done, so no', '**Stop:** this trade, 86 ticks or not', '**Stop:** for the day at 18754', '**Stop:** here.'].map(v => `Checks behind the verdict:\n- **Trigger:** the long\n- ${v}`),
     ...['cut by half', 'the size goes down by half', 'quarter size', 'one-third size', 'third size', 'a quarter of the 6', 'the minimum', 'a quarter', 'just 1 for now']
       .map(v => `Checks behind the verdict:\n- **Trigger:** the long\n- **Result:** ${v}`),
     'on the full verdict, 1h up\nWe pass on this one.', // a refusal sentence on the next line
@@ -699,7 +699,12 @@ test('verdict reading, round 6: ordinary checks wording, a numbered list and cou
   for (const it of ['- **Levels:** 3 HVN nodes below, 2 LVN above', '- **Levels:** 2 PDH tests, 1 ONH sweep', '- **Structure:** 2 MSS, 1 LH, 3 HH',
     '- **Risk:** 1 DLL of $1,000, 2 MLL', '- **Context:** first half of the opening drive.', '- **Budget:** a third of the budget.', '- **R:** minimum R:R 2.',
     '- **Stop:** 86 ticks above the swing', '- **Stop:** 18754.50, 1 ATR beyond', '- **Trend:** just 2 bars since the BOS',
-    '- **Stop:** 18754, above the swing', '- **Stop:** 12 points, 2 ATR', '- **Stop:** 875.25 above the swing', '- **Context:** the minimum R:R is met', '- **Levels:** price is under the 5 EMA and the 20 EMA.']) {
+    '- **Stop:** 18754, above the swing', '- **Stop:** 12 points, 2 ATR', '- **Stop:** 875.25 above the swing',
+    // Review round 9: a stop distance, price or placement anywhere in a Stop item's value; the replay's own three shapes.
+    ...['18754.50 (86 ticks)', '875 on a three-digit market', '875.5', 'at 18754.50, 86 ticks', 'above 18754.50', 'limit 18754.50', '40-tick stop above the swing',
+      '2R away', '5.25 pts', '2 ATR', '$258 at risk', 'the 1h swing high, 86 ticks', '1h swing high 18754.50', 'beyond the 15m swing', 'on the right side of the entry',
+      'bracket attached, 86 ticks', '`order_plan` gives entry 11875, stop 11907.25 (129 ticks)', 'the stop is 151 ticks at 15265.25', 'the stop is 32 ticks beyond the low']
+      .map(v => `- **Stop:** ${v}`), '- **Context:** the minimum R:R is met', '- **Levels:** price is under the 5 EMA and the 20 EMA.']) {
     assert.strictEqual((RESTATE.restateDue(`${L}${it}\n\n${V6}`, { root: 'MNQ' }) || {}).kind, 'reads-as-veto', it);
   }
   // A contract-month root names its symbol before the colon; a root is one symbol (NQ is not MNQ).
