@@ -131,7 +131,7 @@ Summary (MNQ 3m, 10:33 ET):
 - News: no blackout ahead.
 - Room above (R = the 3m reference stop): overnight low 27344.25 (18.75 pts, 1.29R), session VAL 27344.75 (19.36 pts, 1.33R), opening range low 27353.5 (28 pts, 1.93R).
 - Room below (R = the 3m reference stop): round number 27300 (25.5 pts, 1.76R), day low / IB low / session low / 15m swing low 27298.5 (27 pts, 1.86R), prior VAL 27246.5 (78.96 pts, 5.44R).
-- Level overnight low 27344.25 (18.75 above): swept-open: the sweep bar (this bar) traded 91 ticks (0.74 x 3m ATR(14)) beyond, vol 1.17x; 1 close beyond of 2 needed, none back.
+- Level overnight low 27344.25 (18.75 above): swept-open: the sweep bar (this bar) traded 91 ticks (0.74 x 3m ATR(14)) below it, vol 1.17x; 1 close below it of 2 needed, none back.
 - Level 15m swing low 27298.5 (27 below): untouched (no bar within reach in 11 bars of the session).
 - Level prior VAL 27246.5 (79 below): untouched (no bar within reach in 331 bars of the session).
 - Level 15m swing high 27435 (109.5 above): untouched (no bar within reach in 16 bars of the session).
@@ -344,7 +344,7 @@ Summary (MNQ 3m, 19:21 ET):
 - Room above (R = the 3m reference stop): session POC 27488 (0.09 pts, 0.02R), session VAH 27499 (11.06 pts, 2.39R), round number / 1h swing high 27500 (12 pts, 2.59R).
 - Room below (R = the 3m reference stop): VWAP (session) 27475.89 (12.11 pts, 2.61R), session VAL 27471.5 (16.56 pts, 3.57R), prior RTH high 27454.75 (33.25 pts, 7.18R).
 - Level 15m swing high 27501.5 (13.5 above): untouched (no bar within reach in 17 bars of the session).
-- Level prior RTH high 27454.75 (33.25 below): swept-accepted: the sweep bar (25 bars ago) traded 30 ticks (0.86 x 3m ATR(14)) beyond, vol 2.92x; 26 closes beyond.
+- Level prior RTH high 27454.75 (33.25 below): swept-accepted: the sweep bar (25 bars ago) traded 30 ticks (0.86 x 3m ATR(14)) above it, vol 2.92x; 26 closes above it.
 - Level 1h swing high 27542.5 (54.5 above): untouched (no bar within reach in 27 bars of the session).
 - This bar's close: 20+ closes in a row above prior value.
 - Broker bar fields (last 3 bars, oldest first): ext.a -0.7/0.9/0.4; ext.b.flag true/false/false; ext.b.n 5/6/0; flow.complete true/true/true; flow.ofiTrade -0.279/0.99/0.304; flow.windows.3.delta -352/-86/218; +3 more.

@@ -161,16 +161,20 @@ const vol = b => (b === null ? '' : `, vol ${b}x`);
 function levelStateLine(s, { tf = '3m', level = x => x, et = x => x, fieldsText = null } = {}) {
   const where = s.away > 0 ? `${r2(s.away)} above` : s.away < 0 ? `${r2(-s.away)} below` : 'at price';
   const head = `- Level ${s.name} ${level(s.price)} (${where}): `;
-  const beyond = `the sweep bar (${ago(s.barsAgo)}) traded ${ticks(s.ticks)} (${s.excursionAtr ?? '?'} x ${tf} ATR(14)) beyond${vol(s.burst)}`;
+  // The side, named: a high is swept by trading above it and taken back by a close below it; a low the mirror (read check:
+  // the model read "beyond" from where price sits now and inverted the side).
+  const out = s.side === 'high' ? 'above' : 'below';
+  const back = s.side === 'high' ? 'below' : 'above';
+  const beyond = `the sweep bar (${ago(s.barsAgo)}) traded ${ticks(s.ticks)} (${s.excursionAtr ?? '?'} x ${tf} ATR(14)) ${out} it${vol(s.burst)}`;
   const touch = `the busiest touch bar (${ago(s.barsAgo)}) ${ticks(s.short)} short${vol(s.burst)}`;
   const tail = fieldsText ? `; broker values on the ${et(s.at)} ET bar: ${fieldsText}` : '';
   switch (s.state) {
     case 'untouched': return `${head}untouched (no bar within reach in ${s.span} bars of the session).`;
     case 'held': return `${head}held: ${touch}.`;
     case 'held-absorbed': return `${head}held-absorbed (effort without result): ${touch}, net move ${s.net} ${tf} ATR, closed back${tail}.`;
-    case 'swept-reclaimed': return `${head}swept-reclaimed: ${beyond}; closed back inside in ${s.reclaimBars} bar${s.reclaimBars === 1 ? '' : 's'}${tail}.`;
-    case 'swept-accepted': return `${head}swept-accepted: ${beyond}; ${s.closesBeyond} closes beyond${tail}.`;
-    default: return `${head}swept-open: ${beyond}; ${s.closesBeyond} close${s.closesBeyond === 1 ? '' : 's'} beyond of ${CFG.acceptBars} needed, none back${tail}.`;
+    case 'swept-reclaimed': return `${head}swept-reclaimed: ${beyond}; closed back ${back} it in ${s.reclaimBars} bar${s.reclaimBars === 1 ? '' : 's'}${tail}.`;
+    case 'swept-accepted': return `${head}swept-accepted: ${beyond}; ${s.closesBeyond} closes ${out} it${tail}.`;
+    default: return `${head}swept-open: ${beyond}; ${s.closesBeyond} close${s.closesBeyond === 1 ? '' : 's'} ${out} it of ${CFG.acceptBars} needed, none back${tail}.`;
   }
 }
 
