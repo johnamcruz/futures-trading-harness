@@ -1225,8 +1225,9 @@ const relationPrice = (c, name) => {
  * "traded above the previous 3m high, closed above it". Today's words ("swept the ..., closed back inside", "traded
  * beyond the ..., closed above its high") stay for both sides, and for a close on a previous extreme: on the other
  * one (a high taken and the close exactly on the low: prevSweep's closedBeyond is then the other side), or on the one
- * taken when the candle's relations give its price. The entry frame lists no previous-candle level, so a close exactly
- * on it there still reads "closed above it" (prevSweep counts a close at the high as beyond it).
+ * taken when the candle's relations give its price. The entry frame, and any frame at or below the base bars, lists no
+ * previous-candle level (candle-facts.js prevLevels), so a close exactly on it there still reads "closed above it"
+ * (prevSweep counts a close at the high as beyond it).
  */
 const sweepText = (s, c) => {
   if (!s) return '';

@@ -158,3 +158,81 @@ test('a touch that closed beyond a level names the close\'s side: above or below
   assert.match(line(105), /touched overnight low \(closed beyond: breakout\)/);
   assert.match(line(105, null), /touched overnight low \(closed beyond: breakout\)/);
 });
+
+// The same words through the whole pipeline on real bars (buildBriefing, renderBriefing): each frame's sweep clause
+// checked against its candle and the previous one as completedSeries builds them.
+const path = require('path');
+const { readBarsArg } = require('../../scripts/lib/backtest/data');
+const { defaultRoundSteps } = require('../../scripts/lib/trading/round-numbers');
+
+const MINUTES = { '3m': 3, '15m': 15, '1h': 60, '4h': 240 };
+const ANY = tf => ({
+  swept: new RegExp(`; swept (above|below) the previous ${tf} (high|low), closed back (below|above) it[.;]`),
+  beyond: new RegExp(`; traded (above|below) the previous ${tf} (high|low), closed (above|below) it[.;]`),
+});
+
+/** Every frame's sweep words in the rendered briefing of `bars` checked against the candles; counts per outcome. */
+function checkBriefing(bars, seen) {
+  const brief = B.buildBriefing({ symbol: 'NQ', bars, minutes: 3, roundSteps: defaultRoundSteps() });
+  const lines = B.renderBriefing(brief, { now: new Date(brief.closedAt) }).split('\n');
+  for (const [tf, cand] of Object.entries(brief.sections.m3.data.candles)) {
+    if (!cand || cand.unavailable || !cand.sweep || !(tf in MINUTES)) continue;
+    const line = lines.find(l => l.startsWith(`- ${tf} (`));
+    if (!line) continue; // an event frame's line out of its hour
+    const s = CF.completedSeries(bars, MINUTES[tf], 3);
+    const j = s.candles.findIndex(x => x.t === cand.t);
+    const c = s.candles[j];
+    const prev = s.candles[j - 1];
+    assert.ok(c && prev, `${tf} ${cand.t}`);
+    const at = `${tf} prev ${JSON.stringify([prev.h, prev.l])} c ${JSON.stringify([c.h, c.l, c.c])}: ${line}`;
+    const { swept, beyond } = ANY(tf);
+    const sw = swept.exec(line);
+    const by = beyond.exec(line);
+    if (sw) {
+      const up = sw[2] === 'high';
+      assert.ok(sw[1] === (up ? 'above' : 'below') && sw[3] === (up ? 'below' : 'above'), at);
+      assert.ok((up ? c.h > prev.h : c.l < prev.l) && c.c > prev.l && c.c < prev.h, at);
+      seen.swept += 1;
+    } else if (by) {
+      const up = by[2] === 'high';
+      assert.ok(by[1] === (up ? 'above' : 'below') && by[3] === (up ? 'above' : 'below'), at);
+      assert.ok(up ? c.h > prev.h : c.l < prev.l, at);
+      const level = up ? prev.h : prev.l;
+      if (up ? c.c > level : c.c < level) seen.beyond += 1;
+      else {
+        // The named exception: a frame that lists no previous-candle level (the entry frame), the close exactly on it.
+        assert.ok(c.c === level && !(cand.relations || []).some(x => x.name === cand.sweep.of), at);
+        seen.atUnknown += 1;
+      }
+    } else seen.old += 1;
+  }
+}
+
+test('real bars: every frame\'s sweep words are true of its candle and the previous one', () => {
+  const bars = readBarsArg(path.join(__dirname, '..', 'fixtures', 'parity', 'NQ-3m.csv'));
+  const seen = { swept: 0, beyond: 0, old: 0, atUnknown: 0 };
+  for (let i = 300; i < bars.length; i += 7) checkBriefing(bars.slice(0, i + 1), seen);
+  assert.ok(seen.swept > 10 && seen.beyond > 10, JSON.stringify(seen));
+});
+
+test('a close exactly on the previous high: today\'s words where the level is listed (15m), the named exception where not (3m)', () => {
+  // Quiet 3m bars from 100; then a 15m candle (five bars) trading to 103 and closing on 102, then the next 15m candle
+  // trading to 104 and closing exactly on 103, its previous high; its last 3m bar trades above the bar before it and
+  // closes exactly on that bar's high.
+  const start = Date.parse('2026-06-16T13:30:00Z');
+  const bars = [];
+  const add = (o, h, l, c) => bars.push({ t: new Date(start + bars.length * 3 * 60000).toISOString(), o, h, l, c, v: 100 });
+  for (let k = 0; k < 40; k += 1) add(100, 100.5, 99.5, 100);
+  [[100, 101, 99.75, 100.75], [100.75, 102, 100.5, 101.75], [101.75, 103, 101.5, 102.5], [102.5, 102.75, 101.75, 102], [102, 102.5, 101.75, 102]].forEach(b => add(...b));
+  [[102, 102.75, 101.75, 102.5], [102.5, 103.5, 102.25, 103.25], [103.25, 104, 102.75, 103], [103, 103, 102.5, 102.75], [102.75, 103.5, 102.5, 103]].forEach(b => add(...b));
+  const brief = B.buildBriefing({ symbol: 'NQ', bars, minutes: 3, roundSteps: defaultRoundSteps() });
+  const m = brief.sections.m3.data.candles;
+  const lines = B.renderBriefing(brief, { now: new Date(brief.closedAt) }).split('\n');
+  assert.deepStrictEqual([m['15m'].c, m['15m'].sweep], [103, { of: 'previous 15m high', closedBack: false, closedBeyond: 'high' }]);
+  assert.match(lines.find(l => l.startsWith('- 15m (')), /; traded beyond the previous 15m high, closed above its high[.;]/);
+  assert.deepStrictEqual([m['3m'].c, m['3m'].sweep], [103, { of: 'previous 3m high', closedBack: false, closedBeyond: 'high' }]);
+  assert.match(lines.find(l => l.startsWith('- 3m (')), /; traded above the previous 3m high, closed above it[.;]/, 'the named exception: no level listed on the entry frame');
+  const seen = { swept: 0, beyond: 0, old: 0, atUnknown: 0 };
+  checkBriefing(bars, seen);
+  assert.deepStrictEqual([seen.old, seen.atUnknown], [1, 1], JSON.stringify(seen));
+});
