@@ -177,6 +177,8 @@ test('lines: one per state, the side named (a high: above it, closed back below 
   assert.match(LS.levelStateLine(low, opts), /traded 8 ticks \(0\.5 x 3m ATR\(14\)\) below it, vol 2\.6x; closed back above it in 1 bar\.$/);
   assert.match(LS.levelStateLine({ ...low, state: 'swept-accepted', closesBeyond: 2 }, opts), /below it, vol 2\.6x; 2 closes below it\.$/);
   assert.match(LS.levelStateLine({ ...state(bars), state: 'swept-open', closesBeyond: 1 }, opts), /above it, vol 2\.6x; 1 close above it of \d+ needed, none back\.$/);
+  assert.match(LS.levelStateLine({ ...state(bars), state: 'swept-accepted', closesBeyond: 2 }, opts), /above it, vol 2\.6x; 2 closes above it\.$/);
+  assert.match(LS.levelStateLine({ ...low, state: 'swept-open', closesBeyond: 1 }, opts), /below it, vol 2\.6x; 1 close below it of \d+ needed, none back\.$/);
   // The probe bar's values (broker-fields.js describedAt) follow the line, naming that bar by its time (its own, never the line's "ago").
   const s = state(bars);
   assert.strictEqual(LS.levelStateLine(s, { ...opts, et: iso => iso.slice(11, 16), fieldsText: 'x.y 1' }), `${line.slice(0, -1)}; broker values on the ${s.at.slice(11, 16)} ET bar: x.y 1.`);
