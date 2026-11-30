@@ -11,14 +11,16 @@
  * move the FACTS block last, never drop, add or edit a fact), and the record the gate reads is composed so the bound
  * and those facts are what the gate's phase2-size and phase2-facts checks read.
  *
- *   restateDue(text)   { kind: 'reads-as-veto' | 'size-unreadable', why, ceiling } | null
+ *   restateDue(text, { root })   { kind: 'reads-as-veto' | 'size-unreadable', why, ceiling } | null (`root`: the order's
+ *                      symbol, whose counts are sizes; with none, the symbols the report's VERDICT and Size lines name)
  *       why       what was unreadable, in the report's own words (the line that reads as a refusal, or the Size line),
  *                 never the reader's internals: what the request names
  *       ceiling   the most the restatement may approve (roles-ran.js restateCeiling: the VERDICT line's size and every
  *                 size and cut its Size lines state, the smallest); none stated: null (no restatement)
  *     null: a VERDICT line whose decision refuses, or a line starting with a veto (a real veto, roles-ran.js
  *     verdictLineRefuses; a negated veto word on an approving VERDICT line is restated), no approving
- *     VERDICT line, an approval that reads fine, a report that states no size to bound it
+ *     VERDICT line, an approval that reads fine, a report that states no size to bound it, or a restatable block
+ *     (roles-ran.js restatableSizes) stating a size below the ceiling or a zero
  *   readRestatement(first, answer, ceiling, { root, symbols })
  *       { outcome: 'approved', size, line, text }   size = min(the answer's size, ceiling); `line` the VERDICT line the
  *                                                   executor and the journal get (its size the bound: rewritten when the
@@ -34,7 +36,7 @@
  *                                                   approving VERDICT line or a Size line stating a size
  */
 
-const { verdictOf, approvalReadAsVeto, approvedSize, restateCeiling, verdictLineRefuses, decisiveLine, statesSize, approvingVerdictLines } = require('./roles-ran');
+const { verdictOf, approvalReadAsVeto, approvedSize, restateCeiling, verdictLineRefuses, restatableSizes, decisiveLine, statesSize, approvingVerdictLines } = require('./roles-ran');
 const { factsFrom, factsLines, dropFactsLabels, checkFacts, otherSymbols } = require('./fact-claims');
 
 // The line an approvedSize error names, in its own quotes (the error's last quoted span), else ''.
@@ -43,7 +45,7 @@ const quoted = err => { const s = String(err || ''); const a = s.indexOf('"'); c
 const VERDICT_OR_SIZE = /^[\s>#*_`|+\-•]*(?:\d+[.)][\s>#*_`|]*)?[*_`]*(?:VERDICT|Size)\b[*_`]*\s*[:=]/i;
 const withoutVerdictOrSize = text => String(text || '').replace(/\r\n|[\r\u2028\u2029\u0085]/g, '\n').split('\n').filter(l => !VERDICT_OR_SIZE.test(l.replace(/\p{Cf}/gu, ''))).join('\n').trim();
 
-function restateDue(text) {
+function restateDue(text, { root = null } = {}) {
   if (verdictLineRefuses(text)) return null;
   const v = verdictOf(text);
   let due;
@@ -60,7 +62,11 @@ function restateDue(text) {
     return null;
   }
   const c = restateCeiling(text);
-  return c.error ? null : { ...due, ceiling: c.size };
+  if (c.error) return null;
+  // A size a restatable block states (roles-ran.js restatableSizes: a list under a mid-line verdict label, a timeframe
+  // line) below the ceiling (a zero too: the ceiling is 1 or more) is a cut or a refusal in its own words: no restatement.
+  if (restatableSizes(text, { root }).some(n => n < c.size)) return null;
+  return { ...due, ceiling: c.size };
 }
 
 function readRestatement(first, answer, ceiling, { root = null, symbols = [] } = {}) {

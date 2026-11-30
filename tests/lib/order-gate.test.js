@@ -2413,6 +2413,35 @@ test('roles-ran: roles the runner ran itself (its role record, FTH_CYCLE_ROLES) 
   assert.strictEqual(refused({ ...env, FTH_CYCLE_ROLES: rolesFile }), undefined);
 });
 
+test('roles-ran: prose naming the verdict (fix/verdict-line-misread): phase 2\'s approval beside a checks list or "full verdict, 1h up" is refused as on main, and passes only as a later clean restatement; a VETO line with the same prose refuses', () => {
+  const RR = require('../../scripts/lib/trading/runner-roles');
+  const dir = require('../helpers').tmpDir();
+  const file = path.join(dir, 'cycle-transcript.jsonl');
+  const rolesFile = path.join(dir, 'cycle-roles.jsonl');
+  const T = 1.7e12;
+  for (const role of ['market-structure-analyst', 'trend-momentum-analyst', 'volume-liquidity-analyst', 'risk-manager']) {
+    RR.appendRoleRun(rolesFile, { role, start: T, end: T + 1000, text: `## ${role}`, lookups: [], ok: true });
+  }
+  const p2 = output => JSON.stringify({ type: 'tool_use', timestamp: 1, sessionID: 's', part: { type: 'tool', tool: 'task', state: { status: 'completed', input: { subagent_type: 'risk-manager' }, output, time: { start: T + 2000, end: T + 3000 } } } });
+  const auto = { ...config, autonomous: true, cycle: 'full', cycleTranscript: file, roleSkills: 'full', cycleRoles: rolesFile };
+  const rolesRan = () => evaluateOrder({ input: entryOrder(), entries: [plan()], now: NOW, config: auto }).violations.find(v => v.check === 'roles-ran');
+  const CHECKS = 'Checks behind the verdict:\n- **Trigger:** a long, 1 contract.\n- **Risk:** 1 x 40 ticks x $0.50 = $20.00.\n';
+  const B = 'VERDICT: APPROVE - size 1, risk $20.00, trade_lifecycle long (stop 40 ticks, 2R) on the prop_portfolio full verdict, 1h up, 4h up';
+  const { restateDue, readRestatement } = require('../../scripts/lib/trading/phase2-restate');
+  const later = output => JSON.stringify({ type: 'tool_use', timestamp: 1, sessionID: 's', part: { type: 'tool', tool: 'task', state: { status: 'completed', input: { subagent_type: 'risk-manager' }, output, time: { start: T + 4000, end: T + 5000 } } } });
+  for (const text of [`${CHECKS}\nVERDICT: APPROVE - size 1, risk $20.00\nFACTS: none`, `${B}\nFACTS: none`]) {
+    fs.writeFileSync(file, [...ocSkills, p2(text)].join('\n'));
+    assert.match(rolesRan().message, /its latest verdict is not "VERDICT: APPROVE"/, text);
+    const read = readRestatement(text, 'Size: 1\nVERDICT: APPROVE - size 1, risk $20.00', restateDue(text).ceiling);
+    fs.writeFileSync(file, [...ocSkills, p2(text), later(read.text)].join('\n'));
+    assert.strictEqual(rolesRan(), undefined, `${text}: the clean restatement, latest, approves`);
+  }
+  for (const text of [`${CHECKS}\nVERDICT: VETO - room: stand aside`, `On the full verdict, 1h up.\nVERDICT: VETO - room: stand aside`, `${B}\nVERDICT: VETO - room: stand aside`]) {
+    fs.writeFileSync(file, [...ocSkills, p2(text)].join('\n'));
+    assert.match(rolesRan().message, /its latest verdict is not "VERDICT: APPROVE"/, text);
+  }
+});
+
 test('allowed accounts: an override can\'t change a shipped broker\'s paper settings or allow-list variable (the gate trusts them); a broker of the user\'s own keeps its own', () => {
   const fs = require('fs');
   const path = require('path');
