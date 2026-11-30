@@ -20,7 +20,7 @@ Autonomous cycle.
   Position (code facts): MNQ long 2 @ 27420.25, 1R 10 pts; now +0.4R at 27424.25; MFE +0.9R at 27429.25 (10:27 ET bar); MAE -0.2R; giveback 0.5R (56% of MFE); working stop 27410.25 (-1R; a fill there is 1.9R off the best); target not reached; code floor: before the target: the initial stop holds.
   Open trade MNQ long 2 @ 27420.25 since 10:21 ET, 3 bars closed since (setup:orb): initial stop 27410.25: risk 10 points = 40 ticks; working stop 27410.25 (-1R), target 27440.25 (+2R).
   mini attempt (active): floor $48,413, cushion $2,000, profit +$413 of $3,000, day +$113, 26 sessions left; day 5, needs $2,588, daily room $1,113, soft stop $500 (room $613), today 2 trades, 1 loss, losing streak 0, consistency cap today $300; prop_portfolio size budget $400.
-  M2K prop_portfolio: long setup from bos, verdict full: enter only as setup:prop_portfolio, M2K buy, at most 4, stopLossBracket {ticks: 36, type: "stop"} (prop-challenge-pacing skill).
+  M2K prop_portfolio: long setup from bos, ceiling full: enter only as setup:prop_portfolio, M2K buy, at most 4, stopLossBracket {ticks: 36, type: "stop"} (prop-challenge-pacing skill).
   Your last 5 cycle(s), oldest first, ET (not facts; "since" is from bars closed by now): 10:15 MNQ no-trade: nothing fired | 10:21 MNQ 3m skipped keltner short @27358: against the 15m trend; since -130t, would hit -1R first | 10:24 MNQ 3m entered orb long @27364.75: orb long 2 MNQ at 27420.25; since -157t, open from 27420.25, now +0.4R | 10:27 MNQ 3m managed @27365: stop held; since -158t | 10:30 MNQ 3m managed @27359.5: stop held; since -136t.
   Don't flip-flop without a new reason.
   Unreviewed: none.
@@ -66,7 +66,7 @@ Autonomous cycle.
   Position (code facts): MNQ long 2 @ 27420.25, 1R 10 pts; now +0.4R at 27424.25; MFE +0.9R at 27429.25 (10:27 ET bar); MAE -0.2R; giveback 0.5R (56% of MFE); working stop 27410.25 (-1R; a fill there is 1.9R off the best); target not reached; code floor: before the target: the initial stop holds.
   Open trade MNQ long 2 @ 27420.25 since 10:21 ET, 3 bars closed since (setup:orb): initial stop 27410.25: risk 10 points = 40 ticks; working stop 27410.25 (-1R), target 27440.25 (+2R).
   mini attempt (active): floor $48,413, cushion $2,000, profit +$413 of $3,000, day +$113, 26 sessions left; day 5, needs $2,588, daily room $1,113, soft stop $500 (room $613), today 2 trades, 1 loss, losing streak 0, consistency cap today $300; prop_portfolio size budget $400.
-  M2K prop_portfolio: long setup from bos, verdict full: enter only as setup:prop_portfolio, M2K buy, at most 4, stopLossBracket {ticks: 36, type: "stop"} (prop-challenge-pacing skill).
+  M2K prop_portfolio: long setup from bos, ceiling full: enter only as setup:prop_portfolio, M2K buy, at most 4, stopLossBracket {ticks: 36, type: "stop"} (prop-challenge-pacing skill).
   Your last 5 cycle(s), oldest first, ET (not facts; "since" is from bars closed by now): 10:15 MNQ no-trade: nothing fired | 10:21 MNQ 3m skipped keltner short @27358: against the 15m trend; since -130t, would hit -1R first | 10:24 MNQ 3m entered orb long @27364.75: orb long 2 MNQ at 27420.25; since -157t, open from 27420.25, now +0.4R | 10:27 MNQ 3m managed @27365: stop held; since -158t | 10:30 MNQ 3m managed @27359.5: stop held; since -136t.
   Don't flip-flop without a new reason.
   Unreviewed: none.
@@ -108,7 +108,7 @@ Autonomous cycle.
   Position (code facts): MNQ long 2 @ 27420.25, 1R 10 pts; now +0.4R at 27424.25; MFE +0.9R at 27429.25 (10:27 ET bar); MAE -0.2R; giveback 0.5R (56% of MFE); working stop 27410.25 (-1R; a fill there is 1.9R off the best); target not reached; code floor: before the target: the initial stop holds.
   Open trade MNQ long 2 @ 27420.25 since 10:21 ET, 3 bars closed since (setup:orb): initial stop 27410.25: risk 10 points = 40 ticks; working stop 27410.25 (-1R), target 27440.25 (+2R).
   mini attempt (active): floor $48,413, cushion $2,000, profit +$413 of $3,000, day +$113, 26 sessions left; day 5, needs $2,588, daily room $1,113, soft stop $500 (room $613), today 2 trades, 1 loss, losing streak 0, consistency cap today $300; prop_portfolio size budget $400.
-  M2K prop_portfolio: long setup from bos, verdict full: enter only as setup:prop_portfolio, M2K buy, at most 4, stopLossBracket {ticks: 36, type: "stop"} (prop-challenge-pacing skill).
+  M2K prop_portfolio: long setup from bos, ceiling full: enter only as setup:prop_portfolio, M2K buy, at most 4, stopLossBracket {ticks: 36, type: "stop"} (prop-challenge-pacing skill).
   Your last 5 cycle(s), oldest first, ET (not facts; "since" is from bars closed by now): 10:15 MNQ no-trade: nothing fired | 10:21 MNQ 3m skipped keltner short @27358: against the 15m trend; since -130t, would hit -1R first | 10:24 MNQ 3m entered orb long @27364.75: orb long 2 MNQ at 27420.25; since -157t, open from 27420.25, now +0.4R | 10:27 MNQ 3m managed @27365: stop held; since -158t | 10:30 MNQ 3m managed @27359.5: stop held; since -136t.
   Don't flip-flop without a new reason.
   Unreviewed: none.
@@ -139,7 +139,7 @@ Autonomous cycle.
   Position (code facts): MNQ long 2 @ 27420.25, 1R 10 pts; now +0.4R at 27424.25; MFE +0.9R at 27429.25 (10:27 ET bar); MAE -0.2R; giveback 0.5R (56% of MFE); working stop 27410.25 (-1R; a fill there is 1.9R off the best); target not reached; code floor: before the target: the initial stop holds.
   Open trade MNQ long 2 @ 27420.25 since 10:21 ET, 3 bars closed since (setup:orb): initial stop 27410.25: risk 10 points = 40 ticks; working stop 27410.25 (-1R), target 27440.25 (+2R).
   mini attempt (active): floor $48,413, cushion $2,000, profit +$413 of $3,000, day +$113, 26 sessions left; day 5, needs $2,588, daily room $1,113, soft stop $500 (room $613), today 2 trades, 1 loss, losing streak 0, consistency cap today $300; prop_portfolio size budget $400.
-  M2K prop_portfolio: long setup from bos, verdict full: enter only as setup:prop_portfolio, M2K buy, at most 4, stopLossBracket {ticks: 36, type: "stop"} (prop-challenge-pacing skill).
+  M2K prop_portfolio: long setup from bos, ceiling full: enter only as setup:prop_portfolio, M2K buy, at most 4, stopLossBracket {ticks: 36, type: "stop"} (prop-challenge-pacing skill).
   Your last 5 cycle(s), oldest first, ET (not facts; "since" is from bars closed by now): 10:15 MNQ no-trade: nothing fired | 10:21 MNQ 3m skipped keltner short @27358: against the 15m trend; since -130t, would hit -1R first | 10:24 MNQ 3m entered orb long @27364.75: orb long 2 MNQ at 27420.25; since -157t, open from 27420.25, now +0.4R | 10:27 MNQ 3m managed @27365: stop held; since -158t | 10:30 MNQ 3m managed @27359.5: stop held; since -136t.
   Don't flip-flop without a new reason.
   Unreviewed: none.
@@ -173,7 +173,7 @@ Autonomous cycle.
   Position (code facts): MNQ long 2 @ 27420.25, 1R 10 pts; now +0.4R at 27424.25; MFE +0.9R at 27429.25 (10:27 ET bar); MAE -0.2R; giveback 0.5R (56% of MFE); working stop 27410.25 (-1R; a fill there is 1.9R off the best); target not reached; code floor: before the target: the initial stop holds.
   Open trade MNQ long 2 @ 27420.25 since 10:21 ET, 3 bars closed since (setup:orb): initial stop 27410.25: risk 10 points = 40 ticks; working stop 27410.25 (-1R), target 27440.25 (+2R).
   mini attempt (active): floor $48,413, cushion $2,000, profit +$413 of $3,000, day +$113, 26 sessions left; day 5, needs $2,588, daily room $1,113, soft stop $500 (room $613), today 2 trades, 1 loss, losing streak 0, consistency cap today $300; prop_portfolio size budget $400.
-  M2K prop_portfolio: long setup from bos, verdict full: enter only as setup:prop_portfolio, M2K buy, at most 4, stopLossBracket {ticks: 36, type: "stop"} (prop-challenge-pacing skill).
+  M2K prop_portfolio: long setup from bos, ceiling full: enter only as setup:prop_portfolio, M2K buy, at most 4, stopLossBracket {ticks: 36, type: "stop"} (prop-challenge-pacing skill).
   Your last 5 cycle(s), oldest first, ET (not facts; "since" is from bars closed by now): 10:15 MNQ no-trade: nothing fired | 10:21 MNQ 3m skipped keltner short @27358: against the 15m trend; since -130t, would hit -1R first | 10:24 MNQ 3m entered orb long @27364.75: orb long 2 MNQ at 27420.25; since -157t, open from 27420.25, now +0.4R | 10:27 MNQ 3m managed @27365: stop held; since -158t | 10:30 MNQ 3m managed @27359.5: stop held; since -136t.
   Don't flip-flop without a new reason.
   Unreviewed: none.

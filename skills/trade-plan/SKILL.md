@@ -13,7 +13,7 @@ description: Use before an entry - the plan entry, the exit, ticks, and order_pl
 
 `journal_add {kind:"plan", contractId, tags:["setup:<name>", "<SYMBOL>", "regime:<primary>"]}`:
 thesis, trigger (what happened, price, time), entry, stop, exit, size
-(position-sizing, or the policy verdict), $ risk, the account it was sized from (balance, today's
+(position-sizing, or the policy ceiling), $ risk, the account it was sized from (balance, today's
 P&L, and for a prop attempt the cushion and size budget), skip rules checked,
 analyst agreement, and what each role reported that the plan rests on: the
 structure bias and the level the entry and stop sit against
@@ -52,7 +52,7 @@ numbers in the rationale and the brackets. The scan's distances are price
 points, not ticks: its summary shows both (`stop 5.25 pts = 21 ticks`).
 
 **The exact numbers come from `order_plan`** (a rules strategy, a policy
-verdict, or `trade_lifecycle`'s compose record: `trade-lifecycle`),
+ceiling, or `trade_lifecycle`'s compose record: `trade-lifecycle`),
 not from your own arithmetic: once you have chosen the strategy and the
 side, call it with them, e.g.
 `order_plan {"bars": "<bars file>", "symbol": "MNQ", "strategy": "<name>", "side": "long"}`.
@@ -65,13 +65,13 @@ stop price, ticks, size, and $ risk in the plan, and explain the plan in your
 own words (why the stop sits there, the R multiple, the exit). Don't
 compute stop prices, ticks, size, or dollar risk by hand. A refusal (the
 strategy isn't a candidate now, or its rules fired the other side) means no
-entry on that strategy and side; never work around it. For a policy verdict,
-call it with the policy strategy's name: it plans exactly the verdict, on
-bars whose last closed bar is the verdict's, and refuses (as the gate does)
-a verdict for an older bar than the last one recorded: no entry until the
-next setup's verdict. Its size is the starting size:
+entry on that strategy and side; never work around it. For a policy ceiling,
+call it with the policy strategy's name: it plans exactly the ceiling, on
+bars whose last closed bar is the ceiling's, and refuses (as the gate does)
+a ceiling for an older bar than the last one recorded: no entry until the
+next setup's ceiling. Its size is the starting size:
 1 for a rules strategy (position-sizing's size-1 rule); in a prop attempt,
-the size translation's (`order_plan`; a policy verdict's own: cut to the
+the size translation's (`order_plan`; a policy ceiling's own: cut to the
 size budget); outside one, a composed trade's is the size you stated,
 refused over its cap. A different size from
 your plan changes only `size`, and the risk scales with it: for a rules

@@ -92,8 +92,8 @@ the 15m (in an attempt the side rule, `htf-to-ltf`). In autonomous runs the
 prompt states the recorded rule; interactively, `bars_fetch` with `record`
 (or `mtf_read` with `record` and `symbol`) records it (the gate refuses
 entries unless the recorded bar closed less than 15 minutes ago: fetch
-fresh bars, re-recording an old file doesn't help). Put the read for the side in the plan entry. A policy
-verdict is a ceiling, never an order.
+fresh bars, re-recording an old file doesn't help). Put the read for the side in the plan entry. A policy's
+ceiling is never an order.
 
 **The trigger is checked too.** A composed entry's is this bar's compose
 record (`trade-lifecycle`). A rules strategy's (none active): the scan's
@@ -189,10 +189,10 @@ displacement). The trend and chop definitions, for reference only:
   read (your step 8, not a decisive against).
 
 - **The priority order** (the `strategy-library` skill, "The priority order"):
-  the rule for every setup, a policy verdict too. Apply its steps in order.
+  the rule for every setup, a policy ceiling too. Apply its steps in order.
 - **Compose first** (`confluence-counting`): the side rule's side, the
   setup (15m) at a key level closed → `compose_check`, never your own
-  R:R. OK → take: in a prop attempt the full verdict size; pass only on a
+  R:R. OK → take: in a prop attempt the full ceiling size; pass only on a
   decisive against, or your own STATE read off the setup's side (above).
   Not in a prop attempt: the `position-sizing` skill.
 - **Every decision**: read the `setup-judgment` and `day-context` skills;

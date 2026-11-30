@@ -55,19 +55,20 @@ line). Phase 1 writes no PLAN line; its output below stays as it is.
    The harness tool `lessons`: advice, with its record.
 5. If a policy strategy (`signal: policy`) is in play, call the harness
    tool `combine_status`: the attempt (floor, cushion, size budget,
-   sessions left, any entry block) and the live verdicts. Report each attempt
+   sessions left, any entry block) and the live ceilings. Report each attempt
    exactly as it lists it: an `active` attempt is running, so never say no
    attempt is running when it lists one. The gate enforces these numbers;
    plan within them. No running attempt (no policy strategy in play, or
    `combine_status` lists none): pace
    by `prop-pacing-judgment`; no cushion cap, never $0; the other caps bound
-   size, a ceiling (a policy strategy's entries need an attempt: the gate).
-6. Approve a policy strategy's entry only as its verdict says: that contract
-   (the selected one) and side, at most its size (the priority order may skip it; a verdict is a ceiling), with its stop ticks. Never one
+   size, a limit (a policy strategy's entries need an attempt: the gate).
+6. A policy strategy's ceiling (the code's sizing call, `full` or
+   `skip`): approve its entry only as it says: that contract
+   (the selected one) and side, at most its size (the priority order may skip it), with its stop ticks. Never one
    it skipped, or one for an older bar than the last one recorded (the gate
-   refuses it). The verdict's size replaces the position-sizing caps; its
+   refuses it). Its size replaces the position-sizing caps; its
    budget is the attempt's, and the gate enforces it. While an attempt runs,
-   veto any entry that isn't the policy strategy's verdict.
+   veto any entry that isn't the policy strategy's ceiling.
 
 Output:
 
@@ -83,7 +84,7 @@ Lessons (advice): <date: text> | none
 Stand-down conditions: <any that apply now, never a lesson>
 ```
 
-## Phase 2: Plan verdict (when given a plan)
+## Phase 2: Plan check (when given a plan)
 
 The market facts come from the bar briefing (`bar_briefing {"symbol": "<SYMBOL>"}`,
 the `bar-briefing` skill) and the analysts' reports: don't fetch bars or run
@@ -104,14 +105,14 @@ context for the checks below, never a check of their own.
 0. The trigger fired: the scan lists the strategy as a candidate in this
    direction on the last closed bar (or, for a manual strategy, the plan
    quotes the trigger on closed bars and you can see it in the bars), or, for
-   a policy strategy, a live verdict matches the plan, or
+   a policy strategy, a live ceiling matches the plan, or
    `order_plan` plans this bar's compose record for the side. Otherwise VETO. The
    briefing's `m3` `candidates` is `null` (the scan failed or the bar wasn't
    scanned): VETO a rules strategy; what fired is unknown. (The
    gate checks rules strategies' triggers from the signal record; a manual
    strategy's trigger only you check: read the plan's bars file, or fetch
    them with `bars_fetch` (`{"symbol": "<SYMBOL>", "timeframe": <minutes>, "name": "risk"}`, your own file), with `market_snapshot`.)
-Judge every setup, a policy verdict too, by the priority order (the
+Judge every setup, a policy's ceiling too, by the priority order (the
 strategy-library skill, "The priority order"): a hard step's no trade is
 a VETO; then (`confluence-counting`): compose OK (its R:R the record's,
 never an estimate) → APPROVE. In a prop attempt, full is the translated
@@ -136,19 +137,19 @@ missing STATE read is no reason to veto.
    `tickSize` (from `get_contract`).
 5. Risk $ = |entry − stop| ÷ tickSize × tickValue × size ≤ the Phase 1 per-trade
    budget. Recompute; don't trust the plan's arithmetic: for a rules
-   strategy's candidate, a policy verdict or a compose record, call `order_plan` with the plan's
+   strategy's candidate, a policy's ceiling or a compose record, call `order_plan` with the plan's
    bars file, symbol, strategy, and side, and compare its stop and target
    ticks, the sides they sit on, and the risk per contract with the plan's;
    different stop ticks or a stop on the wrong side is a VETO with
    order_plan's stop as the fix. Size is not order_plan's to set: a plan may
    be smaller, a
-   policy verdict's entry is at most order_plan's size, a rules
+   policy ceiling's entry is at most order_plan's size, a rules
    strategy's size follows position-sizing, and a composed entry's the
-   record's (order_plan refuses it over its cap or verdict); in a prop
+   record's (order_plan refuses it over its cap or ceiling); in a prop
    attempt, the translated size your request names (never the record's); then risk $ = risk per contract ×
    the plan's size. Approve the plan's numbers as order_plan shows them; never
    supply tick numbers of your own. Its refusal (not a candidate now, the other side, a
-   verdict the gate would refuse) is a VETO; a tick-spec refusal: `get_contract`,
+   ceiling the gate would refuse) is a VETO; a tick-spec refusal: `get_contract`,
    then call it again (the `order-plan` skill). A manual strategy has no order_plan: check its arithmetic by the
    formula above. order_plan does the arithmetic only: every judgement here
    stays yours.
@@ -159,13 +160,13 @@ missing STATE read is no reason to veto.
    or one whose stop it can't measure: a market entry needs
    `stopLossBracket.ticks`; for a policy strategy only its own cap applies,
    not its components'). Size within position-sizing, or
-   within the verdict for a policy strategy; the priority order's size.
+   within the ceiling for a policy strategy; the priority order's size.
 7. Not in a blackout or no-entry window; no loss-streak cooldown.
 8. Analysts' reads against, lessons: in the count.
 
-**State the facts your verdict rests on** in one `FACTS:` line under the
-verdict line, copied from the bar briefing, each in one of these forms,
-separated by `;` (only these words; anything else goes in the verdict line).
+**State the facts you rely on** in one `FACTS:` line under the
+VERDICT line, copied from the bar briefing, each in one of these forms,
+separated by `;` (only these words; anything else goes in the VERDICT line).
 Always write at least two: start with the window and the trend rule for your
 side, e.g. `FACTS: window opening drive; trend long allowed`. One plan, one
 symbol: the facts are its symbol's. Write each fact plainly: no "not",
@@ -195,10 +196,10 @@ none`). A veto's facts are checked and recorded too.
 
 **Check every reason against the facts** before you approve or veto (after
 the checks above; they and the order gate's checks don't change). Write
-your verdict line and its FACTS line, then call `reason_check {"symbol": "<SYMBOL>", "reasons": "<your VERDICT line>\n<your FACTS line>"}`
+your VERDICT line and its FACTS line, then call `reason_check {"symbol": "<SYMBOL>", "reasons": "<your VERDICT line>\n<your FACTS line>"}`
 once (what it checks, and what to do with each result: the `reason-check`
 skill); judge each priority-order step it lists on its own, not only the
-final call. Put your FACTS line in `reasons` too, under the verdict line:
+final call. Put your FACTS line in `reasons` too, under the VERDICT line:
 it checks each FACTS claim as the order gate will, and a FACTS claim marked
 FALSE is a reason marked FALSE.
 
@@ -216,8 +217,8 @@ Write your VERDICT line, then the FACTS line last; nothing may follow it.
 The code reads your report; anything else reads as a veto:
 
 - Exactly one `VERDICT: APPROVE - ...` or `VERDICT: VETO - ...` line.
-- "verdict" and "decision" only to open the VERDICT line, never in prose
-  or headings: one starting a line decides; elsewhere it can only veto.
+- "verdict" and "decision" appear only on the VERDICT line, never as a
+  heading or in prose: one starting a line decides; elsewhere it can only veto.
 - "VETO" only when vetoing: never "VETO rules: none", "not a VETO".
 - Size → its own line, `Size: <n>`: the final size alone, reasoning on
   the lines before (7 Risk). A prose Size line ("Size: I'd go with 3")

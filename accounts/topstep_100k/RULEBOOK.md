@@ -36,7 +36,7 @@ policies:                       # each policy strategy that trades this account 
       lock_at_r: off            # target_then_trail, opt in: once the best price reached this many R (before the target too) ...
       lock_to_ticks: off        # ... the stop is at least the entry plus this many ticks (covers the stop's slippage); off with lock_at_r: no early lock (the default)
       warning_giveback_r: 0.5   # target_then_trail, taught: on a warning the model may tighten to this many R behind the best price (no code moves it)
-    multipliers: []             # enforced size multipliers folded into the verdict: none yet
+    multipliers: []             # enforced size multipliers folded into the ceiling: none yet
 enforced: [daily_loss_soft, loss_streak_stop, sizing, exit, multipliers, target_stop, consistency_stop, one_position, hard_stops, trend_rule, trend_fade, entry_rule]
 taught: [room, mtf_read, skip_rules, confluence, secondary_context, halving]
 ---
@@ -47,7 +47,7 @@ The one place for the numbers this account's policy strategies trade with
 (docs/LEARNED-RULEBOOK.md, R1-R4). The frontmatter holds every value; nothing
 else states one. The account loader takes the soft daily stop from here, and
 the loss streak stop, and the strategy loader each policy's sizing, exit and multipliers, so the
-runner, the sizing verdict, the order gate and the backtester all read them
+runner, the sizing ceiling, the order gate and the backtester all read them
 from this file. A policy strategy listed here may not set them itself.
 
 ## When to Use
@@ -61,22 +61,22 @@ from this file. A policy strategy listed here may not set them itself.
 ## How It Works
 
 **Kinds (R4).** An `enforced` item is computed from facts the harness has
-and held in code: the runner folds it into the verdict and the order gate
+and held in code: the runner folds it into the ceiling and the order gate
 holds the order to it; the LLM can only lower the size. A `taught` item is a
 judgment: the priority order in the `strategy-library` skill teaches it, at
 the step named in `scripts/lib/trading/rulebook.js` (`ITEMS`). The loader
 refuses an item classified as a kind no code or skill provides.
 
-**The verdict's multiplier (R4).** Each verdict carries a `multiplier`: the
+**The ceiling's multiplier (R4).** Each ceiling carries a `multiplier`: the
 product of the policy's `multipliers` items, each the value its fact maps
 to. A missing or stale fact sets its item to 0, so the setup is skipped. A
-full verdict is sized at its multiplier; the gate refuses any action other
-than `full` or `skip`, and a full verdict without a multiplier above 0 and at
-most 1. There are no multiplier items yet, so every full verdict carries 1
+full ceiling is sized at its multiplier; the gate refuses any action other
+than `full` or `skip`, and a full ceiling without a multiplier above 0 and at
+most 1. There are no multiplier items yet, so every full ceiling carries 1
 and every skip 0: decisions are as before. No code supplies a fact yet (the runner and the backtester pass none), so an item added before its fact source exists skips every setup: it fails closed.
 
 **The loss streak stop.** After `loss_streak_stop` losing trades in a row
-in a session, no new entries until the next session: the verdict skips, the
+in a session, no new entries until the next session: the ceiling skips, the
 gate refuses (combine.entryBlock), and the backtester and the attempt
 simulator skip as well. A loss is a trade closed below its entry before fees
 (live: the broker's closing fills, one trade per round trip), a win ends the
@@ -189,13 +189,13 @@ each trade from its recorded path, prop/attempts.js exitAs):
 caps each trade's risk at k x what the pass still needs per session left (in
 R at `r_per_session`), so a lead slows the attempt and a deficit can't push
 the size past the budget. It is `off` today, and it works the same for the
-composed trade (its verdict and the gate size from these values).
+composed trade (its ceiling and the gate size from these values).
 
 **The floor.** `min_contracts` (the owner's, 2026-10-23: a trade too small
 can't pass in 30 sessions) is the fewest contracts a prop entry trades, in
 micro-equivalents: a mini counts as its family's ratio (10 micros), so in
 `micro` and `auto` mode it is 3 micros and any whole mini clears it. When
-the budget or the room fits fewer at the setup's stop, the verdict is
+the budget or the room fits fewer at the setup's stop, the ceiling is
 `skip` ("3 MNQ at this stop risk $X, over the $Y budget ...: skip; never
 a tighter stop"); the size is never rounded up past the budget. The gate
 refuses an entry below it (`[min-contracts]`); a phase-2 cut below it is no
@@ -212,7 +212,7 @@ strategy's `risk.max_risk_usd` ($300 on `trade_lifecycle`). A contract's
 risk is its stop plus `stop_slippage_ticks` at its tick value, plus the
 fees both ways. Every value above only lowers that size, never raises it:
 the size budget (`cushion_frac`, `cap_usd`, the drawdown halving), the room
-to the floor and the daily limit, the verdict's own size, near the target
+to the floor and the daily limit, the ceiling's own size, near the target
 the floor, the account's max contracts and the broker's max order size.
 It trades in the selected contract; with none selected (`auto`: the
 simulators) as minis only when whole minis carry the same
@@ -251,7 +251,7 @@ attempt's starting balance (no deficit), and no losing trade yet this
 trading day (the snapshot's count of the day's losing trades is 0). A win
 after a loss doesn't bring it back: the cap holds for the rest of that day,
 and the next trading day starts at 0 again. An attempt state or a day's
-count that can't be read is not healthy. Every other limit still holds: the verdict, the size budget
+count that can't be read is not healthy. Every other limit still holds: the ceiling, the size budget
 (the room to the floor and the daily limit, the drawdown halving), the
 broker's max order size; one that allows fewer than the floor is a skip,
 as before. All in, 3 MNQ fit $500 up to a 330-tick stop
@@ -268,7 +268,7 @@ never asks for a wider stop: the stop is the record's.
 of `sizing`, so it is `enforced`: once the profit to the target (the
 target alone: the consistency rule is the account's) is at most this, a trade is the floor
 (`min_contracts`, in the order's own contracts), never more and never above
-the verdict; the floor rules hold as everywhere (one that doesn't fit the
+the ceiling; the floor rules hold as everywhere (one that doesn't fit the
 cap is the floor stretch's, else a skip). The size translation, the gate
 and the attempt simulator and backtester apply it (`combine.js`
 `nearTarget`, `prop/size-translate.js`), and phase 2's `target` cut reads
@@ -399,7 +399,7 @@ node scripts/combine.js status
   prop_portfolio size budget: cushion_frac x the cushion, at most cap_usd,
   halved while the balance is drawdown_halve_usd or more below its peak.
 
-A verdict: prop_portfolio long setup from its component: full, multiplier 1,
+A ceiling: prop_portfolio long setup from its component: full, multiplier 1,
   at most 4 NQ with a 40-tick stop. A multiplier item whose fact is missing
   would make it a skip.
 ```

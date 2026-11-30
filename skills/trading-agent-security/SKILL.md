@@ -22,7 +22,7 @@ An injection or a bad tool path turns directly into money lost.
      server before the API.
    - Harness order gate (PreToolUse hook): plan, stop, setup tag, time
      windows, blackouts, loss streak, entries per day, review-before-next-entry,
-     the kill switch, and a prop attempt's limits and policy verdict. Fails
+     the kill switch, and a prop attempt's limits and policy ceiling. Fails
      closed.
    - The harness MCP gateway (`scripts/mcp-gateway.js`, registered as
      `broker` in front of the broker MCP server): the same gate on the

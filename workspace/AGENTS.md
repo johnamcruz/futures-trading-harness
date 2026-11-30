@@ -159,7 +159,7 @@ user; numbers here are the harness defaults, not any firm's official limits.
   setup.
 - Exception: while a prop attempt runs a policy strategy (`signal: policy`),
   the size is the size translation's (`order_plan` gives it) in the selected
-  contract, never above the verdict; the 25% and size-1 rules above don't
+  contract, never above the ceiling; the 25% and size-1 rules above don't
   apply to it, and the order gate enforces it instead.
 - Minimum planned reward-to-risk: the strategy's (`risk.min_rr`), measured from the entry to the plan's target; `compose_check` computes and enforces it, never your estimate (never to the first level ahead: that is a read)
   (a trailing exit: `trailActivateR`; an entry the rule allows: `target trail`,
@@ -221,10 +221,10 @@ user; numbers here are the harness defaults, not any firm's official limits.
 - `order-plan` (skills/order-plan/SKILL.md): Use when reading order_plan's order numbers.
 - `order-rationale` (skills/order-rationale/SKILL.md): Writing an order's rationale the gate reads - the entry line (setup, side, trigger, stop, target, risk), [exit] and [protect], and stop ticks that match it.
 - `order-types` (skills/order-types/SKILL.md): Use when building an order - its type, side and stop bracket.
-- `position-sizing` (skills/position-sizing/SKILL.md): Use when sizing a trade plan - risk per contract, the budget, the caps, a policy verdict's size.
+- `position-sizing` (skills/position-sizing/SKILL.md): Use when sizing a trade plan - risk per contract, the budget, the caps, a policy ceiling's size.
 - `premarket` (skills/premarket/SKILL.md): Read-only game plan for the day, placing no orders. Use at the start of the trading day (just after the 18:00 ET open) or when the user asks for a plan.
 - `prepare-ahead` (skills/prepare-ahead/SKILL.md): Use when a prompt says Prepare ahead or Your plan said - write the bar plan during the bar, then confirm at the close only what the closed candle meets.
-- `prop-challenge-pacing` (skills/prop-challenge-pacing/SKILL.md): Use when a policy strategy trades a harness-tracked prop attempt - its state, its verdicts, the gate's refusals.
+- `prop-challenge-pacing` (skills/prop-challenge-pacing/SKILL.md): Use when a policy strategy trades a harness-tracked prop attempt - its state, its ceilings, the gate's refusals.
 - `prop-evaluator` (skills/prop-evaluator/SKILL.md): Use when reading or reporting a replay run's prop score (pass, blow and timeout rates, days to pass).
 - `prop-pacing-judgment` (skills/prop-pacing-judgment/SKILL.md): Use when pacing a prop account with no running attempt (daily budget, pace, consistency, stand-downs).
 - `pullback-vs-reversal` (skills/pullback-vs-reversal/SKILL.md): Trader-process step 4 and an open trade - price moving against the trend or the trade - a pullback, the trend weakening, or a reversal. A read, never a veto.

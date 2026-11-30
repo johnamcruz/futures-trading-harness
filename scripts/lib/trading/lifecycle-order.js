@@ -104,7 +104,7 @@ function composedOrder({ home, root, side, now = new Date(), cycleBars = {}, str
     base = t.size;
     baseWhy = t.reason;
   } else {
-    if (stated > capOf) throw new Error(`your stated size ${stated} is over the ceiling ${capOf} (${capWhy}): compose again at ${capOf} or less${capOf < 1 ? ' (none fits: pass)' : ''}; the size is never cut for you`);
+    if (stated > capOf) throw new Error(`your stated size ${stated} is over the cap ${capOf} (${capWhy}): compose again at ${capOf} or less${capOf < 1 ? ' (none fits: pass)' : ''}; the size is never cut for you`);
   }
   // Phase 2's cut (the runner's entry: its approved size; `size` too): exactly the smaller, never more than the base.
   const caps = [approved, size].filter(x => Number.isInteger(x));
@@ -126,7 +126,7 @@ function composedOrder({ home, root, side, now = new Date(), cycleBars = {}, str
   const args = { ...draft, size: ordered, contractId: root, ...(market ? {} : { limitPrice: p.entry.price }), stopLossBracket: { ticks: p.stop.ticks, type: 'stop' }, takeProfitBracket: { ticks: p.target.ticks, type: 'limit' }, rationale };
   const sizeLine = policy
     ? `size ${ordered}: ${cutWhy ? `${cutWhy}; ` : ''}${baseWhy}; the record suggested ${stated}`
-    : cutWhy ? `size ${ordered}: ${cutWhy} (yours ${stated}, at or under the ceiling ${capOf}: ${capWhy})` : `size ${stated}: yours, at or under the ceiling ${capOf} (${capWhy})`;
+    : cutWhy ? `size ${ordered}: ${cutWhy} (yours ${stated}, at or under the cap ${capOf}: ${capWhy})` : `size ${stated}: yours, at or under the cap ${capOf} (${capWhy})`;
   const line = [
     `${strategy.name} ${side}: ${ordered} ${root} ${market ? `at market from ${fmt(p.entry.price, tick)} (${p.setup}'s entry; the brackets are ticks from the fill` : `limit at ${fmt(p.entry.price, tick)} (the record's entry price`}, valid until ${rec.expiresAt})`,
     `stop ${fmt(p.stop.price, tick)}: ${p.stop.ticks} ticks, stopLossBracket.ticks ${p.stop.ticks}`,

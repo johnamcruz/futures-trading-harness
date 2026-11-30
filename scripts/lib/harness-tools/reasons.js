@@ -19,7 +19,7 @@ const prop = require('../trading/prop-state');
 const { contractRoot } = require('../trading/journal');
 const { loadAccounts } = require('../trading/accounts');
 const { loadStrategies } = require('../trading/strategies');
-const { factsFromBriefing, reasonCheck, renderCheck } = require('../trading/reasons');
+const { factsFromBriefing, reasonCheck, renderCheck, LABEL } = require('../trading/reasons');
 const { factsLines, withoutFacts, checkFacts, renderFacts } = require('../trading/fact-claims');
 const { recordsAt } = require('../trading/lifecycle-gate');
 const { recordSummary } = require('../trading/lifecycle-runner');
@@ -93,7 +93,9 @@ function check({ symbol = null, reasons = null, json = false } = {}, ctx) {
   const attempts = accounts.map(a => statusOf(home, a, now, strategies));
   const r = reasonCheck(stated ? withoutFacts(text) : text, factsFromBriefing(b, { attempts, verdicts: verdictsFor(home, b, now), composed: composedFor(home, root[1], b), root: root[1] }));
   const f = stated ? checkFacts(text, b) : null;
-  if (json) return { text: `${JSON.stringify(f ? { ...r, factsLine: f } : r)}\n` };
+  // Each claim with its display label beside the kind (the text's: ceiling-skip, no-ceiling), the kind unchanged.
+  const shown = { ...r, claims: r.claims.map(c => ({ ...c, label: LABEL[c.kind] || c.kind })) };
+  if (json) return { text: `${JSON.stringify(f ? { ...shown, factsLine: f } : shown)}\n` };
   return { text: `${renderCheck(r)}${f ? renderFacts(f) : ''}` };
 }
 

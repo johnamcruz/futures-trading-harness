@@ -47,7 +47,7 @@ test('reason_check: the June misreads are FALSE against this bar\'s facts', () =
   const run = reasons => check({ symbol: 'MNQ', reasons }, ctx(h)).text;
   assert.match(run('CYCLE RESULT: no-trade - no prop attempt running'), /- FALSE no-attempt: "no prop attempt running" - the topstep_50k attempt is active\n/);
   assert.match(run('CYCLE RESULT: no-trade - keltner short blocked by the 15m down trend rule'), /- FALSE trend-blocks: "keltner short blocked by the 15m down trend rule" - the trend rule \(1h down\) allows short\n/);
-  assert.match(run('CYCLE RESULT: no-trade - no candidate strategies'), /- FALSE nothing-fired: "no candidate strategies" - fired: prop_portfolio short \(verdict full 2\)\n/);
+  assert.match(run('CYCLE RESULT: no-trade - no candidate strategies'), /- FALSE nothing-fired: "no candidate strategies" - fired: prop_portfolio short \(ceiling full 2\)\n/);
   const window = run('CYCLE RESULT: no-trade - opening print window until 10:00 ET');
   assert.match(window, /- FALSE no-entry-window: "opening print window until 10:00 ET" - the opening drive window allows entries \(09:57 ET\)\n/);
   assert.match(window, /1 reason FALSE: name it, drop it, and make the decision again from the facts\.\n$/);
@@ -63,10 +63,10 @@ test('reason_check: the same policy\'s verdict on another family (recorded later
   prop.appendVerdict(h, { ...v, contract: 'MNQ' });
   prop.appendVerdict(h, { ...v, contract: 'MES', action: 'skip', maxSize: 0 });
   const t = check({ symbol: 'MNQ', reasons: 'CYCLE RESULT: no-trade - no active policy verdict' }, ctx(h)).text;
-  assert.match(t, /- FALSE no-verdict: "no active policy verdict" - verdict: prop_portfolio short full\n/);
+  assert.match(t, /- FALSE no-ceiling: "no active policy verdict" - ceiling: prop_portfolio short full\n/);
   // The latest per strategy within the family, as the gate keys it: a later MNQ skip on the bar replaces the full.
   prop.appendVerdict(h, { ...v, contract: 'MNQ', action: 'skip', maxSize: 0, reason: 'budget below one contract' });
-  assert.match(check({ symbol: 'MNQ', reasons: 'no-trade - prop_portfolio verdict is skip' }, ctx(h)).text, /- TRUE verdict-skip: "prop_portfolio verdict is skip" - verdict: prop_portfolio short skip \(budget below one contract\)\n/);
+  assert.match(check({ symbol: 'MNQ', reasons: 'no-trade - prop_portfolio verdict is skip' }, ctx(h)).text, /- TRUE ceiling-skip: "prop_portfolio verdict is skip" - ceiling: prop_portfolio short skip \(budget below one contract\)\n/);
 });
 
 test('reason_check: true reasons TRUE, the unparsed unchecked; no attempt started is "none"', () => {
@@ -105,22 +105,40 @@ test('reason_check: the MCP tool and the CLI give the operation\'s text', async 
   assert.strictEqual(cli, want);
 });
 
+// Round 2 of the review of fix/risk-manager-verdict-wording: with json the claims carry a display label beside the
+// unchanged kind (ceiling-skip, no-ceiling), as the text does; a quoted claim by its label beside an approval is no veto.
+test('reason_check json: each claim has a label beside its kind; the two policy kinds are labelled ceiling-skip and no-ceiling', () => {
+  const { verdictOf } = require('../../scripts/lib/trading/roles-ran');
+  const h = home();
+  prop.appendVerdict(h, { at: '2026-06-10T13:57:04.000Z', strategy: 'prop_portfolio', component: 'keltner', symbol: 'MNQ', contractId: 'MNQ:2026-06', direction: 'short', action: 'skip', maxSize: 0, contract: null, reason: 'cushion', expiresAt: '2026-06-10T13:57:04.000Z' });
+  const json = JSON.parse(check({ symbol: 'MNQ', reasons: 'CYCLE RESULT: no-trade - prop_portfolio ceiling is skip; no active policy ceiling', json: true }, ctx(h)).text);
+  const by = Object.fromEntries(json.claims.map(c => [c.kind, c.label]));
+  assert.strictEqual(by['verdict-skip'], 'ceiling-skip');
+  assert.strictEqual(by['no-verdict'], 'no-ceiling');
+  for (const c of json.claims) if (!['verdict-skip', 'no-verdict'].includes(c.kind)) assert.strictEqual(c.label, c.kind, c.kind);
+  const approval = 'Size: 3\nVERDICT: APPROVE - size 3, risk $150.00, trade_lifecycle long, 2.1R\nFACTS: window opening drive; trend long allowed';
+  for (const c of json.claims) {
+    const quoted = JSON.stringify({ label: c.label, check: c.check, clause: c.clause, why: c.why });
+    assert.strictEqual(verdictOf(`${quoted}\n${approval}`), 'APPROVE', quoted);
+  }
+});
+
 test('reason_check: the runner\'s bar-less skip (no attempt) is the verdict the model was shown: kept, its component traded through it', () => {
   const h = home();
   // prop/live-runner.js screen with no attempt: no bar, expiresAt = at, contract null.
   const skip = at => ({ at, strategy: 'prop_portfolio', component: 'keltner', symbol: 'MNQ', contractId: 'MNQ:2026-06', direction: 'short', action: 'skip', maxSize: 0, contract: null, reason: 'no topstep_100k attempt', expiresAt: at });
   prop.appendVerdict(h, skip('2026-06-10T13:57:04.000Z'));
   const t = check({ symbol: 'MNQ', reasons: 'CYCLE RESULT: no-trade - prop_portfolio verdict is skip (no topstep_100k attempt); keltner short skipped by the policy' }, ctx(h)).text;
-  assert.match(t, /- TRUE verdict-skip: "prop_portfolio verdict is skip" - verdict: prop_portfolio short skip \(no topstep_100k attempt\)\n/);
+  assert.match(t, /- TRUE ceiling-skip: "prop_portfolio verdict is skip" - ceiling: prop_portfolio short skip \(no \S+ attempt\)\n/);
   assert.match(t, /- TRUE no-attempt: "no topstep_100k attempt" - no topstep_100k attempt is running\n/);
   assert.doesNotMatch(t, /- (?:FALSE|UNPARSED|UNCHECKED) /, "the skipped component clause is the same true claim, counted once");
-  assert.match(t, /- keltner short: 1 hard stops no-trade \(traded through prop_portfolio \(its verdict decides\)\)/);
-  assert.match(t, /- prop_portfolio short: 1 hard stops no-trade \(the verdict is skip \(no topstep_100k attempt\)\)/);
+  assert.match(t, /- keltner short: 1 hard stops no-trade \(traded through prop_portfolio \(its ceiling decides\)\)/);
+  assert.match(t, /- prop_portfolio short: 1 hard stops no-trade \(the ceiling is skip \(no \S+ attempt\)\)/);
   // One written in another bar's close window is not this bar's.
   const h2 = home();
   prop.appendVerdict(h2, skip('2026-06-10T13:54:04.000Z'));
   const t2 = check({ symbol: 'MNQ', reasons: 'no-trade - prop_portfolio verdict is skip' }, ctx(h2)).text;
-  assert.match(t2, /- UNCHECKED verdict-skip: "prop_portfolio verdict is skip" - no verdict on the bar in these facts\n/, 'none found: unchecked, never false');
+  assert.match(t2, /- UNCHECKED ceiling-skip: "prop_portfolio verdict is skip" - no ceiling on the bar in these facts\n/, 'none found: unchecked, never false');
   assert.match(t2, /- keltner short: 1 hard stops pass/);
   // A named account that is running: false; another account named while one runs: checked against the started ones.
   const h3 = home({ attempt: true });
@@ -170,7 +188,7 @@ test('reason_check: a composed setup on the bar lists its record\'s reads and pl
   prop.appendVerdict(h, { strategy: 'prop_portfolio', component: 'trade_lifecycle', record: 'rec-ok', direction: 'long', action: 'skip', maxSize: 0, contract: 'MNQ', reason: 'budget below one contract', bar: AS_OF, at: CLOSED, expiresAt: '2026-06-10T14:00:00.000Z' });
   const sized = JSON.parse(check({ symbol: 'MNQ', reasons: 'CYCLE RESULT: no-trade - prop_portfolio verdict is skip', json: true }, ctx(h)).text);
   assert.deepStrictEqual(sized.steps.map(s => `${s.setup} ${s.direction}`), ['keltner short', 'trade_lifecycle long']);
-  assert.deepStrictEqual(sized.steps[1].steps[0], { step: 1, name: 'hard stops', result: 'no-trade', why: 'the verdict is skip (budget below one contract)' });
+  assert.deepStrictEqual(sized.steps[1].steps[0], { step: 1, name: 'hard stops', result: 'no-trade', why: 'the ceiling is skip (budget below one contract)' });
   assert.strictEqual(sized.claims.find(c => c.kind === 'verdict-skip').check, true);
   // A later record for another contract of the family on the side is the one the gate judges: no MNQ setup then.
   appendRecord(h, rec({ id: 'nq', symbol: 'NQ', contract: 'NQ' }));

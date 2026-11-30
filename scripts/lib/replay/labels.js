@@ -428,15 +428,16 @@ function budgetFor(budgetUsd) {
 
 /**
  * The runner's line for a symbol whose policy screen failed (runner.js policyFailed): "<SYMBOL> policy screen
- * (<why>): no verdict, so no entry for <a, b | its strategies> this bar". { names } the strategies that lost
- * their entry, names null when the line doesn't name them; null when the screen didn't fail.
+ * (<why>): no ceiling, so no entry for <a, b | its strategies> this bar" ("no verdict" in runs before the wording
+ * changed: both read). { names } the strategies that lost their entry, names null when the line doesn't name them;
+ * null when the screen didn't fail.
  */
-const SCREEN_NAMES = ': no verdict, so no entry for ';
+const SCREEN_NAMES = [': no ceiling, so no entry for ', ': no verdict, so no entry for '];
 function screenFailed(ctx, symbol) {
   const line = symbol && ctx && Array.isArray(ctx.unavailable) ? ctx.unavailable.map(String).find(u => u.startsWith(`${symbol} policy screen (`)) : null;
   if (!line) return null;
-  const i = line.lastIndexOf(SCREEN_NAMES);
-  const list = i !== -1 && line.endsWith(' this bar') ? line.slice(i + SCREEN_NAMES.length, -' this bar'.length) : '';
+  const [i, sep] = SCREEN_NAMES.map(x => [line.lastIndexOf(x), x]).sort((p, q) => q[0] - p[0])[0];
+  const list = i !== -1 && line.endsWith(' this bar') ? line.slice(i + sep.length, -' this bar'.length) : '';
   const names = list && list !== 'its strategies' ? list.split(', ').map(x => x.trim()).filter(Boolean) : [];
   return { names: names.length ? names : null };
 }

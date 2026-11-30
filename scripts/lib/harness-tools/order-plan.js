@@ -70,13 +70,13 @@ function candidateOf(results, name, root, want) {
 }
 
 function rulesPlan(c, s, { results, root, want, home, specOf, strategies = [] }) {
-  if (s.signal !== 'rules') throw new Error(`${s.name} is a ${s.signal} strategy: order_plan plans a rules strategy's candidate or a policy strategy's verdict`);
+  if (s.signal !== 'rules') throw new Error(`${s.name} is a ${s.signal} strategy: order_plan plans a rules strategy's candidate or a policy strategy's ceiling`);
   // A setup a composed trade cites (strategies.js citingPolicies) is entered only on that trade's compose record.
   const citing = citingPolicies(strategies, s.name);
   if (citing.length) throw new Error(`${s.name} is a setup ${composedOf(citing[0], strategies).join(', ')} cites (${citing.map(x => x.name).join(', ')}): compose it with compose_check (the setup read "${s.name} fired up|down") and plan that record; no order under setup:${s.name}`);
   const running = prop.runningAttempts(home);
   if (running.length) {
-    throw new Error(`a ${running.join(', ')} attempt is running: only the policy strategy that trades it may enter (order_plan with that strategy's name, for its verdict)`);
+    throw new Error(`a ${running.join(', ')} attempt is running: only the policy strategy that trades it may enter (order_plan with that strategy's name, for its ceiling)`);
   }
   const r = candidateOf(results, s.name, root, want);
   const spec = specOf(root);
@@ -98,16 +98,16 @@ function rulesPlan(c, s, { results, root, want, home, specOf, strategies = [] })
 
 function policyPlan(c, s, { results, root, want, home, now, lastBar, specOf, selected, strategies = [] }) {
   const v = prop.latestVerdict(home, s.name, root);
-  if (!v) throw new Error(`${s.name} has no verdict for ${root}: ${componentsNote(s)}; no order`);
-  if (!(Date.parse(v.expiresAt) > now.getTime())) throw new Error(`${s.name}'s latest verdict (${v.bar}) expired at ${v.expiresAt}; no order`);
+  if (!v) throw new Error(`${s.name} has no ceiling for ${root}: ${componentsNote(s)}; no order`);
+  if (!(Date.parse(v.expiresAt) > now.getTime())) throw new Error(`${s.name}'s latest ceiling (${v.bar}) expired at ${v.expiresAt}; no order`);
   if (v.action === 'skip' || !(v.maxSize >= 1)) throw new Error(`${s.name} skipped the setup${v.reason ? ` (${v.reason})` : ''}; no order`);
-  if (!prop.ENTRY_ACTIONS.includes(v.action)) throw new Error(`${s.name}'s verdict action ${JSON.stringify(v.action)} allows no entry (a verdict is full or skip); no order`);
+  if (!prop.ENTRY_ACTIONS.includes(v.action)) throw new Error(`${s.name}'s ceiling action ${JSON.stringify(v.action)} allows no entry (a ceiling is full or skip); no order`);
   const multiplier = prop.verdictMultiplier(v);
-  if (multiplier === null) throw new Error(`${s.name}'s verdict carries no size multiplier above 0 and at most 1 (${JSON.stringify(v.multiplier)}); no order`);
-  if (want !== v.direction) throw new Error(`${s.name}'s verdict is for a ${v.direction} entry, not ${want}; no order`);
+  if (multiplier === null) throw new Error(`${s.name}'s ceiling carries no size multiplier above 0 and at most 1 (${JSON.stringify(v.multiplier)}); no order`);
+  if (want !== v.direction) throw new Error(`${s.name}'s ceiling is for a ${v.direction} entry, not ${want}; no order`);
   // The verdict's stop ticks were sized on its own bar: never paired with another bar's entry.
   if (!sameBar(v.bar, lastBar)) {
-    throw new Error(`${s.name}'s verdict is for the bar opened ${v.bar}, not the last closed bar of these bars (opened ${lastBar}): plan it on bars ending at the verdict's bar; no order`);
+    throw new Error(`${s.name}'s ceiling is for the bar opened ${v.bar}, not the last closed bar of these bars (opened ${lastBar}): plan it on bars ending at the ceiling's bar; no order`);
   }
   const r = candidateOf(results, v.component, root, v.direction);
   const account = loadAccounts(c.root, c.env).accounts.find(a => a.name === s.account);
@@ -123,7 +123,7 @@ function policyPlan(c, s, { results, root, want, home, now, lastBar, specOf, sel
     name: s.name, side: v.direction, contract: v.contract, spec: specOf(v.contract), entryRef: r.entryRef, stop: v.stopTicks, stopDistance: null,
     // Mode target: the component's own exit (its target distance with it); mode trail: the policy's trail.
     exit: tradeExitPlan(s, strategies.find(x => x.name === v.component) || null), targetDistance: exitPlan(s).own ? r.targetDistance ?? null : null, size,
-    sizeWhy: `the verdict's ${v.action} size ${v.maxSize}${size < v.maxSize ? `, cut to the size budget now (${b.size})` : ''}, for ${v.component}'s setup; the stop is the verdict's ${v.stopTicks} ticks`,
+    sizeWhy: `the ceiling's ${v.action} size ${v.maxSize}${size < v.maxSize ? `, cut to the size budget now (${b.size})` : ''}, for ${v.component}'s setup; the stop is the ceiling's ${v.stopTicks} ticks`,
     notes: s.status === 'active' ? [] : [`status ${s.status}: plan only, the gate refuses a live entry`],
   };
 }

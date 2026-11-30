@@ -28,6 +28,7 @@
  *   tagged(setup, name)                  whether an entry tagged `name` is on the setup
  *   reasonCheck(text, facts)             checkReasons plus every setup's steps, one by one
  *   renderCheck(result)                  the check as text, for the roles
+ *   LABEL                                a claim kind's display label where it differs (verdict-skip: ceiling-skip)
  */
 
 const STEPS = ['hard stops', 'trend rule', 'room', 'multi-timeframe read', 'skip rules', 'confluence', 'secondary context'];
@@ -48,7 +49,7 @@ const etClock = ms => ET.format(new Date(ms));
 function composedSteps(s) {
   const c = s.composed;
   // A policy's verdict on the record (prop/composed-verdict.js) that skips it is a hard stop too.
-  const skip = s.verdict && s.verdict.action === 'skip' ? `the verdict is skip${s.verdict.reason ? ` (${s.verdict.reason})` : ''}` : null;
+  const skip = s.verdict && s.verdict.action === 'skip' ? `the ceiling is skip${s.verdict.reason ? ` (${s.verdict.reason})` : ''}` : null;
   const stop = s.blocked || skip;
   const out = [{ step: 1, name: STEPS[0], result: stop ? 'no-trade' : 'pass', why: stop || 'no hard stop' }];
   for (const r of c.reads) out.push({ step: r.step || 'read', name: r.skill || 'read', result: 'pass', why: `${r.read || ''} (verified by compose_check)`.trim() });
@@ -110,7 +111,7 @@ function setupSteps(s, facts) {
   if (s.composed) return composedSteps(s);
   const out = [];
   const add = (step, result, why) => out.push({ step, name: STEPS[step - 1], result, why });
-  const s1 = s.blocked ? s.blocked : s.verdict && s.verdict.action === 'skip' ? `the verdict is skip${s.verdict.reason ? ` (${s.verdict.reason})` : ''}`
+  const s1 = s.blocked ? s.blocked : s.verdict && s.verdict.action === 'skip' ? `the ceiling is skip${s.verdict.reason ? ` (${s.verdict.reason})` : ''}`
     : s.policy && facts.attempt && facts.attempt.entryBlock ? `the attempt blocks entries (${facts.attempt.entryBlock})` : null;
   add(1, s1 ? 'no-trade' : 'pass', s1 || 'no hard stop');
   // Never counter: every style is held to the trend rule.
@@ -220,10 +221,10 @@ const CLAIMS = [
   ['no-reversal-fired', /\bno reversal strateg|reversal strategies (?:have )?(?:no |not |failed)/i],
   ['trend-blocks', /trend\b.*\b(?:blocks?|blocking|prohibits?|violation)|\bblocks? (?:all )?trend|blocked by .*trend|against the prevailing trend/i],
   ['no-entry-window', new RegExp(String.raw`opening (?:print|blackout)|no[- ]entry window|no entries (?:allowed )?until \d|entries (?:are )?blocked until \d|outside (?:the )?(?:trading )?session|session opens at|${TIMING}|into the close|news blackout|in a (?:news )?blackout`, 'i')],
-  ['verdict-skip', /verdict (?:is |was |says |action (?:is )?)?:?\s*skip|skip verdict|(?:policy|verdict) skipped|skipped by (?:the )?(?:policy|verdict)/i],
+  ['verdict-skip', /(?:verdict|ceiling) (?:is |was |says |action (?:is )?)?:?\s*skip|skip (?:verdict|ceiling)|(?:policy|verdict|ceiling) skipped|skipped by (?:the )?(?:policy|verdict|ceiling)/i],
   ['no-attempt', /no (?:prop )?attempt(?: is)? (?:running|active|started)|\bno [a-z0-9]+_[a-z0-9_]+ attempt\b|no active (?:prop )?attempt|attempt (?:is )?not started|until (?:a )?(?:prop )?attempt is started|until started via combine/i],
-  ['no-verdict', /no (?:active )?(?:policy )?(?:strategy )?verdict|has no verdict/i],
-  ['nothing-fired', /\bno (?:valid )?(?:strategy |strategies |candidate |rules? )*(?:candidates?|strateg(?:y|ies)(?! verdict)|signals?|setups?)\b|\b0 candidates\b|candidates: \[\]|\bnone fired\b|\bno rules fired\b|trigger(?:s)? (?:not (?:fired|met)|conditions (?:are )?not met)|no valid entry trigger/i],
+  ['no-verdict', /no (?:active )?(?:policy )?(?:strategy )?(?:verdict|ceiling)|has no (?:verdict|ceiling)/i],
+  ['nothing-fired', /\bno (?:valid )?(?:strategy |strategies |candidate |rules? )*(?:candidates?|strateg(?:y|ies)(?! (?:verdict|ceiling))|signals?|setups?)\b|\b0 candidates\b|candidates: \[\]|\bnone fired\b|\bno rules fired\b|trigger(?:s)? (?:not (?:fired|met)|conditions (?:are )?not met)|no valid entry trigger/i],
   // Room: "not enough" only in negative words; numbers ("first level 0.35R", "3R vs 2R needed") are read for what they say.
   ['no-room', /insufficient room|not enough room|\bno room\b(?! (?:concerns?|issues?|problems?|worries|constraints?|for concern))|limited (?:upside |downside )?room(?! to work)|room requirement|fails? (?:the )?room|lacks? room/i],
   ['room', /first level (?:is )?(?:at )?\d|\d+(?:\.\d+)?R (?:away|vs)|need(?:s)? \d+(?:\.\d+)?R|\d+(?:\.\d+)?R (?:needed|required)|room (?:of |to )?\d/i],
@@ -280,7 +281,7 @@ function checkClaim(kind, clause, facts, text = clause) {
     return ok(true, `${w.name} until ${w.until} ET`);
   }
   if (!facts.scanned && ['nothing-fired', 'no-reversal-fired', 'trend-blocks', 'no-verdict', 'room', 'no-room', 'mixed', 'counter', 'no-confluence'].includes(kind)) return ok('unchecked', 'no scan recorded for the bar');
-  if (kind === 'nothing-fired') return fired.length ? ok(false, `fired: ${fired.map(s => `${s.name} ${s.direction}${s.verdict ? ` (verdict ${s.verdict.action}${s.verdict.maxSize ? ` ${s.verdict.maxSize}` : ''})` : ''}`).join(', ')}`) : ok(true, 'no candidate on the bar');
+  if (kind === 'nothing-fired') return fired.length ? ok(false, `fired: ${fired.map(s => `${s.name} ${s.direction}${s.verdict ? ` (ceiling ${s.verdict.action}${s.verdict.maxSize ? ` ${s.verdict.maxSize}` : ''})` : ''}`).join(', ')}`) : ok(true, 'no candidate on the bar');
   if (kind === 'no-reversal-fired') {
     const rev = fired.filter(s => s.style === 'reversal');
     return rev.length ? ok(false, `fired: ${rev.map(s => s.name).join(', ')}`) : ok(true, 'no reversal candidate');
@@ -309,16 +310,16 @@ function checkClaim(kind, clause, facts, text = clause) {
   }
   if (kind === 'no-verdict') {
     const v = facts.setups.filter(s => s.verdict);
-    return v.length ? ok(false, `verdict: ${v.map(s => `${s.name} ${s.direction} ${s.verdict.action}`).join(', ')}`) : ok(true, 'no verdict on the bar');
+    return v.length ? ok(false, `ceiling: ${v.map(s => `${s.name} ${s.direction} ${s.verdict.action}`).join(', ')}`) : ok(true, 'no ceiling on the bar');
   }
   if (kind === 'verdict-skip') {
     const named = setupNamed(clause, facts);
     const v = facts.setups.filter(x => x.verdict && (!named || x.name === named.name || x.component === named.name));
     // None found: unchecked, never false (a verdict the facts don't hold may still be the one the model was shown).
-    if (!v.length) return ok('unchecked', 'no verdict on the bar in these facts');
+    if (!v.length) return ok('unchecked', 'no ceiling on the bar in these facts');
     const skip = v.filter(x => x.verdict.action === 'skip');
-    return skip.length ? ok(true, `verdict: ${skip.map(x => `${x.name} ${x.direction} skip${x.verdict.reason ? ` (${x.verdict.reason})` : ''}`).join(', ')}`)
-      : ok(false, `verdict: ${v.map(x => `${x.name} ${x.direction} ${x.verdict.action}${x.verdict.maxSize ? ` ${x.verdict.maxSize}` : ''}`).join(', ')}`);
+    return skip.length ? ok(true, `ceiling: ${skip.map(x => `${x.name} ${x.direction} skip${x.verdict.reason ? ` (${x.verdict.reason})` : ''}`).join(', ')}`)
+      : ok(false, `ceiling: ${v.map(x => `${x.name} ${x.direction} ${x.verdict.action}${x.verdict.maxSize ? ` ${x.verdict.maxSize}` : ''}`).join(', ')}`);
   }
   if (kind === 'entry-block') {
     if (facts.attempt && facts.attempt.entryBlock) return ok(true, facts.attempt.entryBlock);
@@ -482,7 +483,7 @@ function factsFromBriefing(b, { attempts = null, verdicts = [], composed = [], r
         name: v.strategy, component: v.component || null, policy: true, direction: v.direction, candidate: true, verdict });
     }
     // The briefing holds the scan before the runner's screen: a component a policy owns trades only through its verdict.
-    if (comp) Object.assign(comp, { candidate: false, blocked: `traded through ${v.strategy} (its verdict decides)` });
+    if (comp) Object.assign(comp, { candidate: false, blocked: `traded through ${v.strategy} (its ceiling decides)` });
   }
   setups.push(...composedSetups);
   const rows = Array.isArray(attempts) ? attempts.filter(r => isObj(r) && r.started) : null;
@@ -503,15 +504,18 @@ function reasonCheck(text, facts) {
 }
 
 const WORD = { true: 'TRUE', false: 'FALSE', unchecked: 'UNCHECKED' };
+// The label a role reads for a kind: the kind itself, but for the two named after the policy's sizing call, shown by its
+// printed word (a quoted "verdict-skip:" line reads as a veto to the verdict parser); the kinds stay for the scorecard.
+const LABEL = { 'verdict-skip': 'ceiling-skip', 'no-verdict': 'no-ceiling' };
 
 /** The check as text: each claim with its fact, the clauses it can't check, each setup's steps, and what to do. */
 function renderCheck(r) {
   const out = ['Reasons checked against this bar\'s facts:'];
-  for (const c of r.claims) out.push(`- ${WORD[String(c.check)]} ${c.kind}: "${c.clause}" - ${c.why}${c.incidental ? ' (about a setup or side the bar doesn\'t have)' : ''}`);
+  for (const c of r.claims) out.push(`- ${WORD[String(c.check)]} ${LABEL[c.kind] || c.kind}: "${c.clause}" - ${c.why}${c.incidental ? ' (about a setup or side the bar doesn\'t have)' : ''}`);
   for (const c of r.judgment) out.push(`- JUDGMENT "${c}": yours to weigh (no fact here checks it)`);
   for (const c of r.unparsed) out.push(`- UNPARSED "${c}": no fact recognized; check it yourself against the briefing`);
   if (!r.claims.length && !r.judgment.length && !r.unparsed.length) out.push('- no reason stated to check');
-  out.push(r.steps.length ? 'The priority order, step by step, as the facts answer it:' : 'The priority order: no setup on this bar (no candidate, no verdict).');
+  out.push(r.steps.length ? 'The priority order, step by step, as the facts answer it:' : 'The priority order: no setup on this bar (no candidate, no ceiling).');
   for (const s of r.steps) out.push(`- ${s.setup} ${s.direction}${s.composed !== undefined ? ` (composed: its record's reads and plan, not a strategy's priority order)` : ''}: ${s.steps.map(x => `${x.step} ${x.name} ${x.result} (${x.why})`).join('; ')}`);
   out.push(r.falseCount ? `${r.falseCount} reason${r.falseCount === 1 ? '' : 's'} FALSE: ${r.falseCount === 1 ? 'name it, drop it' : 'name each, drop them'}, and make the decision again from the facts.`
     : 'No reason is false by these facts; an UNCHECKED or UNPARSED one is still yours to check.');
@@ -520,5 +524,5 @@ function renderCheck(r) {
 
 module.exports = {
   STEPS, NONE, setupSteps, setupExpectation, composedSetup, composedSetupsFrom, tagged, expectedDecision, expectedForEntry, clausesOf, checkClaim, checkReasons,
-  trendRuleOf, factsFromBriefing, reasonCheck, renderCheck,
+  trendRuleOf, factsFromBriefing, reasonCheck, renderCheck, LABEL,
 };

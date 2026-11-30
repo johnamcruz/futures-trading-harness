@@ -1,5 +1,7 @@
 'use strict';
 
+const REASON_RM_VERDICT = "fix/risk-manager-verdict-wording (owner-approved 2026-11-29): \"verdict\" names only the risk manager's VERDICT line; a policy's sizing call is its ceiling (two approvals read as vetoes on prose naming the verdict)";
+
 // The trade-session skill was split by job: trade-session keeps the cycle every run follows (loading, the state checks,
 // the bar briefing and the trigger, the step 3 order and the priority order, the no-trade rule, the verdict, executing,
 // the report) and points to the rest; role-round takes the full cycle's roles, lean-cycle the lean cycle,
@@ -321,6 +323,33 @@ const LATE = [
   { from: "A trade that gave back most of a large best (e.g. best +2R, now +0.3R) or is past its time stop is the case to act on; say what you did and why in the cycle result.",
     to: ["Giveback alone decides nothing (measured: a deep giveback recovers about as often as not): act on structure, the read above.", "A trade past its time stop is the case to act on; say what you did and why in the cycle result."], copies: 0,
     reason: "feat/position-line (owner-approved 2026-11-16): with the giveback share printed, the old sentence was the M80/M90 giveback cap, which lost on both halves (the exit study's giveback caps); the time stop clause kept" },
+  { from: "The priority order decides: a policy strategy's verdict too.",
+    to: "The priority order decides: a policy strategy's ceiling too.",
+    reason: REASON_RM_VERDICT },
+  { from: "**A prop attempt with a policy strategy is running** (the prompt lists verdicts, or `combine_status` names a policy strategy): the policy strategy's verdict is the only trade there can be.",
+    to: "**A prop attempt with a policy strategy is running** (the prompt lists ceilings, or `combine_status` names a policy strategy): the policy strategy's ceiling is the only trade there can be.",
+    reason: REASON_RM_VERDICT },
+  { from: "It checks each reason against the bar briefing (the session window and whether it allows entries, the trend rule per side, the candidates and verdict, the first level ahead in R against the R it aims for, the multi-timeframe read for the side) and the attempt line, and lists each setup's priority-order steps as the facts answer them: judge each step on its own.",
+    to: "It checks each reason against the bar briefing (the session window and whether it allows entries, the trend rule per side, the candidates and ceiling, the first level ahead in R against the R it aims for, the multi-timeframe read for the side) and the attempt line, and lists each setup's priority-order steps as the facts answer them: judge each step on its own.",
+    reason: REASON_RM_VERDICT },
+  { from: "`journal_add {kind:\"plan\", contractId, tags:[\"setup:<name>\", \"<SYMBOL>\", \"regime:<primary>\"]}`: thesis, trigger (what happened, price, time), entry, stop, exit, size (position-sizing, or the policy verdict), $ risk, the account it was sized from (balance, today's P&L, and for a prop attempt the cushion and size budget), skip rules checked, analyst agreement, and what each role reported that the plan rests on: the structure bias and the level the entry and stop sit against (market structure); the VWAP side, the value area or POC, the nearest liquidity in the trade's way (`inTheWay`, the compose record's or a candidate's: the first level in its direction in points and R, where 1R is its own stop: a read beside the target, not a pass), and the session window (the briefing's `m3` `windowText`: whether entries are allowed and until when; volume-liquidity, session-timing); the regime and momentum (trend-momentum); the multi-timeframe alignment for the side (aligned, pullback, mixed, counter) and the size it implies; and risk-manager phase 1's budget and pace.",
+    to: "`journal_add {kind:\"plan\", contractId, tags:[\"setup:<name>\", \"<SYMBOL>\", \"regime:<primary>\"]}`: thesis, trigger (what happened, price, time), entry, stop, exit, size (position-sizing, or the policy ceiling), $ risk, the account it was sized from (balance, today's P&L, and for a prop attempt the cushion and size budget), skip rules checked, analyst agreement, and what each role reported that the plan rests on: the structure bias and the level the entry and stop sit against (market structure); the VWAP side, the value area or POC, the nearest liquidity in the trade's way (`inTheWay`, the compose record's or a candidate's: the first level in its direction in points and R, where 1R is its own stop: a read beside the target, not a pass), and the session window (the briefing's `m3` `windowText`: whether entries are allowed and until when; volume-liquidity, session-timing); the regime and momentum (trend-momentum); the multi-timeframe alignment for the side (aligned, pullback, mixed, counter) and the size it implies; and risk-manager phase 1's budget and pace.",
+    reason: REASON_RM_VERDICT },
+  { from: "**The exact numbers come from `order_plan`** (a rules strategy, a policy verdict, or `trade_lifecycle`'s compose record: `trade-lifecycle`), not from your own arithmetic: once you have chosen the strategy and the side, call it with them, e.g.",
+    to: "**The exact numbers come from `order_plan`** (a rules strategy, a policy ceiling, or `trade_lifecycle`'s compose record: `trade-lifecycle`), not from your own arithmetic: once you have chosen the strategy and the side, call it with them, e.g.",
+    reason: REASON_RM_VERDICT },
+  { from: "For a policy verdict, call it with the policy strategy's name: it plans exactly the verdict, on bars whose last closed bar is the verdict's, and refuses (as the gate does) a verdict for an older bar than the last one recorded: no entry until the next setup's verdict.",
+    to: "For a policy ceiling, call it with the policy strategy's name: it plans exactly the ceiling, on bars whose last closed bar is the ceiling's, and refuses (as the gate does) a ceiling for an older bar than the last one recorded: no entry until the next setup's ceiling.",
+    reason: REASON_RM_VERDICT },
+  { from: "Its size is the starting size: 1 for a rules strategy (position-sizing's size-1 rule); in a prop attempt, the size translation's (`order_plan`; a policy verdict's own: cut to the size budget); outside one, a composed trade's is the size you stated, refused over its cap.",
+    to: "Its size is the starting size: 1 for a rules strategy (position-sizing's size-1 rule); in a prop attempt, the size translation's (`order_plan`; a policy ceiling's own: cut to the size budget); outside one, a composed trade's is the size you stated, refused over its cap.",
+    reason: REASON_RM_VERDICT },
+  { from: "A policy verdict is a ceiling, never an order.",
+    to: "A policy's ceiling is never an order.",
+    reason: REASON_RM_VERDICT },
+  { from: "**The priority order** (the `strategy-library` skill, \"The priority order\"): the rule for every setup, a policy verdict too.",
+    to: "**The priority order** (the `strategy-library` skill, \"The priority order\"): the rule for every setup, a policy ceiling too.",
+    reason: REASON_RM_VERDICT },
 ];
 const LATE_STALE = (() => {
   const r = withLate(ALLOWED, LATE, units(require('fs').readFileSync(require('path').join(__dirname, '..', '..', BEFORE), 'utf8')));
@@ -653,9 +682,15 @@ test('trade-session split: no head-trader path reads more than the base\'s every
 // six-votes line set them (its index pins unchanged by the Level lines).
 // Then fix/context-quiz-misses (owner-approved 2026-11-28, the context quiz q10), measured: htf-to-ltf's no-Pullback-line entry: the market-structure analyst 124714 -> 124885 full (+171),
 // 54312 -> 54486 index (+174); the rest unchanged.
+// Then fix/risk-manager-verdict-wording (owner-approved 2026-11-29: a policy's sizing call is its ceiling), every changed role
+// lowered to its measured size: full market-structure 124885 -> 124824, news 10967 -> 10959, risk manager 96761 -> 96715,
+// researcher 25728 -> 25726, trend 83024 -> 82960, volume 57219 -> 57211; index market-structure 54486 -> 54476, news
+// 10967 -> 10959, risk manager 82649 -> 82603, researcher 25728 -> 25726, trend 50446 -> 50436, volume 37147 -> 37139.
+// Then its review's wording ("a limit", "the policy's"), lowered again to the measured size: full market-structure 124824 -> 124823,
+// risk manager 96715 -> 96713, trend 82960 -> 82959; index risk manager 82603 -> 82601.
 const ROLE_PROMPTS = {
-  full: { 'market-structure-analyst': 124885, 'news-calendar-analyst': 10967, 'risk-manager': 96761, 'strategy-researcher': 25728, 'trade-executor': 30768, 'trade-reviewer': 9400, 'trend-momentum-analyst': 83024, 'volume-liquidity-analyst': 57219 },
-  index: { 'market-structure-analyst': 54486, 'news-calendar-analyst': 10967, 'risk-manager': 82649, 'strategy-researcher': 25728, 'trade-executor': 30757, 'trade-reviewer': 9400, 'trend-momentum-analyst': 50446, 'volume-liquidity-analyst': 37147 },
+  full: { 'market-structure-analyst': 124823, 'news-calendar-analyst': 10959, 'risk-manager': 96713, 'strategy-researcher': 25726, 'trade-executor': 30768, 'trade-reviewer': 9400, 'trend-momentum-analyst': 82959, 'volume-liquidity-analyst': 57211 },
+  index: { 'market-structure-analyst': 54476, 'news-calendar-analyst': 10959, 'risk-manager': 82601, 'strategy-researcher': 25726, 'trade-executor': 30757, 'trade-reviewer': 9400, 'trend-momentum-analyst': 50436, 'volume-liquidity-analyst': 37139 },
 };
 
 test('trade-session split: no role prompt grows, in full or index mode, and no role lists a piece', () => {

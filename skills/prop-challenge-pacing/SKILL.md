@@ -1,6 +1,6 @@
 ---
 name: prop-challenge-pacing
-description: Use when a policy strategy trades a harness-tracked prop attempt - its state, its verdicts, the gate's refusals.
+description: Use when a policy strategy trades a harness-tracked prop attempt - its state, its ceilings, the gate's refusals.
 ---
 
 # Prop Challenge Pacing
@@ -23,7 +23,7 @@ challenge as a strategy: it trades its component's setups
 traded in the selected contract (`contracts: micro | mini |
 auto` only when none is selected): each setup's size is the size
 translation's, or it is skipped. Its numbers (the `sizing`, the `exit`, the
-soft daily stop, the loss streak stop, and the verdict's multiplier items) are in the
+soft daily stop, the loss streak stop, and the ceiling's multiplier items) are in the
 account's rulebook, `accounts/<name>/RULEBOOK.md`, the one place for them:
 read them there, never from a strategy or this skill. A missing, incomplete or
 malformed rulebook refuses the account and its policies (every entry; exits,
@@ -38,43 +38,43 @@ it:
 
 - In autonomous runs the cycle prompt carries each running attempt's state
   (balance, floor, cushion, profit, the day, sessions left, the size budget,
-  any entry block) and the live verdicts, from the runner's latest snapshot.
+  any entry block) and the live ceilings, from the runner's latest snapshot.
   Its facts (attempt day, profit needed, room to the daily limit and
   `daily_loss_soft`, today's trades and losses, the session's losing streak,
   consistency headroom) count every trade of the day, including any closed
   before your first cycle, as the gate counts them.
 - **Read the attempt line before the setup:**
-  - Near the floor: clearest setup only, at or under the verdict's size, or
+  - Near the floor: clearest setup only, at or under the ceiling's size, or
     pass (a pass costs a day, a blow the attempt).
-  - A healthy account: the verdict's full size.
+  - A healthy account: the full ceiling size.
   - After a loss today: never trade to win it back.
   - A stop would take most of the day's room: done for the day.
   - Consistency is the account's rule, enforced by code: don't plan around it.
   - Near the target (`sizing.near_target_usd`): code trades the floor; never risk the day the pass depends on.
 - The harness tool `combine_status` shows the balance, floor, cushion,
   profit, sessions left, the size budget in dollars, whether entries are
-  blocked, and each policy strategy's live verdict. Read it before planning;
+  blocked, and each policy strategy's live ceiling. Read it before planning;
   quote it in the `plan` entry. The size budget is per policy strategy (each
-  has its own `sizing`); the gate checks the verdict's size against it.
-- Entries under an attempt go through `prop_portfolio`'s verdict on
-  `trade_lifecycle`: `order_plan` for `trade_lifecycle` records it once per
+  has its own `sizing`); the gate checks the ceiling's size against it.
+- Entries under an attempt go through `prop_portfolio`'s ceiling (its
+  sizing call) on `trade_lifecycle`: `order_plan` for `trade_lifecycle` records it once per
   compose record, from its side and stop, at its bar (`trade-lifecycle`): the
   side, `full` or `skip` (never anything else), the contract (the selected one: MNQ or NQ, MES or ES, ...), the budget's
   size (a ceiling), the stop in ticks, and its multiplier: the share of the budget the
   rulebook's enforced items allow (1 while it lists none; 0 is a skip, as is
-  an item whose fact is missing or stale). The verdict's size already counts it. **A verdict is a ceiling, never an order**:
+  an item whose fact is missing or stale). Its size already counts it. **A ceiling is never an order**:
   take it only when the priority order (the strategy-library skill) says so,
   and then as given: rationale `setup:<policy strategy> ...`, the record's
-  contract and side, at most the lower of the verdict's size and the
+  contract and side, at most the lower of the ceiling's size and the
   composed cap (the size translation's number), the record's ticks (`order_plan` for `trade_lifecycle`
-  gives exactly these arguments, or refuses with the gate's reason). A verdict is for its own bar: the gate takes it only while
+  gives exactly these arguments, or refuses with the gate's reason). A ceiling is for its own bar: the gate takes it only while
   that bar is still the last one recorded for the policy strategy's
   timeframe (the runner records each bar it scans). Once a newer bar is recorded
-  without a verdict for its setup, the old one is refused (`[policy] ... the latest
-  verdict is for the 3m bar opened X; the setup on the bar opened Y has no
-  verdict yet`), as is a verdict that names no bar: stand aside until the
-  next setup's verdict. A verdict permits one
-  entry: after a stop-out, wait for the next setup's verdict. Never exceed it
+  without a ceiling for its setup, the old one is refused (`[policy] ... the latest
+  ceiling is for the 3m bar opened X; the setup on the bar opened Y has no
+  ceiling yet`), as is a ceiling that names no bar: stand aside until the
+  next setup's ceiling. A ceiling permits one
+  entry: after a stop-out, wait for the next setup's ceiling. Never exceed it
   or route around it. Once in, the rulebook's `exit` manages the trade (exit
   mode `target`, `target_then_trail` or `trail`). Let a winner run past its
   target once it is reached: in `target_then_trail` the code holds the stop
@@ -90,9 +90,9 @@ it:
   to catch up.
 - **Before the first live entry** (the user's steps, not an agent's): the
   policy strategy must be `active` (`prop_portfolio` is; its sizing rules
-  decide each verdict), and the user starts the attempt
+  decide each ceiling), and the user starts the attempt
   with `combine.js start`. A policy strategy at `paper` stays so until the
-  user activates it, and every verdict entry is refused
+  user activates it, and every entry is refused
   (`[strategy] ... status "paper"`): report it and stand aside.
 - **One runner per account.** Within one runner (one harness home) the
   gate holds one cushion and one position at a time across the account; it
@@ -100,12 +100,12 @@ it:
   broker account must not be started (the account lock refuses one). If you see one, report it and stand
   aside.
 - **A policy trades only its active strategies.** A `paper` component stays
-  paper inside a policy: the gate refuses an entry whose latest verdict names a strategy that
+  paper inside a policy: the gate refuses an entry whose latest ceiling names a strategy that
   isn't active, or none it knows (`[policy] setup:<policy>: the latest
-  verdict's setup is from <name>: <name> has status "paper": ...`; it can't
+  ceiling's setup is from <name>: <name> has status "paper": ...`; it can't
   be skipped). Stand aside: activating a strategy is the user's call. Exits
   and `[protect]` stops always go.
-- **A verdict for the mini** (`NQ` while the bars are MNQ's): use the
+- **A ceiling for the mini** (`NQ` while the bars are MNQ's): use the
   contract name `NQ` as the contractId (the harness translates it to the
   broker's id), and write the plan **and** the order with it; a plan for
   `MNQ` doesn't count for an NQ order.
@@ -115,9 +115,9 @@ it:
   snapshot older than 10 minutes or dated in the future (a clock that
   stepped back: tell the user); a missed close (the user records it with
   `combine.js record-day`: tell them the exact command); a passed or finished attempt; the soft or firm
-  daily limit; the loss streak stop; a size over the budget (at the verdict's multiplier); a verdict
+  daily limit; the loss streak stop; a size over the budget (at the ceiling's multiplier); a ceiling
   that isn't `full`, or carries no multiplier above 0 and at most 1; any entry that doesn't match the
-  verdict, or whose verdict is not for the last recorded bar, or is for a
+  ceiling, or whose ceiling is not for the last recorded bar, or is for a
   setup of a strategy that isn't active; any position already open on the account, or any order working
   on it (a resting entry elsewhere could fill next to it); any entry once another
   went in, or a position closed, since the last snapshot ("wait for the next bar's
@@ -126,15 +126,15 @@ it:
   isn't its policy strategy.
 - **Several markets, one account** (a policy strategy over NQ, ES, YM, and
   RTY trades one attempt): one position at a time across all of them. When
-  two markets have verdicts on the same bar, place one (the first listed in
-  the prompt, unless a verdict says skip) and stand aside on the other: the
-  gate refuses it until the account is flat again and a new verdict comes.
-  Never split the budget between markets; each verdict's budget is the
+  two markets have ceilings on the same bar, place one (the first listed in
+  the prompt, unless a ceiling says skip) and stand aside on the other: the
+  gate refuses it until the account is flat again and a new ceiling comes.
+  Never split the budget between markets; each ceiling's budget is the
   whole cushion.
 
 | Tool | Arguments | What it returns | Script (people) |
 |---|---|---|---|
-| `combine_status` | `account`?, `json`? | each started prop attempt and the policy verdicts; an `account` that isn't a profile (a run id, the broker's account) reads every started attempt and says so | `combine.js status [--account <name>] [--json]` |
+| `combine_status` | `account`?, `json`? | each started prop attempt and the policy ceilings; an `account` that isn't a profile (a run id, the broker's account) reads every started attempt and says so | `combine.js status [--account <name>] [--json]` |
 
 ## Examples
 
@@ -146,7 +146,7 @@ day $250, 4 sessions done, 26 left; prop_portfolio size budget $975; entries all
 prop_portfolio: long setup from trade_lifecycle: full, at most 4 NQ with a 40-tick stop
 
 Yesterday closed at $101000, so the floor trails to $101000 - $3000 = $98000.
-The verdict (at most 4 NQ) is the size budget's ceiling, worked out by the code
+The ceiling (at most 4 NQ) is the size budget's, worked out by the code
 from the account's RULEBOOK.md. The entry's size is the size translation's
-(order_plan gives it), never above the verdict.
+(order_plan gives it), never above the ceiling.
 ```

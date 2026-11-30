@@ -613,16 +613,16 @@ function latestVerdict(home, strategy, root) {
  */
 function verdictBarProblem(home, strategy, root, v) {
   const cur = lastRecordedBar(home, root, strategy.timeframe);
-  if (cur.error) return `${cur.error}; the verdict can't be tied to it`;
+  if (cur.error) return `${cur.error}; the ceiling can't be tied to it`;
   const tf = cur.timeframe;
   if (!Number.isFinite(barMs(v.bar))) {
-    return `the latest verdict (${v.action}${v.reason ? `: ${v.reason}` : ''}, ${v.at}) names no bar, so it can't be tied to the setup on the ${tf} bar opened ${cur.bar}; wait for the next setup's verdict`;
+    return `the latest ceiling (${v.action}${v.reason ? `: ${v.reason}` : ''}, ${v.at}) names no bar, so it can't be tied to the setup on the ${tf} bar opened ${cur.bar}; wait for the next setup's ceiling`;
   }
   if (sameBar(v.bar, cur.bar)) return null;
   if (barMs(v.bar) < barMs(cur.bar)) {
-    return `the latest verdict is for the ${tf} bar opened ${v.bar}; the setup on the bar opened ${cur.bar} has no verdict yet (an older bar's stop and size are never used for it): wait for the next setup's verdict`;
+    return `the latest ceiling is for the ${tf} bar opened ${v.bar}; the setup on the bar opened ${cur.bar} has no ceiling yet (an older bar's stop and size are never used for it): wait for the next setup's ceiling`;
   }
-  return `the latest verdict is for the ${tf} bar opened ${v.bar}, after the last recorded ${tf} bar (opened ${cur.bar}): the signal record is behind the verdict (the runner records both every bar); wait for the next bar`;
+  return `the latest ceiling is for the ${tf} bar opened ${v.bar}, after the last recorded ${tf} bar (opened ${cur.bar}): the signal record is behind the ceiling (the runner records both every bar); wait for the next bar`;
 }
 
 /** What one `root` contract counts toward the floor (micro-equivalents): a mini its family's ratio, else 1. */
@@ -727,26 +727,26 @@ function propViolations(home, { strategy, account, input = {}, now = new Date(),
     let why = null;
     let barWhy; // the verdict must be for the bar the setup is on now
     let compWhy; // a paper strategy stays paper inside a policy: the setup is from an active one
-    if (!v) why = `no verdict for ${root} (${componentsNote(strategy)})`;
-    else if ((compWhy = componentRefusal(strategy, strategies, v.component, { paper }))) why = `the latest verdict's setup is from ${v.component || 'no named strategy'}: ${compWhy}; no live entry from it`;
-    else if (!(Date.parse(v.expiresAt) > now.getTime())) why = `the latest verdict (${v.bar}) expired at ${v.expiresAt}`;
+    if (!v) why = `no ceiling for ${root} (${componentsNote(strategy)})`;
+    else if ((compWhy = componentRefusal(strategy, strategies, v.component, { paper }))) why = `the latest ceiling's setup is from ${v.component || 'no named strategy'}: ${compWhy}; no live entry from it`;
+    else if (!(Date.parse(v.expiresAt) > now.getTime())) why = `the latest ceiling (${v.bar}) expired at ${v.expiresAt}`;
     else if ((barWhy = verdictBarProblem(home, strategy, root, v))) why = barWhy;
     else if (v.action === 'skip' || !(v.maxSize >= 1)) why = `the setup was skipped${v.reason ? ` (${v.reason})` : ''}`;
-    else if (!ENTRY_ACTIONS.includes(v.action)) why = `the verdict's action ${JSON.stringify(v.action)} allows no entry (a verdict is full or skip)`;
+    else if (!ENTRY_ACTIONS.includes(v.action)) why = `the ceiling's action ${JSON.stringify(v.action)} allows no entry (a ceiling is full or skip)`;
     else if (verdictMultiplier(v) === null) {
       why = v.multiplier === 0 ? 'the rulebook\'s enforced items skipped the setup (multiplier 0)'
-        : `the verdict's size multiplier (${JSON.stringify(v.multiplier)}) is not above 0 and at most 1, so no size can be judged; wait for the next setup's verdict`;
+        : `the ceiling's size multiplier (${JSON.stringify(v.multiplier)}) is not above 0 and at most 1, so no size can be judged; wait for the next setup's ceiling`;
     }
-    else if (dir !== v.direction) why = `the verdict is for a ${v.direction} entry, not ${side || 'this side'}`;
-    else if (v.contract !== root) why = `the verdict trades ${v.contract}, not ${root}`;
-    else if (!(size >= 1 && size <= v.maxSize)) why = `size ${input.size} is over the verdict's ${v.maxSize} ${v.contract} (${v.action})`;
-    else if (ticks !== v.stopTicks) why = `the stop is ${ticks} ticks; the verdict was sized for ${v.stopTicks}`;
+    else if (dir !== v.direction) why = `the ceiling is for a ${v.direction} entry, not ${side || 'this side'}`;
+    else if (v.contract !== root) why = `the ceiling trades ${v.contract}, not ${root}`;
+    else if (!(size >= 1 && size <= v.maxSize)) why = `size ${input.size} is over the ceiling's ${v.maxSize} ${v.contract} (${v.action})`;
+    else if (ticks !== v.stopTicks) why = `the stop is ${ticks} ticks; the ceiling was sized for ${v.stopTicks}`;
     else {
       // A verdict permits one entry, as in training: a re-entry after a stop-out would be sized
       // from a snapshot that doesn't have the loss yet. The next setup brings a new verdict.
       const used = verdictUsed(entries, strategy.name, v, root);
-      if (!Number.isFinite(Date.parse(v.at))) why = 'the verdict has no time; wait for the next setup';
-      else if (used) why = `the verdict of ${v.at} was already used for an entry; wait for the next setup`;
+      if (!Number.isFinite(Date.parse(v.at))) why = 'the ceiling has no time; wait for the next setup';
+      else if (used) why = `the ceiling of ${v.at} was already used for an entry; wait for the next setup`;
     }
     if (why) out.push({ check: 'policy', message: `setup:${strategy.name}: ${why}.` });
   }

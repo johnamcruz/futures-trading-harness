@@ -257,7 +257,7 @@ function scoreLines(r) {
   const independent = Math.floor(D / S);
   const head = r.real.attempts === 0 ? '0 independent attempts: resampled only, not evidence. ' : '';
   const lines = [
-    `${head}Prop Monte Carlo, ${S}-day attempts (${r.account}, ${r.sizingFrom}): ${r.score}${r.diagnostic ? ', never a promotion score' : ''}; ${D} distinct day(s), ${independent} independent attempt(s); every entry sized at the code's ceiling (the verdict's), not the model's own size`,
+    `${head}Prop Monte Carlo, ${S}-day attempts (${r.account}, ${r.sizingFrom}): ${r.score}${r.diagnostic ? ', never a promotion score' : ''}; ${D} distinct day(s), ${independent} independent attempt(s); every entry sized at the code's ceiling, not the model's own size`,
     `1. Zero blows (hard gate): ${zero ? 'held' : 'FAILED'}: ${r.blown} blow(s) over ${r.real.attempts} real attempts, ${rs.paths} resampled paths and the expectancy cuts`,
     `2. Pass within ${S} trading days: ${pct(r.passRate)} of ${r.attempts} real attempts (bootstrap ${iv(r.intervals.pass)}, Wilson at ${r.ess} independent ${iv(r.intervals.passAtEss)}); resampled ${pct(rs.passRate)} of ${rs.paths} paths (Wilson ${iv(rs.mcInterval)}, conditional on these ${D} days)`,
     `3. Days to pass: median ${num(r.medianDaysToPass)}, p90 ${num(r.p90DaysToPass)} (real); median ${num(rs.medianDaysToPass)}, p90 ${num(rs.p90DaysToPass)} (resampled)`,

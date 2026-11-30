@@ -167,7 +167,7 @@ test('order_plan: the caller chooses; it refuses, with the reason, rather than p
     'status: active', 'instruments: [MNQ]', 'timeframe: 3m', 'signal: manual', 'risk:', '  stop: manual', '  min_rr: 1', '---',
     '## When to Use', '## How It Works', '## Examples', '',
   ].join('\n'));
-  assert.throws(() => plan({ file, symbol: 'MNQ', strategy: 'anytime', side: 'long' }, { ...ctx, root }), /anytime is a manual strategy: order_plan plans a rules strategy's candidate or a policy strategy's verdict/);
+  assert.throws(() => plan({ file, symbol: 'MNQ', strategy: 'anytime', side: 'long' }, { ...ctx, root }), /anytime is a manual strategy: order_plan plans a rules strategy's candidate or a policy strategy's ceiling/);
 });
 
 test('order_plan: only the strategy\'s own, current bars - another timeframe, a bar not closed, or stale bars are refused', () => {
@@ -227,7 +227,7 @@ test('order_plan: a policy strategy - its verdict\'s contract, side and stop tic
   const account = accountNamed(ROOT, 'topstep_100k', {});
   prop.startAttempt(home, account, NOW);
   assert.throws(() => plan({ file, symbol: 'MNQ', strategy: 'fx_break', side: 'long' }, ctx), new RegExp(`a ${account.name} attempt is running: only the policy strategy that trades it may enter`));
-  assert.throws(() => plan({ file, symbol: 'MNQ', strategy: 'prop_portfolio', side: 'long' }, ctx), /prop_portfolio has no verdict for MNQ/);
+  assert.throws(() => plan({ file, symbol: 'MNQ', strategy: 'prop_portfolio', side: 'long' }, ctx), /prop_portfolio has no ceiling for MNQ/);
   prop.snapshot(home, account, 100000, NOW);
   recordBar(home, FIRED_BAR);
   const verdict = over => prop.appendVerdict(home, {
@@ -240,7 +240,7 @@ test('order_plan: a policy strategy - its verdict\'s contract, side and stop tic
   // 19 x $0.50 = $9.50 + $0.74 fees = $10.24 a micro -> 87 micros -> 8 NQ; the verdict said 12.
   assert.deepStrictEqual([r.args.contractId, r.args.side, r.args.size, r.args.stopLossBracket.ticks, r.args.takeProfitBracket], ['NQ', 'buy', 8, 18, undefined]);
   assert.match(r.args.rationale, /^setup:prop_portfolio long at market from 27427\.50 .*stop 27423\.00 \(18 ticks\), 8 NQ risks \$720\.00$/);
-  assert.match(r.text, /size 8: the verdict's full size 12, cut to the size budget now \(8\), for fx_break's setup; the stop is the verdict's 18 ticks$/m);
+  assert.match(r.text, /size 8: the ceiling's full size 12, cut to the size budget now \(8\), for fx_break's setup; the stop is the ceiling's 18 ticks$/m);
   assert.doesNotMatch(r.text, /status paper/, "prop_portfolio is active: a live entry, no plan-only note");
   // MNQ selected (FTH_SYMBOLS): the budget is in MNQ only, so an NQ verdict is refused and an MNQ one is planned in MNQ.
   const mnq = { ...ctx, env: { ...ctx.env, FTH_SYMBOLS: 'MNQ' } };
@@ -248,7 +248,7 @@ test('order_plan: a policy strategy - its verdict\'s contract, side and stop tic
   verdict({ contract: 'MNQ', maxSize: 50 });
   assert.deepStrictEqual([plan({ file, symbol: 'MNQ', strategy: 'prop_portfolio', side: 'long' }, mnq).args.contractId, plan({ file, symbol: 'MNQ', strategy: 'prop_portfolio', side: 'long' }, mnq).args.size], ['MNQ', 50]);
   verdict();
-  assert.throws(() => plan({ file, symbol: 'MNQ', strategy: 'prop_portfolio', side: 'short' }, ctx), /verdict is for a long entry, not short/);
+  assert.throws(() => plan({ file, symbol: 'MNQ', strategy: 'prop_portfolio', side: 'short' }, ctx), /ceiling is for a long entry, not short/);
   verdict({ contract: 'MNQ', maxSize: 50 });
   assert.throws(() => plan({ file, symbol: 'MNQ', strategy: 'prop_portfolio', side: 'long' }, ctx), /the size budget now allows 8 NQ at a 18-tick stop, not MNQ/);
   verdict({ action: 'skip', maxSize: 0, contract: null, reason: 'the size budget is below one contract' });
@@ -264,7 +264,7 @@ test('order_plan: a policy strategy - its verdict\'s contract, side and stop tic
   // Only full allows an entry (a verdict is full or skip; the retired half too): any other action refuses, as the gate does.
   for (const action of ['close', 'hold', 'half', undefined]) {
     verdict({ action });
-    assert.throws(() => plan({ file, symbol: 'MNQ', strategy: 'prop_portfolio', side: 'long' }, ctx), /verdict action .* allows no entry \(a verdict is full or skip\); no order/, String(action));
+    assert.throws(() => plan({ file, symbol: 'MNQ', strategy: 'prop_portfolio', side: 'long' }, ctx), /ceiling action .* allows no entry \(a ceiling is full or skip\); no order/, String(action));
   }
   // A full verdict needs a multiplier above 0 and at most 1, as the gate does.
   for (const multiplier of [undefined, 0, 1.5, 'x']) {
@@ -274,14 +274,14 @@ test('order_plan: a policy strategy - its verdict\'s contract, side and stop tic
   // The verdict's stop was sized on its own bar: a verdict from the bar before (still unexpired), with fx_break
   // firing again on the last bar, is never paired with this bar's entry.
   verdict({ bar: new Date(Date.parse(FIRED_BAR) - 180000).toISOString() });
-  assert.throws(() => plan({ file, symbol: 'MNQ', strategy: 'prop_portfolio', side: 'long' }, ctx), /prop_portfolio's verdict is for the bar opened 2026-04-28T04:06:00\.000Z, not the last closed bar of these bars \(opened 2026-04-28T04:09:00\.000Z\)/);
+  assert.throws(() => plan({ file, symbol: 'MNQ', strategy: 'prop_portfolio', side: 'long' }, ctx), /prop_portfolio's ceiling is for the bar opened 2026-04-28T04:06:00\.000Z, not the last closed bar of these bars \(opened 2026-04-28T04:09:00\.000Z\)/);
   verdict({ bar: undefined });
-  assert.throws(() => plan({ file, symbol: 'MNQ', strategy: 'prop_portfolio', side: 'long' }, ctx), /verdict is for the bar opened undefined/, 'no bar: refused');
-  // The verdict on the bars' last bar, but the runner has recorded a newer bar (no verdict for its setup): the gate's
+  assert.throws(() => plan({ file, symbol: 'MNQ', strategy: 'prop_portfolio', side: 'long' }, ctx), /ceiling is for the bar opened undefined/, 'no bar: refused');
+  // The verdict on the bars' last bar, but the runner has recorded a newer bar (no ceiling for its setup): the gate's
   // own check, so order_plan and the gate agree.
   verdict();
   recordBar(home, new Date(Date.parse(FIRED_BAR) + 180000).toISOString());
-  assert.throws(() => plan({ file, symbol: 'MNQ', strategy: 'prop_portfolio', side: 'long' }, ctx), /the order gate would refuse this entry: \[policy\] setup:prop_portfolio: the latest verdict is for the 3m bar opened 2026-04-28T04:09:00\.000Z; the setup on the bar opened 2026-04-28T04:12:00\.000Z has no verdict yet/);
+  assert.throws(() => plan({ file, symbol: 'MNQ', strategy: 'prop_portfolio', side: 'long' }, ctx), /the order gate would refuse this entry: \[policy\] setup:prop_portfolio: the latest ceiling is for the 3m bar opened 2026-04-28T04:09:00\.000Z; the setup on the bar opened 2026-04-28T04:12:00\.000Z has no ceiling yet/);
   recordBar(home, FIRED_BAR);
   // The attempt's own block (here: a position open on the account), with order_plan's reason, not only the gate's.
   verdict();
@@ -312,7 +312,7 @@ test('order_plan: a policy verdict from a paper component is refused as the gate
     bar: FIRED_BAR, direction: 'long', stopTicks: 18, account: 'topstep_100k', action: 'full', contract: 'NQ', maxSize: 12,
   });
   const go = env => plan({ file, symbol: 'MNQ', strategy: 'prop_portfolio', side: 'long', accountId: 7 }, { ...ctx, env: { ...ctx.env, ...env } });
-  assert.throws(() => go({}), /the order gate would refuse this entry: \[policy\] setup:prop_portfolio: the latest verdict's setup is from fx_break: fx_break has status "paper": prop_portfolio trades only its active strategies live/);
+  assert.throws(() => go({}), /the order gate would refuse this entry: \[policy\] setup:prop_portfolio: the latest ceiling's setup is from fx_break: fx_break has status "paper": prop_portfolio trades only its active strategies live/);
   // A paper run (the gate refuses every live entry there): planned, as the paper run's screen picked it.
   assert.strictEqual(go({ FTH_PAPER: '1' }).args.size, 8);
 });

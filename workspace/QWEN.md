@@ -159,7 +159,7 @@ user; numbers here are the harness defaults, not any firm's official limits.
   setup.
 - Exception: while a prop attempt runs a policy strategy (`signal: policy`),
   the size is the size translation's (`order_plan` gives it) in the selected
-  contract, never above the verdict; the 25% and size-1 rules above don't
+  contract, never above the ceiling; the 25% and size-1 rules above don't
   apply to it, and the order gate enforces it instead.
 - Minimum planned reward-to-risk: the strategy's (`risk.min_rr`), measured from the entry to the plan's target; `compose_check` computes and enforces it, never your estimate (never to the first level ahead: that is a read)
   (a trailing exit: `trailActivateR`; an entry the rule allows: `target trail`,

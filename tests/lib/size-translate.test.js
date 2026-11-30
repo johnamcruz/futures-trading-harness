@@ -33,7 +33,7 @@ const T = (o = {}) => translateSize({ suggested: 1, home: o.home || home(), root
 test('translateSize: the suggestion is translated to the rulebook\'s size (the largest the verdict, the budget, the cap and the broker allow); it never changes the result', () => {
   const one = T();
   assert.deepStrictEqual([one.size, one.contract, one.suggested, one.skip], [18, 'MNQ', 1, undefined]);
-  assert.strictEqual(one.reason, 'the rulebook\'s size at this stop: 18 MNQ (the verdict\'s 18, the size budget\'s 18)');
+  assert.strictEqual(one.reason, 'the rulebook\'s size at this stop: 18 MNQ (the ceiling\'s 18, the size budget\'s 18)');
   for (const suggested of [null, 3, 18, 50]) assert.strictEqual(T({ suggested }).size, 18, String(suggested));
   assert.strictEqual(T({ suggested: 50 }).suggested, 50, 'kept beside the result');
   // The composed cap binds: $300 at $20 a contract is 15.
@@ -71,8 +71,8 @@ test('translateSize: under the floor is a skip (never sized up); a skip verdict,
   // A budget under the floor: the budget sizes nothing (contractPlan's floor), with its reason.
   assert.match(T({ policy: policy({ min_contracts: 3 }), home: home(48250, MINI) }).reason, /the size budget now allows nothing at a 40-tick stop \(3 MNQ at this stop risk \$63\.72, over the \$50\.00 budget/);
   assert.match(T({ verdict: verdict({ action: 'skip', maxSize: 0, multiplier: 0, reason: 'cushion' }) }).reason, /prop_portfolio skipped the setup \(cushion\)/);
-  assert.match(translateSize({ suggested: 1, home: home(), root: 'MNQ', policy: policy(), account: MINI, verdict: null, capUsd: 1000, perContract: 20, specOf }).reason, /no verdict on this record/);
-  assert.match(T({ verdict: verdict({ contract: 'NQ' }) }).reason, /verdict trades NQ, not MNQ/);
+  assert.match(translateSize({ suggested: 1, home: home(), root: 'MNQ', policy: policy(), account: MINI, verdict: null, capUsd: 1000, perContract: 20, specOf }).reason, /no ceiling on this record/);
+  assert.match(T({ verdict: verdict({ contract: 'NQ' }) }).reason, /ceiling trades NQ, not MNQ/);
   assert.match(T({ verdict: verdict({ multiplier: 2 }) }).reason, /no size multiplier above 0 and at most 1/);
   assert.match(T({ account: null }).reason, /no valid account to size from/);
   assert.match(T({ capUsd: 0 }).reason, /states no risk.max_risk_usd/);

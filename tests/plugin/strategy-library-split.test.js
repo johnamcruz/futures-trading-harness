@@ -1,5 +1,7 @@
 'use strict';
 
+const REASON_RM_VERDICT = "fix/risk-manager-verdict-wording (owner-approved 2026-11-29): \"verdict\" names only the risk manager's VERDICT line; a policy's sizing call is its ceiling (two approvals read as vetoes on prose naming the verdict)";
+
 // The strategy-library skill was split into single-responsibility skills (strategy-library keeps applying a strategy
 // and the priority order; strategy-scan, strategy-gate-checks and harness-root take the rest). This test proves
 // nothing was lost or doubled: every sentence (and every code line) of the skill as it was
@@ -174,6 +176,21 @@ const LATE = [
     reason: "feat/bias-bg (review MED-1): never counter: mtf reversal is a style label only, it never exempts a strategy from the trend rule; in a prop attempt the 2R mark arms the trail" },
   { from: "**Confluence** (rules strategies): another firing the other side → no trade; confluence with it supports the full size.", to: "**Confluence** (rules strategies): another candidate (one the trend rule allows) firing the other side → no trade.",
     reason: "feat/bias-bg (review MED-2): a fire the trend rule refuses is no candidate, so no disagreement" },
+  { from: "A policy strategy trades the selected contract too: its verdict is sized in that leg only (MNQ selected: so many MNQ, never switched to NQ), and the other leg is refused; its `contracts` mode picks the leg only when none is selected.",
+    to: "A policy strategy trades the selected contract too: its ceiling is sized in that leg only (MNQ selected: so many MNQ, never switched to NQ), and the other leg is refused; its `contracts` mode picks the leg only when none is selected.",
+    reason: REASON_RM_VERDICT },
+  { from: "While a prop attempt runs, only its policy strategy's verdict can enter.",
+    to: "While a prop attempt runs, only its policy strategy's ceiling can enter.",
+    reason: REASON_RM_VERDICT },
+  { from: "A policy trades only its `active` strategies: a `paper` one stays paper inside it (the runner passes over its setup, and the gate refuses an entry whose verdict names a strategy that isn't active or that it doesn't know, `[policy] ... has status \"paper\"`); the backtester's prop runs leave it out the same way, while still counting its signal as agreement or disagreement, as the live scan does.",
+    to: "A policy trades only its `active` strategies: a `paper` one stays paper inside it (the runner passes over its setup, and the gate refuses an entry whose ceiling names a strategy that isn't active or that it doesn't know, `[policy] ... has status \"paper\"`); the backtester's prop runs leave it out the same way, while still counting its signal as agreement or disagreement, as the live scan does.",
+    reason: REASON_RM_VERDICT },
+  { from: "A verdict is a ceiling on size, never an order.",
+    to: "The ceiling (a policy's sizing call) caps size, never an order.",
+    reason: REASON_RM_VERDICT },
+  { from: "Go down the list; a higher step wins, and each step can only lower the size, never raise it: the size is the smaller of the verdict's (or position-sizing's) and what the steps allow.",
+    to: "Go down the list; a higher step wins, and each step can only lower the size, never raise it: the size is the smaller of the ceiling's (or position-sizing's) and what the steps allow.",
+    reason: REASON_RM_VERDICT },
 ];
 const LATE_STALE = (() => {
   const r = withLate(ALLOWED, LATE, units(require('fs').readFileSync(require('path').join(__dirname, '..', '..', BEFORE), 'utf8')));

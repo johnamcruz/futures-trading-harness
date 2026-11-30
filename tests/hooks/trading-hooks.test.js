@@ -2776,7 +2776,7 @@ test('order gate: a strategy that trades an account is gated on the attempt and 
   prop.snapshot(env.FTH_HOME, account, 50000, new Date(Date.parse(TEST_NOW) - 60000));
   r = gate(orderPayload(order), env);
   assert.strictEqual(r.code, 2);
-  assert.match(r.stderr, /\[policy\] setup:propped: no verdict for MNQ/);
+  assert.match(r.stderr, /\[policy\] setup:propped: no ceiling for MNQ/);
   prop.appendVerdict(env.FTH_HOME, {
     strategy: 'propped', component: 'crossing', contractId: order.contractId, contract: 'MNQ', direction: 'long', action: 'full', multiplier: 1, stopTicks: 40, maxSize: 18,
     bar: HOOK_BAR, at: new Date(Date.parse(TEST_NOW) - 60000).toISOString(), expiresAt: new Date(Date.parse(TEST_NOW) + 120000).toISOString(),
@@ -2923,10 +2923,10 @@ test('order gate wiring: a policy entry whose verdict names a paper component is
   assert.strictEqual(ok.code, 0, ok.stderr);
   const paper = run('drifting');
   assert.strictEqual(paper.code, 2);
-  assert.match(paper.stderr, /\[policy\] setup:propped: the latest verdict's setup is from drifting: drifting has status "paper": propped trades only its active strategies live/);
+  assert.match(paper.stderr, /\[policy\] setup:propped: the latest ceiling's setup is from drifting: drifting has status "paper": propped trades only its active strategies live/);
   const unknown = run('nowhere');
   assert.strictEqual(unknown.code, 2);
-  assert.match(unknown.stderr, /\[policy\] setup:propped: the latest verdict's setup is from nowhere: nowhere is not one of propped's strategies/);
+  assert.match(unknown.stderr, /\[policy\] setup:propped: the latest ceiling's setup is from nowhere: nowhere is not one of propped's strategies/);
   const exit = run('drifting', { ...EXIT_BASE, side: 'sell', size: 2, rationale: '[exit] close the policy long' });
   assert.strictEqual(exit.code, 0, exit.stderr);
   const stop = run('drifting', { ...EXIT_BASE, side: 'sell', size: 2, type: 'stop', stopPrice: 21480, rationale: '[protect] stop for the policy long' });
@@ -2988,17 +2988,17 @@ test('order gate hook: a verdict is full or skip, and a full one needs a multipl
     assert.match(r.stderr, re);
   };
   verdict('close', { multiplier: 1 });
-  refused(order, /\[policy\] setup:propped: the verdict's action "close" allows no entry \(a verdict is full or skip\)/);
+  refused(order, /\[policy\] setup:propped: the ceiling's action "close" allows no entry \(a ceiling is full or skip\)/);
   // The retired half: refused whatever multiplier it carries.
   verdict('half', { multiplier: 0.5 });
-  refused(order, /the verdict's action "half" allows no entry \(a verdict is full or skip\)/);
+  refused(order, /the ceiling's action "half" allows no entry \(a ceiling is full or skip\)/);
   // A missing or stale fact made an enforced item 0: the setup was skipped.
   verdict('full', { multiplier: 0 });
   refused(order, /\[policy\] setup:propped: the rulebook's enforced items skipped the setup \(multiplier 0\)/);
   // No multiplier, one that would raise the size, or not a number: no size can be judged (fails closed).
   for (const m of [undefined, 1.5, 'x', -1, null]) {
     verdict('full', { multiplier: m });
-    refused(order, /the verdict's size multiplier \(.*\) is not above 0 and at most 1/);
+    refused(order, /the ceiling's size multiplier \(.*\) is not above 0 and at most 1/);
   }
   // A full verdict at 0.5: the budget is checked at that share ($400 budget, 18 MNQ at full: 9 at 0.5), hard.
   verdict('full', { multiplier: 0.5, maxSize: 18 });
@@ -3130,7 +3130,7 @@ test('order gate hook: a prop verdict is for its own bar - an older bar\'s verdi
   // FTH_ORDER_GATE_SKIP names policy and combine: neither reaches this check.
   const r = gate(orderPayload(order), env);
   assert.strictEqual(r.code, 2);
-  assert.match(r.stderr, /\[policy\] setup:propped: the latest verdict is for the 3m bar opened 2026-10-07T14:24:00\.000Z; the setup on the bar opened 2026-10-07T14:27:00\.000Z has no verdict yet/);
+  assert.match(r.stderr, /\[policy\] setup:propped: the latest ceiling is for the 3m bar opened 2026-10-07T14:24:00\.000Z; the setup on the bar opened 2026-10-07T14:27:00\.000Z has no ceiling yet/);
   // Risk-reducing orders are never held by it.
   const exit = gate(orderPayload({ ...EXIT_BASE, side: 'sell', rationale: '[exit] flatten the policy long' }), env);
   assert.strictEqual(exit.code, 0, exit.stderr);
@@ -3138,7 +3138,7 @@ test('order gate hook: a prop verdict is for its own bar - an older bar\'s verdi
   verdict(undefined);
   const none = gate(orderPayload(order), env);
   assert.strictEqual(none.code, 2);
-  assert.match(none.stderr, /\[policy\] setup:propped: the latest verdict \(full, .*\) names no bar/);
+  assert.match(none.stderr, /\[policy\] setup:propped: the latest ceiling \(full, .*\) names no bar/);
   // The verdict for the recorded bar, in another format: allowed.
   verdict('2026-10-07T14:27:00Z');
   const ok = gate(orderPayload(order), env);
