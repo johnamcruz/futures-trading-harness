@@ -454,7 +454,7 @@ function restatableSizes(text, { root = null } = {}) {
 // A stop's distance or price anywhere in the value ("86 ticks", "a 40-tick stop", "2 ATR", "2R", "18754.50", "875"; a
 // number before %, dollars or "down" is none), "$n at risk", or a placement it opens with ("at / above / below / beyond /
 // behind / past / over / under the ...", "on the right side of the ...", "bracket attached").
-const STOP_VALUE = /\b\d+(?:\.\d+)?\s*(?:ticks?|points?|pts?|ATR)\b|\b\d+-tick\b|\b\d+(?:\.\d+)?R\b|\d+\.\d+|\b\d{3,}\b(?!\s*(?:%|dollars?\b|down\b))|\$\d+(?:\.\d+)?\s+at\s+risk\b/i;
+const STOP_VALUE = /\b\d+(?:\.\d+)?\s*(?:ticks?|points?|pts?|ATR)\b|\b\d+-tick\b|\b\d+(?:\.\d+)?R\b|(?<![$\d.])\d+\.\d+|(?<![$\d.])\b\d{3,}\b(?!\s*(?:%|dollars?\b|down\b))|\$\d+(?:\.\d+)?\s+at\s+risk\b/i;
 const STOP_PLACE = /^[^A-Za-z0-9]*(?:(?:at|above|below|beyond|behind|past|over|under)\s+the\b|on\s+the\s+right\s+side\s+of\s+the\b|bracket\s+attached\b)/i;
 // A Stop value that stops the trade whatever it places: "this trade", "for the day / today", out, off, no, too, can't,
 // leave, nothing, trading, losses, hit, "down on", "over the ... cap", "past the daily".

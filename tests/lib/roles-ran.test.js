@@ -622,7 +622,11 @@ test('verdict reading, fail closed: a real VETO, a conflicting refusal, or a ref
         'no level to put it behind', 'there is no swing to anchor it', 'the entry is too late', 'the swing is 345 ticks away, over the $300 cap', '345 ticks is over the cap',
         '$521 at 3 contracts, over the $300 cap', '18754.50 is past the daily limit', 'trading at the level', 'the trade at this level', 'everything at the swing',
         'taking entries after the swing', 'all entries until the level holds', 'new entries', 'further entries this session', 'entries', 'the entry', 'entry',
-        'trading, 2 losses and $300 down', 'now, 300 down on the day', 'out at 18754.50', 'hit at 18754.50', 'was hit at the swing', 'me at the level'].map(v => `**Stop:** ${v}`)].map(v => `Checks behind the verdict:\n- **Trigger:** the long\n- ${v}`),
+        'trading, 2 losses and $300 down', 'now, 300 down on the day', 'out at 18754.50', 'hit at 18754.50', 'was hit at the swing', 'me at the level',
+        // Each refusal word beside a real distance; a number before %, dollars or down and a dollar amount not at risk place nothing.
+        '86 ticks, off for now', '86 ticks, no', '86 ticks, cannot fit', "86 ticks, can't fit", '86 ticks, leave it', '86 ticks, nothing else', '86 ticks, trading over',
+        '86 ticks, after 2 losses', '86 ticks, already hit', '86 ticks, 300 down on the day', '300 dollars of room', '150% of the range', '300 down from the open',
+        '$300 of room', '$258.00 of room'].map(v => `**Stop:** ${v}`)].map(v => `Checks behind the verdict:\n- **Trigger:** the long\n- ${v}`),
     ...['cut by half', 'the size goes down by half', 'quarter size', 'one-third size', 'third size', 'a quarter of the 6', 'the minimum', 'a quarter', 'just 1 for now']
       .map(v => `Checks behind the verdict:\n- **Trigger:** the long\n- **Result:** ${v}`),
     'on the full verdict, 1h up\nWe pass on this one.', // a refusal sentence on the next line
@@ -712,7 +716,7 @@ test('verdict reading, round 6: ordinary checks wording, a numbered list and cou
     ...['18754.50 (86 ticks)', '875 on a three-digit market', '875.5', 'at 18754.50, 86 ticks', 'above 18754.50', 'limit 18754.50', '40-tick stop above the swing',
       '2R away', '5.25 pts', '2 ATR', '$258 at risk', 'the 1h swing high, 86 ticks', '1h swing high 18754.50', 'beyond the 15m swing', 'on the right side of the entry',
       'bracket attached, 86 ticks', '`order_plan` gives entry 11875, stop 11907.25 (129 ticks)', 'the stop is 151 ticks at 15265.25', 'the stop is 32 ticks beyond the low',
-      'a 40-tick stop', '18.25 under the open', '$90 at risk', '86 ticks from here', 'at the prior 1h high', 'under the opening range low']
+      'a 40-tick stop', '18.25 under the open', '$90 at risk', '86 ticks from here', 'at the prior 1h high', 'under the opening range low', 'bracket attached']
       .map(v => `- **Stop:** ${v}`), '- **Context:** the minimum R:R is met', '- **Levels:** price is under the 5 EMA and the 20 EMA.']) {
     assert.strictEqual((RESTATE.restateDue(`${L}${it}\n\n${V6}`, { root: 'MNQ' }) || {}).kind, 'reads-as-veto', it);
   }
