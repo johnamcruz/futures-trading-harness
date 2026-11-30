@@ -167,11 +167,18 @@ test('a level\'s side comes only from the config: an unlisted name gets no state
   assert.deepStrictEqual(LS.statesFor([['round number', 21400], ['prior POC', 21400]], { price: 21400 }), []);
 });
 
-test('lines: one per state, the same words on both sides, the probe bar\'s fields only when given', () => {
+test('lines: one per state, the side named (a high: above it, closed back below it; a low: the mirror), the probe bar\'s fields only when given', () => {
   const opts = { tf: '3m', level: x => x.toFixed(2) };
   const bars = series([bar(21408, 21412, 21407, 21409, 2600), bar(21409, 21409.5, 21407, 21408)]);
   const line = LS.levelStateLine(state(bars), opts);
-  assert.strictEqual(line, '- Level prior RTH high 21410.00 (2 above): swept-reclaimed: the sweep bar (1 bar ago) traded 8 ticks (0.5 x 3m ATR(14)) beyond, vol 2.6x; closed back inside in 1 bar.');
+  assert.strictEqual(line, '- Level prior RTH high 21410.00 (2 above): swept-reclaimed: the sweep bar (1 bar ago) traded 8 ticks (0.5 x 3m ATR(14)) above it, vol 2.6x; closed back below it in 1 bar.');
+  // A low level's line names the mirror side (read check: "beyond" alone was read from where price sits and inverted).
+  const low = { ...state(bars), side: 'low', name: 'prior RTH low' };
+  assert.match(LS.levelStateLine(low, opts), /traded 8 ticks \(0\.5 x 3m ATR\(14\)\) below it, vol 2\.6x; closed back above it in 1 bar\.$/);
+  assert.match(LS.levelStateLine({ ...low, state: 'swept-accepted', closesBeyond: 2 }, opts), /below it, vol 2\.6x; 2 closes below it\.$/);
+  assert.match(LS.levelStateLine({ ...state(bars), state: 'swept-open', closesBeyond: 1 }, opts), /above it, vol 2\.6x; 1 close above it of \d+ needed, none back\.$/);
+  assert.match(LS.levelStateLine({ ...state(bars), state: 'swept-accepted', closesBeyond: 2 }, opts), /above it, vol 2\.6x; 2 closes above it\.$/);
+  assert.match(LS.levelStateLine({ ...low, state: 'swept-open', closesBeyond: 1 }, opts), /below it, vol 2\.6x; 1 close below it of \d+ needed, none back\.$/);
   // The probe bar's values (broker-fields.js describedAt) follow the line, naming that bar by its time (its own, never the line's "ago").
   const s = state(bars);
   assert.strictEqual(LS.levelStateLine(s, { ...opts, et: iso => iso.slice(11, 16), fieldsText: 'x.y 1' }), `${line.slice(0, -1)}; broker values on the ${s.at.slice(11, 16)} ET bar: x.y 1.`);
