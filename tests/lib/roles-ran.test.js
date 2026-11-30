@@ -612,6 +612,11 @@ test('verdict reading, fail closed: a real VETO, a conflicting refusal, or a ref
     ...['halve it', 'half size', 'go at half size', 'I halved the size', 'take half', 'a single contract', 'just two', 'the minimum size', 'min size', 'the floor size',
       'a third of it', 'a quarter of the size', '2 mnq', '2 Mnq', 'use half the size'].map(v => `Checks behind the verdict:\n- **Trigger:** the long\n- **Result:** ${v}`),
     'on the full verdict, 1h up, halved', 'on the full verdict, 1h up, half size', 'On the full verdict 10m\n0',
+    // Review round 8: label words that stop; a Stop value with no distance or price; whole-value shares and minimums.
+    ...['**Stopped:** for the day', '**Stopping:** here today', '**Halt:** yes', '**Done:** for today', '**Stop:** 0 more trades today',
+      '**Stop:** 1 more loss and we are done, so no'].map(v => `Checks behind the verdict:\n- **Trigger:** the long\n- ${v}`),
+    ...['cut by half', 'quarter size', 'one-third size', 'third size', 'a quarter of the 6', 'the minimum', 'a quarter', 'just 1 for now']
+      .map(v => `Checks behind the verdict:\n- **Trigger:** the long\n- **Result:** ${v}`),
     'on the full verdict, 1h up\nWe pass on this one.', // a refusal sentence on the next line
     // Review round 3: a count, a zero or a smaller size after the timeframe; a size in a list value; label and value
     // read together; more refusing prose; the next line led by a refusal word; a stop or limit hit or reached.
@@ -693,9 +698,21 @@ test('verdict reading, round 6: ordinary checks wording, a numbered list and cou
   // third of the budget, a minimum R:R or a stop distance under a Stop label.
   for (const it of ['- **Levels:** 3 HVN nodes below, 2 LVN above', '- **Levels:** 2 PDH tests, 1 ONH sweep', '- **Structure:** 2 MSS, 1 LH, 3 HH',
     '- **Risk:** 1 DLL of $1,000, 2 MLL', '- **Context:** first half of the opening drive.', '- **Budget:** a third of the budget.', '- **R:** minimum R:R 2.',
-    '- **Stop:** 86 ticks above the swing', '- **Stop:** 18754.50, 1 ATR beyond', '- **Trend:** just 2 bars since the BOS']) {
+    '- **Stop:** 86 ticks above the swing', '- **Stop:** 18754.50, 1 ATR beyond', '- **Trend:** just 2 bars since the BOS',
+    '- **Stop:** 18754, above the swing', '- **Stop:** 12 points, 2 ATR', '- **Context:** the minimum R:R is met', '- **Levels:** price is under the 5 EMA and the 20 EMA.']) {
     assert.strictEqual((RESTATE.restateDue(`${L}${it}\n\n${V6}`, { root: 'MNQ' }) || {}).kind, 'reads-as-veto', it);
   }
+  // A contract-month root names its symbol before the colon; a root is one symbol (NQ is not MNQ).
+  const cnt = (it, root) => RESTATE.restateDue(`${L}- **Result:** the order is ${it}\n\n${V6}`, { root });
+  assert.strictEqual(cnt('2 NQ', 'NQ:2026-03'), null);
+  assert.strictEqual(cnt('2 MNQ', 'MNQ:2026-03'), null);
+  assert.strictEqual((cnt('2 NQ', 'MNQ') || {}).kind, 'reads-as-veto');
+  assert.strictEqual((cnt('2 MNQ', 'NQ') || {}).kind, 'reads-as-veto');
+  // The VERDICT line's or Size line's word after its size alone is named: "above the 20 EMA" or "stop 2 ATR" there adds none.
+  const E = '- **Levels:** price is under the 5 EMA and the 20 EMA.';
+  assert.strictEqual((RESTATE.restateDue(`${L}${E}\n\n${V6.replace('2.47R', '2.47R, above the 20 EMA')}`, { root: 'MNQ' }) || {}).kind, 'reads-as-veto');
+  assert.strictEqual((RESTATE.restateDue(`${L}- **Levels:** 1 ATR beyond the swing.\n\n${V6.replace('2.47R', '2.47R, stop 2 ATR wide')}`, { root: 'MNQ' }) || {}).kind, 'reads-as-veto');
+  assert.strictEqual(RESTATE.restateDue(`${L}- **Levels:** 2 mnq highs\n\n${V6.replace('Size: 6', 'Size: 6 MNQ')}`), null, 'the Size line names MNQ');
   // With no root given, the symbol the VERDICT line names is the report's own.
   const named = 'Size: 3\nVERDICT: APPROVE - size 3 MNQ, risk $60.00\nFACTS: a';
   assert.strictEqual(RESTATE.restateDue(`${L}- **Levels:** 2 mnq highs swept\n\n${named}`), null);
@@ -714,9 +731,9 @@ test('verdict reading, round 6: ordinary checks wording, a numbered list and cou
     assert.strictEqual(due(`Size: 21\nVERDICT: APPROVE - size 21, risk $262.50, trade_lifecycle long limit 19117 (stop 25 ticks, target 50 ticks, 2R) ${tail}\nFACTS: a`), 'reads-as-veto', tail);
   }
   // ACCEPTED by design (round 6): a cut in free prose with no number ("size down", "starter size", "50% of the size", "a
-  // quarter", "the minimum", "fewer contracts") is one strict re-ask: the restatement is read by the strict
+  // couple of contracts", "fewer contracts") is one strict re-ask: the restatement is read by the strict
   // readers and capped at the VERDICT line's own size, so it can never approve more than the first report did.
-  for (const it of ['size down', 'starter size', 'take 50% of the size', 'a quarter', 'the minimum', 'fewer contracts than planned', 'size 6 is too big']) {
+  for (const it of ['size down', 'starter size', 'take 50% of the size', 'a couple of contracts', 'fewer contracts than planned', 'size 6 is too big']) {
     assert.strictEqual(due(`${L}- **Result:** ${it}\n\n${V6}`), 'reads-as-veto', it);
   }
 });
