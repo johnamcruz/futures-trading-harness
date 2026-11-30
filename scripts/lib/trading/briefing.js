@@ -1212,12 +1212,48 @@ function detailEntries(data) {
     : [k, SUMMARY_ONLY[k] && v && typeof v === 'object' ? omit(v, SUMMARY_ONLY[k]) : v]));
 }
 
-/**
- * A candle beyond its previous candle's high or low (candle-facts.js prevSweep), as the summary says it: a sweep only
- * when it closed back inside; else where it closed. '' when it stayed inside.
- */
-const sweepText = s => (!s ? '' : s.closedBack ? `; swept the ${s.of}, closed back inside`
+/** A level's price as candle c's relations list it (candle-facts.js), NaN when they don't. */
+const relationPrice = (c, name) => {
+  const at = c && Array.isArray(c.relations) ? c.relations.find(x => x && x.name === name) : null;
+  return at && Number.isFinite(at.price) ? at.price : NaN;
+};
+
+/** Today's words for a sweep (both sides, or what nothing better can say): closed back inside, or the side it closed beyond. */
+const sweepWords = s => (s.closedBack ? `; swept the ${s.of}, closed back inside`
   : `; traded beyond the ${s.of}, closed ${s.closedBeyond === 'high' ? 'above its high' : 'below its low'}`);
+
+/**
+ * A candle beyond its previous candle's high or low (candle-facts.js prevSweep, sweepField), as the summary says it: a
+ * sweep only when it closed back inside; else where it closed. '' when it stayed inside. One side (the high or the low)
+ * is named with its side: "swept above the previous 15m high, closed back below it" (back inside is strictly below the
+ * high), "traded above the previous 3m high, closed above it". A close exactly on a previous extreme says so: "closed on
+ * it" (the one taken), "closed on the previous 3m low" (the other one: a high taken and closedBeyond 'low' is only ever
+ * that), and with both sides taken "closed on its high". The prices are the sweep's (prevHigh, prevLow), else the
+ * candle's relations' (a sweep recorded before it carried them). Both sides otherwise keep today's words (sweepWords),
+ * and so does a close the prices contradict. With no price at all (an old recording) a close exactly on the level taken
+ * still reads "closed above it" (prevSweep counts a close at the high as beyond it).
+ */
+const sweepText = (s, c) => {
+  if (!s) return '';
+  const m = /^(previous \S+) (high|low|high and low)$/.exec(s.of);
+  if (!m) return sweepWords(s);
+  const [, frame, taken] = m;
+  const one = taken === 'high and low' ? null : taken;
+  const up = one === 'high';
+  if (s.closedBack) return one ? `; swept ${up ? 'above' : 'below'} the ${s.of}, closed back ${up ? 'below' : 'above'} it` : sweepWords(s);
+  const k = s.closedBeyond;
+  if (k !== 'high' && k !== 'low') return sweepWords(s);
+  const own = s[k === 'high' ? 'prevHigh' : 'prevLow'];
+  const p = Number.isFinite(own) ? own : relationPrice(c, `${frame} ${k}`);
+  const close = c && Number.isFinite(c.c) ? c.c : NaN;
+  const known = Number.isFinite(p) && Number.isFinite(close);
+  const on = known && close === p;
+  if (!one) return on ? `; traded beyond the ${s.of}, closed on its ${k}` : sweepWords(s);
+  const head = `; traded ${up ? 'above' : 'below'} the ${s.of}, closed `;
+  if (k !== one) return !known || on ? `${head}on the ${frame} ${k}` : sweepWords(s);
+  if (on) return `${head}on it`;
+  return !known || (up ? close > p : close < p) ? `${head}${up ? 'above' : 'below'} it` : sweepWords(s);
+};
 
 /** One level of a prior candle's range: its price, distance with its side, and R. */
 const rangeLevel = (name, x) => `${name} ${x.price} (${x.side === 'at' ? 'at price' : `${x.points} ${x.side}`}, ${x.R === null ? 'R unknown' : `${x.R}R`})`;
@@ -1282,14 +1318,19 @@ function candleLines(m3, et, roomOf = 'R = the reference stop', closedAt = null)
     // A touch (a high exactly at the level) can read as a rejection too (a confirmed one): its side by the close against
     // the level (below: the short side), none at the level or with no price.
     const touchedSided = name => {
-      const at = Array.isArray(c.relations) ? c.relations.find(x => x && x.name === name) : null;
-      const p = at ? at.price : NaN;
+      const p = relationPrice(c, name);
       return SIDED.has(rx(name)) && Number.isFinite(c.c) && Number.isFinite(p) && c.c !== p ? `${rx(name)}, ${c.c < p ? 'short' : 'long'} side` : rx(name);
+    };
+    // A touch whose close was beyond the level (the relation is by the body, the reaction by the close): the close's
+    // side against the level's price ("closed above it: breakout"); "closed beyond" with no price or a close on it.
+    const touchedBreakout = name => {
+      const p = relationPrice(c, name);
+      return `closed ${Number.isFinite(c.c) && Number.isFinite(p) && c.c !== p ? (c.c > p ? 'above it' : 'below it') : 'beyond'}: breakout`;
     };
     const met = Object.entries(c.levels || {}).map(([name, r]) => (r.startsWith('rejected')
       ? `rejected ${name} (${r.replace('rejected: ', '')}${rx(name) ? `; ${sided(name, r)}` : ''})`
-      // A touch whose close was beyond the level (the relation is by the body, the reaction by the close): said so.
-      : `${r} ${name}${rx(name) ? ` (${r === 'touched' && rx(name) === 'breakout' ? 'closed beyond: breakout' : r === 'touched' ? touchedSided(name) : rx(name)})` : ''}`));
+      // A touch whose close was beyond the level: said so, with the close's side (touchedBreakout).
+      : `${r} ${name}${rx(name) ? ` (${r === 'touched' && rx(name) === 'breakout' ? touchedBreakout(name) : r === 'touched' ? touchedSided(name) : rx(name)})` : ''}`));
     for (const x of extras && Array.isArray(c.confirmed) ? c.confirmed : []) met.push(`confirmed rejection of ${x.text || `${x.name} ${x.price}`}${x.dir ? ` (${x.dir === 'down' ? 'short' : 'long'} side)` : ''}`);
     if (c.moreLevels) met.push(`+${c.moreLevels} more`);
     const shapeText = [`${patternText(c.pattern)}${c.dir ? ` ${c.dir}` : ''}`, extras && c.insideStack && c.mother ? `${c.insideStack} in a row inside the ${et(c.mother.t)} candle ${c.mother.l}-${c.mother.h}` : null,
@@ -1300,7 +1341,7 @@ function candleLines(m3, et, roomOf = 'R = the reference stop', closedAt = null)
       c.momentum === 'up' || c.momentum === 'down' ? `momentum ${c.momentum}` : null].filter(Boolean).join(', ');
     // The chain's roles (chain.js): the setup frame's candle is the setup candle, the entry frame's the entry (timing) one.
     const role = tf === CHAIN_FRAMES.setup ? 'setup candle, ' : tf === CHAIN_FRAMES.entry ? 'entry candle, timing, ' : '';
-    out.push(`- ${tf} (${role}closed ${et(c.closedAt)}): ${shapeText}${sweepText(c.sweep)}${met.length ? `; ${met.join(', ')}` : ''}${extras ? gapText(c) : ''}.`);
+    out.push(`- ${tf} (${role}closed ${et(c.closedAt)}): ${shapeText}${sweepText(c.sweep, c)}${met.length ? `; ${met.join(', ')}` : ''}${extras ? gapText(c) : ''}.`);
   }
   const t = m3.swingTargets || { above: [], below: [] };
   out.push(`- Next swing above (${roomOf}): ${targets(t.above || []) || 'none found'}; below: ${targets(t.below || []) || 'none found'}.`);

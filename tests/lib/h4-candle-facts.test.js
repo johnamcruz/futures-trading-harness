@@ -97,7 +97,7 @@ test('the briefing\'s 4h candle: the sweep of the prior 4h low and the close bac
   assert.strictEqual(h4.t, '2026-06-15T14:00:00.000Z');
   assert.strictEqual(h4.l, 96);
   assert.strictEqual(h4.c, 100.5);
-  assert.deepStrictEqual(h4.sweep, { of: 'previous 4h low', closedBack: true, closedBeyond: null });
+  assert.deepStrictEqual(h4.sweep, { of: 'previous 4h low', closedBack: true, closedBeyond: null, prevHigh: 101, prevLow: 99 });
   assert.strictEqual(h4.levels['previous 4h low'], 'rejected: closed back above');
   // Every timeframe states its own (the one place the briefing says it), named by its timeframe.
   const all = CF.briefingCandles({ bars: b, base: 3 });
@@ -111,17 +111,17 @@ test('the briefing\'s 4h candle: the sweep of the prior 4h low and the close bac
   // The rendered summary line.
   const brief = B.buildBriefing({ symbol: 'MNQ', bars: b, minutes: 3, roundSteps: defaultRoundSteps(), now: new Date('2026-06-15T18:30:00Z') });
   const text = B.renderBriefing(brief, { now: new Date('2026-06-15T18:30:00Z') });
-  assert.match(text, /^- 4h \(closed 14:00\): [^\n]*; swept the previous 4h low, closed back inside; /m);
+  assert.match(text, /^- 4h \(closed 14:00\): [^\n]*; swept below the previous 4h low, closed back above it; /m);
   // Its relation to the previous 4h low may be past the four levels listed (rejected levels sort by level first): the
   // sweep is stated on its own, so the read never depends on that cut.
   assert.ok(!('previous 4h low' in brief.sections.m3.data.candles['4h'].levels));
-  assert.deepStrictEqual(brief.sections.m3.data.candles['4h'].sweep, { of: 'previous 4h low', closedBack: true, closedBeyond: null });
+  assert.deepStrictEqual(brief.sections.m3.data.candles['4h'].sweep, { of: 'previous 4h low', closedBack: true, closedBeyond: null, prevHigh: 101, prevLow: 99 });
 });
 
 test('the summary: a sweep only when the close is back inside; else the side it closed beyond', () => {
   const line = sweep => B.renderBriefing({ symbol: 'MNQ', minutes: 3, asOf: '2026-06-15T18:27:00.000Z', closedAt: '2026-06-15T18:30:00.000Z', price: 100, sections: { m3: { version: 'v', validUntil: '2026-06-15T18:33:00.000Z', data: { candles: { '4h': { closedAt: '2026-06-15T18:00:00.000Z', pattern: 'none', closeLocation: null, rangeAtr: null, volRatio: null, levels: {}, sweep } } } } } }, { now: new Date('2026-06-15T18:30:00Z') }).split('\n').find(l => l.startsWith('- 4h'));
-  assert.match(line({ of: 'previous 4h low', closedBack: true, closedBeyond: null }), /; swept the previous 4h low, closed back inside\.$/);
-  assert.match(line({ of: 'previous 4h low', closedBack: false, closedBeyond: 'low' }), /; traded beyond the previous 4h low, closed below its low\.$/);
+  assert.match(line({ of: 'previous 4h low', closedBack: true, closedBeyond: null }), /; swept below the previous 4h low, closed back above it\.$/);
+  assert.match(line({ of: 'previous 4h low', closedBack: false, closedBeyond: 'low' }), /; traded below the previous 4h low, closed below it\.$/);
   assert.match(line({ of: 'previous 4h high and low', closedBack: false, closedBeyond: 'high' }), /; traded beyond the previous 4h high and low, closed above its high\.$/);
   assert.ok(!/swept/.test(line({ of: 'previous 4h high', closedBack: false, closedBeyond: 'high' })));
   assert.strictEqual(line(null), '- 4h (closed 14:00): no pattern.'); // b8003f26c: a bare none reads "no pattern"
@@ -133,7 +133,7 @@ test('the 4h line is event-driven: in full within an hour of its close, then onl
   assert.ok(has(render(null, '2026-06-15T18:00:00.000Z')), 'closed 30 minutes ago');
   assert.ok(!has(render(null, '2026-06-15T14:00:00.000Z')), 'closed four hours ago, no event');
   assert.ok(!has(render({ of: 'previous 4h high', closedBack: false, closedBeyond: 'high' }, '2026-06-15T14:00:00.000Z')), 'closed beyond: not a sweep');
-  assert.match(render({ of: 'previous 4h low', closedBack: true, closedBeyond: null }, '2026-06-15T14:00:00.000Z'), /^- 4h \(closed 10:00\); swept the previous 4h low, closed back inside\.$/m, 'a sweep closed back inside: that alone');
+  assert.match(render({ of: 'previous 4h low', closedBack: true, closedBeyond: null }, '2026-06-15T14:00:00.000Z'), /^- 4h \(closed 10:00\); swept below the previous 4h low, closed back above it\.$/m, 'a sweep closed back inside: that alone');
   assert.ok(!/"4h"/.test(render(null, '2026-06-15T18:00:00.000Z').split('Detail by timeframe:')[1]), 'not in the detail');
 });
 
@@ -149,7 +149,7 @@ test('a 4h candle is a fact only once completed: rebuilt with the bars cut at ea
     assert.strictEqual(out.t, c.t, `bar ${i}`);
     assert.ok(Date.parse(out.closedAt) <= Date.parse(b[i].t) + 3 * MIN, `bar ${i}: closed by the bar's close`);
     assert.deepStrictEqual([out.o, out.h, out.l, out.c], [c.o, c.h, c.l, c.c], `bar ${i}`);
-    assert.deepStrictEqual(out.sweep, (o => (o ? { of: `previous 4h ${o.side === 'both' ? 'high and low' : o.side}`, closedBack: o.closedBack, closedBeyond: o.closedBeyond } : null))(CF.prevSweep(c, s.candles[j - 1] || null)), `bar ${i}`);
+    assert.deepStrictEqual(out.sweep, (o => (o ? { of: `previous 4h ${o.side === 'both' ? 'high and low' : o.side}`, closedBack: o.closedBack, closedBeyond: o.closedBeyond, prevHigh: s.candles[j - 1].h, prevLow: s.candles[j - 1].l } : null))(CF.prevSweep(c, s.candles[j - 1] || null)), `bar ${i}`);
     // Bars after bar i, however wild, never change the candle the series says was completed by bar i.
     const wild = [...cut, ...b.slice(i + 1).map(x => ({ ...x, h: x.h + 40, l: x.l - 40, c: x.c + 7 }))];
     const ws = CF.completedSeries(wild, 240, 3);

@@ -152,3 +152,36 @@ test('the adversarial answers (tests/fixtures/read-score/adversarial.json): own-
   }
 });
 
+
+test('opposingFact: the candle line\'s one-sided sweep words ("traded above the previous 1h high, closed above it"), both sides; never a bare "closed above it"', () => {
+  for (const [ctx, text] of [[DOWN_1H, 'The 1h traded above the previous 1h high, closed above it.'], [UP_1H, 'The 1h traded below the previous 1h low, closed below it, against the long.'],
+    [DOWN_1H, 'Traded above the previous 1h high, closed above it on the 1h.']])
+    assert.strictEqual(R.opposingFact(text, ctx), true, text);
+  for (const [ctx, text] of [
+    [DOWN_1H, 'The 1h touched session POC (closed above it: breakout).'], [DOWN_1H, 'The 1h closed above it.'],
+    [DOWN_1H, 'The 1h traded below the previous 1h low, closed below it.'], [UP_1H, 'The 1h traded above the previous 1h high, closed above it.'],
+    [DOWN_1H, 'The 1h never traded above the previous 1h high, closed above it.'], [DOWN_1H, 'If the 1h traded above the previous 1h high, closed above it, I would stand aside.'],
+    [DOWN_1H, 'The 1h traded above the previous 1h high, closed on it.'], [DOWN_1H, 'The 1h swept above the previous 1h high, closed back below it.']])
+    assert.strictEqual(R.opposingFact(text, ctx), false, text);
+});
+
+test('opposingFact reads every one-sided closed-beyond clause the candle line renders (the two can\'t drift apart)', () => {
+  const B = require('../../scripts/lib/trading/briefing');
+  const clause = (side, c) => {
+    const sweep = { of: `previous 1h ${side}`, closedBack: false, closedBeyond: side, prevHigh: 104, prevLow: 98 };
+    const cand = { closedAt: '2021-05-11T14:00:00.000Z', o: 101, h: 106, l: 96, c, pattern: 'none', closeLocation: null, rangeAtr: null, volRatio: null, levels: {}, reactions: null, sweep };
+    const line = B.candleLines({ candles: { '1h': cand }, swingTargets: { above: [], below: [] } }, () => '10:00')[0];
+    return /; (traded [^;]*)\.$/.exec(line)[1];
+  };
+  const up = clause('high', 105);
+  const down = clause('low', 97);
+  assert.match(up, /^traded above the previous 1h high, closed above it$/);
+  assert.match(down, /^traded below the previous 1h low, closed below it$/);
+  assert.strictEqual(R.opposingFact(`The 1h ${up}.`, DOWN_1H), true, up);
+  assert.strictEqual(R.opposingFact(`The 1h ${down}.`, UP_1H), true, down);
+  assert.strictEqual(R.opposingFact(`The 1h ${up}.`, UP_1H), false, 'with its label: no conflict');
+  // A close exactly on the previous high is not a close above it.
+  const on = clause('high', 104);
+  assert.match(on, /closed on it$/);
+  assert.strictEqual(R.opposingFact(`The 1h ${on}.`, DOWN_1H), false, on);
+});

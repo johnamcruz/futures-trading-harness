@@ -8,7 +8,8 @@
  *
  *   opposingFact(text, { labels })  a fact against a frame labelled up or down, the frame named next to it: its break
  *                   (CHoCH or BOS the other way), its candle (that side's engulfing, a displacement that way, closed
- *                   above its high / below its low); "1h ... CHoCH up" (within a few words, no other frame named in
+ *                   above its high / below its low, or the candle line's "traded above the previous 1h high, closed
+ *                   above it" and its mirror); "1h ... CHoCH up" (within a few words, no other frame named in
  *                   between) or "CHoCH up on the 1h". Not when negated, needed or absent ("no", "without", "need(s)",
  *                   "would need", "require(s)", "wait / watch / look for", "only after", "until", "absent" before it;
  *                   "no", "not", any n't, "without", "need", "lack(s)", "missing" between; "absent", "none", "not
@@ -85,7 +86,10 @@ const AFTER_FACT = gap('15');
 /** The facts against a label: each pattern's first group is the frame-to-fact gap. */
 function opposing(tf, label) {
   const up = label === 'down'; // the other way
-  const facts = [`(?:choch|bos)\\s+${up ? 'up' : 'down'}`, `${up ? 'bullish' : 'bearish'} engulfing`, `displacement\\s+${up ? 'up' : 'down'}`, `closed ${up ? 'above its high' : 'below its low'}`];
+  const facts = [`(?:choch|bos)\\s+${up ? 'up' : 'down'}`, `${up ? 'bullish' : 'bearish'} engulfing`, `displacement\\s+${up ? 'up' : 'down'}`, `closed ${up ? 'above its high' : 'below its low'}`,
+    // The candle line's one-sided words (briefing.js sweepText), anchored on the previous candle's extreme: never a bare
+    // "closed above it", which a touch's "(closed above it: breakout)" also says.
+    `traded ${up ? 'above' : 'below'} the previous \\d+[mh] ${up ? 'high' : 'low'}, closed ${up ? 'above' : 'below'} it`];
   // A frame named right after the fact owns it ("The 1h stays up, a bearish engulfing on the 15m" is the 15m's).
   const owned = '(?![^.\\n;?]{0,15}?\\b(?:on|in|for) (?:the )?\\d+[mh]\\b)';
   return facts.flatMap(f => [new RegExp(`\\b${tf}\\b${NEAR}\\b${f}\\b${owned}`, 'gi'), new RegExp(`\\b${f}\\b${AFTER_FACT}\\b(?:on|in|for) (?:the )?${tf}\\b`, 'gi')]);
