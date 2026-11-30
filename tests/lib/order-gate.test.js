@@ -3296,6 +3296,7 @@ test('briefing-age: an autonomous entry on a bar briefing older than 3 of its ba
   const stale = run();
   assert.strictEqual(stale.length, 1);
   assert.match(stale[0], /Stale data: the MNQ bar briefing's bar \(at 2026-10-07T13:48:00.000Z\) closed 9\.5 min ago, over the 9 min limit/);
+  assert.match(stale[0], /\(the signal age limit: \d+ bars of [^,]+, with its maximum and cap\): no entry on it/); // round 2 of the review of fix/risk-manager-verdict-wording
   // Exits, protective stops: never held.
   assert.deepStrictEqual(run({}, entryOrder({ side: 'sell', rationale: '[exit] flatten', stopLossBracket: undefined })), []);
   assert.deepStrictEqual(run({}, entryOrder({ side: 'sell', type: 'stop', stopPrice: 21480, rationale: '[protect] stop for the long', stopLossBracket: undefined })), []);

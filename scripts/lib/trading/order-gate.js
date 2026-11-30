@@ -93,7 +93,7 @@ function briefingAgeRefusal(config, root, now) {
   if (!Number.isFinite(closed)) return `The ${fam} bar briefing (bar at ${b.asOf}) has no readable close time: its data's age can't be checked, so no entry this cycle.`;
   const age = (now.getTime() - closed) / 60000;
   if (age <= limit) return null;
-  return `Stale data: the ${fam} bar briefing's bar (at ${b.asOf}) closed ${age.toFixed(1)} min ago, over the ${limit} min limit (the signal age limit: ${config.signalMaxAgeBars || GATE.signalMaxAgeBars} bars of ${tf || '1 minute (no readable timeframe)'}, with its ceiling and cap): no entry on it. The cycle took too long; report the block and end the cycle (trade-session step 6). The next bar's cycle decides on fresh data. Exits, stops and closes are never held by this.`;
+  return `Stale data: the ${fam} bar briefing's bar (at ${b.asOf}) closed ${age.toFixed(1)} min ago, over the ${limit} min limit (the signal age limit: ${config.signalMaxAgeBars || GATE.signalMaxAgeBars} bars of ${tf || '1 minute (no readable timeframe)'}, with its maximum and cap): no entry on it. The cycle took too long; report the block and end the cycle (trade-session step 6). The next bar's cycle decides on fresh data. Exits, stops and closes are never held by this.`;
 }
 
 /** True when `b` is a stop bracket: {ticks: a whole number above 0, type: "stop" | "trailing_stop"}. */

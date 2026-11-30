@@ -28,6 +28,7 @@
  *   tagged(setup, name)                  whether an entry tagged `name` is on the setup
  *   reasonCheck(text, facts)             checkReasons plus every setup's steps, one by one
  *   renderCheck(result)                  the check as text, for the roles
+ *   LABEL                                a claim kind's display label where it differs (verdict-skip: ceiling-skip)
  */
 
 const STEPS = ['hard stops', 'trend rule', 'room', 'multi-timeframe read', 'skip rules', 'confluence', 'secondary context'];
@@ -523,5 +524,5 @@ function renderCheck(r) {
 
 module.exports = {
   STEPS, NONE, setupSteps, setupExpectation, composedSetup, composedSetupsFrom, tagged, expectedDecision, expectedForEntry, clausesOf, checkClaim, checkReasons,
-  trendRuleOf, factsFromBriefing, reasonCheck, renderCheck,
+  trendRuleOf, factsFromBriefing, reasonCheck, renderCheck, LABEL,
 };

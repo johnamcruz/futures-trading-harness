@@ -105,6 +105,24 @@ test('reason_check: the MCP tool and the CLI give the operation\'s text', async 
   assert.strictEqual(cli, want);
 });
 
+// Round 2 of the review of fix/risk-manager-verdict-wording: with json the claims carry a display label beside the
+// unchanged kind (ceiling-skip, no-ceiling), as the text does; a quoted claim by its label beside an approval is no veto.
+test('reason_check json: each claim has a label beside its kind; the two policy kinds are labelled ceiling-skip and no-ceiling', () => {
+  const { verdictOf } = require('../../scripts/lib/trading/roles-ran');
+  const h = home();
+  prop.appendVerdict(h, { at: '2026-06-10T13:57:04.000Z', strategy: 'prop_portfolio', component: 'keltner', symbol: 'MNQ', contractId: 'MNQ:2026-06', direction: 'short', action: 'skip', maxSize: 0, contract: null, reason: 'cushion', expiresAt: '2026-06-10T13:57:04.000Z' });
+  const json = JSON.parse(check({ symbol: 'MNQ', reasons: 'CYCLE RESULT: no-trade - prop_portfolio ceiling is skip; no active policy ceiling', json: true }, ctx(h)).text);
+  const by = Object.fromEntries(json.claims.map(c => [c.kind, c.label]));
+  assert.strictEqual(by['verdict-skip'], 'ceiling-skip');
+  assert.strictEqual(by['no-verdict'], 'no-ceiling');
+  for (const c of json.claims) if (!['verdict-skip', 'no-verdict'].includes(c.kind)) assert.strictEqual(c.label, c.kind, c.kind);
+  const approval = 'Size: 3\nVERDICT: APPROVE - size 3, risk $150.00, trade_lifecycle long, 2.1R\nFACTS: window opening drive; trend long allowed';
+  for (const c of json.claims) {
+    const quoted = JSON.stringify({ label: c.label, check: c.check, clause: c.clause, why: c.why });
+    assert.strictEqual(verdictOf(`${quoted}\n${approval}`), 'APPROVE', quoted);
+  }
+});
+
 test('reason_check: the runner\'s bar-less skip (no attempt) is the verdict the model was shown: kept, its component traded through it', () => {
   const h = home();
   // prop/live-runner.js screen with no attempt: no bar, expiresAt = at, contract null.
