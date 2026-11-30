@@ -451,9 +451,14 @@ function restatableSizes(text, { root = null } = {}) {
  * word, no value stating a size (statesSizeValue), no refusal sentence, strong refusal or refusing prose. The list's
  * lines (its sizes compared later: restatableSizes), or null.
  */
-const STOP_VALUE = /\b\d+(?:\.\d+)?\s*(?:ticks?|points?|pts?|ATR)\b|\b\d+-tick\b|\b\d+(?:\.\d+)?R\b|\d+\.\d+|\b\d{3,}\b|\$\d+|\b(?:swing|entry|level|bracket|vwap|structure)\b/i;
-// (A bare "here" places nothing, so STOP_VALUE already leaves it a refusal.)
-const STOP_REFUSAL = /\bthis\s+trade\b|\bfor\s+(?:the\s+day|today)\b/i;
+// A stop's distance or price anywhere in the value ("86 ticks", "a 40-tick stop", "2 ATR", "2R", "18754.50", "875"; a
+// number before %, dollars or "down" is none), "$n at risk", or a placement it opens with ("at / above / below / beyond /
+// behind / past / over / under the ...", "on the right side of the ...", "bracket attached").
+const STOP_VALUE = /\b\d+(?:\.\d+)?\s*(?:ticks?|points?|pts?|ATR)\b|\b\d+-tick\b|\b\d+(?:\.\d+)?R\b|\d+\.\d+|\b\d{3,}\b(?!\s*(?:%|dollars?\b|down\b))|\$\d+(?:\.\d+)?\s+at\s+risk\b/i;
+const STOP_PLACE = /^[^A-Za-z0-9]*(?:(?:at|above|below|beyond|behind|past|over|under)\s+the\b|on\s+the\s+right\s+side\s+of\s+the\b|bracket\s+attached\b)/i;
+// A Stop value that stops the trade whatever it places: "this trade", "for the day / today", out, off, no, too, can't,
+// leave, nothing, trading, losses, hit, "down on", "over the ... cap", "past the daily".
+const STOP_REFUSAL = /\bthis\s+trade\b|\bfor\s+(?:the\s+day|today)\b|\b(?:out|off|no|too|cannot|leave|nothing|trading|losses|hit)\b|\bcan['’]t\b|\bdown\s+on\b|\bover\s+the\s+(?:\S+\s+)?cap\b|\bpast\s+the\s+daily\b/i;
 // Label words that stop a list's trade beyond REFUSALS ("- **Stopped:** for the day", "- **Done:** for today").
 const LABEL_REFUSALS = new Set(['stopped', 'stopping', 'halt', 'halted', 'done']);
 function listUnder(lines, i) {
@@ -465,9 +470,10 @@ function listUnder(lines, i) {
     block.push(lines[k]);
     const item = LABELLED_ITEM.exec(lines[k]);
     const value = item ? item[2] : lines[k];
-    // A "Stop:" label is the stop-loss when its value places a stop (a distance, a price, a risk, a swing or the entry)
-    // and stops no trade ("this trade", "for the day", "for today"); its value's other checks still apply.
-    const stopLoss = firstWord(item ? item[1] : '') === 'stop' && STOP_VALUE.test(item ? item[2] : '') && !STOP_REFUSAL.test(item ? item[2] : '');
+    // A "Stop:" label is the stop-loss when its value places a stop (STOP_VALUE, STOP_PLACE) and stops no trade
+    // (STOP_REFUSAL); its value's other checks still apply.
+    const stopValue = item ? item[2] : '';
+    const stopLoss = firstWord(item ? item[1] : '') === 'stop' && (STOP_VALUE.test(stopValue) || STOP_PLACE.test(stopValue)) && !STOP_REFUSAL.test(stopValue);
     if (item && (!item[2].trim() || ((REFUSALS.has(firstWord(item[1])) || LABEL_REFUSALS.has(firstWord(item[1]))) && !stopLoss))) return null;
     if (REFUSALS.has(firstWord(value)) || statesSizeValue(value) || statesRefusal(lines[k])) return null;
     // An item's label and value read together ("- trim: to 2", "- **Loss limit:** hit"), a continuation line whole.
