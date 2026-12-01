@@ -36,9 +36,11 @@ Summary (MNQ 3m, 00:48 ET):
 - News: no blackout ahead.
 - Room above (R = the 3m reference stop): VWAP (session) 27073.3 (19.55 pts, 3.81R), prior VAH 27075.25 (21.42 pts, 4.18R), round number 27100 (46.25 pts, 9.02R).
 - Room below (R = the 3m reference stop): session POC 27035.75 (17.91 pts, 3.49R), session VAL 27019.25 (34.44 pts, 6.72R), round number 27000 (53.75 pts, 10.48R).
+- Level session POC 27035.75 (18 below): accepted-above: the crossing bar (1 bar ago) traded 18 ticks (0.45 x 3m ATR(14)) above it, vol 0.37x; 2 closes above it.
+- Level session VAL 27019.25 (34.5 below): swept-reclaimed: the sweep bar (7 bars ago) traded 12 ticks (0.3 x 3m ATR(14)) below it, vol 0.93x; closed back above it in 1 bar.
+- Level session VAH 27110 (56.25 above): untouched (no bar within reach in the last 39 bars).
 - Level 15m swing high 27135.75 (82 above): untouched (no bar within reach in 81 bars of the session).
 - Level prior RTH high 27155.75 (102 above): untouched (no bar within reach in 136 bars of the session).
-- Level prior VAL 26843 (210.75 below): untouched (no bar within reach in 136 bars of the session).
 - Broker bar fields (last 3 bars, oldest first): ext.a -0.5/-1/0.6; ext.b.flag false/true/false; ext.b.n 6/0/1; flow.complete true/true/true; flow.ofiTrade 0.412/0.98/0.84; flow.windows.3.delta 38/98/384; +3 more.
 - 3m (entry candle, timing, closed 00:48): displacement up, close top third, range 1.56 ATR, vol 1.79x, net 1.46 ATR, momentum up; traded above the previous 3m high, closed above it.
 - 15m (setup candle, closed 00:45): inside, 1 in a row inside the 00:15 candle 27016.25-27044.25, close top third, range 0.53 ATR, vol 0.45x; touched session POC (closed above it: breakout).
@@ -142,7 +144,9 @@ Summary (MNQ 3m, 10:33 ET):
 - Room above (R = the 3m reference stop): overnight low 27344.25 (18.75 pts, 1.29R), session VAL 27344.75 (19.36 pts, 1.33R), opening range low 27353.5 (28 pts, 1.93R).
 - Room below (R = the 3m reference stop): round number 27300 (25.5 pts, 1.76R), day low / IB low / session low / 15m swing low 27298.5 (27 pts, 1.86R), prior VAL 27246.5 (78.96 pts, 5.44R).
 - Level overnight low 27344.25 (18.75 above): swept-open: the sweep bar (this bar) traded 91 ticks (0.74 x 3m ATR(14)) below it, vol 1.17x; 1 close below it of 2 needed, none back.
+- Level session VAL 27344.75 (19.25 above): swept-open: the sweep bar (this bar) traded 123 ticks (1 x 3m ATR(14)) below it, vol 1.17x; 1 close below it of 2 needed, none back.
 - Level 15m swing low 27298.5 (27 below): untouched (no bar within reach in 11 bars of the session).
+- Level session POC 27380.25 (54.75 above): accepted-below: the crossing bar (5 bars ago) traded 123 ticks (1 x 3m ATR(14)) below it, vol 0.97x; 6 closes below it.
 - Level prior VAL 27246.5 (79 below): untouched (no bar within reach in 331 bars of the session).
 - Level 15m swing high 27435 (109.5 above): untouched (no bar within reach in 16 bars of the session).
 - This bar's close: crossed below the opening range low.

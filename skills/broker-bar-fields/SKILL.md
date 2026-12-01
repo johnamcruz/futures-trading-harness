@@ -50,6 +50,10 @@ printed is `unknown`), at the level you would enter, not mid-range:
    net value = a move without aggression: caution. Stacked sell runs at a
    high = the push up rejected; at a low, stacked buy runs = the push down
    rejected.
+   At a `Level` line for the session VAL, VAH or POC (location,
+   `vwap-volume-profile`) this is the entry read: the values on its named
+   bar with your side at the level = buyers or sellers in control there;
+   against it, or a big candle on small net value = not confirmed, wait.
 3. **The swings line**: price against the running value across the two swings
    of a side. A higher high in price on a lower running value = not backed
    by aggression, a warning near highs; a lower low on a higher value, the

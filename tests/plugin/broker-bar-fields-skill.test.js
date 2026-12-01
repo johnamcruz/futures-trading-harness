@@ -23,7 +23,7 @@ test('broker-bar-fields: the sections in order, small, a read never a veto, one 
   assert.match(data.description, /^Use when /);
   const at = ['## When to Use', '## How It Works', '## Examples'].map(h => text.indexOf(`\n${h}\n`));
   assert.ok(at.every(i => i > 0) && at[0] < at[1] && at[1] < at[2]);
-  assert.ok(Buffer.byteLength(body) <= 4200, `${Buffer.byteLength(body)} bytes`);
+  assert.ok(Buffer.byteLength(body) <= 4300, `${Buffer.byteLength(body)} bytes`);
   const f = flat(text);
   for (const pin of [
     'A read, never a veto and never a setup',

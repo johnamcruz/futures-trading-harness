@@ -17,8 +17,7 @@ hypotheses; a missing field is `unknown`.
 **Levels**: prior RTH `day.priorRth.high`, `day.priorRth.low`,
 `day.priorRth.close`; overnight `m3.overnight.high`, `m3.overnight.low`;
 opening range `m3.today.openingRange` (the first 15 minutes from 09:30 ET;
-null until formed); IB
-`m3.today.ibHigh`, `m3.today.ibLow`; VWAP `m3.vwap.rth`,
+null until formed); IB `m3.today.ibHigh`, `m3.today.ibLow`; VWAP `m3.vwap.rth`,
 `m3.vwap.session` (`m3.vwap.applies`); prior value `day.priorProfile.vah`,
 `day.priorProfile.val`, `day.priorProfile.poc`; session value
 `m3.sessionProfile.vah`, `m3.sessionProfile.val`, `m3.sessionProfile.poc`;
@@ -55,9 +54,9 @@ RTH VWAP held (+R), the IB lost (-0.22R/-0.19R).
 - acceptance: closes beyond that hold (`breakout-vs-fakeout`);
 - sweep: `breakout-vs-fakeout` (`m3.sweeps`);
 - none yet: not reached. No reaction is not a rejection.
-- `Level` lines: state (untouched, held, held-absorbed = effort without
-  result, swept-reclaimed, swept-accepted, swept-open); measures: the bar
-  named; counts: the sequence.
+- `Level` lines (the session profile's too): untouched, held,
+  held-absorbed = effort without result, swept-*; the POC: tested, crossed,
+  accepted, crossed-back.
 
 A level may be a first touch or a later one: say which, from the candles shown; else `unknown`. No call until the close; wicks are information, not signals.
 

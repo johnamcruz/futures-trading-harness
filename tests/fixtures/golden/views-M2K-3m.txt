@@ -29,6 +29,8 @@ Summary (M2K 3m, 06:33 ET):
 - News: no blackout ahead.
 - Room above (R = the 3m reference stop): session VAH 2283.8 (0.75 pts, 2.46R), prior POC 2284.5 (1.38 pts, 4.52R), session high / overnight high 2286.7 (3.6 pts, 11.79R).
 - Room below (R = the 3m reference stop): prior VAL 2282.7 (0.44 pts, 1.44R), VWAP (session) 2281.88 (1.22 pts, 3.99R), session POC / 15m swing low 2280.4 (2.7 pts, 8.84R).
+- Level session VAH 2283.8 (0.7 above): swept-reclaimed: the sweep bar (3 bars ago) traded 6 ticks (0.98 x 3m ATR(14)) above it, vol 0.89x; closed back below it in 3 bars.
+- Level session POC 2280.4 (2.7 below): untouched (no bar within reach in the last 39 bars).
 - Level 15m swing low 2280.4 (2.7 below): untouched (no bar within reach in 36 bars of the session).
 - Level 15m swing low 2279.2 (3.9 below): untouched (no bar within reach in 71 bars of the session).
 - Level 15m swing low 2278.6 (4.5 below): untouched (no bar within reach in 86 bars of the session).
@@ -131,6 +133,7 @@ Summary (M2K 3m, 12:33 ET):
 - Level 15m swing low 2254.4 (9.3 below): untouched (no bar within reach in 16 bars of the session).
 - Level prior RTH low 2275.6 (11.9 above): swept-accepted: the sweep bar (56 bars ago) traded 11 ticks (0.59 x 3m ATR(14)) below it, vol 3.92x; 57 closes below it.
 - Level overnight low 2277.5 (13.8 above): swept-accepted: the sweep bar (56 bars ago) traded 30 ticks (1.6 x 3m ATR(14)) below it, vol 3.92x; 57 closes below it.
+- Level prior VAL 2282.7 (19 above): swept-accepted: the sweep bar (57 bars ago) traded 46 ticks (2.45 x 3m ATR(14)) below it, vol 3.7x; 58 closes below it.
 - This bar's close: 20+ closes in a row below prior value.
 - Broker bar fields (last 3 bars, oldest first): ext.a -0.7/0.9/0.4; ext.b.flag true/false/false; ext.b.n 5/6/0; flow.complete true/true/true; flow.ofiTrade -0.271/0.217/0.011; flow.windows.3.delta -205/-108/-32; +3 more.
 - 3m (entry candle, timing, closed 12:33): no pattern, close top third, range 1.07 ATR, vol 0.98x; traded above the previous 3m high, closed above it; touched CRT 4h range low (plain); touched 1h fvg low (2262.7).
@@ -233,7 +236,9 @@ Summary (M2K 3m, 09:51 ET):
 - Level overnight low 2262.5 (1.3 above): swept-open: the sweep bar (this bar) traded 13 ticks (0.44 x 3m ATR(14)) below it, vol 2.04x; 1 close below it of 2 needed, none back.
 - Level prior VAL 2257.9 (3.3 below): untouched (no bar within reach in 315 bars of the session).
 - Level prior RTH low 2254.4 (6.8 below): untouched (no bar within reach in 315 bars of the session).
+- Level session VAL 2268.5 (7.3 above): swept-accepted: the sweep bar (5 bars ago) traded 18 ticks (0.61 x 3m ATR(14)) below it, vol 3.4x; 6 closes below it.
 - Level prior VAH 2269.3 (8.1 above): swept-reclaimed: the sweep bar (1 bar ago) traded 3 ticks (0.1 x 3m ATR(14)) above it, vol 1.49x; closed back below it in 1 bar.
+- Level session POC 2282.8 (21.6 above): accepted-below: the crossing bar (6 bars ago) traded 69 ticks (2.32 x 3m ATR(14)) below it, vol 12.51x; 7 closes below it.
 - This bar's close: crossed below the opening range low; 5 closes in a row back inside prior value (the RTH open was above it).
 - Broker bar fields (last 3 bars, oldest first): ext.a 1/0.5/0; ext.b.flag false/true/false; ext.b.n 3/4/5; flow.complete true/true/true; flow.ofiTrade -0.957/0.699/-0.327; flow.windows.3.delta -2893/145/-836; +3 more.
 - 3m (entry candle, timing, closed 09:51): bearish engulfing, close bottom third, range 2.77 ATR, vol 2.04x, net 2.47 ATR, momentum down; traded below the previous 3m low, closed below it; broke below prior RTH close (breakout), broke below opening range low (breakout), broke below prior POC (breakout), broke below 1h swing low 2265.6 (breakout), +5 more.
@@ -337,7 +342,9 @@ Summary (M2K 3m, 10:06 ET):
 - Level prior RTH low 2254.4 (0.9 above): swept-open: the sweep bar (this bar) traded 13 ticks (0.4 x 3m ATR(14)) below it, vol 1.21x; 1 close below it of 2 needed, none back.
 - Level prior VAL 2257.9 (4.4 above): swept-accepted: the sweep bar (1 bar ago) traded 27 ticks (0.84 x 3m ATR(14)) below it, vol 2.31x; 2 closes below it.
 - Level overnight low 2262.5 (9 above): swept-accepted: the sweep bar (3 bars ago) traded 29 ticks (0.9 x 3m ATR(14)) below it, vol 0.71x; 4 closes below it.
+- Level session VAL 2266.5 (13 above): swept-accepted: the sweep bar (10 bars ago) traded 18 ticks (0.56 x 3m ATR(14)) below it, vol 3.4x; 11 closes below it.
 - Level prior VAH 2269.3 (15.8 above): swept-reclaimed: the sweep bar (6 bars ago) traded 3 ticks (0.09 x 3m ATR(14)) above it, vol 1.49x; closed back below it in 1 bar.
+- Level session POC 2282.7 (29.2 above): accepted-below: the crossing bar (11 bars ago) traded 69 ticks (2.14 x 3m ATR(14)) below it, vol 12.51x; 12 closes below it.
 - This bar's close: 2 closes in a row below prior value.
 - Broker bar fields (last 3 bars, oldest first): ext.a 0.6/0.1/-0.4; ext.b.flag false/false/true; ext.b.n 1/2/3; flow.complete true/true/true; flow.ofiTrade -0.159/-0.811/-1; flow.windows.3.delta null/-3677/-5244; +3 more.
 - 3m (entry candle, timing, closed 10:06): no pattern, close bottom third, range 0.93 ATR, vol 1.21x; traded below the previous 3m low, closed below it; touched prior RTH low (closed below it: breakout).

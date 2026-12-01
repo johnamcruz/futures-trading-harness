@@ -26,12 +26,12 @@ const BROKER = G.served(G.broker(G.load(G.SERIES.find(s => s.label === 'MNQ 3m')
 // The server's words in the approved shape (a signed share at 2 digits, a boolean); the fixture bars carry both.
 const DOCS = { 'flow.ofiTrade': { meaning: 'signed share of the bar, -1 to 1', digits: 2 }, 'flow.complete': { meaning: 'true when the bar is complete' } };
 const etClock = iso => new Intl.DateTimeFormat('en-GB', { timeZone: 'America/New_York', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(iso));
-const withValues = s => (s.state.startsWith('swept') || s.state === 'held-absorbed') && s.barsAgo <= T.analysis().levelStates.maxAgeBars;
+const withValues = s => (/^(swept|crossed|accepted|tested)/.test(s.state) || s.state === 'held-absorbed') && s.barsAgo <= T.analysis().levelStates.maxAgeBars;
 const described = (n, docs = DOCS, bars = BROKER) => B.buildBriefing({ symbol: 'MNQ', bars: bars.slice(0, n), minutes: 3, blackouts: { items: [] }, barFieldDocs: docs });
 // A fixture briefing (780 bars) with a swept state whose probe bar is older than the last 3 bars (neither the last bar nor
 // one the main line shows) and within levelStates.maxAgeBars, and an accepted one older than it; HELD (875 bars) has a
 // recent quiet `held` state. The tests below assert each is there.
-const N = 780;
+const N = 705;
 const HELD = 875;
 
 test('every line the briefing said before is still there, in order, byte for byte: the level lines are additions only', () => {
@@ -47,7 +47,7 @@ test('the states are data in the runner briefing, named from the set, one line e
   const b = build(1300);
   const states = b.sections.m3.data.levelStates;
   assert.ok(Array.isArray(states) && states.length > 0);
-  for (const s of states) assert.ok(LS.STATES.includes(s.state) && T.analysis().levelStates.levels[s.name] === s.side, s.name);
+  for (const s of states) assert.ok((s.side === 'mid' ? LS.MID_STATES : LS.STATES).includes(s.state) && T.analysis().levelStates.levels[s.name] === s.side, s.name);
   const text = B.renderBriefing(b, { now: NOW });
   assert.strictEqual(text.split('\n').filter(l => LEVEL.test(l)).length, states.length);
   assert.ok(!/ levelStates: /.test(text.split('Detail by timeframe:')[1]), 'said once, in the summary');
@@ -150,8 +150,8 @@ test('H6: an overnight level is read from the RTH open on, never on the bars tha
 });
 
 test('H6: the briefing holds a level line\'s values to levelStates.fieldBytes, whole fields, the rest counted', () => {
-  // Six long-named fields on every bar (about 45 bytes each shown), so their values pass the budget together.
-  const keys = Array.from({ length: 6 }, (_x, k) => `aLongFieldNameThatTakesRoomOnTheLine${k}`);
+  // Ten long-named fields on every bar (about 45 bytes each shown), so their values pass the budget together.
+  const keys = Array.from({ length: 10 }, (_x, k) => `aLongFieldNameThatTakesRoomOnTheLine${k}`);
   const long = BROKER.slice(0, N).map((x, i) => ({ ...x, ext2: Object.fromEntries(keys.map((key, k) => [key, (i * 7 + k) % 100])) }));
   const many = Object.fromEntries(keys.map(key => [`ext2.${key}`, { meaning: `the server's words for ${key}` }]));
   const budget = T.analysis().levelStates.fieldBytes;
@@ -168,7 +168,7 @@ test('H6: the briefing holds a level line\'s values to levelStates.fieldBytes, w
 
 test('F2: a probe bar exactly levelStates.maxAgeBars old still prints its values (the limit is inclusive); one bar older does not', () => {
   const max = T.analysis().levelStates.maxAgeBars;
-  const s0 = described(N).sections.m3.data.levelStates.find(s => s.fields);
+  const s0 = described(N).sections.m3.data.levelStates.find(s => s.fields && s.state.startsWith('swept'));
   const at = described(N + (max - s0.barsAgo)).sections.m3.data.levelStates.find(s => s.name === s0.name);
   assert.deepStrictEqual([at.state, at.index, at.barsAgo], [s0.state, s0.index, max], 'the same sweep, now maxAgeBars old');
   assert.ok(at.fields, 'exactly at the limit: values');
@@ -184,4 +184,43 @@ test('G1: a root with no tick in the contract table gets no level states (never 
   assert.ok(!b.sections.m3.data.levelStates || b.sections.m3.data.levelStates.length === 0);
   assert.ok(!B.renderBriefing(b, { now: NOW }).split('\n').some(l => LEVEL.test(l)), 'no Level line');
   assert.ok(build(1300).sections.m3.data.levelStates.length > 0, 'the same bars on a listed root do have states');
+});
+
+test('the developing session profile levels (session VAH, VAL, POC) are Level lines, each read against its own value bar by bar: no look-ahead', () => {
+  const { sessionProfileAt } = require('../../scripts/lib/trading/market-snapshot');
+  const bars = normalizeBars(BROKER.slice(0, N));
+  // The profile as of bar j reads bars 0..j only: the same on the bars cut at j.
+  for (const j of [N - 40, N - 20, N - 5, N - 1]) assert.deepStrictEqual(sessionProfileAt(bars, j), sessionProfileAt(bars.slice(0, j + 1), j), `bar ${j}`);
+  const b = described(N);
+  const states = b.sections.m3.data.levelStates;
+  const session = states.filter(s => /^session (VAH|VAL|POC)$/.test(s.name));
+  assert.ok(session.length > 0, 'a session profile level is among the nearest');
+  const sides = { 'session VAH': 'high', 'session VAL': 'low', 'session POC': 'mid' };
+  for (const s of session) assert.strictEqual(s.side, sides[s.name]);
+  const text = B.renderBriefing(b, { now: NOW });
+  for (const s of session) assert.ok(text.split('\n').some(l => l.startsWith(`- Level ${s.name} `)), s.name);
+  // The state is the one computed from the level's value as of each bar (the bar before it), end to end.
+  const { tickOf } = require('../../scripts/lib/trading/contracts');
+  const tick = tickOf('MNQ');
+  const onTick = x => Math.round(x / tick) * tick;
+  for (const s of session) {
+    const key = { 'session VAH': 'vah', 'session VAL': 'val', 'session POC': 'poc' }[s.name];
+    const from = Math.max(LS.spanStart(bars), bars.length - T.analysis().levelStates.movingBars);
+    const series = new Array(bars.length);
+    for (let j = from; j < bars.length; j += 1) series[j] = onTick(sessionProfileAt(bars, j)[key]);
+    const again = LS.stateOf(bars, { name: s.name, price: s.price, side: s.side, series }, { tick, atr: require('../../scripts/lib/trading/indicators').atr(bars).filter(Number.isFinite).pop() });
+    assert.strictEqual(again.state, s.state, s.name);
+  }
+});
+
+test('a session younger than levelStates.movingMinBars bars has no session profile Level line (a profile of a few bars has no value area to read)', () => {
+  const min = T.analysis().levelStates.movingMinBars;
+  const all = normalizeBars(BROKER);
+  const age = n => n - LS.spanStart(all.slice(0, n));
+  const young = all.findIndex((_, i) => i > 100 && age(i + 1) === min - 2) + 1;
+  const ripe = all.findIndex((_, i) => i > 100 && age(i + 1) === min + 20) + 1;
+  assert.ok(young > 0 && ripe > young);
+  const names = n => described(n).sections.m3.data.levelStates.map(s => s.name);
+  assert.ok(!names(young).some(x => /^session (VAH|VAL|POC)$/.test(x)), `young ${young}`);
+  assert.ok(names(ripe).some(x => /^session (VAH|VAL|POC)$/.test(x)), `ripe ${ripe}`);
 });

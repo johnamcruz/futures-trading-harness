@@ -157,7 +157,7 @@ test('one definition of the reclaim: sweeps() and the state agree on a reclaim w
 test('statesFor: the config\'s levels only, the nearest maxLevels to price, one per side and price; current-session extremes are not levels', () => {
   const named = [['day high', 21500], ['prior RTH high', 21410], ['prior VAH', 21410], ['overnight low', 21380], ['session high', 21420], ['1h swing low', 21300], ['prior RTH low', 21200], ['overnight high', 21450], ['VWAP (rth)', 21401]];
   const got = LS.statesFor(named, { price: 21400 });
-  assert.deepStrictEqual(got.map(x => x.name), ['prior RTH high', 'overnight low', 'overnight high', '1h swing low'].slice(0, CFG.maxLevels));
+  assert.deepStrictEqual(got.map(x => x.name), ['prior RTH high', 'overnight low', 'overnight high', '1h swing low', 'prior RTH low'].slice(0, CFG.maxLevels));
   assert.ok(got.every(x => CFG.levels[x.name] === x.side));
   assert.ok(!got.some(x => /^(day|session) /.test(x.name) || x.name === 'prior VAH'), 'the day\'s and session\'s own extremes, and a duplicate price, are out');
   assert.deepStrictEqual(LS.statesFor(named, { price: 21400, skip: n => /^overnight/.test(n) }).map(x => x.name), ['prior RTH high', '1h swing low', 'prior RTH low']);
@@ -261,4 +261,121 @@ test('G2: a bar exactly at the touch reach counts (touchAtr x ATR in ticks can l
   const seven = LS.stateOf(at(99.93), level, { tick, atr });
   assert.deepStrictEqual([seven.state, seven.short], ['held', 7]);
   assert.strictEqual(LS.stateOf(at(99.92), level, { tick, atr }).state, 'untouched', '8 ticks short: beyond the reach');
+});
+
+// The developing POC: a two-sided level (config side 'mid'). Price sits on one side; the states name the side, never "beyond".
+// POC 21400; the bars are 30 quiet ones at 21420 (out of reach), then the scenario. `flip` reads a state on the mirrored bars.
+const POC = { name: 'session POC', price: 21400, side: 'mid' };
+const flip = st => st.replace(/above|below/, w => (w === 'above' ? 'below' : 'above'));
+const aloft = extra => stamp([...Array.from({ length: 30 }, () => bar(21420, 21422, 21418, 21420, 1000)), ...extra]);
+const midBoth = extra => {
+  const bars = aloft(extra);
+  return { up: LS.stateOf(bars, POC, CTX), down: LS.stateOf(mirror(bars, 21400), POC, CTX) };
+};
+const midSame = (extra, want, wantDown = flip(want)) => {
+  const { up, down } = midBoth(extra);
+  assert.strictEqual(up.state, want);
+  assert.strictEqual(down.state, wantDown, 'the mirror reads as the mirrored state');
+  return up;
+};
+
+test('POC untouched: no bar within reach of it', () => {
+  assert.strictEqual(midSame([bar(21420, 21421, 21419, 21420)], 'untouched').side, 'mid');
+});
+
+test('POC tested-above / tested-below: a bar reached it, price holds on that side; one bar named', () => {
+  const s = midSame([bar(21405, 21406, 21400.25, 21402, 2500), bar(21402, 21404, 21401, 21403)], 'tested-above');
+  assert.deepStrictEqual([s.index, s.barsAgo, s.burst], [30, 1, 2.5], 'the busiest touch bar');
+});
+
+test('POC tested-on: the last close is on it', () => {
+  midSame([bar(21402, 21402, 21400, 21400)], 'tested-on', 'tested-on');
+});
+
+test('POC crossed-above / crossed-below: traded through it, closes on the far side, fewer than acceptBars', () => {
+  const s = midSame([bar(21385, 21386, 21380, 21381), bar(21381, 21401, 21380, 21401)], 'crossed-above');
+  assert.deepStrictEqual([s.closesBeyond, s.ticks, s.barsAgo, s.crossed], [1, 4, 0, 'above']);
+});
+
+test('POC accepted-above / accepted-below: acceptBars closes on the far side in a row', () => {
+  const s = midSame([bar(21385, 21386, 21380, 21381), bar(21381, 21401, 21380, 21401), bar(21401, 21404, 21400.5, 21403)], 'accepted-above');
+  assert.strictEqual(s.closesBeyond, 2);
+});
+
+test('POC crossed-back: traded through it and closed back where it came from; the bars it took', () => {
+  const s = midSame([bar(21385, 21386, 21380, 21381), bar(21381, 21401, 21380, 21399)], 'crossed-back', 'crossed-back');
+  assert.deepStrictEqual([s.crossed, s.reclaimBars, s.barsAgo], ['above', 1, 0]);
+  assert.strictEqual(LS.stateOf(mirror(aloft([bar(21385, 21386, 21380, 21381), bar(21381, 21401, 21380, 21399)]), 21400), POC, CTX).crossed, 'below');
+});
+
+test('POC: a bar that dips through it from above and closes back is crossed-back (below it); a stale crossed-back (older than maxAgeBars) prints nothing', () => {
+  const s = midSame([bar(21402, 21421, 21399, 21402)], 'crossed-back', 'crossed-back');
+  assert.strictEqual(s.crossed, 'below');
+  const stale = [bar(21385, 21386, 21380, 21381), bar(21381, 21401, 21380, 21399), ...Array.from({ length: CFG.maxAgeBars + 1 }, () => bar(21390, 21391, 21388, 21390))];
+  assert.strictEqual(LS.stateOf(aloft(stale), POC, CTX), null);
+});
+
+test('POC lines: the side named above it / below it, never "beyond"; the values follow the line', () => {
+  const opts = { tf: '3m', level: x => x.toFixed(2), et: iso => iso.slice(11, 16) };
+  const line = (extra, o = opts) => LS.levelStateLine(LS.stateOf(aloft(extra), POC, CTX), o);
+  assert.match(line([bar(21385, 21386, 21380, 21381), bar(21381, 21401, 21380, 21401)]), /^- Level session POC 21400\.00 \(1 below\): crossed-above: the crossing bar \(this bar\) traded 4 ticks \(0\.25 x 3m ATR\(14\)\) above it, vol 1x; 1 close above it of 2 needed, none back\.$/);
+  assert.match(line([bar(21385, 21386, 21380, 21381), bar(21381, 21401, 21380, 21399)]), /crossed-back: the crossing bar \(this bar\) traded .* above it, vol 1x; closed back below it in 1 bar\.$/);
+  assert.match(line([bar(21385, 21386, 21380, 21381), bar(21381, 21401, 21380, 21401), bar(21401, 21404, 21400.5, 21403)]), /accepted-above: .* above it, vol 1x; 2 closes above it\.$/);
+  assert.match(line([bar(21405, 21406, 21400.25, 21402)]), /tested-above: the busiest touch bar \(this bar\) reached it, vol 1x; price holds above it\.$/);
+  assert.match(line([bar(21420, 21421, 21419, 21420)]), /untouched \(no bar within reach in 31 bars of the session\)\.$/);
+  const tail = LS.levelStateLine(LS.stateOf(aloft([bar(21405, 21406, 21400.25, 21402)]), POC, CTX), { ...opts, fieldsText: 'x.y 1' });
+  assert.match(tail, /; broker values on the \d\d:\d\d ET bar: x\.y 1\.$/);
+  for (const e of [[bar(21381, 21401, 21380, 21401)], [bar(21405, 21406, 21400.25, 21402)]]) assert.doesNotMatch(line(e), /beyond/);
+});
+
+// A developing level carries `series`: its value as of each bar. Bar j is judged against the value standing when it opened (as of
+// bar j-1), never a later one: a bar of the past is never read against a POC, VAH or VAL that only formed afterwards.
+test('developing levels: each bar is judged against the level\'s value as of the bar before it (no look-ahead)', () => {
+  const extra = [bar(21381, 21381, 21379, 21380), bar(21380, 21401, 21379, 21401), bar(21401, 21403, 21400.5, 21402)];
+  const bars = aloft(extra);
+  const last = bars.length - 1;
+  // The level stood at 21400 through the crossing, then moved up to 21430 (the profile developed): the past is read at 21400.
+  const series = bars.map((_, j) => (j < last ? 21400 : 21430));
+  const moving = { ...POC, price: 21430, series };
+  const s = LS.stateOf(bars, moving, CTX);
+  assert.strictEqual(s.state, 'accepted-above', 'the crossing at 21400 stands; the later value never rereads it');
+  assert.strictEqual(s.index, last - 1);
+  // Read against the last value alone (a fixed 21430) the same bars are a different read: the difference is exactly the look-ahead.
+  assert.notStrictEqual(LS.stateOf(bars, { ...POC, price: 21430 }, CTX).state, 'accepted-above');
+  // Poison: the value as of the last bar, and values far in the future of a judged bar, change no earlier bar's read.
+  for (const poison of [NaN, 1, 99999]) {
+    const p = series.slice(); p[last] = poison;
+    const q = LS.stateOf(bars, { ...moving, series: p }, CTX);
+    assert.deepStrictEqual(strip(q), strip(s), `series[last] = ${poison} is read by no bar`);
+  }
+  // A value that moves under an earlier bar is read at ITS value: the same bar crossing a level that stood 30 ticks higher never crossed it.
+  const high = series.map((v, j) => (j === last - 2 ? 21430 : v));
+  assert.notStrictEqual(LS.stateOf(bars, { ...moving, series: high }, CTX).index, s.index);
+});
+
+test('developing levels: the window is the last movingBars bars (the first only sets the value the next is judged by)', () => {
+  const quiet = Array.from({ length: CFG.movingBars + 20 }, () => bar(21420, 21422, 21418, 21420, 1000));
+  const bars = stamp([...Array.from({ length: 30 }, () => bar(21420, 21422, 21418, 21420)), ...quiet]);
+  const series = bars.map(() => 21400);
+  const s = LS.stateOf(bars, { ...POC, series }, CTX);
+  assert.deepStrictEqual([s.state, s.window, s.span], ['untouched', CFG.movingBars - 1, CFG.movingBars - 1]);
+  assert.match(LS.levelStateLine(s, {}), new RegExp(`no bar within reach in the last ${CFG.movingBars - 1} bars\\)\\.$`));
+  // A touch before the window is outside it.
+  const early = bars.map((b, j) => (j === 40 ? { ...b, l: 21399 } : b));
+  assert.strictEqual(LS.stateOf(early, { ...POC, series }, CTX).state, 'untouched');
+});
+
+test('developing one-sided levels (session VAH / VAL) read the same way: a high level swept against its own value of the time', () => {
+  const extra = [bar(21398, 21399, 21397, 21398), bar(21398, 21405, 21397, 21399), bar(21399, 21400, 21397, 21398)];
+  const bars = aloft(extra).map((b, j) => (j < 30 ? { ...b, o: 21390, h: 21392, l: 21388, c: 21390 } : b));
+  const last = bars.length - 1;
+  const VAH = { name: 'session VAH', price: 21420, side: 'high', series: bars.map((_, j) => (j < last ? 21402 : 21420)) };
+  const s = LS.stateOf(bars, VAH, CTX);
+  assert.strictEqual(s.state, 'swept-reclaimed', 'bar 31 traded above the 21402 that stood then and closed back below it');
+  assert.strictEqual(LS.stateOf(bars, { ...VAH, price: 21420, series: undefined }, CTX).state, 'untouched', 'against the later 21420 alone it never swept');
+});
+
+test('config: the session profile levels have their names and sides (the briefing\'s own level names)', () => {
+  assert.deepStrictEqual([CFG.levels['session VAH'], CFG.levels['session VAL'], CFG.levels['session POC']], ['high', 'low', 'mid']);
+  assert.ok(LS.MID_STATES.includes('crossed-back') && LS.MID_STATES.includes('tested-on'));
 });

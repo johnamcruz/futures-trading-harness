@@ -114,6 +114,7 @@ const { halfOf } = require('./fib');
 const { levelCloses, MAX_CLOSES } = require('./level-closes');
 const { brokerFieldsAt, brokerFieldsText, describedAt } = require('./broker-fields');
 const { swingValuesOf, swingValuesLine } = require('./swing-fields');
+const { sessionProfileAt } = require('./market-snapshot');
 // The level states (level-states.js): a read of the session's nearest levels from completed bars; no gate, size or exit reads it.
 const LS = require('./level-states');
 const { fvgFrames, fvgLine, fvgEdgesAt } = require('./fvg-frames');
@@ -429,6 +430,9 @@ function cisdBlock(bars, level, levels = causalLevels(bars)) {
 // The moving ones among them (read at a candle's close; candle-facts.js MOVING_LEVEL, its one home); the rest are fixed
 // (read as they stood at its open).
 const MOVING = MOVING_LEVEL;
+// The developing session profile's levels the level states read bar by bar, and the profile value each is.
+const MOVING_STATE_KEY = { 'session VAH': 'vah', 'session VAL': 'val', 'session POC': 'poc' };
+const MOVING_STATE = new RegExp(`^(${Object.keys(MOVING_STATE_KEY).join('|')})$`);
 // The fixed ones a bar's own value includes once it completes them (read on the last bar closed by a candle's open).
 const AT_OPEN = /^(overnight|IB)/;
 const CANDLE_LEVELS = /^(prior (POC|VAH|VAL|RTH high|RTH low|RTH close)|session (POC|VAH|VAL)|VWAP|overnight (high|low)|IB (high|low)|opening range (high|low))/;
@@ -635,14 +639,30 @@ function computeSections({ bars, fine = null, c15, c60, snap, snap15, read, read
     // Read on the price the line prints (on the contract's tick, level()): a profile level (a row center, off the tick) is
     // compared at that one price, so a bar one printed tick beyond it is beyond it (H5).
     const onTick = levels.map(([name, p]) => [name, level(p)]);
-    const picked = LS.statesFor(onTick, { price, sinceOf, skip: name => /^overnight/.test(name) && !rthOpen });
+    const chosen = LS.statesFor(onTick, { price, sinceOf, skip: name => /^overnight/.test(name) && !rthOpen });
+    // The developing session profile's levels move bar by bar: each carries its value as of every bar of its window, so a bar is
+    // judged against the value standing when it opened (level-states.js valueAt), never a later one.
+    const movingFrom = Math.max(LS.spanStart(bars), bars.length - AN_STATE.levelStates.movingBars);
+    const profiles = new Map();
+    const profileOf = j => { if (!profiles.has(j)) profiles.set(j, sessionProfileAt(bars, j)); return profiles.get(j); };
+    // A profile of the session's first few bars has no value area worth reading: no state for a developing level until the session
+    // is levelStates.movingMinBars bars old (its earlier bars have no value, so none is judged against one).
+    const sessionFrom = LS.spanStart(bars);
+    const young = j => j - sessionFrom < AN_STATE.levelStates.movingMinBars;
+    const picked = chosen.filter(l => !(MOVING_STATE.test(l.name) && young(bars.length - 1))).map(l => {
+      const key = MOVING_STATE_KEY[l.name];
+      if (!key) return l;
+      const series = new Array(bars.length);
+      for (let j = movingFrom; j < bars.length; j += 1) { const x = profileOf(j); series[j] = x && !young(j) ? level(x[key]) : null; }
+      return { ...l, series };
+    });
     // A swept or held-absorbed state's probe bar: its values (describedAt), only for the fields whose meanings the Broker bar
     // fields line prints (a value never stands without the server's words in the same briefing).
     const said = new Set(((brokerFields || {}).shown || []).map(s => s.path));
     const docs = said.size ? Object.fromEntries(Object.entries(barFieldDocs || {}).filter(([p]) => said.has(p))) : null;
     // Only a recent probe bar: one older than levelStates.maxAgeBars (the briefing's own sweep look-back) keeps its line
     // without values, so an old bar's values never sit beside a standing state as if current.
-    const probe = x => (x.state.startsWith('swept') || x.state === 'held-absorbed') && x.barsAgo <= AN_STATE.levelStates.maxAgeBars;
+    const probe = x => (/^(swept|crossed|accepted|tested)/.test(x.state) || x.state === 'held-absorbed') && x.barsAgo <= AN_STATE.levelStates.maxAgeBars;
     return LS.levelStatesOf(bars, picked, { tick, atr: (snap.volatility || {}).atr14 }).map(x => {
       const fields = docs && probe(x) ? describedAt(bars, x.index, docs, { maxBytes: AN_STATE.levelStates.fieldBytes }) : null;
       return fields ? { ...x, fields } : x;
