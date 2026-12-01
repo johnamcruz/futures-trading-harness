@@ -313,8 +313,8 @@ const ANALYSIS = {
   // size or exit reads it.
   // The server's described bar values at the last swings (trading/swing-fields.js): how many swings per side print, and the byte
   // budget of one swing's values (whole fields, the rest counted). Display only: no gate, size or exit reads it.
-  swingValues: { swings: int(1), swingBytes: int(0) },
-  levelStates: { maxLevels: int(1), touchAtr: nonneg(), minBeyondTicks: int(1), acceptBars: int(1), maxAgeBars: int(1), fieldBytes: int(0), movingBars: int(2), movingMinBars: int(1), levels: record(str(['high', 'low', 'mid'])) },
+  swingValues: { swings: int(1), lineBytes: int(0) },
+  levelStates: { maxLevels: int(1), touchAtr: nonneg(), minBeyondTicks: int(1), acceptBars: int(1), maxAgeBars: int(1), fieldBytes: int(0), movingBars: int(2), movingMinBars: int(1), movingNearAtr: nonneg(), levels: record(str(['high', 'low', 'mid'])) },
 };
 
 /**
@@ -460,9 +460,9 @@ const BUILT_IN = deepFreeze({
     evaluator: { windowBars: 500 },
     readAudit: { forwardBars: 20, stopAtr: 1 },
     gammaLine: { unclearBelow: 0.125, maxAsOfGapDays: 5 },
-    swingValues: { swings: 2, swingBytes: 360 },
+    swingValues: { swings: 2, lineBytes: 1300 },
     levelStates: {
-      maxLevels: 6, touchAtr: 0.1, minBeyondTicks: 1, acceptBars: 2, maxAgeBars: 10, fieldBytes: 360, movingBars: 40, movingMinBars: 10,
+      maxLevels: 6, touchAtr: 0.1, minBeyondTicks: 1, acceptBars: 2, maxAgeBars: 10, fieldBytes: 360, movingBars: 40, movingMinBars: 10, movingNearAtr: 4,
       levels: { 'prior RTH high': 'high', 'prior RTH low': 'low', 'overnight high': 'high', 'overnight low': 'low', 'prior VAH': 'high', 'prior VAL': 'low', '15m swing high': 'high', '15m swing low': 'low', '1h swing high': 'high', '1h swing low': 'low', 'untested 1h swing high': 'high', 'untested 1h swing low': 'low', 'session VAH': 'high', 'session VAL': 'low', 'session POC': 'mid' },
     },
   },

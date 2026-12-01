@@ -1,13 +1,14 @@
 'use strict';
 
-// The server's described values at the last swings (trading/swing-fields.js): the same described presentation as every
-// other line (describedAt), read on the swing's own bar, oldest first, within a byte budget; nothing interpreted.
+// The server's described values at the last swings (trading/swing-fields.js): price first, then one entry per described field across
+// the swings, the latest closed bar as `now`, a swing before the session start marked and never joined; nothing interpreted.
 const test = require('node:test');
 const assert = require('node:assert');
 const { swingValuesOf, swingValuesLine } = require('../../scripts/lib/trading/swing-fields');
 const { describedAt } = require('../../scripts/lib/trading/broker-fields');
 const { normalizeBars } = require('../../scripts/lib/trading/indicators');
 const { pivots } = require('../../scripts/lib/trading/structure-events');
+const { spanStart } = require('../../scripts/lib/trading/level-states');
 const T = require('../../scripts/lib/tunables');
 
 // A fixture server config: generic test names only.
@@ -15,9 +16,14 @@ const DOCS = {
   'g.alpha': { meaning: 'the first described value', digits: 1 },
   'g.beta': { meaning: 'the second described value' },
   'g.gamma': { meaning: 'a count per the divisor', per: 'g.div', digits: 2 },
+  'g.same': { meaning: 'a value that never changes' },
 };
 const K = T.analysis().indicators.swingK;
-// A zig-zag: highs and lows every 2K+2 bars, so each is a confirmed pivot; each bar's fields name its own index.
+const SW = () => T.analysis().swingValues;
+const SESSION = b => ({ sessionFrom: spanStart(b) });
+// A zig-zag: a high or a low every 2K+2 bars, so each is a confirmed pivot; each bar's fields name its own index. Starts at 20:00Z
+// (16:00 ET); the session (18:00 ET) begins at bar 40.
+const START = Date.parse('2026-04-27T20:00:00Z');
 const bars = (n, withFields = true) => Array.from({ length: n }, (_, i) => {
   const phase = i % (2 * K + 2);
   const up = Math.floor(i / (2 * K + 2)) % 2 === 0;
@@ -25,70 +31,102 @@ const bars = (n, withFields = true) => Array.from({ length: n }, (_, i) => {
   const peak = phase === K + 1;
   const h = mid + 1 + (peak && up ? 5 + i * 0.001 : 0);
   const l = mid - 1 - (peak && !up ? 5 + i * 0.001 : 0);
-  return { t: new Date(Date.parse('2026-04-27T13:30:00Z') + i * 180000).toISOString(), o: mid, h, l, c: mid, v: 100, ...(withFields ? { g: { alpha: i + 0.04, beta: i % 2 === 0, gamma: i, div: 4 } } : {}) };
+  return { t: new Date(START + i * 180000).toISOString(), o: mid, h, l, c: mid, v: 100, ...(withFields ? { g: { alpha: i + 0.04, beta: i % 5 === 0, gamma: i, div: 4, same: 7 } } : {}) };
 });
-const SW = () => T.analysis().swingValues;
 
-test('the last swings per side, oldest first, each with its price, time and the described values on its own bar', () => {
+test('price first: the last swings per side, oldest first, each with price, time, whether it precedes the session, and the described values on its own bar', () => {
   const b = bars(120);
-  const out = swingValuesOf(b, DOCS);
+  const d = swingValuesOf(b, DOCS, SESSION(b));
   const ps = pivots(b);
-  for (const type of ['high', 'low']) {
-    const got = out.filter(x => x.type === type);
+  const start = spanStart(b);
+  assert.strictEqual(start, 40, 'the session starts at 18:00 ET');
+  for (const [key, type] of [['highs', 'high'], ['lows', 'low']]) {
     const want = ps.filter(p => p.type === type).slice(-SW().swings);
-    assert.strictEqual(got.length, want.length);
-    assert.ok(got.length > 0);
-    got.forEach((x, k) => {
-      assert.deepStrictEqual([x.price, x.t, x.index], [want[k].price, want[k].t, want[k].i]);
-      assert.strictEqual(x.fields, describedAt(b, want[k].i, DOCS, { maxBytes: SW().swingBytes }));
+    assert.strictEqual(d[key].length, want.length);
+    d[key].forEach((x, k) => {
+      assert.deepStrictEqual([x.price, x.t, x.index, x.prior], [want[k].price, want[k].t, want[k].i, want[k].i < start]);
+      assert.strictEqual(Object.entries(x.values).map(([l, v]) => `${l} ${v}`).join('; '), describedAt(b, want[k].i, DOCS, { maxBytes: 9999 }));
     });
   }
-  assert.ok(out.every((x, k) => k === 0 || out[k - 1].type !== x.type || out[k - 1].index < x.index), 'oldest first within a side');
+  // now: the last closed bar (its high, low and values).
+  const last = b[b.length - 1];
+  assert.deepStrictEqual([d.now.t, d.now.high, d.now.low], [last.t, last.h, last.l]);
+  assert.strictEqual(Object.entries(d.now.values).map(([l, v]) => `${l} ${v}`).join('; '), describedAt(b, b.length - 1, DOCS, { maxBytes: 9999 }));
 });
 
-test('nothing the server did not describe: no docs, no fields on the swing bars, no swings: null', () => {
-  assert.strictEqual(swingValuesOf(bars(120), null), null);
-  assert.strictEqual(swingValuesOf(bars(120, false), DOCS), null);
-  assert.strictEqual(swingValuesOf(bars(120), { 'no.such': { meaning: 'm' } }), null);
-  assert.strictEqual(swingValuesOf(bars(3), DOCS), null);
-  assert.strictEqual(swingValuesOf([], DOCS), null);
-});
-
-test('a swing bar without fields prints no values (never a neighbour\'s); the others stay', () => {
+test('a field the same on every swing is left out; a swing before the session start is marked prior', () => {
   const b = bars(120);
-  const first = swingValuesOf(b, DOCS)[0];
+  const d = swingValuesOf(b, DOCS, SESSION(b));
+  assert.ok(!d.paths.includes('g.same'), 'identical on every swing: no information');
+  assert.deepStrictEqual(d.paths, ['g.alpha', 'g.beta', 'g.gamma per g.div'], 'the server\'s order, the rest kept');
+  const early = swingValuesOf(bars(60), DOCS, SESSION(bars(60)));
+  assert.ok([...early.highs, ...early.lows].some(x => x.prior), 'a swing before bar 40 is prior');
+  assert.ok([...early.highs, ...early.lows].some(x => !x.prior), 'and one in the session is not');
+});
+
+test('nothing the server did not describe: no docs, no fields on the swing bars, no bars: null', () => {
+  assert.strictEqual(swingValuesOf(bars(120), null, SESSION(bars(120))), null);
+  assert.strictEqual(swingValuesOf(bars(120, false), DOCS, SESSION(bars(120, false))), null);
+  assert.strictEqual(swingValuesOf(bars(120), { 'no.such': { meaning: 'm' } }, SESSION(bars(120))), null);
+  assert.strictEqual(swingValuesOf([], DOCS, { sessionFrom: 0 }), null);
+});
+
+test('a swing bar without fields is left out (never a neighbour\'s values); the others stay', () => {
+  const b = bars(120);
+  const first = swingValuesOf(b, DOCS, SESSION(b)).highs[0];
   b[first.index] = { ...b[first.index] };
   delete b[first.index].g;
-  const out = swingValuesOf(b, DOCS);
-  assert.ok(!out.some(x => x.index === first.index));
-  assert.ok(out.length > 0);
+  const d = swingValuesOf(b, DOCS, SESSION(b));
+  assert.ok(![...d.highs, ...d.lows].some(x => x.index === first.index));
+  assert.ok(d.highs.length + d.lows.length > 0);
 });
 
-test('the byte budget holds each swing\'s values to whole fields, the rest counted (describedAt\'s rule)', () => {
-  const out = swingValuesOf(bars(120), DOCS, { maxBytes: 30 });
-  assert.ok(out.length > 0 && out.every(x => /\+\d+ more not shown$/.test(x.fields) || Buffer.byteLength(x.fields) <= 30));
-});
-
-test('the line: the swings by side, price and ET time, the values after; the words stay on the Broker bar fields line', () => {
-  const out = swingValuesOf(bars(120), DOCS);
-  const line = swingValuesLine(out, { level: x => x.toFixed(2), et: iso => `T(${iso.slice(11, 16)})` });
-  assert.ok(line.startsWith(`- Broker values at the last ${SW().swings} swing highs and lows`), line);
-  assert.match(line, /oldest first/);
-  for (const x of out) assert.ok(line.includes(`${x.price.toFixed(2)} at T(${x.t.slice(11, 16)}) ET`) && line.includes(x.fields));
-  for (const e of Object.values(DOCS)) assert.ok(!line.includes(e.meaning), 'the meanings are said once, on the main line');
-  assert.ok(line.indexOf('highs') < line.indexOf('lows') || line.indexOf('lows') < line.indexOf('highs'));
+test('the line: price first, then one entry per field across the swings; -> joins this session, | marks the start; now last; the words stay on the words line', () => {
+  const d = swingValuesOf(bars(60), DOCS, SESSION(bars(60)));
+  const line = swingValuesLine(d, { level: x => x.toFixed(2), et: iso => `T(${iso.slice(11, 16)})` });
+  assert.ok(line.startsWith('- Swings and the broker\'s values on their own bars (oldest first; -> joins this session\'s swings, | marks the session start'), line);
+  assert.match(line, /now = the latest closed bar, T\(\d\d:\d\d\) ET\): price highs /);
+  const afterPrice = line.slice(line.indexOf('price highs '));
+  assert.match(afterPrice, /^price highs [\d.]+( -> | \| )[\d. >|-]*now [\d.]+, lows .*; g\.alpha highs /, line);
+  assert.match(line, / \| /, 'a prior swing is separated from the session\'s by |');
+  for (const x of [...d.highs, ...d.lows]) assert.ok(line.includes(x.price.toFixed(2)));
+  assert.ok(line.includes(`now ${d.now.high.toFixed(2)}`) && line.includes(`now ${d.now.low.toFixed(2)}`));
+  assert.ok(!line.includes('g.same'));
+  for (const e of Object.values(DOCS)) assert.ok(!line.includes(e.meaning), 'the meanings are said once, on the words line');
   assert.strictEqual(swingValuesLine(null), null);
-  assert.strictEqual(swingValuesLine([]), null);
+  assert.strictEqual(swingValuesLine({ highs: [], lows: [], paths: [], now: {} }), null);
 });
 
-test('ten described fields fit the budget the config gives (the summary\'s display capacity)', () => {
+test('this session\'s swings only: no | when none precedes the session; the price chain never joins across it', () => {
+  const d = swingValuesOf(bars(120), DOCS, SESSION(bars(120)));
+  assert.ok([...d.highs, ...d.lows].every(x => !x.prior));
+  const line = swingValuesLine(d);
+  assert.ok(!line.slice(line.indexOf('price highs')).includes(' | '), line);
+  const mixed = swingValuesLine(swingValuesOf(bars(60), DOCS, SESSION(bars(60))));
+  const high = mixed.slice(mixed.indexOf('price highs '), mixed.indexOf(', lows'));
+  assert.ok(high.split(' | ').length === 2 && !high.split(' | ')[0].includes('now'), 'the prior group ends before |, now only in the session\'s group');
+});
+
+test('the byte budget: whole fields, the rest counted; the price part always stands', () => {
+  const d = swingValuesOf(bars(120), DOCS, SESSION(bars(120)));
+  const full = swingValuesLine(d, { maxBytes: 99999 });
+  const cut = swingValuesLine(d, { maxBytes: 1 });
+  assert.ok(cut.includes('price highs') && /; \+3 more fields not shown\.$/.test(cut), cut);
+  assert.ok(Buffer.byteLength(full) > Buffer.byteLength(cut));
+  const one = swingValuesLine(d, { maxBytes: Buffer.byteLength(full.split('; g.beta')[0].slice(full.indexOf('price highs'))) });
+  assert.match(one, /g\.alpha highs/);
+  assert.ok(!/g\.beta highs/.test(one) && /\+2 more fields not shown/.test(one), one);
+});
+
+test('ten described fields with six values each fit the budget the config gives', () => {
   const docs = {};
   const flow = {};
-  for (let k = 0; k < 10; k += 1) { docs[`grp.field${k}`] = { meaning: 'x'.repeat(150), digits: 2 }; flow[`field${k}`] = 1234.5678 + k; }
-  const b = bars(120, false).map(x => ({ ...x, grp: flow }));
-  const out = swingValuesOf(b, docs);
-  assert.ok(out.length > 0);
-  for (const x of out) assert.ok(!/more not shown/.test(x.fields), `all ten fit: ${x.fields.length} bytes`);
+  for (let k = 0; k < 10; k += 1) { docs[`grp.field${k}`] = { meaning: 'x'.repeat(150), digits: 2 }; }
+  const b = bars(120, false).map((x, i) => ({ ...x, grp: Object.fromEntries(Array.from({ length: 10 }, (_, k) => [`field${k}`, 1234.5678 * (i + k + 1)])) }));
+  void flow;
+  const line = swingValuesLine(swingValuesOf(b, docs, SESSION(b)));
+  assert.ok(!/more fields not shown/.test(line), `all ten fit: ${Buffer.byteLength(line)} bytes`);
+  assert.ok(Buffer.byteLength(line.slice(line.indexOf('price highs'))) <= SW().lineBytes);
 });
 
 // In the briefing: data and one summary line, only when the server describes fields; every other line byte for byte.
@@ -96,27 +134,33 @@ const B = require('../../scripts/lib/trading/briefing');
 const G = require('../fixtures/golden-bars');
 const BROKER = G.served(G.broker(G.load(G.SERIES.find(s => s.label === 'MNQ 3m')))).slice(0, 400);
 const WORDS = { 'flow.ofiTrade': { meaning: 'the bar\'s trade-based pressure, -1 to 1', digits: 2 }, 'ext.b.flag': { meaning: 'a flag the server sets' } };
-const SWING_LINE = /^- Broker values at the last /;
-const build = docs => B.buildBriefing({ symbol: 'MNQ', bars: BROKER, minutes: 3, blackouts: { items: [] }, ...(docs ? { barFieldDocs: docs } : {}) });
+const SWING_LINE = /^- Swings and the broker's values/;
+const build = (docs, over = BROKER) => B.buildBriefing({ symbol: 'MNQ', bars: over, minutes: 3, blackouts: { items: [] }, ...(docs ? { barFieldDocs: docs } : {}) });
 
-test('the briefing: the swing values as data and one summary line beside the Broker bar fields line; nothing else changes', () => {
+test('the briefing: the swings as data and one summary line under the words line; nothing else changes', () => {
   const worded = build(WORDS);
   const plain = build(null);
   const now = new Date(worded.closedAt);
   const lines = B.renderBriefing({ ...worded, builtAt: plain.builtAt }, { now }).split('\n');
-  const sw = lines.filter(l => SWING_LINE.test(l));
-  assert.strictEqual(sw.length, 1);
-  const items = worded.sections.m3.data.swingValues;
-  assert.ok(items.length > 0 && items.every(x => describedAt(normalizeBars(BROKER), x.index, WORDS, { maxBytes: SW().swingBytes }) === x.fields));
-  assert.strictEqual(lines.indexOf(sw[0]), lines.findIndex(l => l.startsWith('- Broker bar fields')) + 1, 'directly under the Broker bar fields line');
+  assert.strictEqual(lines.filter(l => SWING_LINE.test(l)).length, 1);
+  const d = worded.sections.m3.data.swingValues;
+  assert.ok(d.highs.length + d.lows.length > 0);
+  assert.deepStrictEqual(d, swingValuesOf(normalizeBars(BROKER), WORDS, SESSION(normalizeBars(BROKER))));
+  const at = lines.findIndex(l => l.startsWith('- The broker\'s words for those fields'));
+  assert.ok(at > 0 && SWING_LINE.test(lines[at + 1]), 'directly under the words line');
   assert.ok(!/ swingValues: /.test(B.renderBriefing(worded, { now }).split('Detail by timeframe:')[1]), 'said once, in the summary');
   assert.strictEqual(plain.sections.m3.data.swingValues, null);
-  assert.ok(!B.renderBriefing(plain, { now }).split('\n').some(l => SWING_LINE.test(l)));
   const base = B.renderBriefing(plain, { now }).split('\n');
-  assert.deepStrictEqual(lines.filter(l => !SWING_LINE.test(l) && !l.startsWith('- Broker bar fields') && !l.startsWith('- Level ')), base.filter(l => !l.startsWith('- Broker bar fields') && !l.startsWith('- Level ')));
+  const other = l => !SWING_LINE.test(l) && !l.startsWith('- Broker bar fields') && !l.startsWith('- The broker\'s words') && !l.startsWith('- Level ');
+  assert.deepStrictEqual(lines.filter(other), base.filter(other));
 });
 
-test('the briefing: values only for the fields whose words the Broker bar fields line prints', () => {
-  const b = build({ 'no.such': { meaning: 'never on a bar' } });
-  assert.strictEqual(b.sections.m3.data.swingValues, null);
+test('the briefing: only the fields the Broker bar fields line prints are in the swings (a field not on the last 3 bars is left out)', () => {
+  assert.strictEqual(build({ 'no.such': { meaning: 'never on a bar' } }).sections.m3.data.swingValues, null);
+  // The last 3 bars carry only one of the two described fields: the other is not printed on the values line, so not on the swings line.
+  const half = BROKER.map((x, i) => (i >= BROKER.length - 3 ? { ...x, flow: { ofiTrade: x.flow.ofiTrade } } : x));
+  const b = build({ ...WORDS, 'flow.complete': { meaning: 'true when the bar is complete' } }, half);
+  const labels = new Set([...b.sections.m3.data.swingValues.highs, ...b.sections.m3.data.swingValues.lows].flatMap(x => Object.keys(x.values)));
+  assert.ok(labels.has('flow.ofiTrade'));
+  assert.ok(!labels.has('flow.complete'), 'described, on the swing bars, but not on the printed line: left out');
 });

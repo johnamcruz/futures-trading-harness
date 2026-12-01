@@ -199,9 +199,9 @@ Summary (MNQ 1m, 22:19 ET):
 - Room below (R = the 1m reference stop): round number 27500 (38 pts, 13.8R), session VAH 27473 (64.89 pts, 23.56R), prior RTH high 27462.5 (75.5 pts, 27.41R).
 - Level prior RTH high 27462.5 (75.5 below): swept-accepted: the sweep bar (61 bars ago) traded 17 ticks (0.83 x 1m ATR(14)) above it, vol 0.75x; 62 closes above it.
 - Level prior VAH 27455.75 (82.25 below): swept-accepted: the sweep bar (78 bars ago) traded 1 tick (0.05 x 1m ATR(14)) above it, vol 3.47x; 79 closes above it.
-- Level session POC 27377 (161 below): untouched (no bar within reach in the last 39 bars).
 - Level 15m swing low 27366.75 (171.25 below): untouched (no bar within reach in 154 bars of the session).
-- Level session VAL 27344.25 (193.75 below): untouched (no bar within reach in the last 39 bars).
+- Level 15m swing low 27344.25 (193.75 below): untouched (no bar within reach in 244 bars of the session).
+- Level prior VAL 27246.5 (291.5 below): untouched (no bar within reach in 259 bars of the session).
 - This bar's close: 20+ closes in a row above prior value.
 - Broker bar fields (last 3 bars, oldest first): ext.a -0.6/1/0.5; ext.b.flag false/false/true; ext.b.n 2/3/4; flow.complete true/true/true; flow.ofiTrade 0.597/-0.954/0.294; flow.windows.3.delta -41/-63/21; +3 more.
 - 3m (entry candle, timing, closed 22:18): no pattern, close top third, range 0.71 ATR, vol 0.4x; traded above the previous 3m high, closed above it.

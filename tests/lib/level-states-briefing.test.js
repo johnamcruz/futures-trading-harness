@@ -26,7 +26,7 @@ const BROKER = G.served(G.broker(G.load(G.SERIES.find(s => s.label === 'MNQ 3m')
 // The server's words in the approved shape (a signed share at 2 digits, a boolean); the fixture bars carry both.
 const DOCS = { 'flow.ofiTrade': { meaning: 'signed share of the bar, -1 to 1', digits: 2 }, 'flow.complete': { meaning: 'true when the bar is complete' } };
 const etClock = iso => new Intl.DateTimeFormat('en-GB', { timeZone: 'America/New_York', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(iso));
-const withValues = s => (/^(swept|crossed|accepted|tested)/.test(s.state) || s.state === 'held-absorbed') && s.barsAgo <= T.analysis().levelStates.maxAgeBars;
+const withValues = s => (/^(swept|crossed|accepted|tested)/.test(s.state) || s.state === 'held-absorbed' || (s.state === 'held' && /^session /.test(s.name))) && s.barsAgo <= T.analysis().levelStates.maxAgeBars;
 const described = (n, docs = DOCS, bars = BROKER) => B.buildBriefing({ symbol: 'MNQ', bars: bars.slice(0, n), minutes: 3, blackouts: { items: [] }, barFieldDocs: docs });
 // A fixture briefing (780 bars) with a swept state whose probe bar is older than the last 3 bars (neither the last bar nor
 // one the main line shows) and within levelStates.maxAgeBars, and an accepted one older than it; HELD (875 bars) has a
@@ -72,8 +72,8 @@ test('a server that describes fields: a swept or held-absorbed line ends with IT
   assert.ok(held.length && held.every(s => s.barsAgo <= T.analysis().levelStates.maxAgeBars && !('fields' in s)), 'a recent held state prints no values');
   const bars = normalizeBars(BROKER.slice(0, N));
   const lines = B.renderBriefing(b, { now: NOW }).split('\n');
-  const main = lines.find(l => l.startsWith('- Broker bar fields as the broker describes them'));
-  for (const e of Object.values(DOCS)) assert.ok(main.includes(`(${e.meaning})`), 'the meanings, once, on the main line');
+  const main = lines.find(l => l.startsWith('- The broker\'s words for those fields'));
+  for (const e of Object.values(DOCS)) assert.ok(main.includes(`(${e.meaning})`), 'the meanings, once, on the words line');
   for (const s of b.sections.m3.data.levelStates) {
     if (!withValues(s)) { assert.ok(!('fields' in s), `${s.state}: no values`); continue; }
     // Alignment (G4): the values are bar `index`'s, the bar the state names (its time and its ago).
@@ -83,7 +83,8 @@ test('a server that describes fields: a swept or held-absorbed line ends with IT
     const f = bars[s.index].flow;
     assert.strictEqual(s.fields, `flow.ofiTrade ${f.ofiTrade === null ? 'null' : String(Number(f.ofiTrade.toFixed(2)))}; flow.complete ${f.complete}`);
     const line = lines.find(l => LEVEL.test(l) && l.includes(`Level ${s.name} `));
-    assert.ok(line.endsWith(`; broker values on the ${etClock(s.at)} ET bar: ${s.fields}.`), line);
+    assert.ok(line.includes(`; broker values on the ${etClock(s.at)} ET bar: ${s.fields}`), line);
+    if (s.nowFields) assert.ok(line.endsWith(`; on this bar (${etClock(s.nowAt)} ET): ${s.nowFields}.`), line); else assert.ok(line.endsWith(`${s.fields}.`), line);
     for (const e of Object.values(DOCS)) assert.ok(!line.includes(e.meaning), 'a level line repeats no meaning');
   }
 });
@@ -223,4 +224,33 @@ test('a session younger than levelStates.movingMinBars bars has no session profi
   const names = n => described(n).sections.m3.data.levelStates.map(s => s.name);
   assert.ok(!names(young).some(x => /^session (VAH|VAL|POC)$/.test(x)), `young ${young}`);
   assert.ok(names(ripe).some(x => /^session (VAH|VAL|POC)$/.test(x)), `ripe ${ripe}`);
+});
+
+// The owner's test for these lines: precise entries. When the latest closed bar is at or through a level, its values (the entry candle's) are on the
+// line, whether or not the state's own bar is that bar; and a developing level's quiet hold carries values like its tests do.
+test('the entry candle: at or through a level now, the latest closed bar\'s values print beside the state\'s own (a state whose own bar is that bar prints them once)', () => {
+  const n = 483;
+  const bars = normalizeBars(BROKER.slice(0, n));
+  const b = described(n);
+  const s = b.sections.m3.data.levelStates.find(x => x.name === 'session POC');
+  assert.ok(s.atNow && s.index !== s.nowIndex && s.nowIndex === n - 1, JSON.stringify(s));
+  assert.strictEqual(s.fields, describedAt(bars, s.index, DOCS, { maxBytes: T.analysis().levelStates.fieldBytes }));
+  assert.strictEqual(s.nowFields, describedAt(bars, n - 1, DOCS, { maxBytes: T.analysis().levelStates.fieldBytes }));
+  assert.strictEqual(s.nowAt, bars[n - 1].t);
+  const line = B.renderBriefing(b, { now: NOW }).split('\n').find(l => l.startsWith(`- Level ${s.name} `));
+  assert.ok(line.includes(`; broker values on the ${etClock(s.at)} ET bar: ${s.fields}; on this bar (${etClock(s.nowAt)} ET): ${s.nowFields}.`), line);
+  // The state's own bar is the latest bar: one set of values.
+  const same = described(480).sections.m3.data.levelStates.find(x => x.name === 'session POC');
+  assert.ok(same.atNow && same.index === same.nowIndex && same.fields && !('nowFields' in same));
+  // Not at the level: no entry-candle values (its state's bar only).
+  for (const x of b.sections.m3.data.levelStates) if (!x.atNow) assert.ok(!('nowFields' in x), `${x.name} is away from price`);
+});
+
+test('a quiet hold at a developing level (session VAH) carries its probe bar\'s values; at a fixed level it carries none', () => {
+  const held = described(927).sections.m3.data.levelStates.find(x => x.name === 'session VAH' && x.state === 'held');
+  assert.ok(held && held.fields, 'a developing level\'s held');
+  const bars = normalizeBars(BROKER.slice(0, 927));
+  assert.strictEqual(held.fields, describedAt(bars, held.index, DOCS, { maxBytes: T.analysis().levelStates.fieldBytes }));
+  const fixed = described(HELD).sections.m3.data.levelStates.filter(x => x.state === 'held' && !/^session /.test(x.name));
+  assert.ok(fixed.length && fixed.every(x => !x.fields), 'a fixed level\'s held prints none');
 });

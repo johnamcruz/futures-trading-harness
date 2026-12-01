@@ -689,10 +689,10 @@ test('trade-session split: no head-trader path reads more than the base\'s every
 // Then its review's wording ("a limit", "the policy's"), lowered again to the measured size: full market-structure 124824 -> 124823,
 // risk manager 96715 -> 96713, trend 82960 -> 82959; index risk manager 82603 -> 82601.
 // feat/flow-read (owner-approved 2026-12-01): the broker-bar-fields skill teaches the order-flow reading order (session, entry candle,
-// swings, point of most volume): volume analyst, full mode only, 57211 -> 58491 (+1280, measured: the skill's reading order and the session-profile entry read). Index mode 37139 -> 37288 (+149: the levels-and-reactions
+// swings, point of most volume): volume analyst, full mode only, 57211 -> 58567 (+1356, measured: the skill's reading order and the session-profile entry read). Index mode 37139 -> 37288 (+149: the levels-and-reactions
 // Level lines bullet, the POC's states). The head trader's paths are unchanged.
 const ROLE_PROMPTS = {
-  full: { 'market-structure-analyst': 124823, 'news-calendar-analyst': 10959, 'risk-manager': 96713, 'strategy-researcher': 25726, 'trade-executor': 30768, 'trade-reviewer': 9400, 'trend-momentum-analyst': 82959, 'volume-liquidity-analyst': 58491 },
+  full: { 'market-structure-analyst': 124823, 'news-calendar-analyst': 10959, 'risk-manager': 96713, 'strategy-researcher': 25726, 'trade-executor': 30768, 'trade-reviewer': 9400, 'trend-momentum-analyst': 82959, 'volume-liquidity-analyst': 58567 },
   index: { 'market-structure-analyst': 54476, 'news-calendar-analyst': 10959, 'risk-manager': 82601, 'strategy-researcher': 25726, 'trade-executor': 30757, 'trade-reviewer': 9400, 'trend-momentum-analyst': 50436, 'volume-liquidity-analyst': 37288 },
 };
 

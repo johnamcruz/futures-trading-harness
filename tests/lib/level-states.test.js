@@ -7,7 +7,7 @@ const assert = require('node:assert');
 const LS = require('../../scripts/lib/trading/level-states');
 const { sweeps } = require('../../scripts/lib/trading/structure-events');
 const { volRatioAt } = require('../../scripts/lib/trading/candle-facts');
-const { series, bar, mirror, at } = require('../fixtures/level-bars');
+const { series, bar, mirror, at, stamp } = require('../fixtures/level-bars');
 const T = require('../../scripts/lib/tunables');
 
 const CFG = T.analysis().levelStates;
@@ -224,7 +224,6 @@ function oneTick(P, tick, side) {
   const probe = bar(at(-4), side === 'high' ? at(1) : at(-6), side === 'high' ? at(-6) : at(1), at(-3), 1000);
   return { bars: stamp([...quiet, probe]), level: { name: side === 'high' ? 'prior VAH' : 'prior VAL', price: P, side } };
 }
-const { stamp } = require('../fixtures/level-bars');
 
 test('F1: a bar exactly one tick beyond a level is a sweep, on 0.1-tick levels and on the 0.25 tick, both sides', () => {
   for (const [P, tick] of [[2280.4, 0.1], [2275.6, 0.1], [2257.9, 0.1], [5300.2, 0.1], [27455.75, 0.25]]) {
@@ -378,4 +377,90 @@ test('developing one-sided levels (session VAH / VAL) read the same way: a high 
 test('config: the session profile levels have their names and sides (the briefing\'s own level names)', () => {
   assert.deepStrictEqual([CFG.levels['session VAH'], CFG.levels['session VAL'], CFG.levels['session POC']], ['high', 'low', 'mid']);
   assert.ok(LS.MID_STATES.includes('crossed-back') && LS.MID_STATES.includes('tested-on'));
+});
+
+// A developing level moves: the state is judged against the value each bar saw, so the line names that value when it is not the one
+// printed at its head (the sweep "above it" is above the level as it stood then, never read against the value now).
+test('a developing level that has moved: every state names the value it was judged against ("as it stood then"), and reads as the fixed level did', () => {
+  const stood = 21410; // the value the bars were judged against; the head prints 21415 (it moved up 5 points since)
+  const cases = {
+    held: [bar(21406, 21409.75, 21405, 21407, 1000)],
+    'held-absorbed': [bar(21408, 21409.75, 21407, 21408.5, 3000), bar(21408.5, 21408.75, 21407, 21408)],
+    'swept-reclaimed': [bar(21408, 21412, 21407, 21409, 2600), bar(21409, 21409.5, 21407, 21408)],
+    'swept-accepted': [bar(21408, 21412, 21407, 21411), bar(21411, 21413, 21410.5, 21412)],
+    'swept-open': [bar(21408, 21412, 21407, 21411)],
+  };
+  for (const [want, extra] of Object.entries(cases)) {
+    const bars = series(extra);
+    const fixed = LS.stateOf(bars, HIGH, CTX);
+    const moved = LS.stateOf(bars, { ...HIGH, price: 21415, series: bars.map(() => stood) }, CTX);
+    assert.strictEqual(moved.state, want);
+    assert.strictEqual(fixed.state, want);
+    assert.strictEqual(moved.then, stood, `${want}: the value judged against`);
+    assert.ok(!('then' in fixed), 'a fixed level has no "then"');
+    const line = LS.levelStateLine(moved, { tf: '3m', level: x => x.toFixed(2) });
+    assert.match(line, /^- Level prior RTH high 21415\.00 \(/, want);
+    assert.match(line, /as it stood then \(21410\.00\)/, want);
+    assert.doesNotMatch(LS.levelStateLine(fixed, { tf: '3m', level: x => x.toFixed(2) }), /as it stood then/);
+  }
+  // The mirror: a low level.
+  const low = LS.stateOf(mirror(series(cases['swept-reclaimed']), 21400), { ...LOW, price: 21385, series: series([]).map(() => 21390) }, CTX);
+  assert.strictEqual(low.state, 'swept-reclaimed');
+  assert.match(LS.levelStateLine(low, { level: x => x.toFixed(2) }), /below it as it stood then \(21390\.00\)/);
+});
+
+test('a developing POC that has moved: every state names the value it was judged against', () => {
+  const stood = 21400;
+  const cases = {
+    'tested-above': [bar(21405, 21406, 21400.25, 21402, 2500)],
+    'crossed-above': [bar(21385, 21386, 21380, 21381), bar(21381, 21401, 21380, 21401)],
+    'accepted-above': [bar(21385, 21386, 21380, 21381), bar(21381, 21401, 21380, 21401), bar(21401, 21404, 21400.5, 21403)],
+    'crossed-back': [bar(21385, 21386, 21380, 21381), bar(21381, 21401, 21380, 21399)],
+  };
+  for (const [want, extra] of Object.entries(cases)) {
+    const bars = aloft(extra);
+    const moved = LS.stateOf(bars, { ...POC, price: 21410, series: bars.map(() => stood) }, CTX);
+    assert.strictEqual(moved.state, want);
+    assert.strictEqual(moved.then, stood);
+    assert.match(LS.levelStateLine(moved, { level: x => x.toFixed(2) }), /as it stood then \(21400\.00\)/, want);
+    assert.ok(!('then' in LS.stateOf(bars, POC, CTX)));
+  }
+});
+
+test('at the level now: the latest closed bar at or through it is flagged, an entry candle away from it is not (every state, both kinds)', () => {
+  const at0 = s => s.atNow === true && s.nowIndex === 30;
+  assert.ok(at0(state(series([bar(21406, 21409.75, 21405, 21407)]))), 'a touch on the last bar');
+  assert.ok(at0(state(series([bar(21408, 21412, 21407, 21409)]))), 'a sweep on the last bar');
+  const earlier = state(series([bar(21408, 21412, 21407, 21409), bar(21400, 21402, 21398, 21400)]));
+  assert.ok(!earlier.atNow, 'the last bar is away from it');
+  assert.ok(at0(LS.stateOf(aloft([bar(21405, 21406, 21400.25, 21402)]), POC, CTX)), 'a POC test on the last bar');
+  assert.ok(!LS.stateOf(aloft([bar(21405, 21406, 21400.25, 21402), bar(21410, 21412, 21408, 21410)]), POC, CTX).atNow, 'a POC left behind');
+  assert.ok(!('atNow' in LS.stateOf(aloft([bar(21420, 21421, 21419, 21420)]), POC, CTX)), 'untouched: never at it');
+});
+
+test('POC: a bar through it both ways with the bar before closing ON it takes the longer reach (the tie-break)', () => {
+  const up = [bar(21402, 21402, 21400, 21400), bar(21400, 21404, 21399.5, 21403)]; // prev close on 21400; reach up 16 ticks, down 2
+  const s = LS.stateOf(aloft(up), POC, CTX);
+  assert.strictEqual(s.crossed, 'above');
+  assert.ok(s.ticks > 2);
+  const down = [bar(21402, 21402, 21400, 21400), bar(21400, 21400.5, 21396, 21397)];
+  assert.strictEqual(LS.stateOf(aloft(down), POC, CTX).crossed, 'below');
+});
+
+test('statesFor: on one price a fixed level stands and a developing one gives way; far untouched developing levels take no slot (nearestStatesOf)', () => {
+  const named = [['session VAL', 21400], ['15m swing low', 21400], ['prior RTH high', 21410], ['session POC', 21450], ['prior RTH low', 21200]];
+  const got = LS.statesFor(named, { price: 21405, moving: n => /^session/.test(n), all: true });
+  assert.deepStrictEqual(got.map(x => x.name), ['15m swing low', 'prior RTH high', 'session POC', 'prior RTH low'].filter(n => got.some(x => x.name === n)));
+  assert.ok(!got.some(x => x.name === 'session VAL'), 'the swing low is the level at 21400');
+  // A far untouched developing level is skipped in the nearest list; the next nearest level takes its place.
+  const quiet = Array.from({ length: 40 }, () => bar(21420, 21422, 21418, 21420));
+  const bars = stamp(quiet);
+  const lv = [
+    { name: 'session POC', price: 21330, side: 'mid', series: bars.map(() => 21330) },
+    { name: 'prior RTH high', price: 21500, side: 'high' },
+  ];
+  const out = LS.nearestStatesOf(bars, lv, { tick: 0.25, atr: 4, isMoving: n => n === 'session POC' });
+  assert.deepStrictEqual(out.map(x => x.name), ['prior RTH high'], '90 points away at ATR 4: beyond movingNearAtr');
+  const near = LS.nearestStatesOf(bars, [{ ...lv[0], price: 21410, series: bars.map(() => 21410) }, lv[1]], { tick: 0.25, atr: 4, isMoving: n => n === 'session POC' });
+  assert.deepStrictEqual(near.map(x => x.name), ['session POC', 'prior RTH high'], 'within the near rule it prints even untouched');
 });

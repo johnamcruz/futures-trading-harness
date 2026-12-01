@@ -21,6 +21,7 @@
  *                                                  bar), as the server says to show them, no meaning (the main line says
  *                                                  those once): "a.b 0.5; c.d per e.f 0.012", whole fields within
  *                                                  maxBytes, the rest counted; null when the bar has none of them
+ *   brokerFieldWordsText(f)                        the words legend (described fields only), the line after the values line
  *   brokerFieldsText(f, max)                       the summary's line: each path with its value on each bar, oldest
  *                                                  first ("a.b 0.5/null/0.3"), at most `max` bytes (the rest counted);
  *                                                  null without fields
@@ -120,21 +121,34 @@ const labelOf = s => `${s.path}${s.per !== undefined ? ` per ${s.per}` : ''}`;
  * `i` only; nothing is computed from a field or named here.
  */
 function describedAt(bars, i, docs, { maxBytes = MAX_BYTES } = {}) {
-  const f = docs ? brokerFieldsAt(bars, i, { last: 1, docs }) : null;
-  if (!f || !Array.isArray(f.shown) || !f.shown.length) return null;
-  const parts = f.shown.map(s => `${labelOf(s)} ${shown(s.values[0])}`);
+  const pairs = describedPairsAt(bars, i, docs);
+  if (!pairs) return null;
+  const parts = pairs.map(x => `${x.label} ${shown(x.value)}`);
   let k = 0;
   while (k < parts.length && Buffer.byteLength(parts.slice(0, k + 1).join('; ')) <= maxBytes) k += 1;
   if (!k) return null;
   return k === parts.length ? parts.join('; ') : `${parts.slice(0, k).join('; ')}; +${parts.length - k} more not shown`;
 }
 
+/** The described fields on ONE bar as [{ path, label, value }] in the server's order (value as the server says to show it), or null when the bar has none. */
+function describedPairsAt(bars, i, docs) {
+  const f = docs ? brokerFieldsAt(bars, i, { last: 1, docs }) : null;
+  if (!f || !Array.isArray(f.shown) || !f.shown.length) return null;
+  return f.shown.map(s => ({ path: s.path, label: labelOf(s), value: s.values[0] }));
+}
+
+/** The words legend that goes with the values line: each described field's label and the server's own words, said once. Null without described fields. */
+function brokerFieldWordsText(f) {
+  if (!f || !Array.isArray(f.shown) || !f.shown.length) return null;
+  return `- The broker's words for those fields: ${f.shown.map(s => `${labelOf(s)} (${s.meaning})`).join('; ')}.`;
+}
+
 function brokerFieldsText(f, max = TEXT_MAX) {
   if (!f || !f.paths.length) return null;
   // The server described fields: those, each with its own words, as the server's text, never ours (BROKER-MCP-INTERFACE.md).
   if (Array.isArray(f.shown) && f.shown.length) {
-    const head = `- Broker bar fields as the broker describes them (last ${f.bars.length} bars, oldest first; the rest are in the JSON): `;
-    return `${head}${f.shown.map(s => `${labelOf(s)} ${s.values.map(shown).join('/')} (${s.meaning})`).join('; ')}.`;
+    const head = `- Broker bar fields as the broker describes them (last ${f.bars.length} bars, oldest first; the words are on the next line; the rest are in the JSON): `;
+    return `${head}${f.shown.map(s => `${labelOf(s)} ${s.values.map(shown).join('/')}`).join('; ')}.`;
   }
   const head = `- Broker bar fields (last ${f.bars.length} bars, oldest first): `;
   const parts = f.paths.map(p => `${p} ${f.bars.map(b => shown(b.fields ? valueAt(b.fields, p) : null)).join('/')}`);
@@ -143,4 +157,4 @@ function brokerFieldsText(f, max = TEXT_MAX) {
   return Buffer.byteLength(text) > max ? `${head}${f.paths.length} field${f.paths.length === 1 ? '' : 's'}, too long for this line; in the JSON.` : text;
 }
 
-module.exports = { describedAt, barFieldDocsOf, LAST, MAX_BYTES, TEXT_MAX, fieldPathsOf, brokerFieldsAt, brokerFieldsText };
+module.exports = { brokerFieldWordsText, describedAt, describedPairsAt, shownValue: shown, barFieldDocsOf, LAST, MAX_BYTES, TEXT_MAX, fieldPathsOf, brokerFieldsAt, brokerFieldsText };
