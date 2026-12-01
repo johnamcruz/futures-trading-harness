@@ -89,7 +89,13 @@ function asStood(level, extra, last, P, tickSize) {
   return {};
 }
 /** The latest closed bar is at or through the level now: its time (the entry candle's values are printed beside the state's own). */
-const nowOf = last => ({ atNow: true, nowIndex: last });
+const nowOf = (last, R) => {
+  const high = R.far(last, 1);
+  const low = R.far(last, -1);
+  // How the bar met the level, from the same ticks that set the flag: its range includes the level, or the side that faced it fell short.
+  const nowMeet = high >= 0 && low >= 0 ? { reached: true } : high < 0 ? { side: 'high', ticks: -high } : { side: 'low', ticks: -low };
+  return { atNow: true, nowIndex: last, nowMeet };
+};
 const windowStart = (bars, level) => {
   const from = spanStart(bars, level.since || null);
   return level.series && from !== null ? Math.max(from, bars.length - CFG.movingBars) + 1 : from;
@@ -126,7 +132,7 @@ function stateOf(bars, level, ctx) {
   const farAt = j => R.far(j, dir); // ticks beyond (negative: short of it) the bar's extreme went
   const closeAt = j => R.close(j, dir);
   const window = level.series ? { window: last - from + 1 } : {};
-  const record = extra => ({ name, price: P, side, away: r2(P - bars[last].c), span: last - from + 1, ...window, ...thenOf(extra.index), ...(SIDES.every(d => R.far(last, d) >= -tol) ? nowOf(last) : {}), ...asStood(level, extra, last, P, tickSize), ...extra });
+  const record = extra => ({ name, price: P, side, away: r2(P - bars[last].c), span: last - from + 1, ...window, ...thenOf(extra.index), ...(SIDES.every(d => R.far(last, d) >= -tol) ? nowOf(last, R) : {}), ...asStood(level, extra, last, P, tickSize), ...extra });
   const thenOf = j => thenValue(level, j, P, tickSize);
   const volOf = j => { const v = volRatioAt(bars, j); return finite(v) ? r2(v) : null; };
   // The latest sweep: a bar at least minBeyond beyond, the one before it closed at or inside the level.
@@ -187,7 +193,7 @@ function midStateOf(bars, level, ctx) {
   const R = readerOf(bars, level, ctx);
   const window = level.series ? { window: last - from + 1 } : {};
   const touchesNow = SIDES.every(d => R.far(last, d) >= -tol);
-  const record = extra => ({ name, price: P, side: 'mid', away: r2(P - bars[last].c), span: last - from + 1, ...window, ...thenValue(level, extra.index, P, tickSize), ...(touchesNow ? nowOf(last) : {}), ...asStood(level, extra, last, P, tickSize), ...extra });
+  const record = extra => ({ name, price: P, side: 'mid', away: r2(P - bars[last].c), span: last - from + 1, ...window, ...thenValue(level, extra.index, P, tickSize), ...(touchesNow ? nowOf(last, R) : {}), ...asStood(level, extra, last, P, tickSize), ...extra });
   const volOf = j => { const v = volRatioAt(bars, j); return finite(v) ? r2(v) : null; };
   const word = d => (d > 0 ? 'above' : 'below');
   // The latest crossing: bar j through the level toward `dir` by minBeyond ticks, the bar before closing on the other side or on it.
@@ -302,8 +308,11 @@ function levelStateLine(s, { tf = '3m', level = x => x, et = x => x, fieldsText 
 
 /** The values that end a state's line: the state's own bar (its time), and, when the latest closed bar is at or through the level, that bar's (the entry candle). */
 function tailOf(s, fieldsText, nowText, nowAt, et) {
-  const own = fieldsText && s.at ? `broker values on the ${et(s.at)} ET bar: ${fieldsText}` : null;
-  const now = nowText && nowAt ? `${own ? 'on' : 'broker values on'} this bar (${et(nowAt)} ET): ${nowText}` : null;
+  // How the latest bar met the level (a bar inside the touch reach but short of the level is not a touch).
+  const m = s.nowMeet;
+  const meet = !m ? null : m.reached ? 'it reached it' : `its ${m.side} ${ticks(m.ticks)} short of it`;
+  const own = fieldsText && s.at ? `broker values on the ${et(s.at)} ET bar${meet && s.index === s.nowIndex ? ` (${meet})` : ''}: ${fieldsText}` : null;
+  const now = nowText && nowAt ? `${own ? 'on' : 'broker values on'} this bar (${et(nowAt)} ET${meet ? `; ${meet}` : ''}): ${nowText}` : null;
   const parts = [own, now].filter(Boolean);
   return parts.length ? `; ${parts.join('; ')}` : '';
 }

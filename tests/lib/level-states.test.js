@@ -21,7 +21,8 @@ const both = extra => {
   const bars = series(extra);
   return { high: state(bars, 'high'), low: state(mirror(bars, 21400), 'low') };
 };
-const strip = s => Object.fromEntries(Object.entries(s).filter(([k]) => !['name', 'price', 'side', 'away'].includes(k)));
+// The side that faced the level is the mirror's (a high level's high, a low level's low): compared as one.
+const strip = s => Object.fromEntries(Object.entries(s).filter(([k]) => !['name', 'price', 'side', 'away'].includes(k)).map(([k, v]) => [k, k === 'nowMeet' && v.side ? { ...v, side: 'facing' } : v]));
 const sameBothSides = (extra, want) => {
   const { high, low } = both(extra);
   assert.strictEqual(high.state, want);
@@ -323,7 +324,7 @@ test('POC lines: the side named above it / below it, never "beyond"; the values 
   assert.match(line([bar(21405, 21406, 21400.25, 21402)]), /tested-above: the busiest touch bar \(this bar\) reached it, vol 1x; price holds above it\.$/);
   assert.match(line([bar(21420, 21421, 21419, 21420)]), /untouched \(no bar within reach in 31 bars of the session\)\.$/);
   const tail = LS.levelStateLine(LS.stateOf(aloft([bar(21405, 21406, 21400.25, 21402)]), POC, CTX), { ...opts, fieldsText: 'x.y 1' });
-  assert.match(tail, /; broker values on the \d\d:\d\d ET bar: x\.y 1\.$/);
+  assert.match(tail, /; broker values on the \d\d:\d\d ET bar \(its low 1 tick short of it\): x\.y 1\.$/);
   for (const e of [[bar(21381, 21401, 21380, 21401)], [bar(21405, 21406, 21400.25, 21402)]]) assert.doesNotMatch(line(e), /beyond/);
 });
 
@@ -499,4 +500,40 @@ test('closes counted against each bar\'s own value of a moved level say so ("as 
   const poc = LS.stateOf(pb, { ...POC, price: 21420, series: pb.map((_, j) => (j < pl ? 21400 : 21420)) }, CTX);
   assert.strictEqual(poc.state, 'accepted-above');
   assert.match(LS.levelStateLine(poc, { level: x => x.toFixed(2) }), /2 closes above it as it stood at each bar\./);
+});
+
+// How the latest bar met the level, from the arithmetic that sets the "at the level now" flag: a bar inside the touch reach but short of the
+// level must not read as a touch (a read check on a replay: the line said "on this bar" for a bar whose high was 6 ticks short).
+test('the latest bar\'s meeting with the level is stated: reached it, or its high / low N ticks short of it (one-sided levels, both sides, and the POC)', () => {
+  const opts = { tf: '3m', level: x => x.toFixed(2), et: iso => iso.slice(11, 16), nowText: 'x.y 1', nowAt: '2026-04-27T14:00:00.000Z' };
+  const line = s => LS.levelStateLine(s, opts);
+  // High level 21410 (tol 1.6 ticks at ATR 4): the last bar's high 21409.75 is 1 tick short and inside the reach.
+  const one = state(series([bar(21408, 21409.75, 21407, 21408.5)]));
+  assert.deepStrictEqual([one.atNow, one.nowMeet], [true, { side: 'high', ticks: 1 }]);
+  assert.match(line(one), /on this bar \(14:00 ET; its high 1 tick short of it\): x\.y 1\.$/);
+  // Touching the level exactly, and through it: it reached it.
+  assert.deepStrictEqual(state(series([bar(21408, 21410, 21407, 21409)])).nowMeet, { reached: true });
+  assert.deepStrictEqual(state(series([bar(21408, 21412, 21407, 21409)])).nowMeet, { reached: true });
+  assert.match(line(state(series([bar(21408, 21412, 21407, 21409)]))), /on this bar \(14:00 ET; it reached it\): x\.y 1\.$/);
+  // The tolerance edge: 1.6 ticks = 1 whole tick short counts, 2 ticks short does not (not at the level now).
+  assert.ok(state(series([bar(21408, 21409.75, 21407, 21408)])).atNow);
+  assert.ok(!state(series([bar(21408, 21409.5, 21407, 21408)])).atNow, '2 ticks short is outside the reach');
+  // A low level 21390: the side that faced it is the low; the mirror of the above.
+  const lowOne = LS.stateOf(mirror(series([bar(21408, 21409.75, 21407, 21408.5)]), 21400), LOW, CTX);
+  assert.deepStrictEqual([lowOne.atNow, lowOne.nowMeet], [true, { side: 'low', ticks: 1 }]);
+  assert.match(line(lowOne), /\(14:00 ET; its low 1 tick short of it\)/);
+  assert.deepStrictEqual(LS.stateOf(mirror(series([bar(21408, 21412, 21407, 21409)]), 21400), LOW, CTX).nowMeet, { reached: true });
+  // The far-through rule stays: a bar far past the level is not at it, so no meeting is stated.
+  const far = state(series([bar(21408, 21412, 21407, 21411), bar(21420, 21430, 21418, 21425)]));
+  assert.ok(!far.atNow && !('nowMeet' in far));
+  // The POC (two-sided): bar above it with its low 1 tick above, below it with its high 1 tick below, and through it.
+  const above = LS.stateOf(aloft([bar(21402, 21405, 21400.25, 21403)]), POC, CTX);
+  assert.deepStrictEqual([above.atNow, above.nowMeet], [true, { side: 'low', ticks: 1 }]);
+  assert.match(LS.levelStateLine(above, opts), /its low 1 tick short of it/);
+  const below = LS.stateOf(mirror(aloft([bar(21402, 21405, 21400.25, 21403)]), 21400), POC, CTX);
+  assert.deepStrictEqual(below.nowMeet, { side: 'high', ticks: 1 });
+  assert.deepStrictEqual(LS.stateOf(aloft([bar(21405, 21406, 21399, 21402)]), POC, CTX).nowMeet, { reached: true });
+  // The state's own bar is the latest bar: its values say how it met the level too.
+  const own = LS.stateOf(aloft([bar(21402, 21405, 21400.25, 21403)]), POC, CTX);
+  assert.match(LS.levelStateLine(own, { ...opts, fieldsText: 'x.y 2', nowText: null, nowAt: null }), /broker values on the \d\d:\d\d ET bar \(its low 1 tick short of it\): x\.y 2\.$/);
 });
