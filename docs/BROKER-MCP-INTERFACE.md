@@ -200,8 +200,8 @@ entry is valid and its bar carries the field; a field without an entry, or a
 server without `barFields`, is printed as the values it was served with no
 meaning, and the agent treats it as unknown. A meaning is at most
 `prompt.brokerFieldChars` characters (`config/runner.json`, 250 as shipped)
-and at most `prompt.brokerFieldsShown` entries are printed (6), so a server
-lists the few fields a reader needs, not all of them: the rest stay in the
+and at most `prompt.brokerFieldsShown` entries are printed (10 as shipped), so a server
+lists the fields a reader needs, not all of them: the rest stay in the
 bar's JSON. The conformance check refuses a malformed entry and warns about
 one the harness would leave out. What the live and replay servers add:
 [ORDER-FLOW-BAR-FIELDS-HANDOFF.md](ORDER-FLOW-BAR-FIELDS-HANDOFF.md).

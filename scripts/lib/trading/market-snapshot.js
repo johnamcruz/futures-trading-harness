@@ -444,4 +444,10 @@ function levelsAsOf(bars, i, overrides = {}) {
   };
 }
 
-module.exports = { PARAMS, snapshot, signalSeries, levels, priorDayCandle, volumeProfile, fairValueGaps, fvgAt, levelsAsOf };
+/** The developing session profile's POC, VAH and VAL as bar i sees them (bars 0..i only), exact (not rounded), or null. */
+function sessionProfileAt(bars, i, overrides = {}) {
+  const x = vp.profileAt(bars, 'session', i, { options: vp.optionsFromParams({ ...PARAMS, ...overrides }) });
+  return x ? { poc: x.poc, vah: x.vah, val: x.val } : null;
+}
+
+module.exports = { sessionProfileAt, PARAMS, snapshot, signalSeries, levels, priorDayCandle, volumeProfile, fairValueGaps, fvgAt, levelsAsOf };

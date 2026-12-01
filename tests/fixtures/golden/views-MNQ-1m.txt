@@ -109,6 +109,7 @@ Summary (MNQ 1m, 08:47 ET):
 - Level 15m swing low 26916.25 (40.5 below): untouched (no bar within reach in 152 bars of the session).
 - Level 15m swing low 26890 (66.75 below): untouched (no bar within reach in 212 bars of the session).
 - Level 1h swing low 26865 (91.75 below): untouched (no bar within reach in 527 bars of the session).
+- Level 15m swing high 27079.75 (123 above): untouched (no bar within reach in 32 bars of the session).
 - Broker bar fields (last 3 bars, oldest first): ext.a 0.7/0.2/-0.3; ext.b.flag false/true/false; ext.b.n 5/6/0; flow.complete true/true/true; flow.ofiTrade 0.884/0.732/-0.819; flow.windows.3.delta 274/993/75; +3 more.
 - 3m (entry candle, timing, closed 08:45): no pattern, close bottom third, range 0.58 ATR, vol 0.57x; swept above the previous 3m high, closed back below it.
 - 5m (closed 08:45): bullish engulfing, close middle third, range 0.67 ATR, vol 0.72x; swept above the previous 5m high, closed back below it; rejected previous 5m high (closed back below; conflicting).
@@ -200,6 +201,7 @@ Summary (MNQ 1m, 22:19 ET):
 - Level prior VAH 27455.75 (82.25 below): swept-accepted: the sweep bar (78 bars ago) traded 1 tick (0.05 x 1m ATR(14)) above it, vol 3.47x; 79 closes above it.
 - Level 15m swing low 27366.75 (171.25 below): untouched (no bar within reach in 154 bars of the session).
 - Level 15m swing low 27344.25 (193.75 below): untouched (no bar within reach in 244 bars of the session).
+- Level prior VAL 27246.5 (291.5 below): untouched (no bar within reach in 259 bars of the session).
 - This bar's close: 20+ closes in a row above prior value.
 - Broker bar fields (last 3 bars, oldest first): ext.a -0.6/1/0.5; ext.b.flag false/false/true; ext.b.n 2/3/4; flow.complete true/true/true; flow.ofiTrade 0.597/-0.954/0.294; flow.windows.3.delta -41/-63/21; +3 more.
 - 3m (entry candle, timing, closed 22:18): no pattern, close top third, range 0.71 ATR, vol 0.4x; traded above the previous 3m high, closed above it.

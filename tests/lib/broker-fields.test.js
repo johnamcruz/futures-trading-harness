@@ -4,7 +4,7 @@
 // bars', with no meaning given; causal; in the JSON in full and on one capped summary line.
 const test = require('node:test');
 const assert = require('node:assert');
-const { brokerFieldsAt, brokerFieldsText, barFieldDocsOf, fieldPathsOf, describedAt, LAST, MAX_BYTES, TEXT_MAX } = require('../../scripts/lib/trading/broker-fields');
+const { brokerFieldsAt, brokerFieldsText, brokerFieldWordsText, barFieldDocsOf, fieldPathsOf, describedAt, LAST, MAX_BYTES, TEXT_MAX } = require('../../scripts/lib/trading/broker-fields');
 const { normalizeBars } = require('../../scripts/lib/trading/indicators');
 const B = require('../../scripts/lib/trading/briefing');
 const G = require('../fixtures/golden-bars');
@@ -93,10 +93,10 @@ test('barFieldDocsOf: the valid entries as the server gave them; none given is n
   assert.strictEqual(r.dropped.length, 2);
   assert.match(r.dropped.join(), /x\.y: meaning/);
   assert.match(r.dropped.join(), new RegExp(`x\\.z: meaning is over ${TEXT_MAX} characters`));
-  const many = Object.fromEntries(Array.from({ length: 9 }, (_x, k) => [`f.${k}`, { meaning: `m${k}` }]));
+  const many = Object.fromEntries(Array.from({ length: 12 }, (_x, k) => [`f.${k}`, { meaning: `m${k}` }]));
   const cut = barFieldDocsOf({ barFields: many });
   assert.strictEqual(Object.keys(cut.docs).length, require('../../scripts/lib/tunables').runner().prompt.brokerFieldsShown);
-  assert.strictEqual(cut.dropped.length, 9 - Object.keys(cut.docs).length);
+  assert.strictEqual(cut.dropped.length, 12 - Object.keys(cut.docs).length);
   assert.deepStrictEqual(barFieldDocsOf({ barFields: [] }).docs, null);
 });
 
@@ -115,8 +115,12 @@ test('with the server\'s words: only the described fields, each with its meaning
   assert.deepStrictEqual(f.shown[2].values, f.bars.map(b => (b.fields.flow.ofiTrade === null ? null : Number(b.fields.flow.ofiTrade.toFixed(2)))));
   assert.deepStrictEqual(f.shown[1].values, f.bars.map(b => b.fields.ext.b.flag));
   const line = brokerFieldsText(f);
-  assert.ok(line.startsWith('- Broker bar fields as the broker describes them (last 3 bars, oldest first; the rest are in the JSON): flow.windows.3.delta per v '), line);
-  assert.ok(line.includes(`(${WORDS['flow.ofiTrade'].meaning})`) && line.endsWith('.'));
+  assert.ok(line.startsWith('- Broker bar fields as the broker describes them (last 3 bars, oldest first; the words are on the next line; the rest are in the JSON): flow.windows.3.delta per v '), line);
+  assert.ok(!line.includes(WORDS['flow.ofiTrade'].meaning) && line.endsWith('.'), 'the values line carries no words');
+  const words = brokerFieldWordsText(f);
+  assert.ok(words.startsWith('- The broker\'s words for those fields: ') && words.includes(`flow.ofiTrade (${WORDS['flow.ofiTrade'].meaning})`) && words.includes(`flow.windows.3.delta per v (${WORDS['flow.windows.3.delta'].meaning})`) && words.endsWith('.'), words);
+  assert.strictEqual(brokerFieldWordsText(brokerFieldsAt(bars, i)), null, 'no described fields: no words line');
+  assert.strictEqual(brokerFieldWordsText(null), null);
   assert.doesNotMatch(line, /ext\.a|complete/, 'a field the server did not describe is not printed');
   // No words, or words for fields the bars do not carry: the line as before, nothing invented.
   assert.strictEqual(brokerFieldsAt(bars, i, { docs: null }).shown, undefined);
@@ -153,8 +157,10 @@ test('in the briefing: the summary line carries the server\'s words when given, 
   const line = lines.find(l => l.startsWith('- Broker bar fields'));
   assert.strictEqual(line, brokerFieldsText(worded.sections.m3.data.brokerFields));
   assert.match(line, /describes them/);
+  assert.strictEqual(lines[lines.indexOf(line) + 1], brokerFieldWordsText(worded.sections.m3.data.brokerFields), 'the words line directly after the values line');
   const base = B.renderBriefing(plain, { now }).split('\n');
-  assert.deepStrictEqual(lines.filter(l => l !== line), base.filter(l => !l.startsWith('- Broker bar fields')));
+  // The words line and the swings line (swing-fields.js) are the other additions; tests/lib/swing-fields.test.js pins the latter.
+  assert.deepStrictEqual(lines.filter(l => l !== line && !l.startsWith('- The broker\'s words for') && !l.startsWith('- Swings and the broker')), base.filter(l => !l.startsWith('- Broker bar fields')));
 });
 
 test('wireRunner: the words the server gave (client.barFieldDocs) reach the briefing the runner writes; none given, the old line', async () => {

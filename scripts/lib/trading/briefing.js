@@ -112,7 +112,9 @@ const { cisdFacts } = require('./cisd');
 const { briefingCandles, briefingTargets, holdingSwingsAt, briefingRangeTargets, MOVING_LEVEL, patternText } = require('./candle-facts');
 const { halfOf } = require('./fib');
 const { levelCloses, MAX_CLOSES } = require('./level-closes');
-const { brokerFieldsAt, brokerFieldsText, describedAt } = require('./broker-fields');
+const { brokerFieldsAt, brokerFieldsText, brokerFieldWordsText, describedAt } = require('./broker-fields');
+const { swingValuesOf, swingValuesLine } = require('./swing-fields');
+const { isMoving, movingSeriesOf } = require('./moving-levels');
 // The level states (level-states.js): a read of the session's nearest levels from completed bars; no gate, size or exit reads it.
 const LS = require('./level-states');
 const { fvgFrames, fvgLine, fvgEdgesAt } = require('./fvg-frames');
@@ -618,6 +620,11 @@ function computeSections({ bars, fine = null, c15, c60, snap, snap15, read, read
   };
   // The broker's own fields on the last 3 bars (broker-fields.js), with the server's words when it gives them.
   const brokerFields = brokerFieldsAt(bars, bars.length - 1, { docs: barFieldDocs });
+  // The described values at the last swings (swing-fields.js), only for the fields whose values the Broker bar fields line prints.
+  const swingValues = (() => {
+    const said = new Set(((brokerFields || {}).shown || []).map(s => s.path));
+    return said.size ? swingValuesOf(bars, Object.fromEntries(Object.entries(barFieldDocs || {}).filter(([p]) => said.has(p))), { sessionFrom: LS.spanStart(bars) }) : null;
+  })();
   // The level states (level-states.js): the runner's briefing only (a frame's session facts are the runner's), and only on a
   // root whose tick is known (grid): without it a level is off any grid the states could be read on, so none is said.
   const levelStates = own || !grid ? null : levelStatesOf();
@@ -629,17 +636,27 @@ function computeSections({ bars, fine = null, c15, c60, snap, snap15, read, read
     // Read on the price the line prints (on the contract's tick, level()): a profile level (a row center, off the tick) is
     // compared at that one price, so a bar one printed tick beyond it is beyond it (H5).
     const onTick = levels.map(([name, p]) => [name, level(p)]);
-    const picked = LS.statesFor(onTick, { price, sinceOf, skip: name => /^overnight/.test(name) && !rthOpen });
+    const chosen = LS.statesFor(onTick, { price, sinceOf, skip: name => /^overnight/.test(name) && !rthOpen, moving: isMoving, all: true });
+    // The developing session profile's levels move bar by bar: each carries its value as of every bar of its window, so a bar is
+    // judged against the value standing when it opened (level-states.js valueAt), never a later one (moving-levels.js).
+    const picked = chosen.map(l => {
+      if (!isMoving(l.name)) return l;
+      const series = movingSeriesOf(bars, l.name, { sessionFrom: LS.spanStart(bars), window: AN_STATE.levelStates.movingBars, minBars: AN_STATE.levelStates.movingMinBars, level });
+      return series ? { ...l, series } : null;
+    }).filter(Boolean);
     // A swept or held-absorbed state's probe bar: its values (describedAt), only for the fields whose meanings the Broker bar
     // fields line prints (a value never stands without the server's words in the same briefing).
     const said = new Set(((brokerFields || {}).shown || []).map(s => s.path));
     const docs = said.size ? Object.fromEntries(Object.entries(barFieldDocs || {}).filter(([p]) => said.has(p))) : null;
     // Only a recent probe bar: one older than levelStates.maxAgeBars (the briefing's own sweep look-back) keeps its line
     // without values, so an old bar's values never sit beside a standing state as if current.
-    const probe = x => (x.state.startsWith('swept') || x.state === 'held-absorbed') && x.barsAgo <= AN_STATE.levelStates.maxAgeBars;
-    return LS.levelStatesOf(bars, picked, { tick, atr: (snap.volatility || {}).atr14 }).map(x => {
-      const fields = docs && probe(x) ? describedAt(bars, x.index, docs, { maxBytes: AN_STATE.levelStates.fieldBytes }) : null;
-      return fields ? { ...x, fields } : x;
+    const probe = x => (/^(swept|crossed|accepted|tested)/.test(x.state) || x.state === 'held-absorbed' || (x.state === 'held' && isMoving(x.name))) && x.barsAgo <= AN_STATE.levelStates.maxAgeBars;
+    const budget = { maxBytes: AN_STATE.levelStates.fieldBytes };
+    return LS.nearestStatesOf(bars, picked, { tick, atr: (snap.volatility || {}).atr14, isMoving }).map(x => {
+      const fields = docs && probe(x) ? describedAt(bars, x.index, docs, budget) : null;
+      // The entry candle: when the latest closed bar is at or through the level, its values print as well (unless it is the probe bar).
+      const nowFields = docs && x.atNow && x.index !== x.nowIndex ? describedAt(bars, x.nowIndex, docs, budget) : null;
+      return fields || nowFields ? { ...x, ...(fields ? { fields } : {}), ...(nowFields ? { nowFields, nowAt: bars[x.nowIndex].t } : {}) } : x;
     });
   }
   const news = newsState(blackouts, closedAt);
@@ -732,6 +749,8 @@ function computeSections({ bars, fine = null, c15, c60, snap, snap15, read, read
         // The broker's own fields on the last 3 bars, as served (broker-fields.js): no meaning given here. In the JSON in
         // full; the summary's "Broker bar fields" line says them compactly (not repeated in the detail: SUMMARY_ONLY).
         brokerFields,
+        // The server's described values on the last swing bars (swing-fields.js): the summary says them (SUMMARY_FIELDS).
+        swingValues,
         // The level states (level-states.js): the summary says them (SUMMARY_FIELDS); a read, never a decision input.
         levelStates,
         // Per timeframe, the last completed candle's facts and the levels it met; the next swing target each side.
@@ -1082,12 +1101,16 @@ function summaryLines(b, et) {
     ...(room.at && room.at.length ? [`- At price: ${room.at.map(x => `${x.name} ${x.price}`).join(', ')}.`] : []),
     ...(room.roundNumbers ? [`- Round numbers: none (${room.roundNumbers}).`] : []),
     // The level states, one line per level (level-states.js): the runner's briefing only.
-    ...(Array.isArray(m3.levelStates) ? m3.levelStates.map(s => LS.levelStateLine(s, { tf, level: priceOnTick(b.symbol), et, fieldsText: s.fields || null })) : []),
+    ...(Array.isArray(m3.levelStates) ? m3.levelStates.map(s => LS.levelStateLine(s, { tf, level: priceOnTick(b.symbol), et, fieldsText: s.fields || null, nowText: s.nowFields || null, nowAt: s.nowAt || null })) : []),
   ];
   const closes = closesLine(m3);
   if (closes) out.push(closes);
   const fields = brokerFieldsText(m3.brokerFields);
   if (fields) out.push(fields);
+  const words = brokerFieldWordsText(m3.brokerFields);
+  if (words) out.push(words);
+  const swingLine = swingValuesLine(m3.swingValues, { level: priceOnTick(b.symbol), et });
+  if (swingLine) out.push(swingLine);
   out.push(...candleLines(m3, et, roomOf, b.closedAt));
   // The FVGs near price (within 2R) or retested by their timeframe's last candle (fvg-frames.js fvgLine).
   const fvg = fvgLine(m3.fvgs, et, { price: m3.price, near: m3.oneR ? 2 * m3.oneR.points : NaN });
@@ -1188,7 +1211,7 @@ const targets = list => list.reduce((out, x) => {
 
 // The m3 fields the summary says in full (one line each), left out of the detail whole.
 const CHAIN_FRAMES = (C => C.chainOf(C.SHIPPED))(require('./chain'));
-const SUMMARY_FIELDS = ['swingTargets', 'rangeTargets', 'fvgs', 'structure5m', 'compression', 'declared', 'timing', 'pullback', 'layers', 'mtfStructure', 'gamma', 'levelStates'];
+const SUMMARY_FIELDS = ['swingTargets', 'rangeTargets', 'fvgs', 'structure5m', 'compression', 'declared', 'timing', 'pullback', 'layers', 'mtfStructure', 'gamma', 'levelStates', 'swingValues'];
 // What the summary's "This bar's close" line says in full, left out of the detail (only present when it happened).
 const SUMMARY_ONLY = { vwap: ['crossed'], today: ['openingRangeCrossed', 'soFar', 'rthVolatility'], location: ['closesBeyondValue', 'backInsideValue'] };
 /** A break without its displacement read (and its protected status's): the Break quality line's facts. */

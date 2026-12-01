@@ -114,7 +114,8 @@ test('choose: stage order under the budget, nothing the prompt already holds, th
   // 91061 with feat/context-skills (owner-approved 2026-11-26: the context the harness reads, +630: vwap-volume-profile's 80% rule at the measured 45% on 30m closes, its not-shown node line and moving-session line, absorption's who-is-aggressive read, levels-and-reactions' first touch or a later one; the measured need of every trigger at once).
   // 91238 with feat/level-state-flow-values (owner-approved 2026-11-28 (Level line states), measured: levels-and-reactions' Level
   // lines bullet, +177, the measured need of every trigger at once; set at 91239, tightened to the shorter bullet).
-  assert.strictEqual(require('../../scripts/lib/tunables').runner().prompt.situationalSkillBytes, 91238);
+  // 91360 with feat/flow-read (owner-approved 2026-12-01, measured: vwap-volume-profile's pointer to the session profile's Level lines, +122, the measured need of every trigger at once).
+  assert.strictEqual(require('../../scripts/lib/tunables').runner().prompt.situationalSkillBytes, 91360);
 });
 
 test('the Setups-to-check line: a compression break on an allowed side (at its key level when its box sits at one) and a tradeable 15m or 1h CISD, the stronger first; nothing against the trend rule, on the 3m or 5m, or outside the window', () => {

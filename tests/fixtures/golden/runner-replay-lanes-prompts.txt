@@ -721,8 +721,7 @@ hypotheses; a missing field is `unknown`.
 **Levels**: prior RTH `day.priorRth.high`, `day.priorRth.low`,
 `day.priorRth.close`; overnight `m3.overnight.high`, `m3.overnight.low`;
 opening range `m3.today.openingRange` (the first 15 minutes from 09:30 ET;
-null until formed); IB
-`m3.today.ibHigh`, `m3.today.ibLow`; VWAP `m3.vwap.rth`,
+null until formed); IB `m3.today.ibHigh`, `m3.today.ibLow`; VWAP `m3.vwap.rth`,
 `m3.vwap.session` (`m3.vwap.applies`); prior value `day.priorProfile.vah`,
 `day.priorProfile.val`, `day.priorProfile.poc`; session value
 `m3.sessionProfile.vah`, `m3.sessionProfile.val`, `m3.sessionProfile.poc`;
@@ -767,9 +766,9 @@ RTH VWAP held (+R), the IB lost (-0.22R/-0.19R).
 - sweep: `breakout-vs-fakeout` (`m3.sweeps`);
 - none yet: not reached.
   No reaction is not a rejection.
-- `Level` lines: state (untouched, held, held-absorbed = effort without
-  result, swept-reclaimed, swept-accepted, swept-open); measures: the bar
-  named; counts: the sequence.
+- `Level` lines (the session profile's too): untouched, held,
+  held-absorbed = effort without result, swept-*; the POC: tested, crossed,
+  accepted, crossed-back.
 
 A level may be a first touch or a later one: say which, from the candles shown; else `unknown`.
   No call until the close; wicks are information, not signals.
@@ -937,6 +936,9 @@ In an autonomous cycle the bar briefing (`bar_briefing`, the
    - `session` develops from the 18:00 ET Globex open and moves as it
      builds: weigh it below the fixed prior-day levels; the briefing's
      reads at it stand.
+  Its POC, VAH and VAL have `Level` lines: the entry
+     read pairs that location with the flow on the reaction candle there
+     (`broker-bar-fields`).
    - Levels are computed on a 100-row grid over the day's range, and shown
      on the contract's tick (as in the briefing) for a harness bars file or
      with `symbol`; otherwise to two decimals, between ticks: round to
@@ -2273,8 +2275,7 @@ hypotheses; a missing field is `unknown`.
 **Levels**: prior RTH `day.priorRth.high`, `day.priorRth.low`,
 `day.priorRth.close`; overnight `m3.overnight.high`, `m3.overnight.low`;
 opening range `m3.today.openingRange` (the first 15 minutes from 09:30 ET;
-null until formed); IB
-`m3.today.ibHigh`, `m3.today.ibLow`; VWAP `m3.vwap.rth`,
+null until formed); IB `m3.today.ibHigh`, `m3.today.ibLow`; VWAP `m3.vwap.rth`,
 `m3.vwap.session` (`m3.vwap.applies`); prior value `day.priorProfile.vah`,
 `day.priorProfile.val`, `day.priorProfile.poc`; session value
 `m3.sessionProfile.vah`, `m3.sessionProfile.val`, `m3.sessionProfile.poc`;
@@ -2319,9 +2320,9 @@ RTH VWAP held (+R), the IB lost (-0.22R/-0.19R).
 - sweep: `breakout-vs-fakeout` (`m3.sweeps`);
 - none yet: not reached.
   No reaction is not a rejection.
-- `Level` lines: state (untouched, held, held-absorbed = effort without
-  result, swept-reclaimed, swept-accepted, swept-open); measures: the bar
-  named; counts: the sequence.
+- `Level` lines (the session profile's too): untouched, held,
+  held-absorbed = effort without result, swept-*; the POC: tested, crossed,
+  accepted, crossed-back.
 
 A level may be a first touch or a later one: say which, from the candles shown; else `unknown`.
   No call until the close; wicks are information, not signals.
@@ -2489,6 +2490,9 @@ In an autonomous cycle the bar briefing (`bar_briefing`, the
    - `session` develops from the 18:00 ET Globex open and moves as it
      builds: weigh it below the fixed prior-day levels; the briefing's
      reads at it stand.
+  Its POC, VAH and VAL have `Level` lines: the entry
+     read pairs that location with the flow on the reaction candle there
+     (`broker-bar-fields`).
    - Levels are computed on a 100-row grid over the day's range, and shown
      on the contract's tick (as in the briefing) for a harness bars file or
      with `symbol`; otherwise to two decimals, between ticks: round to
@@ -3834,8 +3838,7 @@ hypotheses; a missing field is `unknown`.
 **Levels**: prior RTH `day.priorRth.high`, `day.priorRth.low`,
 `day.priorRth.close`; overnight `m3.overnight.high`, `m3.overnight.low`;
 opening range `m3.today.openingRange` (the first 15 minutes from 09:30 ET;
-null until formed); IB
-`m3.today.ibHigh`, `m3.today.ibLow`; VWAP `m3.vwap.rth`,
+null until formed); IB `m3.today.ibHigh`, `m3.today.ibLow`; VWAP `m3.vwap.rth`,
 `m3.vwap.session` (`m3.vwap.applies`); prior value `day.priorProfile.vah`,
 `day.priorProfile.val`, `day.priorProfile.poc`; session value
 `m3.sessionProfile.vah`, `m3.sessionProfile.val`, `m3.sessionProfile.poc`;
@@ -3880,9 +3883,9 @@ RTH VWAP held (+R), the IB lost (-0.22R/-0.19R).
 - sweep: `breakout-vs-fakeout` (`m3.sweeps`);
 - none yet: not reached.
   No reaction is not a rejection.
-- `Level` lines: state (untouched, held, held-absorbed = effort without
-  result, swept-reclaimed, swept-accepted, swept-open); measures: the bar
-  named; counts: the sequence.
+- `Level` lines (the session profile's too): untouched, held,
+  held-absorbed = effort without result, swept-*; the POC: tested, crossed,
+  accepted, crossed-back.
 
 A level may be a first touch or a later one: say which, from the candles shown; else `unknown`.
   No call until the close; wicks are information, not signals.
@@ -4050,6 +4053,9 @@ In an autonomous cycle the bar briefing (`bar_briefing`, the
    - `session` develops from the 18:00 ET Globex open and moves as it
      builds: weigh it below the fixed prior-day levels; the briefing's
      reads at it stand.
+  Its POC, VAH and VAL have `Level` lines: the entry
+     read pairs that location with the flow on the reaction candle there
+     (`broker-bar-fields`).
    - Levels are computed on a 100-row grid over the day's range, and shown
      on the contract's tick (as in the briefing) for a harness bars file or
      with `symbol`; otherwise to two decimals, between ticks: round to
@@ -5386,8 +5392,7 @@ hypotheses; a missing field is `unknown`.
 **Levels**: prior RTH `day.priorRth.high`, `day.priorRth.low`,
 `day.priorRth.close`; overnight `m3.overnight.high`, `m3.overnight.low`;
 opening range `m3.today.openingRange` (the first 15 minutes from 09:30 ET;
-null until formed); IB
-`m3.today.ibHigh`, `m3.today.ibLow`; VWAP `m3.vwap.rth`,
+null until formed); IB `m3.today.ibHigh`, `m3.today.ibLow`; VWAP `m3.vwap.rth`,
 `m3.vwap.session` (`m3.vwap.applies`); prior value `day.priorProfile.vah`,
 `day.priorProfile.val`, `day.priorProfile.poc`; session value
 `m3.sessionProfile.vah`, `m3.sessionProfile.val`, `m3.sessionProfile.poc`;
@@ -5432,9 +5437,9 @@ RTH VWAP held (+R), the IB lost (-0.22R/-0.19R).
 - sweep: `breakout-vs-fakeout` (`m3.sweeps`);
 - none yet: not reached.
   No reaction is not a rejection.
-- `Level` lines: state (untouched, held, held-absorbed = effort without
-  result, swept-reclaimed, swept-accepted, swept-open); measures: the bar
-  named; counts: the sequence.
+- `Level` lines (the session profile's too): untouched, held,
+  held-absorbed = effort without result, swept-*; the POC: tested, crossed,
+  accepted, crossed-back.
 
 A level may be a first touch or a later one: say which, from the candles shown; else `unknown`.
   No call until the close; wicks are information, not signals.
@@ -5602,6 +5607,9 @@ In an autonomous cycle the bar briefing (`bar_briefing`, the
    - `session` develops from the 18:00 ET Globex open and moves as it
      builds: weigh it below the fixed prior-day levels; the briefing's
      reads at it stand.
+  Its POC, VAH and VAL have `Level` lines: the entry
+     read pairs that location with the flow on the reaction candle there
+     (`broker-bar-fields`).
    - Levels are computed on a 100-row grid over the day's range, and shown
      on the contract's tick (as in the briefing) for a harness bars file or
      with `symbol`; otherwise to two decimals, between ticks: round to
@@ -6947,8 +6955,7 @@ hypotheses; a missing field is `unknown`.
 **Levels**: prior RTH `day.priorRth.high`, `day.priorRth.low`,
 `day.priorRth.close`; overnight `m3.overnight.high`, `m3.overnight.low`;
 opening range `m3.today.openingRange` (the first 15 minutes from 09:30 ET;
-null until formed); IB
-`m3.today.ibHigh`, `m3.today.ibLow`; VWAP `m3.vwap.rth`,
+null until formed); IB `m3.today.ibHigh`, `m3.today.ibLow`; VWAP `m3.vwap.rth`,
 `m3.vwap.session` (`m3.vwap.applies`); prior value `day.priorProfile.vah`,
 `day.priorProfile.val`, `day.priorProfile.poc`; session value
 `m3.sessionProfile.vah`, `m3.sessionProfile.val`, `m3.sessionProfile.poc`;
@@ -6993,9 +7000,9 @@ RTH VWAP held (+R), the IB lost (-0.22R/-0.19R).
 - sweep: `breakout-vs-fakeout` (`m3.sweeps`);
 - none yet: not reached.
   No reaction is not a rejection.
-- `Level` lines: state (untouched, held, held-absorbed = effort without
-  result, swept-reclaimed, swept-accepted, swept-open); measures: the bar
-  named; counts: the sequence.
+- `Level` lines (the session profile's too): untouched, held,
+  held-absorbed = effort without result, swept-*; the POC: tested, crossed,
+  accepted, crossed-back.
 
 A level may be a first touch or a later one: say which, from the candles shown; else `unknown`.
   No call until the close; wicks are information, not signals.
@@ -7163,6 +7170,9 @@ In an autonomous cycle the bar briefing (`bar_briefing`, the
    - `session` develops from the 18:00 ET Globex open and moves as it
      builds: weigh it below the fixed prior-day levels; the briefing's
      reads at it stand.
+  Its POC, VAH and VAL have `Level` lines: the entry
+     read pairs that location with the flow on the reaction candle there
+     (`broker-bar-fields`).
    - Levels are computed on a 100-row grid over the day's range, and shown
      on the contract's tick (as in the briefing) for a harness bars file or
      with `symbol`; otherwise to two decimals, between ticks: round to
@@ -8499,8 +8509,7 @@ hypotheses; a missing field is `unknown`.
 **Levels**: prior RTH `day.priorRth.high`, `day.priorRth.low`,
 `day.priorRth.close`; overnight `m3.overnight.high`, `m3.overnight.low`;
 opening range `m3.today.openingRange` (the first 15 minutes from 09:30 ET;
-null until formed); IB
-`m3.today.ibHigh`, `m3.today.ibLow`; VWAP `m3.vwap.rth`,
+null until formed); IB `m3.today.ibHigh`, `m3.today.ibLow`; VWAP `m3.vwap.rth`,
 `m3.vwap.session` (`m3.vwap.applies`); prior value `day.priorProfile.vah`,
 `day.priorProfile.val`, `day.priorProfile.poc`; session value
 `m3.sessionProfile.vah`, `m3.sessionProfile.val`, `m3.sessionProfile.poc`;
@@ -8545,9 +8554,9 @@ RTH VWAP held (+R), the IB lost (-0.22R/-0.19R).
 - sweep: `breakout-vs-fakeout` (`m3.sweeps`);
 - none yet: not reached.
   No reaction is not a rejection.
-- `Level` lines: state (untouched, held, held-absorbed = effort without
-  result, swept-reclaimed, swept-accepted, swept-open); measures: the bar
-  named; counts: the sequence.
+- `Level` lines (the session profile's too): untouched, held,
+  held-absorbed = effort without result, swept-*; the POC: tested, crossed,
+  accepted, crossed-back.
 
 A level may be a first touch or a later one: say which, from the candles shown; else `unknown`.
   No call until the close; wicks are information, not signals.
@@ -8715,6 +8724,9 @@ In an autonomous cycle the bar briefing (`bar_briefing`, the
    - `session` develops from the 18:00 ET Globex open and moves as it
      builds: weigh it below the fixed prior-day levels; the briefing's
      reads at it stand.
+  Its POC, VAH and VAL have `Level` lines: the entry
+     read pairs that location with the flow on the reaction candle there
+     (`broker-bar-fields`).
    - Levels are computed on a 100-row grid over the day's range, and shown
      on the contract's tick (as in the briefing) for a harness bars file or
      with `symbol`; otherwise to two decimals, between ticks: round to
@@ -10051,8 +10063,7 @@ hypotheses; a missing field is `unknown`.
 **Levels**: prior RTH `day.priorRth.high`, `day.priorRth.low`,
 `day.priorRth.close`; overnight `m3.overnight.high`, `m3.overnight.low`;
 opening range `m3.today.openingRange` (the first 15 minutes from 09:30 ET;
-null until formed); IB
-`m3.today.ibHigh`, `m3.today.ibLow`; VWAP `m3.vwap.rth`,
+null until formed); IB `m3.today.ibHigh`, `m3.today.ibLow`; VWAP `m3.vwap.rth`,
 `m3.vwap.session` (`m3.vwap.applies`); prior value `day.priorProfile.vah`,
 `day.priorProfile.val`, `day.priorProfile.poc`; session value
 `m3.sessionProfile.vah`, `m3.sessionProfile.val`, `m3.sessionProfile.poc`;
@@ -10097,9 +10108,9 @@ RTH VWAP held (+R), the IB lost (-0.22R/-0.19R).
 - sweep: `breakout-vs-fakeout` (`m3.sweeps`);
 - none yet: not reached.
   No reaction is not a rejection.
-- `Level` lines: state (untouched, held, held-absorbed = effort without
-  result, swept-reclaimed, swept-accepted, swept-open); measures: the bar
-  named; counts: the sequence.
+- `Level` lines (the session profile's too): untouched, held,
+  held-absorbed = effort without result, swept-*; the POC: tested, crossed,
+  accepted, crossed-back.
 
 A level may be a first touch or a later one: say which, from the candles shown; else `unknown`.
   No call until the close; wicks are information, not signals.
@@ -10267,6 +10278,9 @@ In an autonomous cycle the bar briefing (`bar_briefing`, the
    - `session` develops from the 18:00 ET Globex open and moves as it
      builds: weigh it below the fixed prior-day levels; the briefing's
      reads at it stand.
+  Its POC, VAH and VAL have `Level` lines: the entry
+     read pairs that location with the flow on the reaction candle there
+     (`broker-bar-fields`).
    - Levels are computed on a 100-row grid over the day's range, and shown
      on the contract's tick (as in the briefing) for a harness bars file or
      with `symbol`; otherwise to two decimals, between ticks: round to
@@ -11699,8 +11713,7 @@ hypotheses; a missing field is `unknown`.
 **Levels**: prior RTH `day.priorRth.high`, `day.priorRth.low`,
 `day.priorRth.close`; overnight `m3.overnight.high`, `m3.overnight.low`;
 opening range `m3.today.openingRange` (the first 15 minutes from 09:30 ET;
-null until formed); IB
-`m3.today.ibHigh`, `m3.today.ibLow`; VWAP `m3.vwap.rth`,
+null until formed); IB `m3.today.ibHigh`, `m3.today.ibLow`; VWAP `m3.vwap.rth`,
 `m3.vwap.session` (`m3.vwap.applies`); prior value `day.priorProfile.vah`,
 `day.priorProfile.val`, `day.priorProfile.poc`; session value
 `m3.sessionProfile.vah`, `m3.sessionProfile.val`, `m3.sessionProfile.poc`;
@@ -11745,9 +11758,9 @@ RTH VWAP held (+R), the IB lost (-0.22R/-0.19R).
 - sweep: `breakout-vs-fakeout` (`m3.sweeps`);
 - none yet: not reached.
   No reaction is not a rejection.
-- `Level` lines: state (untouched, held, held-absorbed = effort without
-  result, swept-reclaimed, swept-accepted, swept-open); measures: the bar
-  named; counts: the sequence.
+- `Level` lines (the session profile's too): untouched, held,
+  held-absorbed = effort without result, swept-*; the POC: tested, crossed,
+  accepted, crossed-back.
 
 A level may be a first touch or a later one: say which, from the candles shown; else `unknown`.
   No call until the close; wicks are information, not signals.
@@ -11915,6 +11928,9 @@ In an autonomous cycle the bar briefing (`bar_briefing`, the
    - `session` develops from the 18:00 ET Globex open and moves as it
      builds: weigh it below the fixed prior-day levels; the briefing's
      reads at it stand.
+  Its POC, VAH and VAL have `Level` lines: the entry
+     read pairs that location with the flow on the reaction candle there
+     (`broker-bar-fields`).
    - Levels are computed on a 100-row grid over the day's range, and shown
      on the contract's tick (as in the briefing) for a harness bars file or
      with `symbol`; otherwise to two decimals, between ticks: round to
@@ -13344,8 +13360,7 @@ hypotheses; a missing field is `unknown`.
 **Levels**: prior RTH `day.priorRth.high`, `day.priorRth.low`,
 `day.priorRth.close`; overnight `m3.overnight.high`, `m3.overnight.low`;
 opening range `m3.today.openingRange` (the first 15 minutes from 09:30 ET;
-null until formed); IB
-`m3.today.ibHigh`, `m3.today.ibLow`; VWAP `m3.vwap.rth`,
+null until formed); IB `m3.today.ibHigh`, `m3.today.ibLow`; VWAP `m3.vwap.rth`,
 `m3.vwap.session` (`m3.vwap.applies`); prior value `day.priorProfile.vah`,
 `day.priorProfile.val`, `day.priorProfile.poc`; session value
 `m3.sessionProfile.vah`, `m3.sessionProfile.val`, `m3.sessionProfile.poc`;
@@ -13390,9 +13405,9 @@ RTH VWAP held (+R), the IB lost (-0.22R/-0.19R).
 - sweep: `breakout-vs-fakeout` (`m3.sweeps`);
 - none yet: not reached.
   No reaction is not a rejection.
-- `Level` lines: state (untouched, held, held-absorbed = effort without
-  result, swept-reclaimed, swept-accepted, swept-open); measures: the bar
-  named; counts: the sequence.
+- `Level` lines (the session profile's too): untouched, held,
+  held-absorbed = effort without result, swept-*; the POC: tested, crossed,
+  accepted, crossed-back.
 
 A level may be a first touch or a later one: say which, from the candles shown; else `unknown`.
   No call until the close; wicks are information, not signals.
@@ -13560,6 +13575,9 @@ In an autonomous cycle the bar briefing (`bar_briefing`, the
    - `session` develops from the 18:00 ET Globex open and moves as it
      builds: weigh it below the fixed prior-day levels; the briefing's
      reads at it stand.
+  Its POC, VAH and VAL have `Level` lines: the entry
+     read pairs that location with the flow on the reaction candle there
+     (`broker-bar-fields`).
    - Levels are computed on a 100-row grid over the day's range, and shown
      on the contract's tick (as in the briefing) for a harness bars file or
      with `symbol`; otherwise to two decimals, between ticks: round to
@@ -14983,8 +15001,7 @@ hypotheses; a missing field is `unknown`.
 **Levels**: prior RTH `day.priorRth.high`, `day.priorRth.low`,
 `day.priorRth.close`; overnight `m3.overnight.high`, `m3.overnight.low`;
 opening range `m3.today.openingRange` (the first 15 minutes from 09:30 ET;
-null until formed); IB
-`m3.today.ibHigh`, `m3.today.ibLow`; VWAP `m3.vwap.rth`,
+null until formed); IB `m3.today.ibHigh`, `m3.today.ibLow`; VWAP `m3.vwap.rth`,
 `m3.vwap.session` (`m3.vwap.applies`); prior value `day.priorProfile.vah`,
 `day.priorProfile.val`, `day.priorProfile.poc`; session value
 `m3.sessionProfile.vah`, `m3.sessionProfile.val`, `m3.sessionProfile.poc`;
@@ -15029,9 +15046,9 @@ RTH VWAP held (+R), the IB lost (-0.22R/-0.19R).
 - sweep: `breakout-vs-fakeout` (`m3.sweeps`);
 - none yet: not reached.
   No reaction is not a rejection.
-- `Level` lines: state (untouched, held, held-absorbed = effort without
-  result, swept-reclaimed, swept-accepted, swept-open); measures: the bar
-  named; counts: the sequence.
+- `Level` lines (the session profile's too): untouched, held,
+  held-absorbed = effort without result, swept-*; the POC: tested, crossed,
+  accepted, crossed-back.
 
 A level may be a first touch or a later one: say which, from the candles shown; else `unknown`.
   No call until the close; wicks are information, not signals.
@@ -15199,6 +15216,9 @@ In an autonomous cycle the bar briefing (`bar_briefing`, the
    - `session` develops from the 18:00 ET Globex open and moves as it
      builds: weigh it below the fixed prior-day levels; the briefing's
      reads at it stand.
+  Its POC, VAH and VAL have `Level` lines: the entry
+     read pairs that location with the flow on the reaction candle there
+     (`broker-bar-fields`).
    - Levels are computed on a 100-row grid over the day's range, and shown
      on the contract's tick (as in the briefing) for a harness bars file or
      with `symbol`; otherwise to two decimals, between ticks: round to
@@ -16549,8 +16569,7 @@ hypotheses; a missing field is `unknown`.
 **Levels**: prior RTH `day.priorRth.high`, `day.priorRth.low`,
 `day.priorRth.close`; overnight `m3.overnight.high`, `m3.overnight.low`;
 opening range `m3.today.openingRange` (the first 15 minutes from 09:30 ET;
-null until formed); IB
-`m3.today.ibHigh`, `m3.today.ibLow`; VWAP `m3.vwap.rth`,
+null until formed); IB `m3.today.ibHigh`, `m3.today.ibLow`; VWAP `m3.vwap.rth`,
 `m3.vwap.session` (`m3.vwap.applies`); prior value `day.priorProfile.vah`,
 `day.priorProfile.val`, `day.priorProfile.poc`; session value
 `m3.sessionProfile.vah`, `m3.sessionProfile.val`, `m3.sessionProfile.poc`;
@@ -16595,9 +16614,9 @@ RTH VWAP held (+R), the IB lost (-0.22R/-0.19R).
 - sweep: `breakout-vs-fakeout` (`m3.sweeps`);
 - none yet: not reached.
   No reaction is not a rejection.
-- `Level` lines: state (untouched, held, held-absorbed = effort without
-  result, swept-reclaimed, swept-accepted, swept-open); measures: the bar
-  named; counts: the sequence.
+- `Level` lines (the session profile's too): untouched, held,
+  held-absorbed = effort without result, swept-*; the POC: tested, crossed,
+  accepted, crossed-back.
 
 A level may be a first touch or a later one: say which, from the candles shown; else `unknown`.
   No call until the close; wicks are information, not signals.
@@ -16765,6 +16784,9 @@ In an autonomous cycle the bar briefing (`bar_briefing`, the
    - `session` develops from the 18:00 ET Globex open and moves as it
      builds: weigh it below the fixed prior-day levels; the briefing's
      reads at it stand.
+  Its POC, VAH and VAL have `Level` lines: the entry
+     read pairs that location with the flow on the reaction candle there
+     (`broker-bar-fields`).
    - Levels are computed on a 100-row grid over the day's range, and shown
      on the contract's tick (as in the briefing) for a harness bars file or
      with `symbol`; otherwise to two decimals, between ticks: round to
@@ -18197,8 +18219,7 @@ hypotheses; a missing field is `unknown`.
 **Levels**: prior RTH `day.priorRth.high`, `day.priorRth.low`,
 `day.priorRth.close`; overnight `m3.overnight.high`, `m3.overnight.low`;
 opening range `m3.today.openingRange` (the first 15 minutes from 09:30 ET;
-null until formed); IB
-`m3.today.ibHigh`, `m3.today.ibLow`; VWAP `m3.vwap.rth`,
+null until formed); IB `m3.today.ibHigh`, `m3.today.ibLow`; VWAP `m3.vwap.rth`,
 `m3.vwap.session` (`m3.vwap.applies`); prior value `day.priorProfile.vah`,
 `day.priorProfile.val`, `day.priorProfile.poc`; session value
 `m3.sessionProfile.vah`, `m3.sessionProfile.val`, `m3.sessionProfile.poc`;
@@ -18243,9 +18264,9 @@ RTH VWAP held (+R), the IB lost (-0.22R/-0.19R).
 - sweep: `breakout-vs-fakeout` (`m3.sweeps`);
 - none yet: not reached.
   No reaction is not a rejection.
-- `Level` lines: state (untouched, held, held-absorbed = effort without
-  result, swept-reclaimed, swept-accepted, swept-open); measures: the bar
-  named; counts: the sequence.
+- `Level` lines (the session profile's too): untouched, held,
+  held-absorbed = effort without result, swept-*; the POC: tested, crossed,
+  accepted, crossed-back.
 
 A level may be a first touch or a later one: say which, from the candles shown; else `unknown`.
   No call until the close; wicks are information, not signals.
@@ -18413,6 +18434,9 @@ In an autonomous cycle the bar briefing (`bar_briefing`, the
    - `session` develops from the 18:00 ET Globex open and moves as it
      builds: weigh it below the fixed prior-day levels; the briefing's
      reads at it stand.
+  Its POC, VAH and VAL have `Level` lines: the entry
+     read pairs that location with the flow on the reaction candle there
+     (`broker-bar-fields`).
    - Levels are computed on a 100-row grid over the day's range, and shown
      on the contract's tick (as in the briefing) for a harness bars file or
      with `symbol`; otherwise to two decimals, between ticks: round to
@@ -19836,8 +19860,7 @@ hypotheses; a missing field is `unknown`.
 **Levels**: prior RTH `day.priorRth.high`, `day.priorRth.low`,
 `day.priorRth.close`; overnight `m3.overnight.high`, `m3.overnight.low`;
 opening range `m3.today.openingRange` (the first 15 minutes from 09:30 ET;
-null until formed); IB
-`m3.today.ibHigh`, `m3.today.ibLow`; VWAP `m3.vwap.rth`,
+null until formed); IB `m3.today.ibHigh`, `m3.today.ibLow`; VWAP `m3.vwap.rth`,
 `m3.vwap.session` (`m3.vwap.applies`); prior value `day.priorProfile.vah`,
 `day.priorProfile.val`, `day.priorProfile.poc`; session value
 `m3.sessionProfile.vah`, `m3.sessionProfile.val`, `m3.sessionProfile.poc`;
@@ -19882,9 +19905,9 @@ RTH VWAP held (+R), the IB lost (-0.22R/-0.19R).
 - sweep: `breakout-vs-fakeout` (`m3.sweeps`);
 - none yet: not reached.
   No reaction is not a rejection.
-- `Level` lines: state (untouched, held, held-absorbed = effort without
-  result, swept-reclaimed, swept-accepted, swept-open); measures: the bar
-  named; counts: the sequence.
+- `Level` lines (the session profile's too): untouched, held,
+  held-absorbed = effort without result, swept-*; the POC: tested, crossed,
+  accepted, crossed-back.
 
 A level may be a first touch or a later one: say which, from the candles shown; else `unknown`.
   No call until the close; wicks are information, not signals.
@@ -20052,6 +20075,9 @@ In an autonomous cycle the bar briefing (`bar_briefing`, the
    - `session` develops from the 18:00 ET Globex open and moves as it
      builds: weigh it below the fixed prior-day levels; the briefing's
      reads at it stand.
+  Its POC, VAH and VAL have `Level` lines: the entry
+     read pairs that location with the flow on the reaction candle there
+     (`broker-bar-fields`).
    - Levels are computed on a 100-row grid over the day's range, and shown
      on the contract's tick (as in the briefing) for a harness bars file or
      with `symbol`; otherwise to two decimals, between ticks: round to
@@ -21475,8 +21501,7 @@ hypotheses; a missing field is `unknown`.
 **Levels**: prior RTH `day.priorRth.high`, `day.priorRth.low`,
 `day.priorRth.close`; overnight `m3.overnight.high`, `m3.overnight.low`;
 opening range `m3.today.openingRange` (the first 15 minutes from 09:30 ET;
-null until formed); IB
-`m3.today.ibHigh`, `m3.today.ibLow`; VWAP `m3.vwap.rth`,
+null until formed); IB `m3.today.ibHigh`, `m3.today.ibLow`; VWAP `m3.vwap.rth`,
 `m3.vwap.session` (`m3.vwap.applies`); prior value `day.priorProfile.vah`,
 `day.priorProfile.val`, `day.priorProfile.poc`; session value
 `m3.sessionProfile.vah`, `m3.sessionProfile.val`, `m3.sessionProfile.poc`;
@@ -21521,9 +21546,9 @@ RTH VWAP held (+R), the IB lost (-0.22R/-0.19R).
 - sweep: `breakout-vs-fakeout` (`m3.sweeps`);
 - none yet: not reached.
   No reaction is not a rejection.
-- `Level` lines: state (untouched, held, held-absorbed = effort without
-  result, swept-reclaimed, swept-accepted, swept-open); measures: the bar
-  named; counts: the sequence.
+- `Level` lines (the session profile's too): untouched, held,
+  held-absorbed = effort without result, swept-*; the POC: tested, crossed,
+  accepted, crossed-back.
 
 A level may be a first touch or a later one: say which, from the candles shown; else `unknown`.
   No call until the close; wicks are information, not signals.
@@ -21691,6 +21716,9 @@ In an autonomous cycle the bar briefing (`bar_briefing`, the
    - `session` develops from the 18:00 ET Globex open and moves as it
      builds: weigh it below the fixed prior-day levels; the briefing's
      reads at it stand.
+  Its POC, VAH and VAL have `Level` lines: the entry
+     read pairs that location with the flow on the reaction candle there
+     (`broker-bar-fields`).
    - Levels are computed on a 100-row grid over the day's range, and shown
      on the contract's tick (as in the briefing) for a harness bars file or
      with `symbol`; otherwise to two decimals, between ticks: round to
@@ -23123,8 +23151,7 @@ hypotheses; a missing field is `unknown`.
 **Levels**: prior RTH `day.priorRth.high`, `day.priorRth.low`,
 `day.priorRth.close`; overnight `m3.overnight.high`, `m3.overnight.low`;
 opening range `m3.today.openingRange` (the first 15 minutes from 09:30 ET;
-null until formed); IB
-`m3.today.ibHigh`, `m3.today.ibLow`; VWAP `m3.vwap.rth`,
+null until formed); IB `m3.today.ibHigh`, `m3.today.ibLow`; VWAP `m3.vwap.rth`,
 `m3.vwap.session` (`m3.vwap.applies`); prior value `day.priorProfile.vah`,
 `day.priorProfile.val`, `day.priorProfile.poc`; session value
 `m3.sessionProfile.vah`, `m3.sessionProfile.val`, `m3.sessionProfile.poc`;
@@ -23169,9 +23196,9 @@ RTH VWAP held (+R), the IB lost (-0.22R/-0.19R).
 - sweep: `breakout-vs-fakeout` (`m3.sweeps`);
 - none yet: not reached.
   No reaction is not a rejection.
-- `Level` lines: state (untouched, held, held-absorbed = effort without
-  result, swept-reclaimed, swept-accepted, swept-open); measures: the bar
-  named; counts: the sequence.
+- `Level` lines (the session profile's too): untouched, held,
+  held-absorbed = effort without result, swept-*; the POC: tested, crossed,
+  accepted, crossed-back.
 
 A level may be a first touch or a later one: say which, from the candles shown; else `unknown`.
   No call until the close; wicks are information, not signals.
@@ -23264,6 +23291,9 @@ In an autonomous cycle the bar briefing (`bar_briefing`, the
    - `session` develops from the 18:00 ET Globex open and moves as it
      builds: weigh it below the fixed prior-day levels; the briefing's
      reads at it stand.
+  Its POC, VAH and VAL have `Level` lines: the entry
+     read pairs that location with the flow on the reaction candle there
+     (`broker-bar-fields`).
    - Levels are computed on a 100-row grid over the day's range, and shown
      on the contract's tick (as in the briefing) for a harness bars file or
      with `symbol`; otherwise to two decimals, between ticks: round to
@@ -24687,8 +24717,7 @@ hypotheses; a missing field is `unknown`.
 **Levels**: prior RTH `day.priorRth.high`, `day.priorRth.low`,
 `day.priorRth.close`; overnight `m3.overnight.high`, `m3.overnight.low`;
 opening range `m3.today.openingRange` (the first 15 minutes from 09:30 ET;
-null until formed); IB
-`m3.today.ibHigh`, `m3.today.ibLow`; VWAP `m3.vwap.rth`,
+null until formed); IB `m3.today.ibHigh`, `m3.today.ibLow`; VWAP `m3.vwap.rth`,
 `m3.vwap.session` (`m3.vwap.applies`); prior value `day.priorProfile.vah`,
 `day.priorProfile.val`, `day.priorProfile.poc`; session value
 `m3.sessionProfile.vah`, `m3.sessionProfile.val`, `m3.sessionProfile.poc`;
@@ -24733,9 +24762,9 @@ RTH VWAP held (+R), the IB lost (-0.22R/-0.19R).
 - sweep: `breakout-vs-fakeout` (`m3.sweeps`);
 - none yet: not reached.
   No reaction is not a rejection.
-- `Level` lines: state (untouched, held, held-absorbed = effort without
-  result, swept-reclaimed, swept-accepted, swept-open); measures: the bar
-  named; counts: the sequence.
+- `Level` lines (the session profile's too): untouched, held,
+  held-absorbed = effort without result, swept-*; the POC: tested, crossed,
+  accepted, crossed-back.
 
 A level may be a first touch or a later one: say which, from the candles shown; else `unknown`.
   No call until the close; wicks are information, not signals.
@@ -24828,6 +24857,9 @@ In an autonomous cycle the bar briefing (`bar_briefing`, the
    - `session` develops from the 18:00 ET Globex open and moves as it
      builds: weigh it below the fixed prior-day levels; the briefing's
      reads at it stand.
+  Its POC, VAH and VAL have `Level` lines: the entry
+     read pairs that location with the flow on the reaction candle there
+     (`broker-bar-fields`).
    - Levels are computed on a 100-row grid over the day's range, and shown
      on the contract's tick (as in the briefing) for a harness bars file or
      with `symbol`; otherwise to two decimals, between ticks: round to
@@ -26087,8 +26119,7 @@ hypotheses; a missing field is `unknown`.
 **Levels**: prior RTH `day.priorRth.high`, `day.priorRth.low`,
 `day.priorRth.close`; overnight `m3.overnight.high`, `m3.overnight.low`;
 opening range `m3.today.openingRange` (the first 15 minutes from 09:30 ET;
-null until formed); IB
-`m3.today.ibHigh`, `m3.today.ibLow`; VWAP `m3.vwap.rth`,
+null until formed); IB `m3.today.ibHigh`, `m3.today.ibLow`; VWAP `m3.vwap.rth`,
 `m3.vwap.session` (`m3.vwap.applies`); prior value `day.priorProfile.vah`,
 `day.priorProfile.val`, `day.priorProfile.poc`; session value
 `m3.sessionProfile.vah`, `m3.sessionProfile.val`, `m3.sessionProfile.poc`;
@@ -26133,9 +26164,9 @@ RTH VWAP held (+R), the IB lost (-0.22R/-0.19R).
 - sweep: `breakout-vs-fakeout` (`m3.sweeps`);
 - none yet: not reached.
   No reaction is not a rejection.
-- `Level` lines: state (untouched, held, held-absorbed = effort without
-  result, swept-reclaimed, swept-accepted, swept-open); measures: the bar
-  named; counts: the sequence.
+- `Level` lines (the session profile's too): untouched, held,
+  held-absorbed = effort without result, swept-*; the POC: tested, crossed,
+  accepted, crossed-back.
 
 A level may be a first touch or a later one: say which, from the candles shown; else `unknown`.
   No call until the close; wicks are information, not signals.
@@ -26303,6 +26334,9 @@ In an autonomous cycle the bar briefing (`bar_briefing`, the
    - `session` develops from the 18:00 ET Globex open and moves as it
      builds: weigh it below the fixed prior-day levels; the briefing's
      reads at it stand.
+  Its POC, VAH and VAL have `Level` lines: the entry
+     read pairs that location with the flow on the reaction candle there
+     (`broker-bar-fields`).
    - Levels are computed on a 100-row grid over the day's range, and shown
      on the contract's tick (as in the briefing) for a harness bars file or
      with `symbol`; otherwise to two decimals, between ticks: round to

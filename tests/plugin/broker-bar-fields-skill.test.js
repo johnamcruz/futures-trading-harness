@@ -9,21 +9,21 @@ const fs = require('fs');
 const path = require('path');
 const { parseFrontmatter } = require('../../scripts/lib/frontmatter');
 const { loadRoles } = require('../../scripts/lib/role-skills');
-const { brokerFieldsText } = require('../../scripts/lib/trading/broker-fields');
+const { brokerFieldsText, brokerFieldWordsText } = require('../../scripts/lib/trading/broker-fields');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const read = rel => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 const flat = t => t.replace(/\s+/g, ' ');
 const SKILL = 'skills/broker-bar-fields/SKILL.md';
 
-test('broker-bar-fields: the sections in order, small, a read never a veto, confirmation only, no meaning of its own', () => {
+test('broker-bar-fields: the sections in order, small, a read never a veto, one vote in context, no meaning of its own', () => {
   const text = read(SKILL);
   const { data, body } = parseFrontmatter(text);
   assert.strictEqual(data.name, 'broker-bar-fields');
   assert.match(data.description, /^Use when /);
   const at = ['## When to Use', '## How It Works', '## Examples'].map(h => text.indexOf(`\n${h}\n`));
   assert.ok(at.every(i => i > 0) && at[0] < at[1] && at[1] < at[2]);
-  assert.ok(Buffer.byteLength(body) <= 3400, `${Buffer.byteLength(body)} bytes`);
+  assert.ok(Buffer.byteLength(body) <= 4300, `${Buffer.byteLength(body)} bytes`);
   const f = flat(text);
   for (const pin of [
     'A read, never a veto and never a setup',
@@ -50,7 +50,8 @@ test('broker-bar-fields: the line it names is the briefing\'s summary line', () 
 test('broker-bar-fields: the line it names when the broker gives words is the briefing\'s described line', () => {
   const f = { paths: ['x.a'], bars: [{ t: '1', fields: { x: { a: 5 } } }], shown: [{ path: 'x.a', per: 'v', meaning: 'the broker\'s words', values: [0.25] }] };
   const line = brokerFieldsText(f);
-  assert.ok(line.startsWith('- Broker bar fields as the broker describes them ') && line.includes('(the broker\'s words)'), line);
+  assert.ok(line.startsWith('- Broker bar fields as the broker describes them ') && !line.includes('the broker\'s words)'), line);
+  assert.strictEqual(brokerFieldWordsText(f), '- The broker\'s words for those fields: x.a per v (the broker\'s words).');
   assert.ok(read(SKILL).includes('`Broker bar fields as\nthe broker describes them`'), 'the skill names the described line');
 });
 
