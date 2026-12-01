@@ -28,3 +28,15 @@ No decision logic, gate, sizing or exit changed; the Level lines, the swings lin
    skill's reading order and the profile entry read) and index mode 37139 -> 37288 (+149); every other role and the head
    trader's paths are within their bases. `tests/plugin/broker-bar-fields-skill.test.js`: skill body cap 3400 -> 4300.
 7. Unchanged: `tests/fixtures/goal/*`, `no-platform-specifics*`, `PINS`.
+
+## Review round (feat/flow-read, second commit set)
+
+- `tests/fixtures/golden/views-*.txt`, `runner-replay-*-prompts.txt`: the Level lines now name "as it stood then (value)" when a
+  developing level moved; far untouched session levels are gone and the fixed levels they displaced (prior VAL, 15m and 1h swing
+  lows) are back (plain lines, unchanged wording); the flow values line no longer carries words and a words line follows it
+  (golden bars with described fields only; the plain goldens have none). The `broker-bar-fields` skill text changed (reading
+  order conditional on the server's words), which is in the replay prompts.
+- `tests/fixtures/prepare-off/main-outputs.json`: regenerated from the branch (same causes).
+- `tests/fixtures/config/pre-move.json`: `swingValues.swingBytes` is now `swingValues.lineBytes` (1300; the swings line's whole budget);
+  new `levelStates.movingNearAtr` (4).
+- `tests/plugin/trade-session-split.test.js`: volume analyst full-mode prompt 58491 -> 58567 (+76: the skill's reordered steps).
