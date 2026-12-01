@@ -1,5 +1,5 @@
 {
- "commit": "31cdc4f35",
+ "commit": "feb948f0f",
  "days": {
   "no-fill": {
    "passes": [
@@ -566,7 +566,7 @@
        },
        "cachedLookups": {}
       },
-      "transcript": "sha256:22c3d108254c5695fb078dc4b3357aadfc8454c3dcbcf6bf3849c94bfca7e675 (29209 chars)",
+      "transcript": "sha256:08ed1901d7021a7cee9471f7a7fcb8c4d2b638bbd23dccba882b014e733437d5 (29230 chars)",
       "argv": [
        "claude",
        "-p",
@@ -942,7 +942,7 @@
        },
        "cachedLookups": {}
       },
-      "transcript": "sha256:8a838020631cff5bd71ca9cf0a32f03fe33eed673867bc2f5438c24c71a2a476 (31691 chars)",
+      "transcript": "sha256:b345313b0521746ea9450ae116d6099d3cf2da015f567d085eadd62e15124e10 (31712 chars)",
       "argv": [
        "claude",
        "-p",
@@ -1309,7 +1309,7 @@
        },
        "cachedLookups": {}
       },
-      "transcript": "sha256:ddf3ab31a2b97b953824919160544b608f0e4742015800f4b9e41faadf6cb63f (30428 chars)",
+      "transcript": "sha256:a4ad356fbcb9a50735479de11b863a67a517690954929fe97e8ffc73d29dc14d (30449 chars)",
       "argv": [
        "claude",
        "-p",
@@ -1655,7 +1655,7 @@
     ],
     [
      "briefing/MNQ.json",
-     "sha256:79fa7a858e6bb4b946e6de67822e5558270b4875af10c1a03e3cc3ba42a20f91 (24039 chars)"
+     "sha256:7df43796bb9e36fabae162c62ecfbb9b550cf6a634a691359024c02b84182470 (24058 chars)"
     ],
     [
      "brokers.json",
@@ -2412,7 +2412,7 @@
        },
        "cachedLookups": {}
       },
-      "transcript": "sha256:22c3d108254c5695fb078dc4b3357aadfc8454c3dcbcf6bf3849c94bfca7e675 (29209 chars)",
+      "transcript": "sha256:08ed1901d7021a7cee9471f7a7fcb8c4d2b638bbd23dccba882b014e733437d5 (29230 chars)",
       "argv": [
        "claude",
        "-p",
@@ -2788,7 +2788,7 @@
        },
        "cachedLookups": {}
       },
-      "transcript": "sha256:8a838020631cff5bd71ca9cf0a32f03fe33eed673867bc2f5438c24c71a2a476 (31691 chars)",
+      "transcript": "sha256:b345313b0521746ea9450ae116d6099d3cf2da015f567d085eadd62e15124e10 (31712 chars)",
       "argv": [
        "claude",
        "-p",
@@ -3489,7 +3489,7 @@
     ],
     [
      "briefing/MNQ.json",
-     "sha256:79fa7a858e6bb4b946e6de67822e5558270b4875af10c1a03e3cc3ba42a20f91 (24039 chars)"
+     "sha256:7df43796bb9e36fabae162c62ecfbb9b550cf6a634a691359024c02b84182470 (24058 chars)"
     ],
     [
      "brokers.json",
@@ -4158,7 +4158,7 @@
        },
        "cachedLookups": {}
       },
-      "transcript": "sha256:22c3d108254c5695fb078dc4b3357aadfc8454c3dcbcf6bf3849c94bfca7e675 (29209 chars)",
+      "transcript": "sha256:08ed1901d7021a7cee9471f7a7fcb8c4d2b638bbd23dccba882b014e733437d5 (29230 chars)",
       "argv": [
        "claude",
        "-p",
@@ -4712,7 +4712,7 @@
     ],
     [
      "briefing/MNQ.json",
-     "sha256:e1a2d8393dec0e3605dbe85bb4b8c378badc2f8a4abb6649f89ccc74a4f4f8b9 (24076 chars)"
+     "sha256:afef17f7dd9e97de19e3afcd674c42dde6e11ed13a788443994120404017b5ca (24095 chars)"
     ],
     [
      "brokers.json",
@@ -5452,7 +5452,7 @@
        },
        "cachedLookups": {}
       },
-      "transcript": "sha256:22c3d108254c5695fb078dc4b3357aadfc8454c3dcbcf6bf3849c94bfca7e675 (29209 chars)",
+      "transcript": "sha256:08ed1901d7021a7cee9471f7a7fcb8c4d2b638bbd23dccba882b014e733437d5 (29230 chars)",
       "argv": [
        "claude",
        "-p",
@@ -5885,7 +5885,7 @@
        },
        "cachedLookups": {}
       },
-      "transcript": "sha256:8693a128694b75468b72a08f5408cd00daadec95889cdf016c36c3645d0393d9 (36000 chars)",
+      "transcript": "sha256:bf68705b92f31a86ba929548aae246fd32d7121ab0e9564d659f940922d0c8f6 (36021 chars)",
       "argv": [
        "claude",
        "-p",
@@ -6622,7 +6622,7 @@
     ],
     [
      "briefing/MNQ.json",
-     "sha256:79fa7a858e6bb4b946e6de67822e5558270b4875af10c1a03e3cc3ba42a20f91 (24039 chars)"
+     "sha256:7df43796bb9e36fabae162c62ecfbb9b550cf6a634a691359024c02b84182470 (24058 chars)"
     ],
     [
      "brokers.json",
