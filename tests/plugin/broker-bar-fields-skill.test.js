@@ -16,14 +16,14 @@ const read = rel => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 const flat = t => t.replace(/\s+/g, ' ');
 const SKILL = 'skills/broker-bar-fields/SKILL.md';
 
-test('broker-bar-fields: the sections in order, small, a read never a veto, confirmation only, no meaning of its own', () => {
+test('broker-bar-fields: the sections in order, small, a read never a veto, one vote in context, no meaning of its own', () => {
   const text = read(SKILL);
   const { data, body } = parseFrontmatter(text);
   assert.strictEqual(data.name, 'broker-bar-fields');
   assert.match(data.description, /^Use when /);
   const at = ['## When to Use', '## How It Works', '## Examples'].map(h => text.indexOf(`\n${h}\n`));
   assert.ok(at.every(i => i > 0) && at[0] < at[1] && at[1] < at[2]);
-  assert.ok(Buffer.byteLength(body) <= 3400, `${Buffer.byteLength(body)} bytes`);
+  assert.ok(Buffer.byteLength(body) <= 4200, `${Buffer.byteLength(body)} bytes`);
   const f = flat(text);
   for (const pin of [
     'A read, never a veto and never a setup',

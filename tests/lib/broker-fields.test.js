@@ -93,10 +93,10 @@ test('barFieldDocsOf: the valid entries as the server gave them; none given is n
   assert.strictEqual(r.dropped.length, 2);
   assert.match(r.dropped.join(), /x\.y: meaning/);
   assert.match(r.dropped.join(), new RegExp(`x\\.z: meaning is over ${TEXT_MAX} characters`));
-  const many = Object.fromEntries(Array.from({ length: 9 }, (_x, k) => [`f.${k}`, { meaning: `m${k}` }]));
+  const many = Object.fromEntries(Array.from({ length: 12 }, (_x, k) => [`f.${k}`, { meaning: `m${k}` }]));
   const cut = barFieldDocsOf({ barFields: many });
   assert.strictEqual(Object.keys(cut.docs).length, require('../../scripts/lib/tunables').runner().prompt.brokerFieldsShown);
-  assert.strictEqual(cut.dropped.length, 9 - Object.keys(cut.docs).length);
+  assert.strictEqual(cut.dropped.length, 12 - Object.keys(cut.docs).length);
   assert.deepStrictEqual(barFieldDocsOf({ barFields: [] }).docs, null);
 });
 
@@ -154,7 +154,8 @@ test('in the briefing: the summary line carries the server\'s words when given, 
   assert.strictEqual(line, brokerFieldsText(worded.sections.m3.data.brokerFields));
   assert.match(line, /describes them/);
   const base = B.renderBriefing(plain, { now }).split('\n');
-  assert.deepStrictEqual(lines.filter(l => l !== line), base.filter(l => !l.startsWith('- Broker bar fields')));
+  // The swing values line (swing-fields.js) is the one other addition; tests/lib/swing-fields.test.js pins it.
+  assert.deepStrictEqual(lines.filter(l => l !== line && !l.startsWith('- Broker values at the last ')), base.filter(l => !l.startsWith('- Broker bar fields')));
 });
 
 test('wireRunner: the words the server gave (client.barFieldDocs) reach the briefing the runner writes; none given, the old line', async () => {

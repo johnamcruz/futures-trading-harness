@@ -1448,15 +1448,15 @@
    "from": "trading/broker-fields.js LAST"
   },
   "prompt.brokerFieldsBytes": {
-   "value": 600,
-   "from": "trading/broker-fields.js MAX_BYTES"
+   "value": 1200,
+   "from": "trading/broker-fields.js MAX_BYTES (was 600; raised in feat/flow-read, owner-approved 2026-12-01: ten described fields' values per bar)"
   },
   "prompt.brokerFieldChars": {
    "value": 250,
    "from": "trading/broker-fields.js TEXT_MAX"
   },
   "prompt.brokerFieldsShown": {
-   "value": 6,
+   "value": 10,
    "from": "new in feat/order-flow-readable (the most bar fields the briefing's line prints with the broker's own words)"
   },
   "prompt.cycleDataMaxBytes": {
@@ -2072,6 +2072,8 @@
    "value": 5,
    "from": "new in feat/gamma-line (the gamma line): a file whose asOf is more than this many days before the day prints no line (a long weekend and a holiday fit); the owner's decided bound, display only, never read by a gate, a size or an exit"
   },
+  "swingValues.swings": { "value": 2, "from": "new in feat/flow-read: the last swings per side whose described bar values print (display only)" },
+  "swingValues.swingBytes": { "value": 520, "from": "new in feat/flow-read: the byte budget of one swing's described values (whole fields, the rest counted); ten described fields with 25-byte labels and their values are about 350 bytes; 520 leaves room for longer paths (tests/lib/swing-fields.test.js)" },
   "levelStates.maxLevels": { "value": 4, "from": "new in feat/level-state-flow-values (the level states line, ported from feat/read-level-states): the nearest levels that print, display only" },
   "levelStates.touchAtr": { "value": 0.1, "from": "new in feat/level-state-flow-values: a bar's extreme within this many ATR(14) of a level is a touch (display only)" },
   "levelStates.minBeyondTicks": { "value": 1, "from": "new in feat/level-state-flow-values: a trade this many ticks beyond a level is a sweep (one tick: the least price can move beyond; structure-events.js sweeps() counts any)" },

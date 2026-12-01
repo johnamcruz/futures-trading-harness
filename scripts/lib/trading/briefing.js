@@ -113,6 +113,7 @@ const { briefingCandles, briefingTargets, holdingSwingsAt, briefingRangeTargets,
 const { halfOf } = require('./fib');
 const { levelCloses, MAX_CLOSES } = require('./level-closes');
 const { brokerFieldsAt, brokerFieldsText, describedAt } = require('./broker-fields');
+const { swingValuesOf, swingValuesLine } = require('./swing-fields');
 // The level states (level-states.js): a read of the session's nearest levels from completed bars; no gate, size or exit reads it.
 const LS = require('./level-states');
 const { fvgFrames, fvgLine, fvgEdgesAt } = require('./fvg-frames');
@@ -618,6 +619,11 @@ function computeSections({ bars, fine = null, c15, c60, snap, snap15, read, read
   };
   // The broker's own fields on the last 3 bars (broker-fields.js), with the server's words when it gives them.
   const brokerFields = brokerFieldsAt(bars, bars.length - 1, { docs: barFieldDocs });
+  // The described values at the last swings (swing-fields.js), only for the fields whose words the Broker bar fields line prints.
+  const swingValues = (() => {
+    const said = new Set(((brokerFields || {}).shown || []).map(s => s.path));
+    return said.size ? swingValuesOf(bars, Object.fromEntries(Object.entries(barFieldDocs || {}).filter(([p]) => said.has(p)))) : null;
+  })();
   // The level states (level-states.js): the runner's briefing only (a frame's session facts are the runner's), and only on a
   // root whose tick is known (grid): without it a level is off any grid the states could be read on, so none is said.
   const levelStates = own || !grid ? null : levelStatesOf();
@@ -732,6 +738,8 @@ function computeSections({ bars, fine = null, c15, c60, snap, snap15, read, read
         // The broker's own fields on the last 3 bars, as served (broker-fields.js): no meaning given here. In the JSON in
         // full; the summary's "Broker bar fields" line says them compactly (not repeated in the detail: SUMMARY_ONLY).
         brokerFields,
+        // The server's described values on the last swing bars (swing-fields.js): the summary says them (SUMMARY_FIELDS).
+        swingValues,
         // The level states (level-states.js): the summary says them (SUMMARY_FIELDS); a read, never a decision input.
         levelStates,
         // Per timeframe, the last completed candle's facts and the levels it met; the next swing target each side.
@@ -1088,6 +1096,8 @@ function summaryLines(b, et) {
   if (closes) out.push(closes);
   const fields = brokerFieldsText(m3.brokerFields);
   if (fields) out.push(fields);
+  const swingLine = swingValuesLine(m3.swingValues, { level: priceOnTick(b.symbol), et });
+  if (swingLine) out.push(swingLine);
   out.push(...candleLines(m3, et, roomOf, b.closedAt));
   // The FVGs near price (within 2R) or retested by their timeframe's last candle (fvg-frames.js fvgLine).
   const fvg = fvgLine(m3.fvgs, et, { price: m3.price, near: m3.oneR ? 2 * m3.oneR.points : NaN });
@@ -1188,7 +1198,7 @@ const targets = list => list.reduce((out, x) => {
 
 // The m3 fields the summary says in full (one line each), left out of the detail whole.
 const CHAIN_FRAMES = (C => C.chainOf(C.SHIPPED))(require('./chain'));
-const SUMMARY_FIELDS = ['swingTargets', 'rangeTargets', 'fvgs', 'structure5m', 'compression', 'declared', 'timing', 'pullback', 'layers', 'mtfStructure', 'gamma', 'levelStates'];
+const SUMMARY_FIELDS = ['swingTargets', 'rangeTargets', 'fvgs', 'structure5m', 'compression', 'declared', 'timing', 'pullback', 'layers', 'mtfStructure', 'gamma', 'levelStates', 'swingValues'];
 // What the summary's "This bar's close" line says in full, left out of the detail (only present when it happened).
 const SUMMARY_ONLY = { vwap: ['crossed'], today: ['openingRangeCrossed', 'soFar', 'rthVolatility'], location: ['closesBeyondValue', 'backInsideValue'] };
 /** A break without its displacement read (and its protected status's): the Break quality line's facts. */
