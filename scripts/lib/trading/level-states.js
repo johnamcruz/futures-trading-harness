@@ -82,6 +82,12 @@ function thenValue(level, j, P, tickSize) {
   const v = valueAt(level, j);
   return finite(v) && Math.abs(v - P) >= tickSize / 2 ? { then: v } : {};
 }
+/** A count of closes (or bars to close back) is each bar's own against the level's value then: when that value moved off the printed one over the counted bars, say so. */
+function asStood(level, extra, last, P, tickSize) {
+  if (!level.series || extra.index === undefined || (extra.closesBeyond === undefined && extra.reclaimBars === undefined)) return {};
+  for (let j = extra.index; j <= last; j += 1) { const v = valueAt(level, j); if (finite(v) && Math.abs(v - P) >= tickSize / 2) return { closesAsStood: true }; }
+  return {};
+}
 /** The latest closed bar is at or through the level now: its time (the entry candle's values are printed beside the state's own). */
 const nowOf = last => ({ atNow: true, nowIndex: last });
 const windowStart = (bars, level) => {
@@ -120,7 +126,7 @@ function stateOf(bars, level, ctx) {
   const farAt = j => R.far(j, dir); // ticks beyond (negative: short of it) the bar's extreme went
   const closeAt = j => R.close(j, dir);
   const window = level.series ? { window: last - from + 1 } : {};
-  const record = extra => ({ name, price: P, side, away: r2(P - bars[last].c), span: last - from + 1, ...window, ...thenOf(extra.index), ...(farAt(last) >= -tol ? nowOf(last) : {}), ...extra });
+  const record = extra => ({ name, price: P, side, away: r2(P - bars[last].c), span: last - from + 1, ...window, ...thenOf(extra.index), ...(SIDES.every(d => R.far(last, d) >= -tol) ? nowOf(last) : {}), ...asStood(level, extra, last, P, tickSize), ...extra });
   const thenOf = j => thenValue(level, j, P, tickSize);
   const volOf = j => { const v = volRatioAt(bars, j); return finite(v) ? r2(v) : null; };
   // The latest sweep: a bar at least minBeyond beyond, the one before it closed at or inside the level.
@@ -181,7 +187,7 @@ function midStateOf(bars, level, ctx) {
   const R = readerOf(bars, level, ctx);
   const window = level.series ? { window: last - from + 1 } : {};
   const touchesNow = SIDES.every(d => R.far(last, d) >= -tol);
-  const record = extra => ({ name, price: P, side: 'mid', away: r2(P - bars[last].c), span: last - from + 1, ...window, ...thenValue(level, extra.index, P, tickSize), ...(touchesNow ? nowOf(last) : {}), ...extra });
+  const record = extra => ({ name, price: P, side: 'mid', away: r2(P - bars[last].c), span: last - from + 1, ...window, ...thenValue(level, extra.index, P, tickSize), ...(touchesNow ? nowOf(last) : {}), ...asStood(level, extra, last, P, tickSize), ...extra });
   const volOf = j => { const v = volRatioAt(bars, j); return finite(v) ? r2(v) : null; };
   const word = d => (d > 0 ? 'above' : 'below');
   // The latest crossing: bar j through the level toward `dir` by minBeyond ticks, the bar before closing on the other side or on it.
@@ -276,7 +282,8 @@ function levelStateLine(s, { tf = '3m', level = x => x, et = x => x, fieldsText 
   const head = `- Level ${s.name} ${level(s.price)} (${where}): `;
   const tail = tailOf(s, fieldsText, nowText, nowAt, et);
   const then = s.then !== undefined ? ` as it stood then (${level(s.then)})` : '';
-  if (s.side === 'mid' && s.state !== 'untouched') return midLine(s, { head, tf, tail, ago, then });
+  const stood = s.closesAsStood ? ' as it stood at each bar' : '';
+  if (s.side === 'mid' && s.state !== 'untouched') return midLine(s, { head, tf, tail, ago, then, stood });
   // The side, named: a high is swept by trading above it and taken back by a close below it; a low the mirror (read check:
   // the model read "beyond" from where price sits now and inverted the side).
   const out = s.side === 'high' ? 'above' : 'below';
@@ -287,9 +294,9 @@ function levelStateLine(s, { tf = '3m', level = x => x, et = x => x, fieldsText 
     case 'untouched': return `${head}untouched (no bar within reach in ${span}).`;
     case 'held': return `${head}held: ${touch}${tail}.`;
     case 'held-absorbed': return `${head}held-absorbed (effort without result): ${touch}, net move ${s.net} ${tf} ATR, closed back${tail}.`;
-    case 'swept-reclaimed': return `${head}swept-reclaimed: ${beyond}; closed back ${back} it in ${s.reclaimBars} bar${s.reclaimBars === 1 ? '' : 's'}${tail}.`;
-    case 'swept-accepted': return `${head}swept-accepted: ${beyond}; ${s.closesBeyond} closes ${out} it${tail}.`;
-    default: return `${head}swept-open: ${beyond}; ${s.closesBeyond} close${s.closesBeyond === 1 ? '' : 's'} ${out} it of ${CFG.acceptBars} needed, none back${tail}.`;
+    case 'swept-reclaimed': return `${head}swept-reclaimed: ${beyond}; closed back ${back} it${stood} in ${s.reclaimBars} bar${s.reclaimBars === 1 ? '' : 's'}${tail}.`;
+    case 'swept-accepted': return `${head}swept-accepted: ${beyond}; ${s.closesBeyond} closes ${out} it${stood}${tail}.`;
+    default: return `${head}swept-open: ${beyond}; ${s.closesBeyond} close${s.closesBeyond === 1 ? '' : 's'} ${out} it${stood} of ${CFG.acceptBars} needed, none back${tail}.`;
   }
 }
 
@@ -302,16 +309,16 @@ function tailOf(s, fieldsText, nowText, nowAt, et) {
 }
 
 /** The summary's line for a two-sided level's state: the side named (above it / below it), never "beyond". */
-function midLine(s, { head, tf, tail, ago, then }) {
+function midLine(s, { head, tf, tail, ago, then, stood }) {
   const to = s.crossed;
   const from = to === 'above' ? 'below' : 'above';
   const bar = `the crossing bar (${ago(s.barsAgo)}) traded ${ticks(s.ticks)} (${s.excursionAtr ?? '?'} x ${tf} ATR(14)) ${to} it${then}${vol(s.burst)}`;
   switch (s.state) {
     case 'tested-above': case 'tested-below': return `${head}${s.state}: the busiest touch bar (${ago(s.barsAgo)}) reached it${then}${vol(s.burst)}; price holds ${s.state.replace('tested-', '')} it${tail}.`;
     case 'tested-on': return `${head}tested-on: the busiest touch bar (${ago(s.barsAgo)}) reached it${then}${vol(s.burst)}; the last close is on it${tail}.`;
-    case 'crossed-back': return `${head}crossed-back: ${bar}; closed back ${from} it in ${s.reclaimBars} bar${s.reclaimBars === 1 ? '' : 's'}${tail}.`;
-    case 'crossed-above': case 'crossed-below': return `${head}${s.state}: ${bar}; ${s.closesBeyond} close${s.closesBeyond === 1 ? '' : 's'} ${to} it of ${CFG.acceptBars} needed, none back${tail}.`;
-    default: return `${head}${s.state}: ${bar}; ${s.closesBeyond} closes ${to} it${tail}.`;
+    case 'crossed-back': return `${head}crossed-back: ${bar}; closed back ${from} it${stood} in ${s.reclaimBars} bar${s.reclaimBars === 1 ? '' : 's'}${tail}.`;
+    case 'crossed-above': case 'crossed-below': return `${head}${s.state}: ${bar}; ${s.closesBeyond} close${s.closesBeyond === 1 ? '' : 's'} ${to} it${stood} of ${CFG.acceptBars} needed, none back${tail}.`;
+    default: return `${head}${s.state}: ${bar}; ${s.closesBeyond} closes ${to} it${stood}${tail}.`;
   }
 }
 

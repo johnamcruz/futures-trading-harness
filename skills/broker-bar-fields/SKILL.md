@@ -45,18 +45,21 @@ needs (else `unknown`), at the level, not mid-range:
 1. **The session**: where the words give a running sum since a stated
    start, its sign and slope say which side has pushed since then; in
    regular hours the regular-session one, else the session one. Context
-   for the day, never a veto alone.
+   for the day.
 2. **Location, then timing** (`vwap-volume-profile`: the session VAL, VAH
    or POC `Level` line is the location). On the candle at the level, where
-   the words give a per-bar net and stacked runs: the net turning to your
-   side after the pullback's fades, with runs on your side, is with the
-   trade; a candle that moves away from the level on a small net is not
-   the entry; a big candle on a small net is a move without aggression.
-   Runs against you at the level are against the trade.
+   the words give a per-bar net and stacked runs: the bar's net turning to
+   your side as the pullback's aggression fades, with runs on your side, is
+   with the trade; a candle that moves away from the level on a small net
+   is not the timing; a big candle on a small net is a move without
+   aggression. Runs against you at the level are against the trade.
 3. **The swings line**: compare a running value only between swings of this
-   session (`|` marks the start; null or a restart is no read). A higher
-   high on a lower value is a move that value does not back, a warning near
-   highs; a lower low on a higher value, the same near lows.
+   session (`|` marks the start; null or a restart is no read). Only a
+   running value is compared across swings; per-bar values there are
+   context for each swing, not a trend. The latest bar stands apart: it is
+   not a swing. A higher high on a lower value is a move that value does
+   not back, a warning near highs; a lower low on a higher value, the same
+   near lows.
 4. **The POC's states**: accepted above or below with the running value
    moving the same way is one side holding there; crossed-back or repeated
    crossings is balance, a chop context.
@@ -76,9 +79,7 @@ never an edge.
 ```text
 With: a long read at the opening range high; the entry candle's stacked buy runs and net
   value point up, price rose 6.25 pts. Item 5 FOR.
-Against: a short read at prior VAL; the entry candle's net value is up while the closes
-  hold 21480.00 / 21480.50 / 21480.25. Item 5 AGAINST the short.
-Swings: price 21500.00 -> 21512.25 -> now 21515 (higher highs); the running value 3400 -> 2900.
+Swings: highs 21500.00 -> 21512.25 (a higher high); the running value 3400 -> 2900.
   A move that value does not back: a warning for a long here, not a short on its own.
 Unknown: a field whose meaning the line does not print, or no Broker bar fields line: the
   read rests on price and volume.

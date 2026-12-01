@@ -464,3 +464,39 @@ test('statesFor: on one price a fixed level stands and a developing one gives wa
   const near = LS.nearestStatesOf(bars, [{ ...lv[0], price: 21410, series: bars.map(() => 21410) }, lv[1]], { tick: 0.25, atr: 4, isMoving: n => n === 'session POC' });
   assert.deepStrictEqual(near.map(x => x.name), ['session POC', 'prior RTH high'], 'within the near rule it prints even untouched');
 });
+
+test('at the level now means the last bar\'s range reaches it within the touch reach: a bar far through a level is not flagged, one whose range touches it is', () => {
+  // High level 21410: a last bar entirely above it (low 21418, 32 ticks over, ATR 4) is past it, not at it.
+  const far = state(series([bar(21408, 21412, 21407, 21411), bar(21420, 21430, 21418, 21425)]));
+  assert.ok(!far.atNow && !('nowIndex' in far), 'a bar far through the level');
+  // The same bar, low back inside the reach: flagged.
+  assert.ok(state(series([bar(21408, 21412, 21407, 21411), bar(21420, 21430, 21410.25, 21425)])).atNow, 'its range reaches the level');
+  assert.ok(state(series([bar(21408, 21412, 21407, 21411), bar(21412, 21413, 21410, 21412)])).atNow, 'a low on the level');
+  // The mirror: a low level 21390, last bar entirely below it.
+  const lowFar = LS.stateOf(mirror(series([bar(21408, 21412, 21407, 21411), bar(21420, 21430, 21418, 21425)]), 21400), LOW, CTX);
+  assert.ok(!lowFar.atNow);
+  assert.ok(LS.stateOf(mirror(series([bar(21408, 21412, 21407, 21411), bar(21420, 21430, 21410.25, 21425)]), 21400), LOW, CTX).atNow);
+});
+
+test('closes counted against each bar\'s own value of a moved level say so ("as it stood at each bar"); a fixed level\'s count does not', () => {
+  const extra = [bar(21408, 21412, 21407, 21411), bar(21411, 21413, 21410.5, 21412)];
+  const bars = series(extra);
+  const last = bars.length - 1;
+  // The level stood at 21410 through the sweep and the closes, then moved to 21430 (printed): the count is the bars' own.
+  const moved = LS.stateOf(bars, { ...HIGH, price: 21430, series: bars.map((_, j) => (j < last ? 21410 : 21430)) }, CTX);
+  assert.strictEqual(moved.state, 'swept-accepted');
+  assert.strictEqual(moved.closesAsStood, true);
+  assert.match(LS.levelStateLine(moved, { level: x => x.toFixed(2) }), /2 closes above it as it stood at each bar\./);
+  const fixed = LS.stateOf(bars, HIGH, CTX);
+  assert.ok(!('closesAsStood' in fixed));
+  assert.doesNotMatch(LS.levelStateLine(fixed, { level: x => x.toFixed(2) }), /as it stood at each bar/);
+  // A moved level whose values never differed from the printed one over the counted bars: the plain wording.
+  const still = LS.stateOf(bars, { ...HIGH, series: bars.map(() => 21410) }, CTX);
+  assert.ok(!('closesAsStood' in still));
+  // The POC's counts and the crossed-back bars say it too.
+  const pb = aloft([bar(21385, 21386, 21380, 21381), bar(21381, 21401, 21380, 21401), bar(21401, 21404, 21400.5, 21403)]);
+  const pl = pb.length - 1;
+  const poc = LS.stateOf(pb, { ...POC, price: 21420, series: pb.map((_, j) => (j < pl ? 21400 : 21420)) }, CTX);
+  assert.strictEqual(poc.state, 'accepted-above');
+  assert.match(LS.levelStateLine(poc, { level: x => x.toFixed(2) }), /2 closes above it as it stood at each bar\./);
+});

@@ -40,3 +40,11 @@ No decision logic, gate, sizing or exit changed; the Level lines, the swings lin
 - `tests/fixtures/config/pre-move.json`: `swingValues.swingBytes` is now `swingValues.lineBytes` (1300; the swings line's whole budget);
   new `levelStates.movingNearAtr` (4).
 - `tests/plugin/trade-session-split.test.js`: volume analyst full-mode prompt 58491 -> 58567 (+76: the skill's reordered steps).
+
+## Re-review round
+
+- Goldens (`runner-replay-*-prompts.txt`, `head-cycle.txt`): only the `broker-bar-fields` skill text (step 2 and 3 wording, the
+  swings example, the dropped second example) moved; the plain goldens carry no described fields, so no Level line changed
+  (a Level line's "on this bar" tail needs described values, and the far-through flag only adds to lines that have them).
+- `tests/fixtures/prepare-off/main-outputs.json`: regenerated from the branch (same cause).
+- No config or cap changed. The swings line now keeps the latest bar apart from the chains (`latest bar (not a swing)`).

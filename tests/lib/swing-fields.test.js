@@ -81,16 +81,17 @@ test('a swing bar without fields is left out (never a neighbour\'s values); the 
   assert.ok(d.highs.length + d.lows.length > 0);
 });
 
-test('the line: price first, then one entry per field across the swings; -> joins this session, | marks the start; now last; the words stay on the words line', () => {
+test('the line: price first, then one entry per field across the swings; -> joins this session, | marks the start; the latest bar stands apart, never in a chain', () => {
   const d = swingValuesOf(bars(60), DOCS, SESSION(bars(60)));
   const line = swingValuesLine(d, { level: x => x.toFixed(2), et: iso => `T(${iso.slice(11, 16)})` });
   assert.ok(line.startsWith('- Swings and the broker\'s values on their own bars (oldest first; -> joins this session\'s swings, | marks the session start'), line);
-  assert.match(line, /now = the latest closed bar, T\(\d\d:\d\d\) ET\): price highs /);
+  assert.match(line, /the latest closed bar \(T\(\d\d:\d\d\) ET\) is not a swing and stands apart\): price highs /);
   const afterPrice = line.slice(line.indexOf('price highs '));
-  assert.match(afterPrice, /^price highs [\d.]+( -> | \| )[\d. >|-]*now [\d.]+, lows .*; g\.alpha highs /, line);
+  assert.match(afterPrice, /^price highs [\d.]+( -> | \| )[\d. >|-]*, lows [\d. >|-]+, latest bar \(not a swing\) high [\d.]+, low [\d.]+; g\.alpha highs [^;]*, lows [^;]*, latest bar [^;,]+; /, line);
   assert.match(line, / \| /, 'a prior swing is separated from the session\'s by |');
+  assert.ok(!/ -> now|\bnow\b/.test(line), 'the latest bar is never joined to a chain as if a swing');
   for (const x of [...d.highs, ...d.lows]) assert.ok(line.includes(x.price.toFixed(2)));
-  assert.ok(line.includes(`now ${d.now.high.toFixed(2)}`) && line.includes(`now ${d.now.low.toFixed(2)}`));
+  assert.ok(line.includes(`high ${d.now.high.toFixed(2)}, low ${d.now.low.toFixed(2)}`));
   assert.ok(!line.includes('g.same'));
   for (const e of Object.values(DOCS)) assert.ok(!line.includes(e.meaning), 'the meanings are said once, on the words line');
   assert.strictEqual(swingValuesLine(null), null);
@@ -104,7 +105,7 @@ test('this session\'s swings only: no | when none precedes the session; the pric
   assert.ok(!line.slice(line.indexOf('price highs')).includes(' | '), line);
   const mixed = swingValuesLine(swingValuesOf(bars(60), DOCS, SESSION(bars(60))));
   const high = mixed.slice(mixed.indexOf('price highs '), mixed.indexOf(', lows'));
-  assert.ok(high.split(' | ').length === 2 && !high.split(' | ')[0].includes('now'), 'the prior group ends before |, now only in the session\'s group');
+  assert.ok(high.split(' | ').length === 2, 'the prior group ends before |');
 });
 
 test('the byte budget: whole fields, the rest counted; the price part always stands', () => {
