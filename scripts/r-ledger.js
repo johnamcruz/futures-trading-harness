@@ -3,6 +3,7 @@
  * The R ledger: every round trip's R on its initial risk, and the metrics by side, setup and market condition.
  *
  *   node scripts/r-ledger.js (--fills <fills.json> | --run <replay run dir>) [--risk <initial-risk.jsonl> | --home <harness home>]
+ *   (with --run the home defaults to the run's own: <home>/replay/<run id>)
  *                            [--labels <day -> condition .json>] [--rows] [--json <out>]
  *       --fills   the broker's search_trades fills (a JSON list); --run a replay run's recorded fills
  *       --risk    the initial-risk records (default <home>/initial-risk.jsonl); --home the run's harness home
@@ -42,7 +43,7 @@ function main(argv, env = process.env) {
   const opts = parse(argv);
   if (Boolean(opts.fills) === Boolean(opts.run)) throw new Error(`give exactly one of --fills and --run (${USAGE})`);
   const fills = opts.fills ? JSON.parse(fs.readFileSync(opts.fills, 'utf8')) : fillsOfRun(require('./lib/replay/store').readRun(path.resolve(opts.run)).days);
-  const riskFile = opts.risk || path.join(opts.home || harnessHome(env), 'initial-risk.jsonl');
+  const riskFile = opts.risk || path.join(opts.home || (opts.run ? path.resolve(opts.run, '..', '..') : harnessHome(env)), 'initial-risk.jsonl');
   const labels = opts.labels ? JSON.parse(fs.readFileSync(opts.labels, 'utf8')) : {};
   const ledger = buildLedger({ fills, records: readInitialRisk(riskFile), labels });
   const lines = [ledgerText(ledger)];

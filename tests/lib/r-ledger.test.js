@@ -188,3 +188,59 @@ test('a cost missing on the opening fill flags the trade too', () => {
   const { rows } = L.buildLedger({ fills: [fill(1, T('13:00'), 0, 1, 21000, null, null), fill(9, T('13:10'), 1, 1, 21010, 20, 0.5)], records: recs });
   assert.deepStrictEqual([rows[0].costMissing, rows[0].net], [true, 19.5]);
 });
+
+test('a scale-in whose second order has no record is INVALID (every opening order needs one)', () => {
+  const recs = records([buy(1, T('13:00'), 1, 10)]);
+  const fills = [fill(1, T('13:00'), 0, 1, 21000, null), fill(2, T('13:05'), 0, 1, 21001, null), fill(9, T('13:20'), 1, 2, 21003, 6)];
+  const { rows, invalid } = L.buildLedger({ fills, records: recs });
+  assert.deepStrictEqual([rows.length, invalid.length, /no initial-risk/.test(invalid[0].reason)], [0, 1, true]);
+});
+
+test('an order id reused on another trading day does not match the first day\'s record', () => {
+  const recs = records([buy(1, T('13:00'), 1, 40)]);
+  const fills = [fill(1, T('13:00', '2026-10-08'), 0, 1, 21000, null), fill(9, T('13:10', '2026-10-08'), 1, 1, 21010, 20)];
+  assert.deepStrictEqual([L.buildLedger({ fills, records: recs }).rows.length, L.buildLedger({ fills, records: recs }).invalid.length], [0, 1]);
+});
+
+test('the trading day, not the calendar day: a fill after 18:00 ET belongs to the next day for its label', () => {
+  const at = '2026-10-07T23:30:00Z'; // 19:30 ET
+  const recs = records([buy(1, at, 1, 40)]);
+  const fills = [fill(1, at, 0, 1, 21000, null), fill(9, '2026-10-07T23:40:00Z', 1, 1, 21010, 20)];
+  const { rows } = L.buildLedger({ fills, records: recs, labels: { '2026-10-08': 'next', '2026-10-07': 'calendar' } });
+  assert.deepStrictEqual([rows[0].day, rows[0].condition], ['2026-10-08', 'next']);
+});
+
+test('a flipped trade closed later: its opening part carries its share of the flipping fill\'s cost', () => {
+  const recs = records([buy(1, T('13:00'), 1, 40), sell(2, T('13:10'), 2, 40), buy(3, T('13:20'), 1, 40)]);
+  const fills = [fill(1, T('13:00'), 0, 1, 21000, null, 1), fill(2, T('13:10'), 1, 2, 21010, 20, 2), fill(3, T('13:20'), 0, 1, 21005, 5, 1)];
+  const { rows, open } = L.buildLedger({ fills, records: recs });
+  assert.deepStrictEqual([open.length, rows.map(r => [r.side, r.costs, r.net])], [0, [['long', 2, 18], ['short', 2, 3]]]);
+});
+
+test('drawdown runs in exit order across contracts, not entry order', () => {
+  const recs = records([buy(1, T('13:00'), 1, 40), buy(2, T('13:10'), 1, 40), buy(3, T('13:35'), 1, 40)]);
+  const mes = { contractId: 'MES' };
+  const fills = [
+    fill(1, T('13:00'), 0, 1, 21000, null), fill(2, T('13:10'), 0, 1, 5000, null, 0, mes),
+    fill(9, T('13:20'), 1, 1, 4990, -20, 0, mes), fill(9, T('13:30'), 1, 1, 21030, 30),
+    fill(3, T('13:35'), 0, 1, 21000, null), fill(9, T('13:45'), 1, 1, 20975, -25),
+  ];
+  const { rows } = L.buildLedger({ fills, records: recs });
+  assert.deepStrictEqual(rows.map(r => r.net), [-20, 30, -25]);
+  assert.deepStrictEqual([L.metrics(rows).maxDrawdown], [25]);
+});
+
+test('a scratch (R 0) is neither a win nor a loss', () => {
+  const m = L.metrics([{ R: 0, net: 0, costMissing: false }, { R: 1, net: 20, costMissing: false }]);
+  assert.deepStrictEqual([m.wins, m.losses], [1, 0]);
+});
+
+test('--run: the default risk file is the run\'s own harness home (<home>/replay/<id> -> <home>)', () => {
+  const home = tmpDir();
+  const run = path.join(home, 'replay', 'r1');
+  fs.mkdirSync(run, { recursive: true });
+  fs.writeFileSync(path.join(run, 'manifest.json'), '{}');
+  fs.writeFileSync(path.join(run, '2026-10-07.jsonl'), `${JSON.stringify({ t: '13:00', trades: JSON.parse(fs.readFileSync(path.join(FX, 'fills.json'), 'utf8')) })}\n`);
+  fs.copyFileSync(path.join(FX, 'initial-risk.jsonl'), path.join(home, 'initial-risk.jsonl'));
+  assert.match(cli.main(['--run', run], { FTH_HOME: tmpDir() }), /^4 valid trades, 1 INVALID/);
+});

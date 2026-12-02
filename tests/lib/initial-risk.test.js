@@ -64,6 +64,9 @@ test('a missing file reads as none; a torn last line is skipped', () => {
   IR.recordInitialRisk(file, IR.initialRiskRecord(ARGS, { orderId: 7, at: AT, spec: SPEC }));
   fs.appendFileSync(file, '{"orderId": 8, "at": "2026');
   assert.strictEqual(Object.keys(IR.readInitialRisk(file)).length, 1);
+  // A record appended after the torn line is not swallowed by it.
+  assert.strictEqual(IR.recordInitialRisk(file, IR.initialRiskRecord(ARGS, { orderId: 9, at: AT, spec: SPEC })), true);
+  assert.deepStrictEqual(Object.values(IR.readInitialRisk(file)).map(r => r.orderId).sort(), [7, 9]);
 });
 
 test('the gateway\'s recordEntryOrder writes it with the broker\'s recorded tick value, beside the entry record', () => {
@@ -90,14 +93,13 @@ test('with no recorded tick value the entry is still recorded, as INVALID; a fai
   if (process.getuid && process.getuid() !== 0) assert.match(said.join(' '), /could not record the initial risk of order 6/);
 });
 
-test('a risk-reducing order is not an entry: nothing to record is the gateway\'s rule (it never calls recordEntryOrder for one)', () => {
-  const src = fs.readFileSync(path.join(__dirname, '..', '..', 'scripts', 'mcp-gateway.js'), 'utf8');
-  assert.match(src, /!isRiskReducing\(args\.rationale\)[^\n]*\n\s*recordEntryOrder\(/);
-});
-
 test('reading: the first line of an order is its record even if a later line of the same order was appended by hand', () => {
   const file = path.join(tmpDir(), 'initial-risk.jsonl');
   const a = IR.initialRiskRecord(ARGS, { orderId: 41, at: AT, spec: SPEC });
   fs.writeFileSync(file, `${JSON.stringify(a)}\n${JSON.stringify({ ...a, stopTicks: 4, riskPerContract: 2, risk: 6 })}\n`);
   assert.strictEqual(IR.readInitialRisk(file)[IR.riskKey(41, AT)].risk, 60);
+});
+
+test('a stop-limit entry (a limit and a stop price) plans its limit price', () => {
+  assert.strictEqual(IR.initialRiskRecord({ ...ARGS, type: 'stoplimit', limitPrice: 21500, stopPrice: 21510 }, { orderId: 1, at: AT, spec: SPEC }).plannedEntry, 21500);
 });

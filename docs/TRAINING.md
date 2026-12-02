@@ -1250,8 +1250,12 @@ stop price is reported apart; a cost the broker reports as null flags the trade 
 ticks over stop ticks. A trade with no record is INVALID: listed with its net, counted, in no metric. Metrics, in all
 and by side, setup and market condition (a label per trading day you pass in; hindsight labels are fine because
 nothing decides on the ledger): win rate, average win and loss R, expectancy R, profit factor on net dollars (n/a with
-no loss), max drawdown in R and dollars. A trade whose stop the runner re-anchored after the fill (a composed entry's
-plan stop) is measured on the bracket stop it was placed with, not the held one.
+no loss), max drawdown in R and dollars. The ledger's 1R is the bracket stop as placed (the initial protective stop). For a composed entry the runner
+re-anchors the stop to the plan's price right after the fill, so the runner's and the scorecard's 1R can differ from
+the ledger's by about the entry slip over the stop ticks; each row's `entrySlipTicks` shows the slip. There is no second
+basis. An order that rests and fills on a later trading day than it was sent matches no record (a record is keyed by
+trading day and order id) and shows INVALID. With `--run` the initial-risk file defaults to the run's own harness home
+(`<home>/replay/<run id>`, two levels up).
 
 ### The leg ledger
 

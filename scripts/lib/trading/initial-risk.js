@@ -66,7 +66,13 @@ function readInitialRisk(file) {
 function recordInitialRisk(file, rec) {
   if (riskKey(rec.orderId, Date.parse(rec.at)) in readInitialRisk(file)) return false;
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.appendFileSync(file, `${JSON.stringify(rec)}\n`);
+  // A torn last line (no newline) would swallow this record: end it first.
+  let torn = false;
+  try {
+    const text = fs.readFileSync(file, 'utf8');
+    torn = text.length > 0 && !text.endsWith('\n');
+  } catch (_err) { /* no file yet */ }
+  fs.appendFileSync(file, `${torn ? '\n' : ''}${JSON.stringify(rec)}\n`);
   return true;
 }
 
