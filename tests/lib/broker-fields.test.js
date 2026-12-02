@@ -170,7 +170,7 @@ test('in the briefing: the summary line carries the server\'s words when given, 
   assert.strictEqual(lines[lines.indexOf(line) + 1], brokerFieldWordsText(worded.sections.m3.data.brokerFields), 'the words line directly after the values line');
   const base = B.renderBriefing(plain, { now }).split('\n');
   // The words line and the swings line (swing-fields.js) are the other additions; tests/lib/swing-fields.test.js pins the latter.
-  assert.deepStrictEqual(lines.filter(l => l !== line && !l.startsWith('- The broker\'s words for') && !l.startsWith('- Swings and the broker')), base.filter(l => !l.startsWith('- Broker bar fields')));
+  assert.deepStrictEqual(lines.filter(l => l !== line && !l.startsWith('- The broker\'s words for') && !l.startsWith('- Swings and the broker') && !l.startsWith('- Session path')), base.filter(l => !l.startsWith('- Broker bar fields')));
 });
 
 test('wireRunner: the words the server gave (client.barFieldDocs) reach the briefing the runner writes; none given, the old line', async () => {

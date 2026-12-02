@@ -696,9 +696,10 @@ test('trade-session split: no head-trader path reads more than the base\'s every
 // is embedded in the volume analyst's prompt (role-skills) and broker-bar-fields shrinks to its generic mechanism: volume analyst 58567 -> 62794 full (+4227, pin +4227 over the
 // pin's 58567), 37288 -> 45878 index (+8590: in index mode broker-bar-fields was only an index line); the confluence-counting row and absorption's trimmed flow sections leave every
 // other role within its pin.
+// feat/order-flow-skill layer E (owner-approved: improves context): the Session path line in flow-reading (where it is carried, the running value's slope): volume analyst +331 (62794 -> 63125 full, 45878 -> 46209 index); every other role unchanged.
 const ROLE_PROMPTS = {
-  full: { 'market-structure-analyst': 124823, 'news-calendar-analyst': 10959, 'risk-manager': 96713, 'strategy-researcher': 25726, 'trade-executor': 30768, 'trade-reviewer': 9400, 'trend-momentum-analyst': 82959, 'volume-liquidity-analyst': 62794 },
-  index: { 'market-structure-analyst': 54476, 'news-calendar-analyst': 10959, 'risk-manager': 82601, 'strategy-researcher': 25726, 'trade-executor': 30757, 'trade-reviewer': 9400, 'trend-momentum-analyst': 50436, 'volume-liquidity-analyst': 45878 },
+  full: { 'market-structure-analyst': 124823, 'news-calendar-analyst': 10959, 'risk-manager': 96713, 'strategy-researcher': 25726, 'trade-executor': 30768, 'trade-reviewer': 9400, 'trend-momentum-analyst': 82959, 'volume-liquidity-analyst': 63125 },
+  index: { 'market-structure-analyst': 54476, 'news-calendar-analyst': 10959, 'risk-manager': 82601, 'strategy-researcher': 25726, 'trade-executor': 30757, 'trade-reviewer': 9400, 'trend-momentum-analyst': 50436, 'volume-liquidity-analyst': 46209 },
 };
 
 test('trade-session split: no role prompt grows, in full or index mode, and no role lists a piece', () => {

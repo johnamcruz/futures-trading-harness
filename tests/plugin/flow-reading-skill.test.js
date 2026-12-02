@@ -64,6 +64,7 @@ test('flow-reading: how the briefing carries the values, and what is unknown', (
     '**Only what the briefing describes exists.** A measurement that is not printed, has no words, or is null is `unknown`, said plainly, never assumed, never worked out from OHLCV, never guessed from a name.',
     '- the `Broker bar fields` line: the last 3 bars, oldest first;',
     '- a `Level` line: the values on the bar its state names, and, when the latest closed bar is at or through the level, on "this bar" (the entry candle',
+    '- the `Session path` line: the first described values at each quarter hour since the session start (the bar closing on it, labelled by its open time in ET), then the latest closed bar apart.',
     '- the `Swings` line: the values on each swing\'s own bar, this session\'s joined by `->`, `|` marking the session start; the latest bar stands apart and is not a swing.',
   ]) has(SKILL, pin);
 });
@@ -74,7 +75,8 @@ test('flow-reading: who is aggressive now, and the reading order', () => {
     'bars with a clear one-sided reading closed that way 93%, near-neutral ones 66%; the next bar followed 49%): never a forecast.',
     'state the side, not which; it never delays a valid setup.',
     'at a level, never mid-range (mid-range, away from a mapped level, or in the day\'s balance: no flow read, nothing to confirm)',
-    '1. **The session**: the running value\'s sign and slope say which side has pushed since its start. Context for the day.',
+    '1. **The session**: the running value\'s sign and slope say which side has pushed since its start.', 'Context for the day.',
+    'The `Session path` line is its path a quarter hour apart: rising when above its value two quarter hours earlier (falling: below).',
     '2. **Location, then timing**', 'a big candle on a small net is a move without aggression. Runs against you at the level are against the trade.',
     '3. **The swings line**: compare a running value only between swings of this session (null or a restart is no read)',
     'A higher high on a lower running value is a move that value does not back, a warning near highs; a lower low on a higher value, the same near lows.',
@@ -116,6 +118,7 @@ test('the lines the skill names are the briefing\'s own', () => {
   const lines = flat(`${read('scripts/lib/trading/swing-fields.js')} ${read('scripts/lib/trading/level-states.js')}`);
   has(lines, '- Swings and the broker\'s values on their own bars');
   has(lines, 'this bar (');
+  has(flat(read('scripts/lib/trading/session-path.js')), '- Session path (the bar closing on each');
   assert.ok(read('skills/flow-reading/SKILL.md').includes('`Swings` line') && read('skills/flow-reading/SKILL.md').includes('"this bar"'));
 });
 

@@ -221,6 +221,8 @@ const PROMPT_TEXT = [
   { file: 'scripts/lib/prepare-ahead.js', skill: 'prepare-ahead' },
   // The Trend declared? line's part of trend-vs-range, quoted in a cycle's prompt (situational-skills.js SECTIONS).
   { file: 'scripts/lib/situational-skills.js', skill: 'trend-vs-range' },
+  // The flow lines' reading order, quoted in a cycle's prompt whose briefing carries described broker bar fields (situational-skills.js SECTIONS).
+  { file: 'scripts/lib/situational-skills.js', skill: 'flow-reading' },
 ];
 const GATE_CODE = () => fs.readdirSync(path.join(ROOT, 'scripts'), { recursive: true }).map(String).filter(f => f.endsWith('.js')).map(f => `scripts/${f.split(path.sep).join('/')}`);
 const SKILL_NAMES = new Set(fs.readdirSync(path.join(ROOT, 'skills')).filter(d => fs.existsSync(path.join(ROOT, 'skills', d, 'SKILL.md'))));

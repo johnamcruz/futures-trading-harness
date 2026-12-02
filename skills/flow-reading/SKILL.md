@@ -34,6 +34,9 @@ broker's words, printed once on the words line):
 - the `Swings` line: the values on each swing's own bar, this session's
   joined by `->`, `|` marking the session start; the latest bar stands
   apart and is not a swing.
+- the `Session path` line: the first described values at each quarter
+  hour since the session start (the bar closing on it, labelled by its
+  open time in ET), then the latest closed bar apart.
 
 **The measurements**, each read against price:
 
@@ -87,7 +90,9 @@ at a level, never mid-range (mid-range, away from a mapped level, or in
 the day's balance: no flow read, nothing to confirm):
 
 1. **The session**: the running value's sign and slope say which side
-   has pushed since its start. Context for the day.
+   has pushed since its start. The `Session path` line is its path a
+   quarter hour apart: rising when above its value two quarter hours
+   earlier (falling: below). Context for the day.
 2. **Location, then timing** (`vwap-volume-profile`: the session VAL, VAH
    or POC `Level` line is the location). On the candle at the level: its
    net turning to your side as the pullback's aggression fades, with runs

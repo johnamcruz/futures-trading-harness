@@ -79,6 +79,7 @@
   "evaluator": { "windowBars": 500 },
   "readAudit": { "forwardBars": 20, "stopAtr": 1 },
   "gammaLine": { "unclearBelow": 0.125, "maxAsOfGapDays": 5 },
+  "sessionPath": { "points": 8, "fields": 3, "every": 15, "lineBytes": 820 },
   "swingValues": { "swings": 2, "lineBytes": 1300 },
   "levelStates": {
     "maxLevels": 6, "touchAtr": 0.1, "minBeyondTicks": 1, "acceptBars": 2, "maxAgeBars": 10, "fieldBytes": 360, "movingBars": 40, "movingMinBars": 10, "movingNearAtr": 4,

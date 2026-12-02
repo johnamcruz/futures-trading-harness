@@ -314,6 +314,9 @@ const ANALYSIS = {
   // The server's described bar values at the last swings (trading/swing-fields.js): how many swings per side print, and the byte
   // budget of one swing's values (whole fields, the rest counted). Display only: no gate, size or exit reads it.
   swingValues: { swings: int(1), lineBytes: int(0) },
+  // The session's path of the server's described values (trading/session-path.js): how many quarter-hour closes of this session print, how
+  // many of the first described fields, the sampling interval in minutes, and the line's byte budget. Display only.
+  sessionPath: { points: int(1), fields: int(1), every: int(1), lineBytes: int(1) },
   levelStates: { maxLevels: int(1), touchAtr: nonneg(), minBeyondTicks: int(1), acceptBars: int(1), maxAgeBars: int(1), fieldBytes: int(0), movingBars: int(2), movingMinBars: int(1), movingNearAtr: nonneg(), levels: record(str(['high', 'low', 'mid'])) },
 };
 
@@ -402,7 +405,7 @@ const BUILT_IN = deepFreeze({
       recentDecisions: 10, historyPerLane: 10, slowerContext: 3, planChars: 400, reasonChars: 100, exitsKept: 50, unseenReads: 10,
       sessionStartLessons: 10, sessionStartLessonChars: 300, reportMaxText: 8000, trackRecordMinSlice: 10, lessonMinPlans: 10,
       trackRecordLiveSlice: 5, instinctsMinSetupTrades: 3, instinctsRecentReviews: 30, reviewedTrades: 10, feedbackMinTrades: 5, feedbackRecordGroups: 6, valuesPerStrategy: 6, brokerFieldsKept: 3,
-      brokerFieldsBytes: 1200, brokerFieldChars: 250, brokerFieldsShown: 11, cycleDataMaxBytes: 48000, situationalSkillBytes: 91360, maxPromptBytes: 126976,
+      brokerFieldsBytes: 1200, brokerFieldChars: 250, brokerFieldsShown: 11, cycleDataMaxBytes: 48000, situationalSkillBytes: 92800, maxPromptBytes: 126976,
       cacheTtlMinutes: { '5m': 5, '1h': 60 },
     },
     session: {
@@ -461,6 +464,7 @@ const BUILT_IN = deepFreeze({
     readAudit: { forwardBars: 20, stopAtr: 1 },
     gammaLine: { unclearBelow: 0.125, maxAsOfGapDays: 5 },
     swingValues: { swings: 2, lineBytes: 1300 },
+    sessionPath: { points: 8, fields: 3, every: 15, lineBytes: 820 },
     levelStates: {
       maxLevels: 6, touchAtr: 0.1, minBeyondTicks: 1, acceptBars: 2, maxAgeBars: 10, fieldBytes: 360, movingBars: 40, movingMinBars: 10, movingNearAtr: 4,
       levels: { 'prior RTH high': 'high', 'prior RTH low': 'low', 'overnight high': 'high', 'overnight low': 'low', 'prior VAH': 'high', 'prior VAL': 'low', '15m swing high': 'high', '15m swing low': 'low', '1h swing high': 'high', '1h swing low': 'low', 'untested 1h swing high': 'high', 'untested 1h swing low': 'low', 'session VAH': 'high', 'session VAL': 'low', 'session POC': 'mid' },
