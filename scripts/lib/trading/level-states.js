@@ -225,7 +225,9 @@ function midStateOf(bars, level, ctx) {
   let hot = t;
   for (let j = a; j <= t; j += 1) { const v = volRatioAt(bars, j); const w = volRatioAt(bars, hot); if (finite(v) && (!finite(w) || v > w)) hot = j; }
   const held = SIDES.find(d => R.close(last, d) > 0) || 0;
-  return record({ state: held ? `tested-${word(held)}` : 'tested-on', at: bars[hot].t, index: hot, barsAgo: last - hot, burst: volOf(hot) });
+  // The busiest touch bar's meeting with the level: its range includes it (reached), or the side facing it fell short by N ticks.
+  const short = Math.max(0, -Math.min(R.far(hot, 1), R.far(hot, -1)));
+  return record({ state: held ? `tested-${word(held)}` : 'tested-on', at: bars[hot].t, index: hot, barsAgo: last - hot, burst: volOf(hot), ...(short ? { touchShort: short } : {}) });
 }
 
 /**
@@ -321,10 +323,11 @@ function tailOf(s, fieldsText, nowText, nowAt, et) {
 function midLine(s, { head, tf, tail, ago, then, stood }) {
   const to = s.crossed;
   const from = to === 'above' ? 'below' : 'above';
+  const touched = s.touchShort ? `came within ${ticks(s.touchShort)} of it` : 'reached it';
   const bar = `the crossing bar (${ago(s.barsAgo)}) traded ${ticks(s.ticks)} (${s.excursionAtr ?? '?'} x ${tf} ATR(14)) ${to} it${then}${vol(s.burst)}`;
   switch (s.state) {
-    case 'tested-above': case 'tested-below': return `${head}${s.state}: the busiest touch bar (${ago(s.barsAgo)}) reached it${then}${vol(s.burst)}; price holds ${s.state.replace('tested-', '')} it${tail}.`;
-    case 'tested-on': return `${head}tested-on: the busiest touch bar (${ago(s.barsAgo)}) reached it${then}${vol(s.burst)}; the last close is on it${tail}.`;
+    case 'tested-above': case 'tested-below': return `${head}${s.state}: the busiest touch bar (${ago(s.barsAgo)}) ${touched}${then}${vol(s.burst)}; price holds ${s.state.replace('tested-', '')} it${tail}.`;
+    case 'tested-on': return `${head}tested-on: the busiest touch bar (${ago(s.barsAgo)}) ${touched}${then}${vol(s.burst)}; the last close is on it${tail}.`;
     case 'crossed-back': return `${head}crossed-back: ${bar}; closed back ${from} it${stood} in ${s.reclaimBars} bar${s.reclaimBars === 1 ? '' : 's'}${tail}.`;
     case 'crossed-above': case 'crossed-below': return `${head}${s.state}: ${bar}; ${s.closesBeyond} close${s.closesBeyond === 1 ? '' : 's'} ${to} it${stood} of ${CFG.acceptBars} needed, none back${tail}.`;
     default: return `${head}${s.state}: ${bar}; ${s.closesBeyond} closes ${to} it${stood}${tail}.`;

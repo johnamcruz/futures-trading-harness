@@ -321,7 +321,7 @@ test('POC lines: the side named above it / below it, never "beyond"; the values 
   assert.match(line([bar(21385, 21386, 21380, 21381), bar(21381, 21401, 21380, 21401)]), /^- Level session POC 21400\.00 \(1 below\): crossed-above: the crossing bar \(this bar\) traded 4 ticks \(0\.25 x 3m ATR\(14\)\) above it, vol 1x; 1 close above it of 2 needed, none back\.$/);
   assert.match(line([bar(21385, 21386, 21380, 21381), bar(21381, 21401, 21380, 21399)]), /crossed-back: the crossing bar \(this bar\) traded .* above it, vol 1x; closed back below it in 1 bar\.$/);
   assert.match(line([bar(21385, 21386, 21380, 21381), bar(21381, 21401, 21380, 21401), bar(21401, 21404, 21400.5, 21403)]), /accepted-above: .* above it, vol 1x; 2 closes above it\.$/);
-  assert.match(line([bar(21405, 21406, 21400.25, 21402)]), /tested-above: the busiest touch bar \(this bar\) reached it, vol 1x; price holds above it\.$/);
+  assert.match(line([bar(21405, 21406, 21400.25, 21402)]), /tested-above: the busiest touch bar \(this bar\) came within 1 tick of it, vol 1x; price holds above it\.$/);
   assert.match(line([bar(21420, 21421, 21419, 21420)]), /untouched \(no bar within reach in 31 bars of the session\)\.$/);
   const tail = LS.levelStateLine(LS.stateOf(aloft([bar(21405, 21406, 21400.25, 21402)]), POC, CTX), { ...opts, fieldsText: 'x.y 1' });
   assert.match(tail, /; broker values on the \d\d:\d\d ET bar \(its low 1 tick short of it\): x\.y 1\.$/);
@@ -536,4 +536,27 @@ test('the latest bar\'s meeting with the level is stated: reached it, or its hig
   // The state's own bar is the latest bar: its values say how it met the level too.
   const own = LS.stateOf(aloft([bar(21402, 21405, 21400.25, 21403)]), POC, CTX);
   assert.match(LS.levelStateLine(own, { ...opts, fieldsText: 'x.y 2', nowText: null, nowAt: null }), /broker values on the \d\d:\d\d ET bar \(its low 1 tick short of it\): x\.y 2\.$/);
+});
+
+test('POC tested: "reached it" only when the busiest touch bar\'s range includes the level, else "came within N ticks of it" (both sides)', () => {
+  const opts = { level: x => x.toFixed(2) };
+  const word = extra => LS.levelStateLine(LS.stateOf(aloft(extra), POC, CTX), opts);
+  // Above the POC: the low 1 tick over it is short; the low on it, or under it, reached it.
+  assert.match(word([bar(21405, 21406, 21400.25, 21402)]), /tested-above: the busiest touch bar \(this bar\) came within 1 tick of it, vol 1x; price holds above it\./);
+  assert.match(word([bar(21405, 21406, 21400.25, 21402)]), /^((?!reached it).)*$/);
+  assert.match(word([bar(21405, 21406, 21400, 21402)]), /tested-above: the busiest touch bar \(this bar\) reached it/);
+  // Below: the high 1 tick under it is short, the high on it reached it (the mirror).
+  const below = e => LS.levelStateLine(LS.stateOf(mirror(aloft(e), 21400), POC, CTX), opts);
+  assert.match(below([bar(21405, 21406, 21400.25, 21402)]), /tested-below: the busiest touch bar \(this bar\) came within 1 tick of it/);
+  assert.match(below([bar(21405, 21406, 21400, 21402)]), /tested-below: .* reached it/);
+  // Short by the whole reach (1.6 ticks at ATR 4 is 1 whole tick): never "N ticks" without a plural; the record carries the count.
+  const s = LS.stateOf(aloft([bar(21405, 21406, 21400.25, 21402)]), POC, CTX);
+  assert.strictEqual(s.touchShort, 1);
+  assert.ok(!('touchShort' in LS.stateOf(aloft([bar(21405, 21406, 21400, 21402)]), POC, CTX)));
+  // The busiest bar, not the latest, is the one judged: an earlier bar that reached it, a later one short of it.
+  const mixed = LS.stateOf(aloft([bar(21402, 21404, 21399.5, 21403, 3000), bar(21403, 21405, 21400.25, 21404)]), POC, CTX);
+  assert.strictEqual(mixed.barsAgo, 1);
+  assert.ok(!('touchShort' in mixed), 'the busiest touch bar reached it');
+  // tested-on (the last close on the level) says it the same way.
+  assert.match(LS.levelStateLine(LS.stateOf(aloft([bar(21402, 21402, 21400, 21400)]), POC, CTX), opts), /tested-on: the busiest touch bar \(this bar\) reached it/);
 });
