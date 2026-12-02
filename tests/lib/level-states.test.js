@@ -560,3 +560,40 @@ test('POC tested: "reached it" only when the busiest touch bar\'s range includes
   // tested-on (the last close on the level) says it the same way.
   assert.match(LS.levelStateLine(LS.stateOf(aloft([bar(21402, 21402, 21400, 21400)]), POC, CTX), opts), /tested-on: the busiest touch bar \(this bar\) reached it/);
 });
+
+test('a developing level: the latest bar\'s meeting names the value it was judged against when that is not the printed one ("as it stood then")', () => {
+  const opts = { tf: '3m', level: x => x.toFixed(2), et: iso => iso.slice(11, 16), nowText: 'x.y 1', nowAt: '2026-04-27T14:00:00.000Z' };
+  // High level: printed 21415 now, 21410 as of the bar before the last (the value that bar was judged against).
+  const mk = (extra, price, stood) => {
+    const bars = series(extra);
+    const last = bars.length - 1;
+    return LS.stateOf(bars, { ...HIGH, price, series: bars.map((_, j) => (j < last ? stood : price)) }, CTX);
+  };
+  // The bar's range includes 21410 (as it stood) though the printed 21415 is above its high: reached, as it stood then.
+  const reached = mk([bar(21408, 21412, 21407, 21409)], 21415, 21410);
+  assert.deepStrictEqual([reached.nowMeet, reached.nowThen], [{ reached: true }, 21410]);
+  assert.match(LS.levelStateLine(reached, opts), /on this bar \(14:00 ET; it reached it as it stood then \(21410\.00\)\): x\.y 1\.$/);
+  // Printed 21410 now, 21410.25 as it stood: the high 21410 is 1 tick short of the value it was judged against.
+  const short = mk([bar(21408, 21410, 21407, 21409)], 21410, 21410.25);
+  assert.deepStrictEqual([short.nowMeet, short.nowThen], [{ side: 'high', ticks: 1 }, 21410.25]);
+  assert.match(LS.levelStateLine(short, opts), /\(14:00 ET; its high 1 tick short of it as it stood then \(21410\.25\)\)/);
+  // A level that has not moved (or by under a tick) says nothing more.
+  const still = mk([bar(21408, 21412, 21407, 21409)], 21410, 21410);
+  assert.ok(!('nowThen' in still));
+  assert.doesNotMatch(LS.levelStateLine(still, opts), /as it stood then/);
+  // The mirror: a low level (printed 21385 now, 21390 as it stood).
+  const lowBars = mirror(series([bar(21408, 21412, 21407, 21409)]), 21400);
+  const lastLow = lowBars.length - 1;
+  const low = LS.stateOf(lowBars, { ...LOW, price: 21385, series: lowBars.map((_, j) => (j < lastLow ? 21390 : 21385)) }, CTX);
+  assert.deepStrictEqual([low.nowMeet, low.nowThen], [{ reached: true }, 21390]);
+  assert.match(LS.levelStateLine(low, opts), /it reached it as it stood then \(21390\.00\)/);
+  // The POC: both cases.
+  const pb = aloft([bar(21402, 21405, 21399, 21403)]);
+  const pl = pb.length - 1;
+  const poc = LS.stateOf(pb, { ...POC, price: 21420, series: pb.map((_, j) => (j < pl ? 21400 : 21420)) }, CTX);
+  assert.deepStrictEqual([poc.nowMeet, poc.nowThen], [{ reached: true }, 21400]);
+  assert.match(LS.levelStateLine(poc, opts), /it reached it as it stood then \(21400\.00\)/);
+  const ps = aloft([bar(21402, 21405, 21400.25, 21403)]);
+  const pocShort = LS.stateOf(ps, { ...POC, price: 21400.5, series: ps.map((_, j) => (j < ps.length - 1 ? 21400 : 21400.5)) }, CTX);
+  assert.match(LS.levelStateLine(pocShort, opts), /its low 1 tick short of it as it stood then \(21400\.00\)/);
+});
