@@ -31,7 +31,7 @@ function parse(argv) {
     if (a === '--rows') opts.rows = true;
     else if (VALUE_FLAGS.includes(a)) {
       if (argv[i + 1] === undefined || argv[i + 1].startsWith('--')) throw new Error(`${a}: give its value (${USAGE})`);
-      opts[a.slice(2)] = argv[i + 1];
+      opts[a.replace(/^--/, '')] = argv[i + 1];
       i += 1;
     } else throw new Error(`unknown argument ${a} (${USAGE})`);
   }
@@ -52,8 +52,9 @@ function main(argv, env = process.env) {
 }
 
 if (require.main === module) {
+  const [, , ...args] = process.argv;
   try {
-    process.stdout.write(`${main(process.argv.slice(2))}\n`);
+    process.stdout.write(`${main(args)}\n`);
   } catch (err) {
     process.stderr.write(`r-ledger: ${err.message}\n`);
     process.exit(1);
