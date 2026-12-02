@@ -661,7 +661,7 @@ strategy fx_vwap_reclaim: {
   "version": 1
 }
 strategy momentum_continuation: {
-  "body": "4777 chars sha256:0101a9e4f858ad57",
+  "body": "4772 chars sha256:5cd444d0b07123d5",
   "compiledRules": "sha256:8d74c86079358090",
   "compiledStop": "sha256:54e436b332f2eef2",
   "compiledTarget": null,

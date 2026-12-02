@@ -68,7 +68,7 @@ In an autonomous cycle the bar briefing (`bar_briefing`, the
      builds: weigh it below the fixed prior-day levels; the briefing's
      reads at it stand. Its POC, VAH and VAL have `Level` lines: the entry
      read pairs that location with the flow on the reaction candle there
-     (`broker-bar-fields`).
+     (`flow-reading`).
    - Levels are computed on a 100-row grid over the day's range, and shown
      on the contract's tick (as in the briefing) for a harness bars file or
      with `symbol`; otherwise to two decimals, between ticks: round to

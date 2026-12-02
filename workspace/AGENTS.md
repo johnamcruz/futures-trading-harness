@@ -177,7 +177,7 @@ user; numbers here are the harness defaults, not any firm's official limits.
 - `bos-vs-choch` (skills/bos-vs-choch/SKILL.md): Structure breaks as computed - confirmed swings, BOS (continuation), CHoCH (a possible reversal) - and what each means by timeframe, for PLAN steps 1, 4 and 9.
 - `breakout` (skills/breakout/SKILL.md): Use when a completed candle, on any timeframe, may have closed beyond a key level - the setup read. A read, never an entry by itself.
 - `breakout-vs-fakeout` (skills/breakout-vs-fakeout/SKILL.md): Trader-process step 3, price through or at a level - accepted (closes hold, a retest holds) or a fakeout (a sweep closed back inside). A read, never a veto.
-- `broker-bar-fields` (skills/broker-bar-fields/SKILL.md): Use when a briefing has broker bar fields or swing values.
+- `broker-bar-fields` (skills/broker-bar-fields/SKILL.md): Use when a briefing has broker bar fields - what the line prints for a field the broker adds to its bars, and what is unknown.
 - `broker-mcp` (skills/broker-mcp/SKILL.md): The broker MCP server - its tools (mcp__broker__<tool>), what each is for, and the session loop that calls them. Use before calling any mcp__broker__ tool.
 - `broker-refusals` (skills/broker-refusals/SKILL.md): What the broker's own refusal or error reply means - success:false, errorCode 4/5/6/7, a risk-guardrail block, a lost reply - and what to do for each.
 - `candle-reading` (skills/candle-reading/SKILL.md): The read of a candle's reaction at a level, on every timeframe - close, wick, body, next candle; its side and who took control. Context, never a veto.
@@ -194,6 +194,7 @@ user; numbers here are the harness defaults, not any firm's official limits.
 - `exchange-holidays` (skills/exchange-holidays/SKILL.md): Use when checking for an exchange holiday or an early close.
 - `fair-value-gaps` (skills/fair-value-gaps/SKILL.md): Use when an open or partly filled fair value gap is near price, ahead of a setup, or retested after a sweep. A location, never a trigger.
 - `fib-retracement` (skills/fib-retracement/SKILL.md): Use after an impulse to judge pullback depth, or for a CISD's OTE zone (0.62-0.79) - fib levels and a bounce on a completed candle. A read, never a veto.
+- `flow-reading` (skills/flow-reading/SKILL.md): Use when the briefing prints the broker's described values of who traded aggressively (delta, pressure, runs, big prints) against price. Never a trigger.
 - `gate-refusals` (skills/gate-refusals/SKILL.md): Use when the gate refuses an order for itself - its stop, account, tick specs, a pending order, the replay clock.
 - `gate-refusals-cycle` (skills/gate-refusals-cycle/SKILL.md): Use when the gate refuses an entry with [roles-ran], [phase2-facts] or [phase2-size].
 - `gate-refusals-limits` (skills/gate-refusals-limits/SKILL.md): Use when the gate refuses an entry with [combine], [prop-account-attempt], [policy], [min-contracts], [strategy], [max-order-size] or [max-risk].

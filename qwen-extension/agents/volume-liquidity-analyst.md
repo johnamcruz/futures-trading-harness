@@ -70,7 +70,7 @@ replaces, and says when the last bar closed; the `bar-briefing` skill);
 never paste a long `get_bars` reply into a file.
 
 1. Load the skills `trader-process`, `vwap-volume-profile`,
-   `session-timing`, `tool-arguments`, `bar-briefing`, `levels-and-reactions`,
+   `session-timing`, `tool-arguments`, `bar-briefing`, `flow-reading`, `levels-and-reactions`,
    `fair-value-gaps`, `momentum-and-volume`, `absorption`, `broker-bar-fields`, `contract-roll`, and
    `market-snapshot`.
 2. Bars (only without a current briefing, or for what it lacks): the 3m file (the runner's bars, or `bars_fetch` without a `count`: the 4h trend needs about 4000) and, with `bars_fetch`, 15m (160); run
@@ -108,8 +108,13 @@ never paste a long `get_bars` reply into a file.
    nodes above and below (`m3` `sessionProfile` and `priorProfileNodes`:
    `hvnAbove`, `lvnBelow`, ...). Round levels to the tick. Say it is
    bar-based.
+7. Flow (the `flow-reading` skill): read the briefing's flow values with it
+   and report what they show: each provided measurement's value, bar and
+   time, and its read against price and structure (the skill's
+   categories). A measurement the briefing does not describe, or leaves
+   null, is `not provided`. Reads, never advice or a trigger.
 
-## Output (keep it under 250 words)
+## Output (keep it under 315 words)
 
 ```text
 ## Volume/Liquidity: <SYMBOL> @ <time ET>, last <price> (bid <b> / ask <a>)
@@ -122,6 +127,7 @@ Liquidity above: <price - type>, nearest first
 Liquidity below: <price - type>, nearest first
 Recent sweeps / FVGs: <price, time, status>
 Value: prior POC <p>, VA <val>-<vah>, price <above|inside|below>; session POC <p>; next HVN/LVN <prices>
+Flow: <per measurement shown: value, bar, its read against price and structure; not provided: <list>>
 Reads for <the trend rule's side>: <category: fact, level, number>; against: <same>
 ```
 

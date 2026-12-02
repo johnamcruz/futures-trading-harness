@@ -94,7 +94,7 @@ const EXPECTED = {
     'manage-position', 'momentum-and-volume', 'mtf-bias-filter', 'mtf-entry', 'position-sizing', 'prop-challenge-pacing',
     'pullback-vs-reversal', 'rejection', 'session-timing', 'take-profit', 'top-down-entry', 'trend-vs-range',
     'vwap-volume-profile'],
-  c: ['absorption', 'broker-bar-fields', 'broker-mcp', 'broker-refusals', 'contract-roll', 'displacement', 'exchange-holidays', 'gate-refusals',
+  c: ['absorption', 'broker-bar-fields', 'broker-mcp', 'broker-refusals', 'contract-roll', 'displacement', 'exchange-holidays', 'flow-reading', 'gate-refusals',
     'gate-refusals-cycle', 'gate-refusals-limits', 'gate-refusals-positions', 'harness-root', 'market-snapshot',
     'micro-mini-specs', 'news-blackouts', 'order-failures', 'order-mechanics', 'order-rationale', 'order-types',
     'prop-pacing-judgment', 'reason-check', 'setup-expectancy', 'strategy-authoring', 'strategy-gate-checks',
