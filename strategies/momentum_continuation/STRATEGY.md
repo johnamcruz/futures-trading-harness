@@ -89,7 +89,7 @@ with `compose_check`; code takes its entry, stop and target from here.
 - Any decisive reason of `confluence-counting`, the news, the windows.
 - Order flow: when the broker puts flow fields on its bars, the Broker bar
   fields line holds this candle's (the last bar): a read only
-  (`flow-reading`). No flow or extra volume filter: in the census
+  (`broker-bar-fields`). No flow or extra volume filter: in the census
   every confirmation tried lowered the combine pass on the second half.
 
 ### What to expect (census, model-free)
