@@ -12,6 +12,7 @@
  *
  * It also writes <FTH_HOME>/entry-orders.json (recordEntryOrder): the entries
  * the gateway let through, which the runner's cleanup and trailing manager read.
+ * Beside it, <FTH_HOME>/initial-risk.jsonl (initial-risk.js): each entry's initial risk, once, for the R ledger.
  */
 
 const path = require('path');
@@ -25,6 +26,26 @@ const PLACE_ORDER = /(?:^|__)place_order$/;
 
 const ENTRY_ORDERS_KEPT = require('../tunables').runner().limits.entryOrdersKept; // config/runner.json
 const STOP_PRICE = /\bstop(?:\s+at)?\s*[:=@]?\s*(\d+(?:\.\d+)?)\b/i;
+
+/**
+ * The entry's initial risk, once, in <FTH_HOME>/initial-risk.jsonl (initial-risk.js): from the order's own stop bracket,
+ * size and the broker's recorded tick value. Best effort and apart from the entry record above; a failure is said, and
+ * the ledger then marks the trade INVALID (never estimates it).
+ */
+function recordRisk(env, orderId, args, at, onError) {
+  try {
+    const IR = require('./initial-risk');
+    let root = null;
+    let spec = null;
+    try {
+      root = require('./journal').contractRoot(args.contractId);
+      spec = require('./broker-specs').liveSpecs(env)(root);
+    } catch (_err) { /* no translator or specs: the record says no tick value */ }
+    IR.recordInitialRisk(path.join(harnessHome(env), 'initial-risk.jsonl'), IR.initialRiskRecord(args, { orderId, at, spec, root }));
+  } catch (err) {
+    onError(`could not record the initial risk of order ${orderId}: ${err.message}`);
+  }
+}
 
 /**
  * Remember an entry (setup:<name>) the gateway let through: the runner's
@@ -58,6 +79,7 @@ function recordEntryOrder(env, orderId, args, at, onError = () => {}, stamp = nu
   } catch (err) {
     onError(`could not record entry order ${orderId}: ${err.message}`);
   }
+  recordRisk(env, orderId, args, at, onError);
 }
 
 /**

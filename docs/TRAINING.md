@@ -1232,6 +1232,27 @@ date with the loop's seeded split, so an edit tuned on one half is
 confirmed on dates it never saw: the probe round's trend set
 (Propose–Probe–Compose above, `probe.trend`: a batch of the pool's legs each round).
 
+### The R ledger
+
+Every entry's initial risk is recorded once, when the order is placed: the gateway writes one line to
+`<harness home>/initial-risk.jsonl` (`scripts/lib/trading/initial-risk.js`, called from `recordEntryOrder`) with the
+order's stop bracket in ticks, size, the broker's recorded tick value, setup, side, planned entry (a limit or stop
+order's own price) and target bracket. It is append-only and the first line of an order (per trading day: a replay
+broker reuses ids) is the record; nothing reads a stop order, so moving a stop never changes it. Replay and live write
+it through the same gateway. An entry with no stop bracket, size or tick value is recorded as invalid, never estimated.
+
+`node scripts/r-ledger.js (--fills <fills.json> | --run <replay run dir>) [--risk <file> | --home <harness home>]
+[--labels <day -> condition .json>] [--rows] [--json <out>]` (`scripts/lib/trading/r-ledger.js`) joins the broker's
+fills to those records: one row per round trip, R = net / initial risk (the sum over its opening fills of size x the
+order's risk per contract, so a scale-in adds its own order's risk and a partial exit stays one trade), net = the
+broker's P&L less fees and commissions (slippage is in the fills' prices; the entry's slip against its own limit or
+stop price is reported apart; a cost the broker reports as null flags the trade and is not guessed), planned R = target
+ticks over stop ticks. A trade with no record is INVALID: listed with its net, counted, in no metric. Metrics, in all
+and by side, setup and market condition (a label per trading day you pass in; hindsight labels are fine because
+nothing decides on the ledger): win rate, average win and loss R, expectancy R, profit factor on net dollars (n/a with
+no loss), max drawdown in R and dollars. A trade whose stop the runner re-anchored after the fill (a composed entry's
+plan stop) is measured on the bracket stop it was placed with, not the held one.
+
 ### The leg ledger
 
 The round report shows the trades the model took, never what its refusals
