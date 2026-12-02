@@ -89,7 +89,15 @@ function asStood(level, extra, last, P, tickSize) {
   return {};
 }
 /** The latest closed bar is at or through the level now: its time (the entry candle's values are printed beside the state's own). */
-const nowOf = last => ({ atNow: true, nowIndex: last });
+/** The value the latest bar was judged against, when a developing level has moved off the printed one by a tick or more. */
+const nowThen = (level, last, P, tickSize) => { const t = thenValue(level, last, P, tickSize).then; return t === undefined ? {} : { nowThen: t }; };
+const nowOf = (last, R, extra = {}) => {
+  const high = R.far(last, 1);
+  const low = R.far(last, -1);
+  // How the bar met the level, from the same ticks that set the flag: its range includes the level, or the side that faced it fell short.
+  const nowMeet = high >= 0 && low >= 0 ? { reached: true } : high < 0 ? { side: 'high', ticks: -high } : { side: 'low', ticks: -low };
+  return { atNow: true, nowIndex: last, nowMeet, ...extra };
+};
 const windowStart = (bars, level) => {
   const from = spanStart(bars, level.since || null);
   return level.series && from !== null ? Math.max(from, bars.length - CFG.movingBars) + 1 : from;
@@ -126,7 +134,7 @@ function stateOf(bars, level, ctx) {
   const farAt = j => R.far(j, dir); // ticks beyond (negative: short of it) the bar's extreme went
   const closeAt = j => R.close(j, dir);
   const window = level.series ? { window: last - from + 1 } : {};
-  const record = extra => ({ name, price: P, side, away: r2(P - bars[last].c), span: last - from + 1, ...window, ...thenOf(extra.index), ...(SIDES.every(d => R.far(last, d) >= -tol) ? nowOf(last) : {}), ...asStood(level, extra, last, P, tickSize), ...extra });
+  const record = extra => ({ name, price: P, side, away: r2(P - bars[last].c), span: last - from + 1, ...window, ...thenOf(extra.index), ...(SIDES.every(d => R.far(last, d) >= -tol) ? nowOf(last, R, nowThen(level, last, P, tickSize)) : {}), ...asStood(level, extra, last, P, tickSize), ...extra });
   const thenOf = j => thenValue(level, j, P, tickSize);
   const volOf = j => { const v = volRatioAt(bars, j); return finite(v) ? r2(v) : null; };
   // The latest sweep: a bar at least minBeyond beyond, the one before it closed at or inside the level.
@@ -187,7 +195,7 @@ function midStateOf(bars, level, ctx) {
   const R = readerOf(bars, level, ctx);
   const window = level.series ? { window: last - from + 1 } : {};
   const touchesNow = SIDES.every(d => R.far(last, d) >= -tol);
-  const record = extra => ({ name, price: P, side: 'mid', away: r2(P - bars[last].c), span: last - from + 1, ...window, ...thenValue(level, extra.index, P, tickSize), ...(touchesNow ? nowOf(last) : {}), ...asStood(level, extra, last, P, tickSize), ...extra });
+  const record = extra => ({ name, price: P, side: 'mid', away: r2(P - bars[last].c), span: last - from + 1, ...window, ...thenValue(level, extra.index, P, tickSize), ...(touchesNow ? nowOf(last, R, nowThen(level, last, P, tickSize)) : {}), ...asStood(level, extra, last, P, tickSize), ...extra });
   const volOf = j => { const v = volRatioAt(bars, j); return finite(v) ? r2(v) : null; };
   const word = d => (d > 0 ? 'above' : 'below');
   // The latest crossing: bar j through the level toward `dir` by minBeyond ticks, the bar before closing on the other side or on it.
@@ -219,7 +227,9 @@ function midStateOf(bars, level, ctx) {
   let hot = t;
   for (let j = a; j <= t; j += 1) { const v = volRatioAt(bars, j); const w = volRatioAt(bars, hot); if (finite(v) && (!finite(w) || v > w)) hot = j; }
   const held = SIDES.find(d => R.close(last, d) > 0) || 0;
-  return record({ state: held ? `tested-${word(held)}` : 'tested-on', at: bars[hot].t, index: hot, barsAgo: last - hot, burst: volOf(hot) });
+  // The busiest touch bar's meeting with the level: its range includes it (reached), or the side facing it fell short by N ticks.
+  const short = Math.max(0, -Math.min(R.far(hot, 1), R.far(hot, -1)));
+  return record({ state: held ? `tested-${word(held)}` : 'tested-on', at: bars[hot].t, index: hot, barsAgo: last - hot, burst: volOf(hot), ...(short ? { touchShort: short } : {}) });
 }
 
 /**
@@ -280,7 +290,7 @@ function levelStateLine(s, { tf = '3m', level = x => x, et = x => x, fieldsText 
   const span = s.window ? `the last ${s.window} bars` : `${s.span} bars of the session`;
   const where = s.away > 0 ? `${r2(s.away)} above` : s.away < 0 ? `${r2(-s.away)} below` : 'at price';
   const head = `- Level ${s.name} ${level(s.price)} (${where}): `;
-  const tail = tailOf(s, fieldsText, nowText, nowAt, et);
+  const tail = tailOf(s, fieldsText, nowText, nowAt, et, level);
   const then = s.then !== undefined ? ` as it stood then (${level(s.then)})` : '';
   const stood = s.closesAsStood ? ' as it stood at each bar' : '';
   if (s.side === 'mid' && s.state !== 'untouched') return midLine(s, { head, tf, tail, ago, then, stood });
@@ -301,9 +311,13 @@ function levelStateLine(s, { tf = '3m', level = x => x, et = x => x, fieldsText 
 }
 
 /** The values that end a state's line: the state's own bar (its time), and, when the latest closed bar is at or through the level, that bar's (the entry candle). */
-function tailOf(s, fieldsText, nowText, nowAt, et) {
-  const own = fieldsText && s.at ? `broker values on the ${et(s.at)} ET bar: ${fieldsText}` : null;
-  const now = nowText && nowAt ? `${own ? 'on' : 'broker values on'} this bar (${et(nowAt)} ET): ${nowText}` : null;
+function tailOf(s, fieldsText, nowText, nowAt, et, level = x => x) {
+  // How the latest bar met the level (a bar inside the touch reach but short of the level is not a touch).
+  const m = s.nowMeet;
+  const judged = s.nowThen !== undefined ? ` as it stood then (${level(s.nowThen)})` : '';
+  const meet = !m ? null : `${m.reached ? 'it reached it' : `its ${m.side} ${ticks(m.ticks)} short of it`}${judged}`;
+  const own = fieldsText && s.at ? `broker values on the ${et(s.at)} ET bar${meet && s.index === s.nowIndex ? ` (${meet})` : ''}: ${fieldsText}` : null;
+  const now = nowText && nowAt ? `${own ? 'on' : 'broker values on'} this bar (${et(nowAt)} ET${meet ? `; ${meet}` : ''}): ${nowText}` : null;
   const parts = [own, now].filter(Boolean);
   return parts.length ? `; ${parts.join('; ')}` : '';
 }
@@ -312,10 +326,11 @@ function tailOf(s, fieldsText, nowText, nowAt, et) {
 function midLine(s, { head, tf, tail, ago, then, stood }) {
   const to = s.crossed;
   const from = to === 'above' ? 'below' : 'above';
+  const touched = s.touchShort ? `came within ${ticks(s.touchShort)} of it` : 'reached it';
   const bar = `the crossing bar (${ago(s.barsAgo)}) traded ${ticks(s.ticks)} (${s.excursionAtr ?? '?'} x ${tf} ATR(14)) ${to} it${then}${vol(s.burst)}`;
   switch (s.state) {
-    case 'tested-above': case 'tested-below': return `${head}${s.state}: the busiest touch bar (${ago(s.barsAgo)}) reached it${then}${vol(s.burst)}; price holds ${s.state.replace('tested-', '')} it${tail}.`;
-    case 'tested-on': return `${head}tested-on: the busiest touch bar (${ago(s.barsAgo)}) reached it${then}${vol(s.burst)}; the last close is on it${tail}.`;
+    case 'tested-above': case 'tested-below': return `${head}${s.state}: the busiest touch bar (${ago(s.barsAgo)}) ${touched}${then}${vol(s.burst)}; price holds ${s.state.replace('tested-', '')} it${tail}.`;
+    case 'tested-on': return `${head}tested-on: the busiest touch bar (${ago(s.barsAgo)}) ${touched}${then}${vol(s.burst)}; the last close is on it${tail}.`;
     case 'crossed-back': return `${head}crossed-back: ${bar}; closed back ${from} it${stood} in ${s.reclaimBars} bar${s.reclaimBars === 1 ? '' : 's'}${tail}.`;
     case 'crossed-above': case 'crossed-below': return `${head}${s.state}: ${bar}; ${s.closesBeyond} close${s.closesBeyond === 1 ? '' : 's'} ${to} it${stood} of ${CFG.acceptBars} needed, none back${tail}.`;
     default: return `${head}${s.state}: ${bar}; ${s.closesBeyond} closes ${to} it${stood}${tail}.`;

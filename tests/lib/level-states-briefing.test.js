@@ -26,6 +26,8 @@ const BROKER = G.served(G.broker(G.load(G.SERIES.find(s => s.label === 'MNQ 3m')
 // The server's words in the approved shape (a signed share at 2 digits, a boolean); the fixture bars carry both.
 const DOCS = { 'flow.ofiTrade': { meaning: 'signed share of the bar, -1 to 1', digits: 2 }, 'flow.complete': { meaning: 'true when the bar is complete' } };
 const etClock = iso => new Intl.DateTimeFormat('en-GB', { timeZone: 'America/New_York', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(iso));
+// How the latest bar met the level, as the line says it (from the record's own ticks).
+const MEET = s => (s.nowMeet.reached ? 'it reached it' : `its ${s.nowMeet.side} ${s.nowMeet.ticks} tick${s.nowMeet.ticks === 1 ? '' : 's'} short of it`);
 const withValues = s => (/^(swept|crossed|accepted|tested)/.test(s.state) || s.state === 'held-absorbed' || (s.state === 'held' && /^session /.test(s.name))) && s.barsAgo <= T.analysis().levelStates.maxAgeBars;
 const described = (n, docs = DOCS, bars = BROKER) => B.buildBriefing({ symbol: 'MNQ', bars: bars.slice(0, n), minutes: 3, blackouts: { items: [] }, barFieldDocs: docs });
 // A fixture briefing (780 bars) with a swept state whose probe bar is older than the last 3 bars (neither the last bar nor
@@ -84,7 +86,7 @@ test('a server that describes fields: a swept or held-absorbed line ends with IT
     assert.strictEqual(s.fields, `flow.ofiTrade ${f.ofiTrade === null ? 'null' : String(Number(f.ofiTrade.toFixed(2)))}; flow.complete ${f.complete}`);
     const line = lines.find(l => LEVEL.test(l) && l.includes(`Level ${s.name} `));
     assert.ok(line.includes(`; broker values on the ${etClock(s.at)} ET bar: ${s.fields}`), line);
-    if (s.nowFields) assert.ok(line.endsWith(`; on this bar (${etClock(s.nowAt)} ET): ${s.nowFields}.`), line); else assert.ok(line.endsWith(`${s.fields}.`), line);
+    if (s.nowFields) assert.ok(line.endsWith(`; on this bar (${etClock(s.nowAt)} ET; ${MEET(s)}): ${s.nowFields}.`), line); else assert.ok(line.endsWith(`${s.fields}.`), line);
     for (const e of Object.values(DOCS)) assert.ok(!line.includes(e.meaning), 'a level line repeats no meaning');
   }
 });
@@ -238,7 +240,7 @@ test('the entry candle: at or through a level now, the latest closed bar\'s valu
   assert.strictEqual(s.nowFields, describedAt(bars, n - 1, DOCS, { maxBytes: T.analysis().levelStates.fieldBytes }));
   assert.strictEqual(s.nowAt, bars[n - 1].t);
   const line = B.renderBriefing(b, { now: NOW }).split('\n').find(l => l.startsWith(`- Level ${s.name} `));
-  assert.ok(line.includes(`; broker values on the ${etClock(s.at)} ET bar: ${s.fields}; on this bar (${etClock(s.nowAt)} ET): ${s.nowFields}.`), line);
+  assert.ok(line.includes(`; broker values on the ${etClock(s.at)} ET bar: ${s.fields}; on this bar (${etClock(s.nowAt)} ET; ${MEET(s)}): ${s.nowFields}.`), line);
   // The state's own bar is the latest bar: one set of values.
   const same = described(480).sections.m3.data.levelStates.find(x => x.name === 'session POC');
   assert.ok(same.atNow && same.index === same.nowIndex && same.fields && !('nowFields' in same));
