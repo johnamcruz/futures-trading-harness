@@ -100,6 +100,16 @@ test('barFieldDocsOf: the valid entries as the server gave them; none given is n
   assert.deepStrictEqual(barFieldDocsOf({ barFields: [] }).docs, null);
 });
 
+test('barFieldDocsOf: eleven described fields with words at the character cap all print, the twelfth is dropped and says why', () => {
+  const at = n => ({ barFields: Object.fromEntries(Array.from({ length: n }, (_x, k) => [`f.${k}`, { meaning: 'w'.repeat(TEXT_MAX) }])) });
+  assert.strictEqual(require('../../scripts/lib/tunables').runner().prompt.brokerFieldsShown, 11);
+  const all = barFieldDocsOf(at(11));
+  assert.strictEqual(Object.keys(all.docs).length, 11);
+  assert.deepStrictEqual(all.dropped, []);
+  const over = barFieldDocsOf(at(12));
+  assert.deepStrictEqual(over.dropped, ['f.11: over the 11 fields printed']);
+});
+
 test('with the server\'s words: only the described fields, each with its meaning verbatim and its values as the server says; the raw line otherwise', () => {
   const bars = normalizeBars(BROKER.slice(0, 400));
   const i = bars.length - 1;

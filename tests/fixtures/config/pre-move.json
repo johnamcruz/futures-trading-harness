@@ -1456,8 +1456,8 @@
    "from": "trading/broker-fields.js TEXT_MAX"
   },
   "prompt.brokerFieldsShown": {
-   "value": 10,
-   "from": "new in feat/order-flow-readable (the most bar fields the briefing's line prints with the broker's own words)"
+   "value": 11,
+   "from": "[10 -> 11 in feat/described-fields-11, owner-approved: improves context; the server now describes eleven bar fields, the inside-quote imbalance among them, and the twelfth would drop the last] new in feat/order-flow-readable (the most bar fields the briefing's line prints with the broker's own words)"
   },
   "prompt.cycleDataMaxBytes": {
    "value": 48000,
