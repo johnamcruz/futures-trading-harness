@@ -67,8 +67,9 @@ broker's words, printed once on the words line):
   beats the other's a tick across (per the broker's words, the ask against the
   bid one tick below) by the multiple the words state, and the bar's own POC
   (the price with the bar's most volume). The field gives the run's
-  length: 3 or more in a row is stacked (buyers lifted every offer, or
-  sellers hit every bid). Per bar; short runs are noise. With price: runs
+  length in price levels: 3 or more in a row is stacked (buyers lifted every offer, or
+  sellers hit every bid); the cut is this skill's, not the broker's, and a shorter run is
+  weaker, never a condition for a take. Per bar; short runs are noise. With price: runs
   on the move's side at its level confirm it, and the zone they cover is a
   level to watch, confirmed only by price (a hint, never a trigger); runs
   against it weigh against it. The zone's prices are not described, so they are in the
@@ -129,7 +130,7 @@ read, nothing to confirm):
 say which it was.
 
 - **Genuine buying pressure**: buyers aggressive, price makes progress
-  (closes beyond the level or the prior bar's high), and structure holds
+  (closes beyond the level; with no level, the prior bar's high), and structure holds
   (`bos-vs-choch`). Selling pressure is the mirror.
 - **Absorption**: aggression into a level with no progress (effort
   without result; `absorption` has the volume read); the passive side
@@ -139,9 +140,10 @@ say which it was.
 - **Exhaustion**: aggression spikes then fades at an extension: a new
   extreme the running value or the bar's net does not back, while the
   move's follow-through shrinks.
-- **Failed breakout**: price trades through a level, the aggression with
-  the break fades or flips, and price closes back inside
-  (`breakout-vs-fakeout`). A failed breakdown is the mirror.
+- **Failed breakout**: price trades through a level and closes back inside
+  (`breakout-vs-fakeout`); the break's aggression fading or flipping confirms it.
+  Still printing on the closing candle: price outweighs flow, it stays failed and
+  weakens, never a veto, and is not genuine pressure. A failed breakdown is the mirror.
 - **Aggression with no price movement**: absorption or a hidden opposite
   order. The reaction decides; it gives no direction by itself.
 

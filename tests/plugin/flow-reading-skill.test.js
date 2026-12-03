@@ -33,7 +33,7 @@ test('flow-reading: frontmatter, title, sections in order, size, no broker field
   has(body, '# Order Flow Reading');
   const at = ['## When to Use', '## How It Works', '## Examples'].map(h => text.indexOf(`\n${h}\n`));
   assert.ok(at.every(i => i > 0) && at[0] < at[1] && at[1] < at[2]);
-  assert.ok(Buffer.byteLength(body) <= 11100, `${Buffer.byteLength(body)} bytes`);
+  assert.ok(Buffer.byteLength(body) <= 11325, `${Buffer.byteLength(body)} bytes`); // raised 11100 -> 11325 (fix/flow-reading-gallery: the failed-breakout line, the progress test and the stacked cut, +269 measured on the base's 11056; owner: raise a cap when it improves context)
   assert.doesNotMatch(text, /`(?!m3\.)[a-z]+\.[A-Za-z0-9.]+`/, 'no broker field path');
   assert.doesNotMatch(text, /\b(?:will|going to|likely to)\b/i, 'present tense: reads, never predictions');
 });
@@ -45,7 +45,7 @@ test('flow-reading: the seven measurements, each with its meaning, limit and rel
     '**Trade OFI** (net over total traded, one bar)', 'size-free, so a few trades can swing it',
     '**Quote OFI**', 'quotes, not trades; orders can be placed and pulled (spoofed)', 'With price: a hint only; it counts when the trade measures agree.',
     '**Footprint data** (per-price summary of the bar)', 'stacked runs', '(per the broker\'s words, the ask against the bid one tick below) by the multiple the words state',
-    'The field gives the run\'s length: 3 or more in a row is stacked', 'Per bar; short runs are noise.',
+    'The field gives the run\'s length in price levels: 3 or more in a row is stacked', 'Per bar; short runs are noise.',
     'the zone they cover is a level to watch, confirmed only by price (a hint, never a trigger)',
     'The zone\'s prices are not described, so they are in the bar JSON only; the briefing lines carry no per-price cells and no zero print (0 on one side of a level): never claim one.',
     '**Large buy/sell prints**: shown as a share of the bar\'s volume (the words give the print size).', 'The threshold is arbitrary and big orders are split, so a low share proves nothing.',
@@ -96,7 +96,7 @@ test('flow-reading: the five distinctions', () => {
     '**Genuine buying pressure**: buyers aggressive, price makes progress', 'and structure holds', 'Selling pressure is the mirror.',
     '**Absorption**: aggression into a level with no progress (effort without result;', 'Confirmed when the next bar fails to progress or reacts back; alone it does not make an entry',
     '**Exhaustion**: aggression spikes then fades at an extension', 'a new extreme the running value or the bar\'s net does not back',
-    '**Failed breakout**: price trades through a level, the aggression with the break fades or flips, and price closes back inside', 'A failed breakdown is the mirror.',
+    '**Failed breakout**: price trades through a level and closes back inside', 'A failed breakdown is the mirror.',
     '**Aggression with no price movement**: absorption or a hidden opposite order. The reaction decides; it gives no direction by itself.',
   ]) has(SKILL, pin);
 });
