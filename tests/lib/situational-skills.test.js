@@ -115,9 +115,9 @@ test('choose: stage order under the budget, nothing the prompt already holds, th
   // 91238 with feat/level-state-flow-values (owner-approved 2026-11-28 (Level line states), measured: levels-and-reactions' Level
   // lines bullet, +177, the measured need of every trigger at once; set at 91239, tightened to the shorter bullet).
   // 91360 with feat/flow-read (owner-approved 2026-12-01, measured: vwap-volume-profile's pointer to the session profile's Level lines, +122, the measured need of every trigger at once).
-  // 93400 with feat/order-flow-skill layer H (owner-approved: improves context): the reading order section grew with the no-trigger line, the footprint and flip text (93350 fails, 93400 holds); 92800 with layer E (owner-approved: improves context, 2026-12-02): flow-reading's reading order (1435 bytes) is embedded as a SECTION after the bias skills in a cycle whose briefing carries described
+  // 93425 with the review fixes (owner-approved: improves context): the reading order header says "on its own" (93400 fails, 93425 holds); 93400 with feat/order-flow-skill layer H (owner-approved: improves context): the reading order section grew with the no-trigger line, the footprint and flip text (93350 fails, 93400 holds); 92800 with layer E (owner-approved: improves context, 2026-12-02): flow-reading's reading order (1435 bytes) is embedded as a SECTION after the bias skills in a cycle whose briefing carries described
   // broker bar fields (the structure skills keep their room); measured need of every trigger at once (92775 fails, 92800 holds).
-  assert.strictEqual(require('../../scripts/lib/tunables').runner().prompt.situationalSkillBytes, 93400);
+  assert.strictEqual(require('../../scripts/lib/tunables').runner().prompt.situationalSkillBytes, 93425);
 });
 
 test('the Setups-to-check line: a compression break on an allowed side (at its key level when its box sits at one) and a tradeable 15m or 1h CISD, the stronger first; nothing against the trend rule, on the 3m or 5m, or outside the window', () => {

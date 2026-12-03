@@ -78,7 +78,7 @@ test('flow-reading: who is aggressive now, and the reading order (a read, never 
     '**Who is aggressive now**: buyers, sellers, or no read (near neutral, unknown, or the bars disagree)',
     '(an earlier NQ 1m measurement, not re-checked here: bars with a clear one-sided reading closed that way 93%, near-neutral ones 66%; the next bar followed 49%): never a forecast.',
     'state the side, not which; it never delays a valid setup.',
-    '**Reading order** (a read, never a trigger and never a veto, never moves a stop or sizes a trade; positive delta is not automatically bullish, nor negative delta bearish), each step only where the words describe what it needs, at a level, never mid-range',
+    '**Reading order** (a read, never a trigger and never a veto, never moves a stop or sizes a trade on its own; positive delta is not automatically bullish, nor negative delta bearish), each step only where the words describe what it needs, at a level, never mid-range',
     'no flow read, nothing to confirm',
     '1. **The session**: the running value\'s sign and slope say which side has pushed since its start.',
     'rising when above its value two quarter hours earlier (falling: below). Context for the day.',
@@ -103,7 +103,7 @@ test('flow-reading: the five distinctions', () => {
 
 test('flow-reading: the rules; a read, never a setup, a trigger, a veto, a stop or a size; the vote is confluence-counting\'s alone', () => {
   for (const pin of [
-    'Order flow is a read: context for the count, never a setup and never an entry trigger. It never moves a stop and never sizes a trade. Its vote and weight: `confluence-counting`.',
+    'Order flow is a read: context for the count, never a setup and never an entry trigger. It never moves a stop and never sizes a trade on its own; its vote counts in `confluence-counting`.',
     'Positive delta is not automatically bullish, nor negative delta bearish',
     'No flow reading is a conclusion until price behaviour and structure agree.',
     'Conflict: price and structure outweigh flow. It confirms, weakens or is a note: never a veto, never a trigger.',
@@ -143,7 +143,7 @@ test('flow-reading: the delta divergence and the flip, the composed procedure, a
 test('the head trader gets the skill\'s reading order with the no-trigger, no-veto line and the positive-delta rule in the text a cycle embeds', () => {
   const SS = require('../../scripts/lib/situational-skills');
   const section = flat(SS.sectionOf(ROOT, SS.SECTIONS.flow));
-  for (const pin of ['**Reading order** (a read, never a trigger and never a veto, never moves a stop or sizes a trade; positive delta is not automatically bullish, nor negative delta bearish)', '3. **The swings line**', 'is a confirming hint for the timing.']) has(section, pin);
+  for (const pin of ['**Reading order** (a read, never a trigger and never a veto, never moves a stop or sizes a trade on its own; positive delta is not automatically bullish, nor negative delta bearish)', '3. **The swings line**', 'is a confirming hint for the timing.']) has(section, pin);
   assert.ok(Buffer.byteLength(section) <= 2300, `${Buffer.byteLength(section)} bytes`);
 });
 
@@ -221,5 +221,5 @@ test('an OPEN cycle (a position held) embeds the reading order with the no-stop,
   const chosen = SS.fit(ROOT, facts, { budget: 1e6, base: 0, max: 1e9, reserve: 0, loaded: [] });
   assert.ok(chosen.sections.includes('flow'));
   const text = flat(SS.situationText(ROOT, chosen));
-  for (const pin of ['never a trigger and never a veto, never moves a stop or sizes a trade', 'positive delta is not automatically bullish']) has(text, pin);
+  for (const pin of ['never a trigger and never a veto, never moves a stop or sizes a trade on its own', 'positive delta is not automatically bullish']) has(text, pin);
 });

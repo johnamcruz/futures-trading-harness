@@ -189,9 +189,7 @@ request, every time, whatever the size of the change:
    contract-id formats or paths). Any change to the platform guard files
    (`tests/plugin/no-platform-specifics.test.js`, `tests/plugin/platform-scan.js`) or their pins
    (`tests/plugin/no-platform-specifics.pins.json`), other than lines removed, is a finding by
-   default. So is any change to `tests/plugin/no-order-flow-terms.test.js` that widens its `CARVE_OUT` (the
-   one skill `skills/flow-reading` and the generated file that embeds it; shrink-only against the base branch)
-   or its excused terms. So is a changed golden (`tests/fixtures/golden/`, `tests/scripts/cli-parity.snapshot.json`)
+   default. So is any change to `tests/plugin/no-order-flow-terms.test.js`, other than lines removed (it holds the `CARVE_OUT` for `skills/flow-reading` and the file that embeds it, and the excused terms: both shrink-only against the base branch), as for the platform guard files. So is a changed golden (`tests/fixtures/golden/`, `tests/scripts/cli-parity.snapshot.json`)
    that the pull request doesn't explain as intended (CONTRIBUTING.md, "Golden files"), and so is any change to the
    tunables' pins or built-ins (`PINS`, `BUILT_IN` in `scripts/lib/tunables.js`, which `tests/lib/tunables.test.js`
    imports) other than a tightened pin. So is a change to the goal

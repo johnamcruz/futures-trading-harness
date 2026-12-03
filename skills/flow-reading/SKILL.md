@@ -16,8 +16,8 @@ description: Use when the briefing prints the broker's described values of who t
 ## How It Works
 
 Order flow is a read: context for the count, never a setup and never an
-entry trigger. It never moves a stop and never sizes a trade. Its vote and
-weight: `confluence-counting`. Present tense: what the bars show, never
+entry trigger. It never moves a stop and never sizes a trade on its own; its
+vote counts in `confluence-counting`. Present tense: what the bars show, never
 what comes next. Thresholds are hypotheses.
 
 **Only what the briefing describes exists.** A measurement that is not
@@ -93,7 +93,7 @@ burst the side is clear but absorbed and a real push look alike on that
 bar: state the side, not which; it never delays a valid setup.
 
 **Reading order** (a read, never a trigger and never a veto, never moves a
-stop or sizes a trade; positive delta is not automatically bullish, nor
+stop or sizes a trade on its own; positive delta is not automatically bullish, nor
 negative delta bearish), each step
 only where the words describe what it needs, at a level, never mid-range
 (mid-range, away from a mapped level, or in the day's balance: no flow

@@ -62,7 +62,8 @@ const EMBEDDED_IN = 'workspace/opencode.json';
 const CARVE_OUT = Object.freeze([SKILL_FILE, EMBEDDED_IN]);
 
 /** The only plain terms the carve-out excuses (spaced prose forms; identifiers such as order_flow, ofiTrade, bv stay forbidden). */
-const EXCUSED = [/\bofi\b/gi, /order[ -]flow/gi, /footprint/gi, /imbalance/gi, /cum(?:ulative)?[ -]delta/gi];
+// Each is bounded (not inside an identifier, a path or a dotted name): footprintData, FOOTPRINT_CELLS, bar.footprint.cells, order-flow.x stay forbidden.
+const EXCUSED = [/(?<![\w.])ofi(?!\w|\.\w)/gi, /(?<![\w.])order[ -]flow(?!\w|\.\w)/gi, /(?<![\w.])footprint(?!\w|\.\w)/gi, /(?<![\w.])imbalance(?!\w|\.\w)/gi, /(?<![\w.])cum(?:ulative)?[ -]delta(?!\w|\.\w)/gi];
 const excuse = text => EXCUSED.reduce((s, re) => s.replace(re, ' '), text);
 
 /** The skill's body as a generated JSON string holds it (escaped), the one text excused in EMBEDDED_IN. */
@@ -82,7 +83,7 @@ function scan(files, read, { carve = true } = {}) {
     if (isBinary(file, buf)) continue;
     let body = normalize(buf.toString('utf8'));
     if (carve && file === SKILL_FILE) body = excuse(body);
-    if (carve && file === EMBEDDED_IN) { const e = embeddedText(read); body = body.split(e).join(excuse(e)); }
+    if (carve && file === EMBEDDED_IN) { /* JSON escapes (backslash-n) are separators */ const e = embeddedText(read); body = body.split(e).join(excuse(e.replace(/\\[ntr]/g, '  '))); }
     body.split('\n').forEach((text, i) => {
       // An escaped newline or tab in a string (JSON, code) separates words as the real one does.
       const m = FORBIDDEN.match(text.replace(/\\[ntr]/g, ' '));
@@ -238,7 +239,7 @@ test('the excused terms are only the five plain ones: identifiers stay forbidden
   const skill = '---\nname: flow-reading\n---\n\nThe OFI, order flow, footprint, imbalance and cumulative delta are fine here.\n';
   const ok = { [SKILL_FILE]: skill };
   assert.deepStrictEqual(scan([SKILL_FILE], f => Buffer.from(ok[f])), []);
-  for (const bad of ['the ofiTrade field', 'includeOrderFlow', 'b.bv', 'b.sv', 'order_flow', 'bar_delta', 'the aggressor side', 'buy volume', 'ORDER_FLOW', 'flowWindows']) {
+  for (const bad of ['footprintData', 'FOOTPRINT_CELLS', 'bar.footprint.cells', 'order-flow.x', 'bar.imbalance.value', 'the ofiTrade field', 'includeOrderFlow', 'b.bv', 'b.sv', 'order_flow', 'bar_delta', 'the aggressor side', 'buy volume', 'ORDER_FLOW', 'flowWindows']) {
     const files = { [SKILL_FILE]: `${skill}${bad}\n` };
     assert.ok(scan([SKILL_FILE], f => Buffer.from(files[f])).length === 1, `${bad} is still forbidden in the skill`);
   }
