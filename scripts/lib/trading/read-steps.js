@@ -2,46 +2,43 @@
 
 /**
  * The head plan's READ checker (the seed of the head-plan grader): a pure function over a plan's text, no model call, no
- * briefing. The head trader writes the expert flow trader's steps in a READ block, one line each in the order of
- * trader-process's "The read", then an `unknown:` line. For each step it reports whether the line is present and whether
- * it cites a briefing fact or says `unknown`. It reads the text only: no gate, runner step or order path uses it, and it
- * never judges the read (a mismatch with the briefing is the later grader's, step 7 of the expert-read arc).
+ * briefing. The head trader writes a READ block above its PLAN (trade-session, step 3): Day, At level, Lean, then an
+ * `unknown:` line (structure, levels and risk are PLAN lines 1, 3 and 7). For each line it reports whether it is present and
+ * whether it cites a briefing fact or says `unknown`. It reads the text only: no gate, runner step or order path uses it,
+ * and it never judges the read (a mismatch with the briefing is the later grader's, step 7 of the expert-read arc).
  *
- *   STEPS                 [{ key, label }] in the template's order (Structure, Levels, Day, Flow, Together, Risk)
+ *   STEPS                 [{ key, label }] in the template's order (Day, At level, Lean)
  *   UNKNOWN_LABEL         'unknown': the slot for what the briefing does not show (`none` fills it)
+ *   DAY_WORDS             the words the Day so far line prints (day-so-far.js), the only words the Day line may open with
  *   gradeRead(text)       { header, steps: { <key>: { status, line } }, missing, inOrder, unknownSlot, dayVsState, complete }
  *
- *   status   missing  no line with the step's label (a `7 Risk:` PLAN line is not one: the label starts the line)
+ *   status   missing  no line with the step's label (a PLAN line is not one: the label starts the line)
  *            empty    the label alone, or the template's `<...>` placeholder left in
- *            unknown  says `unknown` and cites no fact (a legitimate answer: the briefing may not print it)
- *            uncited  a line that cites no fact and does not say `unknown`
- *            cited    a number, a time, or a word the briefing prints (level state, structure, value, flow words, ...)
+ *            unknown  opens with `unknown` (a legitimate answer: the briefing may not print it)
+ *            uncited  a line that cites no fact: no number, or (Day) not opening with a printed day word, (Lean) no
+ *                     long, short or none
+ *            cited    the line cites a number (a value, a time, a price) or, for Lean, a structure or level word
  *   complete every step present as unknown or cited, in order, with the unknown slot filled
- *   dayVsState  'agrees' | 'disagrees' | null: what the Day line says of the Market state line it was told to weigh
+ *   dayVsState  'matches' | 'differs' | null: what the Day line says of the Market state line it was told to weigh
  *
- * Only the last READ block counts (from its `READ:` header to the next `PLAN:` or `STATE:` line); without a header the
- * whole text is searched, so a plan with no READ block reports every step missing.
+ * Only the last READ block counts (from its `READ:` header to the next `PLAN:` or `STATE:` line; lines after that are not
+ * the block's); without a header every step is missing. The checker holds no flow vocabulary (flow-reading's): the At level
+ * line cites by a number alone, a value on a bar.
  */
 
 const STEPS = [
-  { key: 'structure', label: 'Structure' },
-  { key: 'levels', label: 'Levels' },
   { key: 'day', label: 'Day' },
-  { key: 'flow', label: 'Flow' },
-  { key: 'together', label: 'Together' },
-  { key: 'risk', label: 'Risk' },
+  { key: 'level', label: 'At level' },
+  { key: 'lean', label: 'Lean' },
 ];
 const UNKNOWN_LABEL = 'unknown';
+const DAY_WORDS = ['directional up', 'directional down', 'mixed up', 'mixed down', 'rotational', 'too early'];
 
-// What a line cites: a number or time, or a word of the structure and level lines the briefing prints. The Flow line cites
-// by a number alone (a value on a bar): the checker holds no flow vocabulary, which lives in flow-reading.
-const FACT_WORDS = /\b(?:BOS|CHoCH|CISD|VWAP|POC|VAH|VAL|held|held-absorbed|swept-(?:open|accepted|reclaimed)|untouched|trend-up|trend-down|chop)\b/i;
-const DECISION_WORDS = /\b(?:take|wait|pass)\b/i;
+const LEVEL_WORDS = /\b(?:BOS|CHoCH|CISD|VWAP|POC|VAH|VAL|held|held-absorbed|swept-(?:open|accepted|reclaimed)|untouched)\b/i;
 const MARKS = /[*_`>\-\s]*/;
-
 const labelRe = label => new RegExp(`^${MARKS.source}${label}${MARKS.source}:${MARKS.source}(.*)$`, 'i');
 
-/** The text of the last READ block, or null when there is no header. */
+/** The lines of the last READ block, or null when there is no header. */
 function blockOf(text) {
   const lines = text.split('\n');
   let at = -1;
@@ -49,20 +46,16 @@ function blockOf(text) {
   if (at < 0) return null;
   const rest = lines.slice(at + 1);
   const end = rest.findIndex(l => /^[*_`#>\s]*(?:PLAN|STATE)[*_`\s]*:/.test(l));
-  return (end < 0 ? rest : rest.slice(0, end));
+  return end < 0 ? rest : rest.slice(0, end);
 }
 
 function statusOf(step, body) {
   const b = body.trim();
   if (!b || /^<.*>$/.test(b)) return 'empty';
-  // A line that opens with `unknown` is that answer, whatever words its reason uses.
   if (/^[*_`\s]*unknown\b/i.test(b)) return 'unknown';
-  const says = /\bunknown\b/i.test(b);
-  const cites = /\d/.test(b) || (step.key !== 'flow' && FACT_WORDS.test(b));
-  // Together is a decision: a take, wait or pass, with a fact or a number behind it
-  if (step.key === 'together' && !DECISION_WORDS.test(b)) return says ? 'unknown' : 'uncited';
-  if (cites) return 'cited';
-  return says ? 'unknown' : 'uncited';
+  if (step.key === 'day') return DAY_WORDS.some(w => b.toLowerCase().startsWith(w)) && /\d/.test(b) ? 'cited' : 'uncited';
+  if (step.key === 'lean') return /^[*_`\s]*(?:long|short|none)\b/i.test(b) && (/\d/.test(b) || LEVEL_WORDS.test(b)) ? 'cited' : 'uncited';
+  return /\d/.test(b) ? 'cited' : 'uncited';
 }
 
 function gradeRead(text) {
@@ -84,9 +77,9 @@ function gradeRead(text) {
   const missing = STEPS.filter(s => steps[s.key].status === 'missing').map(s => s.key);
   const inOrder = at.every((x, i) => i === 0 || x > at[i - 1]);
   const day = steps.day.line || '';
-  const dayVsState = /\bdisagrees?\b/i.test(day) ? 'disagrees' : /\bagrees?\b/i.test(day) ? 'agrees' : null;
+  const dayVsState = /\bdiffers?\b/i.test(day) ? 'differs' : /\bmatches\b/i.test(day) ? 'matches' : null;
   const ok = s => steps[s.key].status === 'cited' || steps[s.key].status === 'unknown';
   return { header: block !== null, steps, missing, inOrder, unknownSlot, dayVsState, complete: STEPS.every(ok) && inOrder && unknownSlot };
 }
 
-module.exports = { STEPS, UNKNOWN_LABEL, gradeRead };
+module.exports = { STEPS, UNKNOWN_LABEL, DAY_WORDS, gradeRead };

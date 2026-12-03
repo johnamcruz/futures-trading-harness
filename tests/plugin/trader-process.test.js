@@ -23,9 +23,8 @@ const flat = t => t.replace(/\s+/g, ' ');
 // own STATE read can end a plan, in step 8, the opening bullet and the scorecard line (+318; the file is 5074 bytes).
 // Raised 5074 -> 5136 (feat/pullback-concept, same rule): step 6 points to the pullback's own entry (+62).
 // 5136 -> 5235 (feat/log-confluence-votes, owner-approved 2026-11-28 (six-votes line), measured on main ac1c5b81a: step 5 names the six categories' votes, +99).
-// 5235 -> 6532 (feat/head-stepwise-read, arc step A, owner-approved: improves context): "The read" (the READ template, three
-// sentences) and its example, the head trader's expert-flow-trader steps written once (+1297; the file is 6532 bytes).
-const SKILL_MAX = 6532;
+// 5235 -> 5249 (feat/head-stepwise-read, arc step A, owner-approved: improves context): the head trader's row names READ (+22 bytes; the file is 5249; 8 bytes of the old cap's slack absorbed).
+const SKILL_MAX = 5249;
 const PLAN_BLOCK_MAX = 760;
 const PROMPT_ADDED_MAX = 100;
 

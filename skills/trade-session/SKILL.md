@@ -112,8 +112,28 @@ reports, `[roles-ran]`; an analyst on its own timeframe: `runner-lanes`).
 Decide top-down in the `trader-process` skill's order (HTF, context,
 location, setup, confluence, entry, risk, decision, management) and write
 its PLAN block before your result line; the checks below fill its lines.
-It orders the thinking and adds no filter. Write its READ block first
-(`trader-process`, "The read").
+It orders the thinking and adds no filter.
+
+Above its PLAN, the READ block: an expert flow trader's read of what the
+PLAN lacks (structure, levels and risk are PLAN lines 1, 3 and 7; the
+decision is line 8). Each line cites what the briefing prints, or
+`unknown`; present tense, never a forecast.
+
+```text
+READ:
+Day: <directional up|directional down|mixed up|mixed down|rotational|too early|unknown>, <its printed numbers>; Market state class <class>, <matches|differs>
+At level: <flow value, its bar, against price | unknown>
+Lean: <long|short|none> inside bias <side>, <why>
+unknown: <what the briefing does not show | none>
+```
+
+Day is your own read from `Day so far`, in its printed word
+(`day-context`); the `Market state` line is evidence, not the answer: say
+when it differs. It never replaces the printed class in STATE and changes
+no row of the table below. At level: the broker's values at the level in
+play, against price (`flow-reading`); never a trigger or a veto. Lean is
+toward the setup, never the decision: `compose_check` and PLAN line 8
+decide, inside the 4h/1h bias; never counter.
 
 Last line of the PLAN block, every PLAN, an open trade's too: the frames
 are your own read from the bars and facts, not the labels copied (a label
@@ -157,10 +177,6 @@ line of its PLAN; taught: the gate and `compose_check` do not read it):
   changes it. When your frames differ, say why in the PLAN. Your 15m
   `range` or `transition` is a frame read: it feeds the setup, not the
   class.
-- Your READ block's Day line is your own present read of the day, from the
-  briefing's facts (`Day so far`, the declared facts); when the `Market
-  state` line differs from them, say so. The Day line never replaces the
-  printed class in STATE and changes no row of the table below.
 
 | class printed | action |
 |---|---|
@@ -239,6 +255,14 @@ Decision, plan, verdict, execution result, protective stop status, and what
 to watch next. After the position closes, run trade-review.
 
 ## Examples
+
+```text
+READ:
+Day: directional up, efficiency 0.82, RTH VWAP crosses 1; Market state class trend-up, matches
+At level: net buying 310 on the 10:03 bar, price up with it
+Lean: long inside bias long, the pullback held prior VAH
+unknown: no per-price volume
+```
 
 ```text
 Cycle 10:21 ET MNQ: flat. Structure long (high), trend long (medium), volume

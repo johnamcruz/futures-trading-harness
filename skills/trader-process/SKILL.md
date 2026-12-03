@@ -58,34 +58,12 @@ It adds no filter and no veto:
 | volume-liquidity-analyst | 3, 5 |
 | news-calendar-analyst | 2 (news) |
 | risk-manager | 2, 5, 7, 8 (phase 2) |
-| head trader | the READ, the whole PLAN |
+| head trader | the PLAN, and READ (`trade-session`) |
 
 The three market analysts never write step 2: a cached report would carry
 a stale window. In a cached report, take this bar's 3m facts from the
 briefing. Phase 2 writes line 2 fresh from this cycle's briefing; phase 1
 writes no PLAN line.
-
-### The read
-
-Before a setup the head trader writes an expert flow trader's read: a READ
-block above its PLAN, one line per step, in this order. Each cites what the
-briefing prints, or `unknown`. Present tense, never a forecast.
-
-```text
-READ:
-Structure: <4h, 1h, 15m, 3m trends, last BOS or CHoCH>
-Levels: <Level state words, session and prior POC/VAH/VAL, vwap>
-Day: <balanced|directional|unknown>, <facts>; Market state says <class>, <agrees|disagrees>
-Flow: <value, its bar, against price | unknown>
-Together: <take|wait|pass> inside bias <side>, <the read>
-Risk: <stop, room, size>
-unknown: <what the briefing does not show | none>
-```
-
-The Day line is your own read from `Day so far` (`day-context`); the
-`Market state` line is evidence, not the answer; say when it differs. Flow
-is never a trigger or a veto (`flow-reading`). Together stays inside the
-4h/1h bias; never counter.
 
 ### The PLAN block
 
@@ -119,17 +97,6 @@ read after an OK compose_check, named in its reason: unchecked, judged by
 hand); wrong stated reason the false line's; risk-rule rejection 2, 7.
 
 ## Examples
-
-```text
-READ:
-Structure: 4h up, 1h up, 15m up; 3m last BOS up at 21500.00
-Levels: prior VAH 21512.00 held; vwap above, value above
-Day: directional, efficiency 0.41, net up 1.6 ATR; Market state says trend-up, agrees
-Flow: net buying 310 on the 10:03 bar, price up with it
-Together: take inside bias long, the pullback held the level
-Risk: stop 111 ticks, room 1.2R, size 1
-unknown: no per-price volume
-```
 
 ```text
 PLAN:

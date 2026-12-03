@@ -1,7 +1,7 @@
 'use strict';
 
-// The head plan's READ checker (the seed of the head-plan grader): a pure function over a plan's text. For each of the
-// expert order flow trader's steps (trader-process, "The read") it reports whether the step's line is present and
+// The head plan's READ checker (the seed of the head-plan grader): a pure function over a plan's text. For each line of
+// the READ block (trade-session, step 3: Day, At level, Lean, then `unknown:`) it reports whether the line is present and
 // whether it cites a briefing fact or says `unknown`; no model call, no briefing needed.
 const test = require('node:test');
 const assert = require('node:assert');
@@ -9,117 +9,118 @@ const R = require('../../scripts/lib/trading/read-steps');
 
 const GOOD = [
   'READ:',
-  'Structure: 4h up, 1h up, 15m up; 3m last BOS up at 21500.00 (barsAgo 2)',
-  'Levels: prior VAH 21512.00 held (3 ticks short); price above VWAP and above prior value',
-  'Day: directional, efficiency 0.41, net up 1.6 ATR; Market state says trend-up, agrees',
-  'Flow: delta +310 on the 10:03 bar with price up, cumulative delta rising',
-  'Together: take inside bias long, the pullback held the level on buying',
-  'Risk: stop 111 ticks, room 1.2R to prior RTH high',
-  'unknown: no per-price volume in the briefing',
+  'Day: directional up, efficiency 0.82, RTH VWAP crosses 1; Market state class trend-up, matches',
+  'At level: net buying 310 on the 10:03 bar, price up with it',
+  'Lean: long inside bias long, the pullback held prior VAH',
+  'unknown: no per-price volume',
   'PLAN:',
   '1 HTF: 4h up, 1h up',
 ].join('\n');
+const swap = (label, text, base = GOOD) => R.gradeRead(base.replace(new RegExp(`^${label}:.*$`, 'm'), `${label}: ${text}`));
 
-test('read-steps: the steps and their order are the trader-process list', () => {
-  assert.deepStrictEqual(R.STEPS.map(s => s.label), ['Structure', 'Levels', 'Day', 'Flow', 'Together', 'Risk']);
+test('read-steps: the lines and their order are the trade-session template', () => {
+  assert.deepStrictEqual(R.STEPS.map(s => s.label), ['Day', 'At level', 'Lean']);
   assert.strictEqual(R.UNKNOWN_LABEL, 'unknown');
+  assert.deepStrictEqual(R.DAY_WORDS, ['directional up', 'directional down', 'mixed up', 'mixed down', 'rotational', 'too early']);
 });
 
 test('read-steps: a complete read has every line, cites a fact, ends with the unknown slot and is in order', () => {
   const g = R.gradeRead(GOOD);
-  assert.strictEqual(g.header, true);
-  assert.deepStrictEqual(g.missing, []);
-  assert.strictEqual(g.inOrder, true);
-  assert.strictEqual(g.unknownSlot, true);
-  assert.strictEqual(g.complete, true);
+  assert.deepStrictEqual([g.header, g.missing, g.inOrder, g.unknownSlot, g.complete], [true, [], true, true, true]);
   for (const s of R.STEPS) assert.strictEqual(g.steps[s.key].status, 'cited', s.key);
-  assert.strictEqual(g.dayVsState, 'agrees');
+  assert.strictEqual(g.dayVsState, 'matches');
 });
 
 test('read-steps: a missing line is missing and the read is not complete (the gap: 85% of plans had no flow line)', () => {
-  const g = R.gradeRead(GOOD.replace(/^Flow:.*\n/m, ''));
-  assert.deepStrictEqual(g.missing, ['flow']);
-  assert.strictEqual(g.steps.flow.status, 'missing');
+  const g = R.gradeRead(GOOD.replace(/^At level:.*\n/m, ''));
+  assert.deepStrictEqual(g.missing, ['level']);
   assert.strictEqual(g.complete, false);
 });
 
-test('read-steps: unknown is a legitimate answer, a bare placeholder or empty line is not', () => {
-  assert.strictEqual(R.gradeRead(GOOD.replace(/^Flow:.*$/m, 'Flow: unknown (the broker values are null)')).steps.flow.status, 'unknown');
-  assert.strictEqual(R.gradeRead(GOOD.replace(/^Flow:.*$/m, 'Flow: <value, bar, what it says>')).steps.flow.status, 'empty');
-  assert.strictEqual(R.gradeRead(GOOD.replace(/^Flow:.*$/m, 'Flow:')).steps.flow.status, 'empty');
-  // prose with no fact and no unknown is a line, not a cited one
-  assert.strictEqual(R.gradeRead(GOOD.replace(/^Flow:.*$/m, 'Flow: looks fine to me')).steps.flow.status, 'uncited');
-  assert.strictEqual(R.gradeRead(GOOD.replace(/^Flow:.*$/m, 'Flow: unknown (the broker values are null)')).complete, true, 'an unknown step still completes the read');
-  assert.strictEqual(R.gradeRead(GOOD.replace(/^Flow:.*$/m, 'Flow: looks fine to me')).complete, false);
+test('read-steps: unknown is a legitimate answer; a placeholder, an empty line and prose are not', () => {
+  assert.strictEqual(swap('At level', 'unknown (the broker values are null)').steps.level.status, 'unknown');
+  assert.strictEqual(swap('At level', 'unknown (the broker values are null)').complete, true);
+  assert.strictEqual(swap('At level', '<flow value, its bar, against price | unknown>').steps.level.status, 'empty');
+  assert.strictEqual(swap('At level', '').steps.level.status, 'empty');
+  assert.strictEqual(swap('At level', 'looks fine to me').steps.level.status, 'uncited');
+  assert.strictEqual(swap('At level', 'looks fine to me').complete, false);
 });
 
-test('read-steps: a line that opens with unknown stays unknown whatever words its reason uses', () => {
-  const g = R.gradeRead(GOOD.replace(/^Flow:.*$/m, 'Flow: unknown, price is above the level but no values are printed'));
-  assert.strictEqual(g.steps.flow.status, 'unknown');
+test('read-steps: a line that opens with unknown stays unknown whatever words or numbers its reason uses', () => {
+  assert.strictEqual(swap('At level', 'unknown, price is above the level but no values are printed, 3 bars').steps.level.status, 'unknown');
 });
 
-test('read-steps: the unknown: slot is required, and `none` fills it', () => {
-  const noSlot = R.gradeRead(GOOD.replace(/^unknown:.*\n/m, ''));
-  assert.strictEqual(noSlot.unknownSlot, false);
-  assert.strictEqual(noSlot.complete, false);
+test('read-steps: the At level line cites by a number alone; level and structure words are not a flow fact', () => {
+  assert.strictEqual(swap('At level', 'prior VAH held, buyers in control').steps.level.status, 'uncited');
+  assert.strictEqual(swap('At level', 'buyers are in control and price is above').steps.level.status, 'uncited');
+  assert.strictEqual(swap('At level', 'the 10:03 bar shows more buying').steps.level.status, 'cited');
+});
+
+test('read-steps: the Day line opens with a word the Day so far line prints, and cites its numbers', () => {
+  for (const w of R.DAY_WORDS) assert.strictEqual(swap('Day', `${w}, efficiency 0.4; Market state class chop, differs`).steps.day.status, 'cited', w);
+  assert.strictEqual(swap('Day', 'balanced, efficiency 0.4').steps.day.status, 'uncited', 'balanced is not a printed word');
+  assert.strictEqual(swap('Day', 'directional, efficiency 0.4').steps.day.status, 'uncited', 'the direction is part of the word');
+  assert.strictEqual(swap('Day', 'directional up, a clean trend').steps.day.status, 'uncited', 'no number');
+  assert.strictEqual(swap('Day', 'unknown (too early)').steps.day.status, 'unknown');
+});
+
+test('read-steps: the Lean line is a long, short or none with a fact behind it; a wait or a decision word is not a lean', () => {
+  assert.strictEqual(swap('Lean', 'long inside bias long, the pullback held prior VAH').steps.lean.status, 'cited');
+  assert.strictEqual(swap('Lean', 'none inside bias long, no BOS yet').steps.lean.status, 'cited');
+  assert.strictEqual(swap('Lean', 'long inside bias long').steps.lean.status, 'uncited');
+  assert.strictEqual(swap('Lean', 'take it, prior VAH held').steps.lean.status, 'uncited');
+});
+
+test('read-steps: the unknown: slot is required; `none` fills it; a placeholder or empty slot does not', () => {
+  assert.strictEqual(R.gradeRead(GOOD.replace(/^unknown:.*\n/m, '')).unknownSlot, false);
+  assert.strictEqual(R.gradeRead(GOOD.replace(/^unknown:.*\n/m, '')).complete, false);
   assert.strictEqual(R.gradeRead(GOOD.replace(/^unknown:.*$/m, 'unknown: none')).unknownSlot, true);
   assert.strictEqual(R.gradeRead(GOOD.replace(/^unknown:.*$/m, 'unknown:')).unknownSlot, false);
+  assert.strictEqual(R.gradeRead(GOOD.replace(/^unknown:.*$/m, 'unknown: <what the briefing does not show | none>')).unknownSlot, false);
 });
 
 test('read-steps: lines out of order are reported', () => {
   const lines = GOOD.split('\n');
-  [lines[3], lines[4]] = [lines[4], lines[3]];
+  [lines[1], lines[2]] = [lines[2], lines[1]];
   const g = R.gradeRead(lines.join('\n'));
-  assert.strictEqual(g.inOrder, false);
-  assert.strictEqual(g.complete, false);
+  assert.deepStrictEqual([g.inOrder, g.complete], [false, false]);
 });
 
-test('read-steps: the Day line says whether the Market state line agrees; none stated is null', () => {
-  assert.strictEqual(R.gradeRead(GOOD.replace(', agrees', ', disagrees: Day so far shows rotation')).dayVsState, 'disagrees');
-  assert.strictEqual(R.gradeRead(GOOD.replace('; Market state says trend-up, agrees', '')).dayVsState, null);
+test('read-steps: the Day line says whether the Market state line matches or differs; none stated is null', () => {
+  assert.strictEqual(R.gradeRead(GOOD.replace(', matches', ', differs: Day so far shows rotation 0.2')).dayVsState, 'differs');
+  assert.strictEqual(R.gradeRead(GOOD.replace('; Market state class trend-up, matches', '')).dayVsState, null);
 });
 
-test('read-steps: markdown marks and bullets around a label are read; numbered PLAN lines are not read steps', () => {
-  const marked = GOOD.replace('Flow: ', '- **Flow:** ').replace('Risk: ', '* __Risk:__ ');
-  const g = R.gradeRead(marked);
-  assert.strictEqual(g.steps.flow.status, 'cited');
-  assert.strictEqual(g.steps.risk.status, 'cited');
-  const plan = R.gradeRead('PLAN:\n1 HTF: 4h up\n7 Risk: stop 111 ticks\n8 Decision: take');
-  assert.strictEqual(plan.header, false);
-  assert.strictEqual(plan.steps.risk.status, 'missing');
+test('read-steps: markdown marks and bullets around a label are read; PLAN lines are not read lines', () => {
+  const g = R.gradeRead(GOOD.replace('At level: ', '- **At level:** ').replace('Lean: ', '* __Lean:__ '));
+  assert.deepStrictEqual([g.steps.level.status, g.steps.lean.status], ['cited', 'cited']);
 });
 
 test('read-steps: lines with no READ header are not a read: every step missing, never complete', () => {
-  const g = R.gradeRead(GOOD.split('\n').slice(1, 8).join('\n'));
-  assert.strictEqual(g.header, false);
-  assert.strictEqual(g.missing.length, R.STEPS.length);
-  assert.strictEqual(g.unknownSlot, false);
-  assert.strictEqual(g.complete, false);
+  const g = R.gradeRead(GOOD.split('\n').slice(1, 5).join('\n'));
+  assert.deepStrictEqual([g.header, g.missing.length, g.unknownSlot, g.complete], [false, R.STEPS.length, false, false]);
 });
 
-test('read-steps: each step needs a fact; prose with none is uncited, and the flow line cites by a number, not a word list', () => {
-  const swap = (label, text) => R.gradeRead(GOOD.replace(new RegExp(`^${label}:.*$`, 'm'), `${label}: ${text}`));
-  assert.strictEqual(swap('Structure', 'trending nicely').steps.structure.status, 'uncited');
-  assert.strictEqual(swap('Levels', 'near some level').steps.levels.status, 'uncited');
-  assert.strictEqual(swap('Day', 'a good day').steps.day.status, 'uncited');
-  assert.strictEqual(swap('Flow', 'buyers are in control and price is above').steps.flow.status, 'uncited');
-  assert.strictEqual(swap('Risk', 'fine').steps.risk.status, 'uncited');
-  assert.strictEqual(swap('Levels', 'prior VAH held').steps.levels.status, 'cited');
-  // the Together line is a decision: a take, wait or pass, with a fact behind it
-  assert.strictEqual(swap('Together', 'looks good, prior VAH held').steps.together.status, 'uncited');
-  assert.strictEqual(swap('Together', 'take inside bias long').steps.together.status, 'uncited');
-  assert.strictEqual(swap('Together', 'wait inside bias long, the 15m turn is not in (no BOS)').steps.together.status, 'cited');
+test('read-steps: a block stops at PLAN: (or STATE:): lines after it are not the block\'s, the unknown slot included', () => {
+  const after = GOOD.replace(/^unknown:.*\n/m, '').replace('1 HTF: 4h up, 1h up', 'unknown: no per-price volume\nLean: long inside bias long, prior VAH held 3');
+  const g = R.gradeRead(after);
+  assert.strictEqual(g.unknownSlot, false);
+  assert.strictEqual(g.steps.lean.line.includes('pullback held'), true, 'the Lean after PLAN: is not read');
+  assert.strictEqual(R.gradeRead(`${GOOD.split('\n').slice(0, 3).join('\n')}\nSTATE: 4h up\nLean: long, prior VAH held 3\nunknown: none`).complete, false);
+});
+
+test('read-steps: only the LAST READ block counts', () => {
+  const first = GOOD.split('\n').slice(0, 5).join('\n');
+  const last = ['READ:', 'Day: rotational, efficiency 0.2; Market state class chop, matches', 'Lean: none inside bias long, no BOS 3', 'unknown: none'].join('\n');
+  const g = R.gradeRead(`${first}\n\nlater:\n${last}`);
+  assert.deepStrictEqual(g.missing, ['level']);
+  assert.strictEqual(g.steps.day.line.startsWith('rotational'), true);
+  assert.strictEqual(g.complete, false);
 });
 
 test('read-steps: no header, empty or non-string input never throws and is not complete', () => {
   for (const x of ['', null, undefined, 42, {}]) {
     const g = R.gradeRead(x);
-    assert.strictEqual(g.complete, false);
-    assert.strictEqual(g.missing.length, R.STEPS.length);
+    assert.deepStrictEqual([g.complete, g.missing.length], [false, R.STEPS.length]);
   }
-});
-
-test('read-steps: only the last READ block counts, and lines after PLAN: are not read steps', () => {
-  const after = `${GOOD}\nFlow: delta +5 on the 10:06 bar\n`;
-  assert.strictEqual(R.gradeRead(after).steps.flow.line.includes('+310'), true, 'a Flow: after PLAN: is not the READ block');
 });

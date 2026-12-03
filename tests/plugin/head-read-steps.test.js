@@ -1,108 +1,149 @@
 'use strict';
 
-// Step A of the expert-read arc: the head trader walks an expert order flow trader's steps and writes that read in its
-// plan. The stepwise process is defined once (trader-process, "The read"); the head's READ block carries a Day line (its
-// own present read; the Market state line is evidence), a Levels line, a Flow line and an `unknown:` slot; the head and
-// the three analysts open with the ROLE. Each test names the gap it closes: it fails on the base branch, passes here.
+// Step A of the expert-read arc: the head trader writes an expert flow trader's read in its plan. The READ block (Day, At
+// level, Lean, unknown:) lives in trade-session step 3, head-only, above the PLAN, and adds only what the PLAN lacks
+// (structure, levels and risk are PLAN lines 1, 3 and 7; the decision is line 8). The head and the three analysts open
+// with the role. Each test names the gap it closes: it fails on the base branch (c0dbf2c23), passes here.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
 const { parseFrontmatter } = require('../../scripts/lib/frontmatter');
 const R = require('../../scripts/lib/trading/read-steps');
+const { daySoFarLine } = require('../../scripts/lib/trading/day-so-far');
+const { conflictWords, readOf } = require('../../scripts/lib/eval/read-score');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const read = rel => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 const flat = t => t.replace(/\s+/g, ' ');
+const TS = 'skills/trade-session/SKILL.md';
 const TP = 'skills/trader-process/SKILL.md';
-const readBlock = text => { const m = /```text\nREAD:\n([^`]*)```/.exec(text); return m ? m[1].trim().split('\n') : null; };
+const ANALYSTS = ['market-structure-analyst', 'trend-momentum-analyst', 'volume-liquidity-analyst'];
+const blocks = text => [...text.matchAll(/```text\nREAD:\n([^`]*)```/g)].map(m => m[1].trim().split('\n'));
+const TEMPLATE = () => blocks(read(TS))[0];
 
-test('gap: trader-process lacks the expert\'s steps. It now defines the six read steps once, in order, in one READ template', () => {
-  const t = read(TP);
-  assert.ok(t.includes('### The read'), 'the read section');
-  const block = readBlock(t);
-  assert.ok(block, 'the READ block');
-  assert.strictEqual(t.split('READ:\n').length, 3, 'the template and the example, no third list');
-  const names = ['Structure', 'Levels', 'Day', 'Flow', 'Together', 'Risk'];
-  let at = t.indexOf('READ:\n');
-  names.forEach(n => { const k = t.indexOf(`\n${n}: <`, at); assert.ok(k > at, `${n} in order`); at = k; });
+test('gap: the head plan had no Day, flow or unknown: line. The READ template carries them, in order, in trade-session', () => {
+  const t = TEMPLATE();
+  assert.ok(t, 'the READ block');
+  assert.deepStrictEqual(t.map(l => l.split(':')[0]), ['Day', 'At level', 'Lean', 'unknown']);
+  assert.deepStrictEqual(R.STEPS.map(s => s.label), t.slice(0, 3).map(l => l.split(':')[0]));
+  assert.strictEqual(R.UNKNOWN_LABEL, t[3].split(':')[0]);
+  assert.ok(Buffer.byteLength(`READ:\n${t.join('\n')}`) <= 460, 'the template stays small');
+  assert.ok(read(TS).indexOf('READ:\n') < read(TS).indexOf('PLAN block, every PLAN'), 'above the PLAN');
 });
 
-test('gap: nothing said the steps cite the briefing or say unknown. The read section says it and the owner locks hold', () => {
-  const t = flat(read(TP));
-  for (const p of [
-    'Each cites what the briefing prints, or `unknown`.',
-    'Present tense, never a forecast.',
-    'Flow is never a trigger or a veto (`flow-reading`).',
-    'Together stays inside the 4h/1h bias; never counter.',
-    'the `Market state` line is evidence, not the answer; say when it differs.',
-    'unknown: <what the briefing does not show | none>',
-  ]) assert.ok(t.includes(p), p);
+test('gap: READ duplicated the PLAN. It adds only what the PLAN lacks and points to PLAN lines 1, 3, 7 and 8', () => {
+  const t = TEMPLATE().join('\n');
+  assert.doesNotMatch(t, /^(Structure|Levels|Risk|Together|Decision):/m);
+  const f = flat(read(TS));
+  assert.ok(f.includes('structure, levels and risk are PLAN lines 1, 3 and 7; the decision is line 8'));
+  assert.ok(f.includes('Each line cites what the briefing prints, or `unknown`; present tense, never a forecast.'));
 });
 
-test('gap: the head plan had no Day, Levels or Flow line. The READ template carries them in order with the unknown: slot', () => {
-  const block = readBlock(read(TP));
-  assert.ok(block, 'the READ block');
-  assert.deepStrictEqual(block.map(l => l.split(':')[0]), ['Structure', 'Levels', 'Day', 'Flow', 'Together', 'Risk', 'unknown']);
-  assert.ok(Buffer.byteLength(`READ:\n${block.join('\n')}`) <= 620, 'the template stays small');
-  assert.match(block[2], /Market state says <class>, <agrees\|disagrees>/);
-  // the checker's steps are the template's lines, one for one
-  assert.deepStrictEqual(R.STEPS.map(s => s.label), block.slice(0, 6).map(l => l.split(':')[0]));
-  assert.strictEqual(R.UNKNOWN_LABEL, block[6].split(':')[0]);
+test('gap: the READ decided. Lean is toward the setup; compose_check and PLAN line 8 decide, inside the bias, never counter', () => {
+  const f = flat(read(TS));
+  assert.ok(f.includes('Lean is toward the setup, never the decision: `compose_check` and PLAN line 8 decide, inside the 4h/1h bias; never counter.'));
+  assert.match(TEMPLATE()[2], /^Lean: <long\|short\|none> inside bias <side>/);
+  assert.doesNotMatch(TEMPLATE().join('\n'), /take|wait|pass/);
 });
 
-test('gap: the example plan fills the READ block and the checker finds it complete, citing facts', () => {
-  const t = read(TP);
-  const ex = t.slice(t.indexOf('## Examples'));
-  const g = R.gradeRead(ex);
-  assert.strictEqual(g.complete, true, JSON.stringify(g.missing));
-  assert.strictEqual(g.dayVsState, 'agrees');
+test('gap: the Day line used words the briefing never prints ("balanced"). Its options are exactly the Day so far line\'s words', () => {
+  const printed = new Set();
+  for (const [read, direction] of [['directional', 'up'], ['directional', 'down'], ['rotational', 'up'], ['mixed', 'down'], ['mixed', 'up']]) {
+    const line = daySoFarLine({ status: 'read', bars: 20, read, direction, efficiency: 0.8, score: 3.1, vwapCrosses: 1, rangeAtr: 6 });
+    printed.add(/\): ((?:(?:directional|mixed) (?:up|down))|rotational):/.exec(line)[1]);
+  }
+  printed.add(/\): (too early) \(/.exec(daySoFarLine({ status: 'too early', bars: 4, readFrom: 10, vwapCrosses: 0 }))[1]);
+  const opts = /^Day: <([^>]+)>/.exec(TEMPLATE()[0])[1].split('|');
+  assert.deepStrictEqual(opts.filter(o => o !== 'unknown').sort(), [...printed].sort());
+  assert.strictEqual(opts[opts.length - 1], 'unknown');
+  assert.deepStrictEqual([...R.DAY_WORDS].sort(), [...printed].sort());
+  assert.doesNotMatch(read(TS), /balanced/);
+});
+
+test('gap: the example Day line quoted a net size the briefing does not print on that line. Its numbers are the line\'s own labels', () => {
+  const ex = blocks(read(TS).slice(read(TS).indexOf('## Examples')))[0];
+  assert.ok(ex, 'the example');
+  const day = ex[0];
+  const printedLine = daySoFarLine({ status: 'read', bars: 20, read: 'directional', direction: 'up', efficiency: 0.82, score: 3.1, vwapCrosses: 1, rangeAtr: 6 });
+  for (const label of day.match(/\b(efficiency|RTH VWAP crosses|range|net|ATR)\b/g) || []) assert.ok(printedLine.includes(label) || label === 'range', label);
+  assert.doesNotMatch(day, /\bnet\b|\bATR\b/, 'the net size is not on the Day so far line');
+  const g = R.gradeRead(ex.length ? `READ:\n${ex.join('\n')}` : '');
+  assert.strictEqual(g.complete, true, JSON.stringify(g));
+  assert.strictEqual(g.dayVsState, 'matches');
 });
 
 test('gap: the head wrote the printed class as its day read. Step 3 asks for its own Day line, the class stays printed', () => {
-  const t = flat(read('skills/trade-session/SKILL.md'));
+  const f = flat(read(TS));
   for (const p of [
-    'Write its READ block first (`trader-process`, "The read").',
-    'Your READ block\'s Day line is your own present read of the day, from the briefing\'s facts (`Day so far`, the declared facts); when the `Market state` line differs from them, say so.',
-    'The Day line never replaces the printed class in STATE and changes no row of the table below.',
-  ]) assert.ok(t.includes(p), p);
-  // the printed class pin is untouched
-  assert.ok(t.includes('Write the class the `Market state` line prints after `class`; your own 4h/1h/15m reads stay in STATE.'));
+    'Day is your own read from `Day so far`, in its printed word (`day-context`); the `Market state` line is evidence, not the answer: say when it differs. It never replaces the printed class in STATE and changes no row of the table below.',
+    'Write the class the `Market state` line prints after `class`; your own 4h/1h/15m reads stay in STATE.',
+  ]) assert.ok(f.includes(p), p);
+});
+
+test('gap: READ\'s slot was named like the volume analyst\'s report line. The report\'s `Flow:` stays the one format; At level is the head\'s', () => {
+  assert.ok(!TEMPLATE().some(l => /^Flow:/.test(l)));
+  const vol = read('agents/volume-liquidity-analyst.md');
+  assert.strictEqual(vol.split('\nFlow: location <level>;').length, 2, 'the analyst\'s Flow line, once');
+  for (const a of ANALYSTS) assert.doesNotMatch(read(`agents/${a}.md`), /READ|At level|Lean:/, `${a} points to no second shape`);
+});
+
+test('gap: the analyst paragraphs told analysts to write steps they must not (a cached report\'s day). They state the role and "unknown" only', () => {
+  for (const a of ANALYSTS) {
+    const { body } = parseFrontmatter(read(`agents/${a}.md`));
+    const para = body.split('\n\n').find(p => p.includes('expert flow trader'));
+    assert.ok(para, `${a}: the role paragraph`);
+    assert.ok(para.includes('read before you report') && para.includes('write `unknown`, never a guess'), a);
+    assert.doesNotMatch(para, /\bday\b|trader-process|step/i, `${a}: no step to write`);
+    assert.ok(body.indexOf('expert flow trader') < body.indexOf('Your steps of the trader process'), `${a}: the role comes first`);
+  }
 });
 
 test('gap: the head trader was not given a role. The operator instructions open with it, in every generated adapter', () => {
   const { workspaceAgentsMd } = require('../../scripts/lib/harness-sync');
+  const role = 'You are an expert flow trader: you read the market before any trade, in the steps of `trader-process`\'s read. A value the briefing does not print is `unknown`, never invented.';
   for (const catalog of [true, false]) {
     const t = flat(workspaceAgentsMd(ROOT, { catalog }));
     assert.ok(t.includes('You are the head trader of an automated futures desk'));
-    assert.ok(t.includes('You are an expert flow trader: you read the market before any trade, in the steps of `trader-process`\'s read. A value the briefing does not print is `unknown`, never invented.'));
+    assert.ok(t.includes(role));
   }
   assert.ok(flat(read('workspace/AGENTS.md')).includes('You are an expert flow trader: you read the market before any trade'));
 });
 
-test('gap: the analysts were not given a role. Each opens with it, naming trader-process, and keeps its tools', () => {
-  for (const a of ['market-structure-analyst', 'trend-momentum-analyst', 'volume-liquidity-analyst']) {
-    const { data, body } = parseFrontmatter(read(`agents/${a}.md`));
-    const f = flat(body);
-    assert.ok(f.includes('You are an expert flow trader reading') && f.includes('`trader-process`\'s read') && f.includes('say `unknown` where the briefing prints nothing'), a);
-    assert.ok(body.indexOf('expert flow trader') < body.indexOf('Your steps of the trader process'), `${a}: the role comes first`);
-    assert.ok(/role-skills: \[.*trader-process/.test(read(`agents/${a}.md`)), a);
-    assert.ok(data.tools.length > 0);
-  }
-});
+// The template's home is trade-session alone (the head's): a verbatim copy anywhere else is a second shape.
+const copiesTemplate = text => TEMPLATE().filter(l => text.includes(l)).length >= 2;
 
-test('the step list lives in trader-process only: agents and other skills point to it, never restate it', () => {
-  const restated = /structure, levels and value|levels and value, the day|1\. \*\*Structure\.\*\*/i;
+test('the READ template is copied nowhere else; the detector fails on a verbatim copy in an agent or another skill', () => {
   const files = [];
-  for (const d of fs.readdirSync(path.join(ROOT, 'skills'))) if (d !== 'trader-process') files.push(`skills/${d}/SKILL.md`);
+  for (const d of fs.readdirSync(path.join(ROOT, 'skills'))) files.push(`skills/${d}/SKILL.md`);
   for (const f of fs.readdirSync(path.join(ROOT, 'agents'))) files.push(`agents/${f}`);
-  files.push('workspace/AGENTS.md', 'workspace/CLAUDE.md', 'workspace/QWEN.md', 'qwen-extension/QWEN.md');
-  for (const f of files) assert.doesNotMatch(flat(read(f)), restated, f);
+  for (const f of files) assert.strictEqual(copiesTemplate(read(f)), f === TS, f);
+  // honesty: the same detector catches a copy in an agent and in trader-process
+  const copy = `\n\`\`\`text\nREAD:\n${TEMPLATE().join('\n')}\n\`\`\`\n`;
+  assert.ok(copiesTemplate(read('agents/market-structure-analyst.md') + copy));
+  assert.ok(copiesTemplate(read(TP) + copy));
+  assert.ok(!copiesTemplate(read(TP)));
 });
 
-test('the head prompt embeds the READ template once (trader-process is core) and still prints the class once', () => {
+test('trader-process holds only the pointer: the head\'s row names READ and trade-session, no template or example', () => {
+  const t = read(TP);
+  assert.ok(flat(t).includes('| head trader | the PLAN, and READ (`trade-session`) |'));
+  assert.doesNotMatch(t, /READ:\n|### The read/);
+});
+
+test('the READ template does not trip the read scorer: conflictWords is false on it and on a filled Day line that differs', () => {
+  assert.strictEqual(conflictWords(`READ:\n${TEMPLATE().join('\n')}`), false);
+  assert.match(TEMPLATE()[0], /Market state class <class>, <matches\|differs>$/, 'the words the scorer does not read as a conflict');
+  const filled = 'READ:\nDay: rotational, efficiency 0.2; Market state class trend-up, differs\nAt level: unknown\nLean: none inside bias long, no BOS 3\nunknown: none';
+  assert.strictEqual(conflictWords(filled), false);
+  assert.strictEqual(readOf(filled, {}).conflictWords, false);
+  // honesty: the scorer does fire on the word the template used to carry, next to a state word
+  assert.strictEqual(conflictWords('Market state class trend-up, disagrees'), true);
+});
+
+test('the head prompt embeds the READ template once (trade-session is core) and still prints the class once', () => {
   const H = require('../../scripts/lib/head-prompt');
   const head = flat(H.headPrompt(H.headPlan(ROOT, 'index')));
-  assert.strictEqual(head.split('READ: Structure: <4h, 1h').length, 2, 'READ template, once');
+  assert.strictEqual(head.split('READ: Day: <directional up').length, 2, 'READ template, once');
   assert.strictEqual(head.split('Write the class the `Market state` line prints after `class`').length, 2, 'class sentence, once');
 });

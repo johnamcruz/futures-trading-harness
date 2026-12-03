@@ -476,8 +476,8 @@ const OLD_AGENTS_MD = 24466;
 // feat/gex-regime: the `gex-regime` catalog line in workspace/AGENTS.md (181 bytes with its newline; +179 is the measured
 // minimum, the worst path had 2 bytes left); the skill is read only in a cycle whose prompt prints the code's gamma line (a lookup), never embedded.
 // feat/order-flow-skill layer D (owner-approved: improves context): the `flow-reading` catalog line in workspace/AGENTS.md and trade-session's flow-in-the-decision paragraph (+636, the measured need of the worst path).
-// feat/head-stepwise-read (arc step A, owner-approved: improves context): trade-session's READ-block sentence and the Day line's bullet (+343) and the head's role paragraph in workspace/AGENTS.md (+187), the measured need of the worst path (+530; trader-process's own growth is in the common term).
-const RAISED = 154 + 130 + 1625 + 336 + 382 + 939 + 843 + 1621 + 138 + 146 + 144 + 202 + 188 + 179 + 636 + 530;
+// feat/head-stepwise-read (arc step A, owner-approved: improves context): trade-session's READ block (its template, the Day / At level / Lean lines, the example: +1319) and the head's role paragraph in workspace/AGENTS.md (+177), the measured need of the worst path (+1496; trader-process's own +22 is in the common term).
+const RAISED = 154 + 130 + 1625 + 336 + 382 + 939 + 843 + 1621 + 138 + 146 + 144 + 202 + 188 + 179 + 636 + 1496;
 const EVERY_CYCLE = ['multi-timeframe-analysis', 'strategy-library', 'strategy-scan', 'strategy-gate-checks', 'trader-process', 'htf-to-ltf', 'autonomous-trading'];
 const PATHS = {
   'full cycle, no candidate': ['role-round', 'setup-judgment', 'day-context'],
@@ -701,10 +701,10 @@ test('trade-session split: no head-trader path reads more than the base\'s every
 // feat/order-flow-skill layer H (owner-approved: improves context): flow-reading composed (footprint, delta divergence and flip, the procedure, four worked examples), reworded as hint, confirm or weaken, and the analyst reads the latest closed bar in its order: volume analyst 63125 -> 65895 full (+2770), 46209 -> 48979 index (+2770); every other role unchanged.
 // feat/order-flow-skill re-review fixes (owner-approved: improves context): the reading order's header says it never moves a stop or sizes a trade and the broker-words wording: volume analyst 65895 -> 66131 full (+236), 48979 -> 49215 index (+236); every other role unchanged.
 // feat/order-flow-skill review fixes (owner-approved: improves context): flow-reading says it never sizes a trade on its own (its vote counts in confluence-counting): volume analyst +20 (66131 -> 66151 full, 49215 -> 49235 index).
-// feat/head-stepwise-read (arc step A, owner-approved: improves context): trader-process's READ template and example (+1305, in every role that embeds it) and the three analysts' role paragraph (+175 to +181): market-structure 124823 -> 126303 full, 54476 -> 55967 index; trend-momentum 82959 -> 84467, 50436 -> 51944; volume 66151 -> 67650, 49235 -> 50734; news-calendar 10959 -> 12264 both; risk-manager 96713 -> 98007 full, 82601 -> 83895 index.
+// feat/head-stepwise-read (arc step A, owner-approved: improves context): trader-process's head row names READ (+22 in every role that embeds it: news-calendar 10959 -> 10981, risk-manager 96713 -> 96724 full and 82601 -> 82612 index) and the three analysts' role sentence (+172 to +173): market-structure 124823 -> 124996 full, 54476 -> 54660 index; trend-momentum 82959 -> 83150, 50436 -> 50627; volume 66151 -> 66346, 49235 -> 49430.
 const ROLE_PROMPTS = {
-  full: { 'market-structure-analyst': 126303, 'news-calendar-analyst': 12264, 'risk-manager': 98007, 'strategy-researcher': 25726, 'trade-executor': 30768, 'trade-reviewer': 9400, 'trend-momentum-analyst': 84467, 'volume-liquidity-analyst': 67650 },
-  index: { 'market-structure-analyst': 55967, 'news-calendar-analyst': 12264, 'risk-manager': 83895, 'strategy-researcher': 25726, 'trade-executor': 30757, 'trade-reviewer': 9400, 'trend-momentum-analyst': 51944, 'volume-liquidity-analyst': 50734 },
+  full: { 'market-structure-analyst': 124996, 'news-calendar-analyst': 10981, 'risk-manager': 96724, 'strategy-researcher': 25726, 'trade-executor': 30768, 'trade-reviewer': 9400, 'trend-momentum-analyst': 83150, 'volume-liquidity-analyst': 66346 },
+  index: { 'market-structure-analyst': 54660, 'news-calendar-analyst': 10981, 'risk-manager': 82612, 'strategy-researcher': 25726, 'trade-executor': 30757, 'trade-reviewer': 9400, 'trend-momentum-analyst': 50627, 'volume-liquidity-analyst': 49430 },
 };
 
 test('trade-session split: no role prompt grows, in full or index mode, and no role lists a piece', () => {
