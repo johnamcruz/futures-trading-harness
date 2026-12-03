@@ -1,5 +1,5 @@
 {
- "commit": "4c5baa442",
+ "commit": "56f10218b",
  "days": {
   "no-fill": {
    "passes": [
@@ -8,7 +8,7 @@
      "ran": [
       {
        "action": "trade",
-       "prompt": "sha256:dec130f366b326c6af29b49119ff5931a89127f85cbd543af6089cf4f57d1df8 (68690 chars)",
+       "prompt": "sha256:d5e869d632c1c3ae86527b62ee95cb8228ad73c213d1208f92248f1cbbf9cf61 (68690 chars)",
        "result": "CYCLE RESULT: no-trade - nothing to take",
        "ok": true,
        "timedOut": false
@@ -25,7 +25,7 @@
       "FTH_CYCLE": "full",
       "FTH_CYCLE_BARS": "{\"MNQ\":\"2026-04-28T04:06:00.000Z\"}",
       "FTH_CYCLE_DESK": "market-structure-analyst,trend-momentum-analyst,volume-liquidity-analyst,risk-manager",
-      "FTH_CYCLE_SKILLS": "sha256:0332816a0cc8e326d25ae67d9c216b0e1bdb7ac8a59c2d279771e2372b37c75c (476 chars)",
+      "FTH_CYCLE_SKILLS": "sha256:ba41ec7f178859949e20c729fe6dbed424f3a1cab410500792b29c05e6767e55 (476 chars)",
       "FTH_CYCLE_TRANSCRIPT": "<home>/logs/<transcript3>.jsonl",
       "FTH_EARLY_CLOSE_DATES": "2026-11-27,2026-12-24,2027-11-26",
       "FTH_ENTRY_HOURS": "",
@@ -91,7 +91,7 @@
      "ran": [
       {
        "action": "trade",
-       "prompt": "sha256:1ca85362b87c60e7a95b2c4e3a0067ecf5e5e89410861ed87cb9cd0394199e65 (66197 chars)",
+       "prompt": "sha256:e80dcf6b790e4affdb2b901fd78e190ed815d5c2320174601f5bce333d0e4035 (66197 chars)",
        "result": "CYCLE RESULT: no-trade - nothing to take",
        "ok": true,
        "timedOut": false
@@ -110,7 +110,7 @@
       "FTH_CYCLE_CACHED": "risk-manager",
       "FTH_CYCLE_DESK": "market-structure-analyst,trend-momentum-analyst,volume-liquidity-analyst",
       "FTH_CYCLE_PHASE1": "sha256:382d258861f0a1e503af28b693e076f76ded653c08a9f09a8df8a4cac1670afe (424 chars)",
-      "FTH_CYCLE_SKILLS": "sha256:f5604b6b7a3898538b6e9de0dcbf2e401407266f4154b0b6e2c05e78e558fc93 (469 chars)",
+      "FTH_CYCLE_SKILLS": "sha256:711974f0c84b1d4206efd3ab2fd7282124f22270961f08d76c5c6bc6d50f6d33 (469 chars)",
       "FTH_CYCLE_TRANSCRIPT": "<home>/logs/<transcript4>.jsonl",
       "FTH_EARLY_CLOSE_DATES": "2026-11-27,2026-12-24,2027-11-26",
       "FTH_ENTRY_HOURS": "",
@@ -186,7 +186,7 @@
      "ran": [
       {
        "action": "trade",
-       "prompt": "sha256:ea444f0391cd1b072b6c47b01781c02b2eacd855a1e17459379f5116b685dc20 (66047 chars)",
+       "prompt": "sha256:173f8bae073a2b816ec20848ba83b3c1dde39e5b4c50b653ab90f87176f6da4c (66047 chars)",
        "result": "CYCLE RESULT: no-trade - nothing to take",
        "ok": true,
        "timedOut": false
@@ -205,7 +205,7 @@
       "FTH_CYCLE_CACHED": "risk-manager",
       "FTH_CYCLE_DESK": "market-structure-analyst,trend-momentum-analyst,volume-liquidity-analyst",
       "FTH_CYCLE_PHASE1": "sha256:23be06cd1a6cf7a49df11ec98ddb54a291c3c4a0f959c8b2def48c18ab63c7b1 (424 chars)",
-      "FTH_CYCLE_SKILLS": "sha256:2a47fceb66b92375f5606d9df6b7e480cf50cb8ce2c7cb13f36180fbac2540e5 (469 chars)",
+      "FTH_CYCLE_SKILLS": "sha256:fc2003003d8108c17fa3a9dfec5a2cca6072c22489ec587c6a90a59fc71a05a7 (469 chars)",
       "FTH_CYCLE_TRANSCRIPT": "<home>/logs/<transcript5>.jsonl",
       "FTH_EARLY_CLOSE_DATES": "2026-11-27,2026-12-24,2027-11-26",
       "FTH_ENTRY_HOURS": "",
@@ -300,6 +300,12 @@
        "orders": [],
        "missingSkills": [],
        "embeddedSkills": [
+        "mtf-bias-filter",
+        "daily-bias",
+        "levels-and-reactions",
+        "vwap-volume-profile",
+        "pullback-vs-reversal",
+        "bos-vs-choch",
         "rejection",
         "cisd",
         "candle-reading",
@@ -307,23 +313,24 @@
         "top-down-entry",
         "invalidation",
         "take-profit",
-        "position-sizing",
-        "levels-and-reactions",
-        "vwap-volume-profile",
-        "mtf-bias-filter",
-        "daily-bias",
-        "pullback-vs-reversal",
-        "bos-vs-choch"
+        "position-sizing"
        ],
        "cycleSkills": {
         "stages": [
+         "bias",
+         "location",
+         "structure",
          "setup",
          "entry",
-         "risk",
-         "location",
-         "bias"
+         "risk"
         ],
         "skills": [
+         "mtf-bias-filter",
+         "daily-bias",
+         "levels-and-reactions",
+         "vwap-volume-profile",
+         "pullback-vs-reversal",
+         "bos-vs-choch",
          "rejection",
          "cisd",
          "candle-reading",
@@ -331,13 +338,7 @@
          "top-down-entry",
          "invalidation",
          "take-profit",
-         "position-sizing",
-         "levels-and-reactions",
-         "vwap-volume-profile",
-         "mtf-bias-filter",
-         "daily-bias",
-         "pullback-vs-reversal",
-         "bos-vs-choch"
+         "position-sizing"
         ],
         "sections": [],
         "bytes": 65060,
@@ -388,7 +389,7 @@
        "complete": true,
        "decided": true
       },
-      "prompt": "sha256:dec130f366b326c6af29b49119ff5931a89127f85cbd543af6089cf4f57d1df8 (68690 chars)",
+      "prompt": "sha256:d5e869d632c1c3ae86527b62ee95cb8228ad73c213d1208f92248f1cbbf9cf61 (68690 chars)",
       "context": {
        "symbols": [
         {
@@ -526,6 +527,12 @@
        ],
        "cycleSkills": {
         "skills": [
+         "mtf-bias-filter",
+         "daily-bias",
+         "levels-and-reactions",
+         "vwap-volume-profile",
+         "pullback-vs-reversal",
+         "bos-vs-choch",
          "rejection",
          "cisd",
          "candle-reading",
@@ -533,34 +540,29 @@
          "top-down-entry",
          "invalidation",
          "take-profit",
-         "position-sizing",
-         "levels-and-reactions",
-         "vwap-volume-profile",
-         "mtf-bias-filter",
-         "daily-bias",
-         "pullback-vs-reversal",
-         "bos-vs-choch"
+         "position-sizing"
         ],
         "sections": [],
         "over": [],
         "why": [
+         "the trend rule",
+         "the day's bias",
+         "price at a key level",
+         "VWAP and value",
+         "price against the prevailing side (the Pullback line)",
+         "the last structure break",
          "a level rejected on the Setups to check",
          "a 3m or 5m CISD to time an entry",
          "a setup listed: its entry read",
-         "a setup listed: its stop, target and size",
-         "price at a key level",
-         "VWAP and value",
-         "the trend rule",
-         "the day's bias",
-         "price against the prevailing side (the Pullback line)",
-         "the last structure break"
+         "a setup listed: its stop, target and size"
         ],
         "stages": [
+         "bias",
+         "location",
+         "structure",
          "setup",
          "entry",
-         "risk",
-         "location",
-         "bias"
+         "risk"
         ],
         "bytes": 65060
        },
@@ -608,42 +610,43 @@
        "orders": [],
        "missingSkills": [],
        "embeddedSkills": [
+        "mtf-bias-filter",
+        "daily-bias",
+        "levels-and-reactions",
+        "vwap-volume-profile",
+        "pullback-vs-reversal",
+        "bos-vs-choch",
         "rejection",
         "candle-reading",
         "momentum-and-volume",
         "top-down-entry",
         "invalidation",
         "take-profit",
-        "position-sizing",
-        "levels-and-reactions",
-        "vwap-volume-profile",
-        "mtf-bias-filter",
-        "daily-bias",
-        "pullback-vs-reversal",
-        "bos-vs-choch"
+        "position-sizing"
        ],
        "cycleSkills": {
         "stages": [
+         "bias",
+         "location",
+         "structure",
          "setup",
          "entry",
-         "risk",
-         "location",
-         "bias"
+         "risk"
         ],
         "skills": [
+         "mtf-bias-filter",
+         "daily-bias",
+         "levels-and-reactions",
+         "vwap-volume-profile",
+         "pullback-vs-reversal",
+         "bos-vs-choch",
          "rejection",
          "candle-reading",
          "momentum-and-volume",
          "top-down-entry",
          "invalidation",
          "take-profit",
-         "position-sizing",
-         "levels-and-reactions",
-         "vwap-volume-profile",
-         "mtf-bias-filter",
-         "daily-bias",
-         "pullback-vs-reversal",
-         "bos-vs-choch"
+         "position-sizing"
         ],
         "sections": [],
         "bytes": 61658,
@@ -692,7 +695,7 @@
        "complete": true,
        "decided": true
       },
-      "prompt": "sha256:1ca85362b87c60e7a95b2c4e3a0067ecf5e5e89410861ed87cb9cd0394199e65 (66197 chars)",
+      "prompt": "sha256:e80dcf6b790e4affdb2b901fd78e190ed815d5c2320174601f5bce333d0e4035 (66197 chars)",
       "context": {
        "symbols": [
         {
@@ -904,39 +907,40 @@
        ],
        "cycleSkills": {
         "skills": [
+         "mtf-bias-filter",
+         "daily-bias",
+         "levels-and-reactions",
+         "vwap-volume-profile",
+         "pullback-vs-reversal",
+         "bos-vs-choch",
          "rejection",
          "candle-reading",
          "momentum-and-volume",
          "top-down-entry",
          "invalidation",
          "take-profit",
-         "position-sizing",
-         "levels-and-reactions",
-         "vwap-volume-profile",
-         "mtf-bias-filter",
-         "daily-bias",
-         "pullback-vs-reversal",
-         "bos-vs-choch"
+         "position-sizing"
         ],
         "sections": [],
         "over": [],
         "why": [
-         "a level rejected on the Setups to check",
-         "a setup listed: its entry read",
-         "a setup listed: its stop, target and size",
-         "price at a key level",
-         "VWAP and value",
          "the trend rule",
          "the day's bias",
+         "price at a key level",
+         "VWAP and value",
          "price against the prevailing side (the Pullback line)",
-         "the last structure break"
+         "the last structure break",
+         "a level rejected on the Setups to check",
+         "a setup listed: its entry read",
+         "a setup listed: its stop, target and size"
         ],
         "stages": [
+         "bias",
+         "location",
+         "structure",
          "setup",
          "entry",
-         "risk",
-         "location",
-         "bias"
+         "risk"
         ],
         "bytes": 61658
        },
@@ -984,42 +988,43 @@
        "orders": [],
        "missingSkills": [],
        "embeddedSkills": [
+        "mtf-bias-filter",
+        "daily-bias",
+        "levels-and-reactions",
+        "vwap-volume-profile",
+        "pullback-vs-reversal",
+        "bos-vs-choch",
         "rejection",
         "candle-reading",
         "momentum-and-volume",
         "top-down-entry",
         "invalidation",
         "take-profit",
-        "position-sizing",
-        "levels-and-reactions",
-        "vwap-volume-profile",
-        "mtf-bias-filter",
-        "daily-bias",
-        "pullback-vs-reversal",
-        "bos-vs-choch"
+        "position-sizing"
        ],
        "cycleSkills": {
         "stages": [
+         "bias",
+         "location",
+         "structure",
          "setup",
          "entry",
-         "risk",
-         "location",
-         "bias"
+         "risk"
         ],
         "skills": [
+         "mtf-bias-filter",
+         "daily-bias",
+         "levels-and-reactions",
+         "vwap-volume-profile",
+         "pullback-vs-reversal",
+         "bos-vs-choch",
          "rejection",
          "candle-reading",
          "momentum-and-volume",
          "top-down-entry",
          "invalidation",
          "take-profit",
-         "position-sizing",
-         "levels-and-reactions",
-         "vwap-volume-profile",
-         "mtf-bias-filter",
-         "daily-bias",
-         "pullback-vs-reversal",
-         "bos-vs-choch"
+         "position-sizing"
         ],
         "sections": [],
         "bytes": 61658,
@@ -1068,7 +1073,7 @@
        "complete": true,
        "decided": true
       },
-      "prompt": "sha256:ea444f0391cd1b072b6c47b01781c02b2eacd855a1e17459379f5116b685dc20 (66047 chars)",
+      "prompt": "sha256:173f8bae073a2b816ec20848ba83b3c1dde39e5b4c50b653ab90f87176f6da4c (66047 chars)",
       "context": {
        "symbols": [
         {
@@ -1271,39 +1276,40 @@
        ],
        "cycleSkills": {
         "skills": [
+         "mtf-bias-filter",
+         "daily-bias",
+         "levels-and-reactions",
+         "vwap-volume-profile",
+         "pullback-vs-reversal",
+         "bos-vs-choch",
          "rejection",
          "candle-reading",
          "momentum-and-volume",
          "top-down-entry",
          "invalidation",
          "take-profit",
-         "position-sizing",
-         "levels-and-reactions",
-         "vwap-volume-profile",
-         "mtf-bias-filter",
-         "daily-bias",
-         "pullback-vs-reversal",
-         "bos-vs-choch"
+         "position-sizing"
         ],
         "sections": [],
         "over": [],
         "why": [
-         "a level rejected on the Setups to check",
-         "a setup listed: its entry read",
-         "a setup listed: its stop, target and size",
-         "price at a key level",
-         "VWAP and value",
          "the trend rule",
          "the day's bias",
+         "price at a key level",
+         "VWAP and value",
          "price against the prevailing side (the Pullback line)",
-         "the last structure break"
+         "the last structure break",
+         "a level rejected on the Setups to check",
+         "a setup listed: its entry read",
+         "a setup listed: its stop, target and size"
         ],
         "stages": [
+         "bias",
+         "location",
+         "structure",
          "setup",
          "entry",
-         "risk",
-         "location",
-         "bias"
+         "risk"
         ],
         "bytes": 61658
        },
@@ -1351,6 +1357,12 @@
      "orders": [],
      "missingSkills": [],
      "embeddedSkills": [
+      "mtf-bias-filter",
+      "daily-bias",
+      "levels-and-reactions",
+      "vwap-volume-profile",
+      "pullback-vs-reversal",
+      "bos-vs-choch",
       "rejection",
       "cisd",
       "candle-reading",
@@ -1358,23 +1370,24 @@
       "top-down-entry",
       "invalidation",
       "take-profit",
-      "position-sizing",
-      "levels-and-reactions",
-      "vwap-volume-profile",
-      "mtf-bias-filter",
-      "daily-bias",
-      "pullback-vs-reversal",
-      "bos-vs-choch"
+      "position-sizing"
      ],
      "cycleSkills": {
       "stages": [
+       "bias",
+       "location",
+       "structure",
        "setup",
        "entry",
-       "risk",
-       "location",
-       "bias"
+       "risk"
       ],
       "skills": [
+       "mtf-bias-filter",
+       "daily-bias",
+       "levels-and-reactions",
+       "vwap-volume-profile",
+       "pullback-vs-reversal",
+       "bos-vs-choch",
        "rejection",
        "cisd",
        "candle-reading",
@@ -1382,13 +1395,7 @@
        "top-down-entry",
        "invalidation",
        "take-profit",
-       "position-sizing",
-       "levels-and-reactions",
-       "vwap-volume-profile",
-       "mtf-bias-filter",
-       "daily-bias",
-       "pullback-vs-reversal",
-       "bos-vs-choch"
+       "position-sizing"
       ],
       "sections": [],
       "bytes": 65060,
@@ -1447,42 +1454,43 @@
      "orders": [],
      "missingSkills": [],
      "embeddedSkills": [
+      "mtf-bias-filter",
+      "daily-bias",
+      "levels-and-reactions",
+      "vwap-volume-profile",
+      "pullback-vs-reversal",
+      "bos-vs-choch",
       "rejection",
       "candle-reading",
       "momentum-and-volume",
       "top-down-entry",
       "invalidation",
       "take-profit",
-      "position-sizing",
-      "levels-and-reactions",
-      "vwap-volume-profile",
-      "mtf-bias-filter",
-      "daily-bias",
-      "pullback-vs-reversal",
-      "bos-vs-choch"
+      "position-sizing"
      ],
      "cycleSkills": {
       "stages": [
+       "bias",
+       "location",
+       "structure",
        "setup",
        "entry",
-       "risk",
-       "location",
-       "bias"
+       "risk"
       ],
       "skills": [
+       "mtf-bias-filter",
+       "daily-bias",
+       "levels-and-reactions",
+       "vwap-volume-profile",
+       "pullback-vs-reversal",
+       "bos-vs-choch",
        "rejection",
        "candle-reading",
        "momentum-and-volume",
        "top-down-entry",
        "invalidation",
        "take-profit",
-       "position-sizing",
-       "levels-and-reactions",
-       "vwap-volume-profile",
-       "mtf-bias-filter",
-       "daily-bias",
-       "pullback-vs-reversal",
-       "bos-vs-choch"
+       "position-sizing"
       ],
       "sections": [],
       "bytes": 61658,
@@ -1539,42 +1547,43 @@
      "orders": [],
      "missingSkills": [],
      "embeddedSkills": [
+      "mtf-bias-filter",
+      "daily-bias",
+      "levels-and-reactions",
+      "vwap-volume-profile",
+      "pullback-vs-reversal",
+      "bos-vs-choch",
       "rejection",
       "candle-reading",
       "momentum-and-volume",
       "top-down-entry",
       "invalidation",
       "take-profit",
-      "position-sizing",
-      "levels-and-reactions",
-      "vwap-volume-profile",
-      "mtf-bias-filter",
-      "daily-bias",
-      "pullback-vs-reversal",
-      "bos-vs-choch"
+      "position-sizing"
      ],
      "cycleSkills": {
       "stages": [
+       "bias",
+       "location",
+       "structure",
        "setup",
        "entry",
-       "risk",
-       "location",
-       "bias"
+       "risk"
       ],
       "skills": [
+       "mtf-bias-filter",
+       "daily-bias",
+       "levels-and-reactions",
+       "vwap-volume-profile",
+       "pullback-vs-reversal",
+       "bos-vs-choch",
        "rejection",
        "candle-reading",
        "momentum-and-volume",
        "top-down-entry",
        "invalidation",
        "take-profit",
-       "position-sizing",
-       "levels-and-reactions",
-       "vwap-volume-profile",
-       "mtf-bias-filter",
-       "daily-bias",
-       "pullback-vs-reversal",
-       "bos-vs-choch"
+       "position-sizing"
       ],
       "sections": [],
       "bytes": 61658,
@@ -1678,12 +1687,12 @@
      "sha256:5b2dd2f8eaeed4aa6611eda7fbed97e8f8773b86f23175dc82ca08cbe8e6378e (133449 chars)"
     ],
     [
-     "head-prompt/cycle-skills-6e8299ae9915f10da3ec34364edd7ba44c92c6e261d0fc70154f33400a972caf.md",
-     "sha256:6e8299ae9915f10da3ec34364edd7ba44c92c6e261d0fc70154f33400a972caf (65648 chars)"
+     "head-prompt/cycle-skills-3fc61710546808d50894eb45918262e8a6674d57a9309af7dee0a571c556a938.md",
+     "sha256:3fc61710546808d50894eb45918262e8a6674d57a9309af7dee0a571c556a938 (65648 chars)"
     ],
     [
-     "head-prompt/cycle-skills-ed0128aa497d474ee52a9ca95e53ef57cd97b3ef7b0008eba775f39ac87a16b2.md",
-     "sha256:ed0128aa497d474ee52a9ca95e53ef57cd97b3ef7b0008eba775f39ac87a16b2 (62202 chars)"
+     "head-prompt/cycle-skills-acc1d10d8b50a7f8dabb291cdf146ec588ad2c7f9d9a6bccf578dda4dac71a91.md",
+     "sha256:acc1d10d8b50a7f8dabb291cdf146ec588ad2c7f9d9a6bccf578dda4dac71a91 (62202 chars)"
     ],
     [
      "journal.jsonl",
@@ -1837,7 +1846,7 @@
      "ran": [
       {
        "action": "trade",
-       "prompt": "sha256:dec130f366b326c6af29b49119ff5931a89127f85cbd543af6089cf4f57d1df8 (68690 chars)",
+       "prompt": "sha256:d5e869d632c1c3ae86527b62ee95cb8228ad73c213d1208f92248f1cbbf9cf61 (68690 chars)",
        "result": "CYCLE RESULT: no-trade - nothing to take",
        "ok": true,
        "timedOut": false
@@ -1854,7 +1863,7 @@
       "FTH_CYCLE": "full",
       "FTH_CYCLE_BARS": "{\"MNQ\":\"2026-04-28T04:06:00.000Z\"}",
       "FTH_CYCLE_DESK": "market-structure-analyst,trend-momentum-analyst,volume-liquidity-analyst,risk-manager",
-      "FTH_CYCLE_SKILLS": "sha256:0332816a0cc8e326d25ae67d9c216b0e1bdb7ac8a59c2d279771e2372b37c75c (476 chars)",
+      "FTH_CYCLE_SKILLS": "sha256:ba41ec7f178859949e20c729fe6dbed424f3a1cab410500792b29c05e6767e55 (476 chars)",
       "FTH_CYCLE_TRANSCRIPT": "<home>/logs/<transcript3>.jsonl",
       "FTH_EARLY_CLOSE_DATES": "2026-11-27,2026-12-24,2027-11-26",
       "FTH_ENTRY_HOURS": "",
@@ -1920,7 +1929,7 @@
      "ran": [
       {
        "action": "trade",
-       "prompt": "sha256:1ca85362b87c60e7a95b2c4e3a0067ecf5e5e89410861ed87cb9cd0394199e65 (66197 chars)",
+       "prompt": "sha256:e80dcf6b790e4affdb2b901fd78e190ed815d5c2320174601f5bce333d0e4035 (66197 chars)",
        "result": "CYCLE RESULT: no-trade - nothing to take",
        "ok": true,
        "timedOut": false
@@ -1939,7 +1948,7 @@
       "FTH_CYCLE_CACHED": "risk-manager",
       "FTH_CYCLE_DESK": "market-structure-analyst,trend-momentum-analyst,volume-liquidity-analyst",
       "FTH_CYCLE_PHASE1": "sha256:382d258861f0a1e503af28b693e076f76ded653c08a9f09a8df8a4cac1670afe (424 chars)",
-      "FTH_CYCLE_SKILLS": "sha256:f5604b6b7a3898538b6e9de0dcbf2e401407266f4154b0b6e2c05e78e558fc93 (469 chars)",
+      "FTH_CYCLE_SKILLS": "sha256:711974f0c84b1d4206efd3ab2fd7282124f22270961f08d76c5c6bc6d50f6d33 (469 chars)",
       "FTH_CYCLE_TRANSCRIPT": "<home>/logs/<transcript4>.jsonl",
       "FTH_EARLY_CLOSE_DATES": "2026-11-27,2026-12-24,2027-11-26",
       "FTH_ENTRY_HOURS": "",
@@ -2146,6 +2155,12 @@
        "orders": [],
        "missingSkills": [],
        "embeddedSkills": [
+        "mtf-bias-filter",
+        "daily-bias",
+        "levels-and-reactions",
+        "vwap-volume-profile",
+        "pullback-vs-reversal",
+        "bos-vs-choch",
         "rejection",
         "cisd",
         "candle-reading",
@@ -2153,23 +2168,24 @@
         "top-down-entry",
         "invalidation",
         "take-profit",
-        "position-sizing",
-        "levels-and-reactions",
-        "vwap-volume-profile",
-        "mtf-bias-filter",
-        "daily-bias",
-        "pullback-vs-reversal",
-        "bos-vs-choch"
+        "position-sizing"
        ],
        "cycleSkills": {
         "stages": [
+         "bias",
+         "location",
+         "structure",
          "setup",
          "entry",
-         "risk",
-         "location",
-         "bias"
+         "risk"
         ],
         "skills": [
+         "mtf-bias-filter",
+         "daily-bias",
+         "levels-and-reactions",
+         "vwap-volume-profile",
+         "pullback-vs-reversal",
+         "bos-vs-choch",
          "rejection",
          "cisd",
          "candle-reading",
@@ -2177,13 +2193,7 @@
          "top-down-entry",
          "invalidation",
          "take-profit",
-         "position-sizing",
-         "levels-and-reactions",
-         "vwap-volume-profile",
-         "mtf-bias-filter",
-         "daily-bias",
-         "pullback-vs-reversal",
-         "bos-vs-choch"
+         "position-sizing"
         ],
         "sections": [],
         "bytes": 65060,
@@ -2234,7 +2244,7 @@
        "complete": true,
        "decided": true
       },
-      "prompt": "sha256:dec130f366b326c6af29b49119ff5931a89127f85cbd543af6089cf4f57d1df8 (68690 chars)",
+      "prompt": "sha256:d5e869d632c1c3ae86527b62ee95cb8228ad73c213d1208f92248f1cbbf9cf61 (68690 chars)",
       "context": {
        "symbols": [
         {
@@ -2372,6 +2382,12 @@
        ],
        "cycleSkills": {
         "skills": [
+         "mtf-bias-filter",
+         "daily-bias",
+         "levels-and-reactions",
+         "vwap-volume-profile",
+         "pullback-vs-reversal",
+         "bos-vs-choch",
          "rejection",
          "cisd",
          "candle-reading",
@@ -2379,34 +2395,29 @@
          "top-down-entry",
          "invalidation",
          "take-profit",
-         "position-sizing",
-         "levels-and-reactions",
-         "vwap-volume-profile",
-         "mtf-bias-filter",
-         "daily-bias",
-         "pullback-vs-reversal",
-         "bos-vs-choch"
+         "position-sizing"
         ],
         "sections": [],
         "over": [],
         "why": [
+         "the trend rule",
+         "the day's bias",
+         "price at a key level",
+         "VWAP and value",
+         "price against the prevailing side (the Pullback line)",
+         "the last structure break",
          "a level rejected on the Setups to check",
          "a 3m or 5m CISD to time an entry",
          "a setup listed: its entry read",
-         "a setup listed: its stop, target and size",
-         "price at a key level",
-         "VWAP and value",
-         "the trend rule",
-         "the day's bias",
-         "price against the prevailing side (the Pullback line)",
-         "the last structure break"
+         "a setup listed: its stop, target and size"
         ],
         "stages": [
+         "bias",
+         "location",
+         "structure",
          "setup",
          "entry",
-         "risk",
-         "location",
-         "bias"
+         "risk"
         ],
         "bytes": 65060
        },
@@ -2454,42 +2465,43 @@
        "orders": [],
        "missingSkills": [],
        "embeddedSkills": [
+        "mtf-bias-filter",
+        "daily-bias",
+        "levels-and-reactions",
+        "vwap-volume-profile",
+        "pullback-vs-reversal",
+        "bos-vs-choch",
         "rejection",
         "candle-reading",
         "momentum-and-volume",
         "top-down-entry",
         "invalidation",
         "take-profit",
-        "position-sizing",
-        "levels-and-reactions",
-        "vwap-volume-profile",
-        "mtf-bias-filter",
-        "daily-bias",
-        "pullback-vs-reversal",
-        "bos-vs-choch"
+        "position-sizing"
        ],
        "cycleSkills": {
         "stages": [
+         "bias",
+         "location",
+         "structure",
          "setup",
          "entry",
-         "risk",
-         "location",
-         "bias"
+         "risk"
         ],
         "skills": [
+         "mtf-bias-filter",
+         "daily-bias",
+         "levels-and-reactions",
+         "vwap-volume-profile",
+         "pullback-vs-reversal",
+         "bos-vs-choch",
          "rejection",
          "candle-reading",
          "momentum-and-volume",
          "top-down-entry",
          "invalidation",
          "take-profit",
-         "position-sizing",
-         "levels-and-reactions",
-         "vwap-volume-profile",
-         "mtf-bias-filter",
-         "daily-bias",
-         "pullback-vs-reversal",
-         "bos-vs-choch"
+         "position-sizing"
         ],
         "sections": [],
         "bytes": 61658,
@@ -2538,7 +2550,7 @@
        "complete": true,
        "decided": true
       },
-      "prompt": "sha256:1ca85362b87c60e7a95b2c4e3a0067ecf5e5e89410861ed87cb9cd0394199e65 (66197 chars)",
+      "prompt": "sha256:e80dcf6b790e4affdb2b901fd78e190ed815d5c2320174601f5bce333d0e4035 (66197 chars)",
       "context": {
        "symbols": [
         {
@@ -2750,39 +2762,40 @@
        ],
        "cycleSkills": {
         "skills": [
+         "mtf-bias-filter",
+         "daily-bias",
+         "levels-and-reactions",
+         "vwap-volume-profile",
+         "pullback-vs-reversal",
+         "bos-vs-choch",
          "rejection",
          "candle-reading",
          "momentum-and-volume",
          "top-down-entry",
          "invalidation",
          "take-profit",
-         "position-sizing",
-         "levels-and-reactions",
-         "vwap-volume-profile",
-         "mtf-bias-filter",
-         "daily-bias",
-         "pullback-vs-reversal",
-         "bos-vs-choch"
+         "position-sizing"
         ],
         "sections": [],
         "over": [],
         "why": [
-         "a level rejected on the Setups to check",
-         "a setup listed: its entry read",
-         "a setup listed: its stop, target and size",
-         "price at a key level",
-         "VWAP and value",
          "the trend rule",
          "the day's bias",
+         "price at a key level",
+         "VWAP and value",
          "price against the prevailing side (the Pullback line)",
-         "the last structure break"
+         "the last structure break",
+         "a level rejected on the Setups to check",
+         "a setup listed: its entry read",
+         "a setup listed: its stop, target and size"
         ],
         "stages": [
+         "bias",
+         "location",
+         "structure",
          "setup",
          "entry",
-         "risk",
-         "location",
-         "bias"
+         "risk"
         ],
         "bytes": 61658
        },
@@ -2836,7 +2849,8 @@
        "cycleSkills": {
         "stages": [
          "management",
-         "bias"
+         "bias",
+         "structure"
         ],
         "skills": [
          "manage-position",
@@ -3156,7 +3170,8 @@
         ],
         "stages": [
          "management",
-         "bias"
+         "bias",
+         "structure"
         ],
         "bytes": 34979
        },
@@ -3204,6 +3219,12 @@
      "orders": [],
      "missingSkills": [],
      "embeddedSkills": [
+      "mtf-bias-filter",
+      "daily-bias",
+      "levels-and-reactions",
+      "vwap-volume-profile",
+      "pullback-vs-reversal",
+      "bos-vs-choch",
       "rejection",
       "cisd",
       "candle-reading",
@@ -3211,23 +3232,24 @@
       "top-down-entry",
       "invalidation",
       "take-profit",
-      "position-sizing",
-      "levels-and-reactions",
-      "vwap-volume-profile",
-      "mtf-bias-filter",
-      "daily-bias",
-      "pullback-vs-reversal",
-      "bos-vs-choch"
+      "position-sizing"
      ],
      "cycleSkills": {
       "stages": [
+       "bias",
+       "location",
+       "structure",
        "setup",
        "entry",
-       "risk",
-       "location",
-       "bias"
+       "risk"
       ],
       "skills": [
+       "mtf-bias-filter",
+       "daily-bias",
+       "levels-and-reactions",
+       "vwap-volume-profile",
+       "pullback-vs-reversal",
+       "bos-vs-choch",
        "rejection",
        "cisd",
        "candle-reading",
@@ -3235,13 +3257,7 @@
        "top-down-entry",
        "invalidation",
        "take-profit",
-       "position-sizing",
-       "levels-and-reactions",
-       "vwap-volume-profile",
-       "mtf-bias-filter",
-       "daily-bias",
-       "pullback-vs-reversal",
-       "bos-vs-choch"
+       "position-sizing"
       ],
       "sections": [],
       "bytes": 65060,
@@ -3300,42 +3316,43 @@
      "orders": [],
      "missingSkills": [],
      "embeddedSkills": [
+      "mtf-bias-filter",
+      "daily-bias",
+      "levels-and-reactions",
+      "vwap-volume-profile",
+      "pullback-vs-reversal",
+      "bos-vs-choch",
       "rejection",
       "candle-reading",
       "momentum-and-volume",
       "top-down-entry",
       "invalidation",
       "take-profit",
-      "position-sizing",
-      "levels-and-reactions",
-      "vwap-volume-profile",
-      "mtf-bias-filter",
-      "daily-bias",
-      "pullback-vs-reversal",
-      "bos-vs-choch"
+      "position-sizing"
      ],
      "cycleSkills": {
       "stages": [
+       "bias",
+       "location",
+       "structure",
        "setup",
        "entry",
-       "risk",
-       "location",
-       "bias"
+       "risk"
       ],
       "skills": [
+       "mtf-bias-filter",
+       "daily-bias",
+       "levels-and-reactions",
+       "vwap-volume-profile",
+       "pullback-vs-reversal",
+       "bos-vs-choch",
        "rejection",
        "candle-reading",
        "momentum-and-volume",
        "top-down-entry",
        "invalidation",
        "take-profit",
-       "position-sizing",
-       "levels-and-reactions",
-       "vwap-volume-profile",
-       "mtf-bias-filter",
-       "daily-bias",
-       "pullback-vs-reversal",
-       "bos-vs-choch"
+       "position-sizing"
       ],
       "sections": [],
       "bytes": 61658,
@@ -3398,7 +3415,8 @@
      "cycleSkills": {
       "stages": [
        "management",
-       "bias"
+       "bias",
+       "structure"
       ],
       "skills": [
        "manage-position",
@@ -3516,8 +3534,8 @@
      "sha256:0742c949be00ed678472ff13d8236e22a4ca60303184e7a27fe042704a96f197 (35221 chars)"
     ],
     [
-     "head-prompt/cycle-skills-ed0128aa497d474ee52a9ca95e53ef57cd97b3ef7b0008eba775f39ac87a16b2.md",
-     "sha256:ed0128aa497d474ee52a9ca95e53ef57cd97b3ef7b0008eba775f39ac87a16b2 (62202 chars)"
+     "head-prompt/cycle-skills-acc1d10d8b50a7f8dabb291cdf146ec588ad2c7f9d9a6bccf578dda4dac71a91.md",
+     "sha256:acc1d10d8b50a7f8dabb291cdf146ec588ad2c7f9d9a6bccf578dda4dac71a91 (62202 chars)"
     ],
     [
      "journal.jsonl",
@@ -3671,7 +3689,7 @@
      "ran": [
       {
        "action": "trade",
-       "prompt": "sha256:7a2176bf2a123f689de22d735e12126ce139ccc4f1fd59caeaf6f460d6241ef7 (68756 chars)",
+       "prompt": "sha256:706536eb962d6c8b99fb5c9420339de448e1462678a106922356ca1115cb54a4 (68756 chars)",
        "result": "CYCLE RESULT: no-trade - nothing to take",
        "ok": true,
        "timedOut": false
@@ -3688,7 +3706,7 @@
       "FTH_CYCLE": "full",
       "FTH_CYCLE_BARS": "{\"MNQ\":\"2026-04-28T04:06:00.000Z\"}",
       "FTH_CYCLE_DESK": "market-structure-analyst,trend-momentum-analyst,volume-liquidity-analyst,risk-manager",
-      "FTH_CYCLE_SKILLS": "sha256:0332816a0cc8e326d25ae67d9c216b0e1bdb7ac8a59c2d279771e2372b37c75c (476 chars)",
+      "FTH_CYCLE_SKILLS": "sha256:ba41ec7f178859949e20c729fe6dbed424f3a1cab410500792b29c05e6767e55 (476 chars)",
       "FTH_CYCLE_TRANSCRIPT": "<home>/logs/<transcript2>.jsonl",
       "FTH_EARLY_CLOSE_DATES": "2026-11-27,2026-12-24,2027-11-26",
       "FTH_ENTRY_HOURS": "",
@@ -3892,6 +3910,12 @@
        "orders": [],
        "missingSkills": [],
        "embeddedSkills": [
+        "mtf-bias-filter",
+        "daily-bias",
+        "levels-and-reactions",
+        "vwap-volume-profile",
+        "pullback-vs-reversal",
+        "bos-vs-choch",
         "rejection",
         "cisd",
         "candle-reading",
@@ -3899,23 +3923,24 @@
         "top-down-entry",
         "invalidation",
         "take-profit",
-        "position-sizing",
-        "levels-and-reactions",
-        "vwap-volume-profile",
-        "mtf-bias-filter",
-        "daily-bias",
-        "pullback-vs-reversal",
-        "bos-vs-choch"
+        "position-sizing"
        ],
        "cycleSkills": {
         "stages": [
+         "bias",
+         "location",
+         "structure",
          "setup",
          "entry",
-         "risk",
-         "location",
-         "bias"
+         "risk"
         ],
         "skills": [
+         "mtf-bias-filter",
+         "daily-bias",
+         "levels-and-reactions",
+         "vwap-volume-profile",
+         "pullback-vs-reversal",
+         "bos-vs-choch",
          "rejection",
          "cisd",
          "candle-reading",
@@ -3923,13 +3948,7 @@
          "top-down-entry",
          "invalidation",
          "take-profit",
-         "position-sizing",
-         "levels-and-reactions",
-         "vwap-volume-profile",
-         "mtf-bias-filter",
-         "daily-bias",
-         "pullback-vs-reversal",
-         "bos-vs-choch"
+         "position-sizing"
         ],
         "sections": [],
         "bytes": 65060,
@@ -3980,7 +3999,7 @@
        "complete": true,
        "decided": true
       },
-      "prompt": "sha256:7a2176bf2a123f689de22d735e12126ce139ccc4f1fd59caeaf6f460d6241ef7 (68756 chars)",
+      "prompt": "sha256:706536eb962d6c8b99fb5c9420339de448e1462678a106922356ca1115cb54a4 (68756 chars)",
       "context": {
        "symbols": [
         {
@@ -4118,6 +4137,12 @@
        ],
        "cycleSkills": {
         "skills": [
+         "mtf-bias-filter",
+         "daily-bias",
+         "levels-and-reactions",
+         "vwap-volume-profile",
+         "pullback-vs-reversal",
+         "bos-vs-choch",
          "rejection",
          "cisd",
          "candle-reading",
@@ -4125,34 +4150,29 @@
          "top-down-entry",
          "invalidation",
          "take-profit",
-         "position-sizing",
-         "levels-and-reactions",
-         "vwap-volume-profile",
-         "mtf-bias-filter",
-         "daily-bias",
-         "pullback-vs-reversal",
-         "bos-vs-choch"
+         "position-sizing"
         ],
         "sections": [],
         "over": [],
         "why": [
+         "the trend rule",
+         "the day's bias",
+         "price at a key level",
+         "VWAP and value",
+         "price against the prevailing side (the Pullback line)",
+         "the last structure break",
          "a level rejected on the Setups to check",
          "a 3m or 5m CISD to time an entry",
          "a setup listed: its entry read",
-         "a setup listed: its stop, target and size",
-         "price at a key level",
-         "VWAP and value",
-         "the trend rule",
-         "the day's bias",
-         "price against the prevailing side (the Pullback line)",
-         "the last structure break"
+         "a setup listed: its stop, target and size"
         ],
         "stages": [
+         "bias",
+         "location",
+         "structure",
          "setup",
          "entry",
-         "risk",
-         "location",
-         "bias"
+         "risk"
         ],
         "bytes": 65060
        },
@@ -4206,7 +4226,8 @@
        "cycleSkills": {
         "stages": [
          "management",
-         "bias"
+         "bias",
+         "structure"
         ],
         "skills": [
          "manage-position",
@@ -4491,7 +4512,8 @@
         ],
         "stages": [
          "management",
-         "bias"
+         "bias",
+         "structure"
         ],
         "bytes": 34979
        },
@@ -4539,6 +4561,12 @@
      "orders": [],
      "missingSkills": [],
      "embeddedSkills": [
+      "mtf-bias-filter",
+      "daily-bias",
+      "levels-and-reactions",
+      "vwap-volume-profile",
+      "pullback-vs-reversal",
+      "bos-vs-choch",
       "rejection",
       "cisd",
       "candle-reading",
@@ -4546,23 +4574,24 @@
       "top-down-entry",
       "invalidation",
       "take-profit",
-      "position-sizing",
-      "levels-and-reactions",
-      "vwap-volume-profile",
-      "mtf-bias-filter",
-      "daily-bias",
-      "pullback-vs-reversal",
-      "bos-vs-choch"
+      "position-sizing"
      ],
      "cycleSkills": {
       "stages": [
+       "bias",
+       "location",
+       "structure",
        "setup",
        "entry",
-       "risk",
-       "location",
-       "bias"
+       "risk"
       ],
       "skills": [
+       "mtf-bias-filter",
+       "daily-bias",
+       "levels-and-reactions",
+       "vwap-volume-profile",
+       "pullback-vs-reversal",
+       "bos-vs-choch",
        "rejection",
        "cisd",
        "candle-reading",
@@ -4570,13 +4599,7 @@
        "top-down-entry",
        "invalidation",
        "take-profit",
-       "position-sizing",
-       "levels-and-reactions",
-       "vwap-volume-profile",
-       "mtf-bias-filter",
-       "daily-bias",
-       "pullback-vs-reversal",
-       "bos-vs-choch"
+       "position-sizing"
       ],
       "sections": [],
       "bytes": 65060,
@@ -4641,7 +4664,8 @@
      "cycleSkills": {
       "stages": [
        "management",
-       "bias"
+       "bias",
+       "structure"
       ],
       "skills": [
        "manage-position",
@@ -4739,8 +4763,8 @@
      "sha256:0742c949be00ed678472ff13d8236e22a4ca60303184e7a27fe042704a96f197 (35221 chars)"
     ],
     [
-     "head-prompt/cycle-skills-6e8299ae9915f10da3ec34364edd7ba44c92c6e261d0fc70154f33400a972caf.md",
-     "sha256:6e8299ae9915f10da3ec34364edd7ba44c92c6e261d0fc70154f33400a972caf (65648 chars)"
+     "head-prompt/cycle-skills-3fc61710546808d50894eb45918262e8a6674d57a9309af7dee0a571c556a938.md",
+     "sha256:3fc61710546808d50894eb45918262e8a6674d57a9309af7dee0a571c556a938 (65648 chars)"
     ],
     [
      "journal.jsonl",
@@ -4877,7 +4901,7 @@
      "ran": [
       {
        "action": "trade",
-       "prompt": "sha256:dec130f366b326c6af29b49119ff5931a89127f85cbd543af6089cf4f57d1df8 (68690 chars)",
+       "prompt": "sha256:d5e869d632c1c3ae86527b62ee95cb8228ad73c213d1208f92248f1cbbf9cf61 (68690 chars)",
        "result": "CYCLE RESULT: no-trade - nothing to take",
        "ok": true,
        "timedOut": false
@@ -4894,7 +4918,7 @@
       "FTH_CYCLE": "full",
       "FTH_CYCLE_BARS": "{\"MNQ\":\"2026-04-28T04:06:00.000Z\"}",
       "FTH_CYCLE_DESK": "market-structure-analyst,trend-momentum-analyst,volume-liquidity-analyst,risk-manager",
-      "FTH_CYCLE_SKILLS": "sha256:0332816a0cc8e326d25ae67d9c216b0e1bdb7ac8a59c2d279771e2372b37c75c (476 chars)",
+      "FTH_CYCLE_SKILLS": "sha256:ba41ec7f178859949e20c729fe6dbed424f3a1cab410500792b29c05e6767e55 (476 chars)",
       "FTH_CYCLE_TRANSCRIPT": "<home>/logs/<transcript3>.jsonl",
       "FTH_EARLY_CLOSE_DATES": "2026-11-27,2026-12-24,2027-11-26",
       "FTH_ENTRY_HOURS": "",
@@ -4960,7 +4984,7 @@
      "ran": [
       {
        "action": "trade",
-       "prompt": "sha256:1ca85362b87c60e7a95b2c4e3a0067ecf5e5e89410861ed87cb9cd0394199e65 (66197 chars)",
+       "prompt": "sha256:e80dcf6b790e4affdb2b901fd78e190ed815d5c2320174601f5bce333d0e4035 (66197 chars)",
        "result": "CYCLE RESULT: executed - fx_break long MNQ 1",
        "ok": true,
        "timedOut": false
@@ -4979,7 +5003,7 @@
       "FTH_CYCLE_CACHED": "risk-manager",
       "FTH_CYCLE_DESK": "market-structure-analyst,trend-momentum-analyst,volume-liquidity-analyst",
       "FTH_CYCLE_PHASE1": "sha256:382d258861f0a1e503af28b693e076f76ded653c08a9f09a8df8a4cac1670afe (424 chars)",
-      "FTH_CYCLE_SKILLS": "sha256:f5604b6b7a3898538b6e9de0dcbf2e401407266f4154b0b6e2c05e78e558fc93 (469 chars)",
+      "FTH_CYCLE_SKILLS": "sha256:711974f0c84b1d4206efd3ab2fd7282124f22270961f08d76c5c6bc6d50f6d33 (469 chars)",
       "FTH_CYCLE_TRANSCRIPT": "<home>/logs/<transcript4>.jsonl",
       "FTH_EARLY_CLOSE_DATES": "2026-11-27,2026-12-24,2027-11-26",
       "FTH_ENTRY_HOURS": "",
@@ -5186,6 +5210,12 @@
        "orders": [],
        "missingSkills": [],
        "embeddedSkills": [
+        "mtf-bias-filter",
+        "daily-bias",
+        "levels-and-reactions",
+        "vwap-volume-profile",
+        "pullback-vs-reversal",
+        "bos-vs-choch",
         "rejection",
         "cisd",
         "candle-reading",
@@ -5193,23 +5223,24 @@
         "top-down-entry",
         "invalidation",
         "take-profit",
-        "position-sizing",
-        "levels-and-reactions",
-        "vwap-volume-profile",
-        "mtf-bias-filter",
-        "daily-bias",
-        "pullback-vs-reversal",
-        "bos-vs-choch"
+        "position-sizing"
        ],
        "cycleSkills": {
         "stages": [
+         "bias",
+         "location",
+         "structure",
          "setup",
          "entry",
-         "risk",
-         "location",
-         "bias"
+         "risk"
         ],
         "skills": [
+         "mtf-bias-filter",
+         "daily-bias",
+         "levels-and-reactions",
+         "vwap-volume-profile",
+         "pullback-vs-reversal",
+         "bos-vs-choch",
          "rejection",
          "cisd",
          "candle-reading",
@@ -5217,13 +5248,7 @@
          "top-down-entry",
          "invalidation",
          "take-profit",
-         "position-sizing",
-         "levels-and-reactions",
-         "vwap-volume-profile",
-         "mtf-bias-filter",
-         "daily-bias",
-         "pullback-vs-reversal",
-         "bos-vs-choch"
+         "position-sizing"
         ],
         "sections": [],
         "bytes": 65060,
@@ -5274,7 +5299,7 @@
        "complete": true,
        "decided": true
       },
-      "prompt": "sha256:dec130f366b326c6af29b49119ff5931a89127f85cbd543af6089cf4f57d1df8 (68690 chars)",
+      "prompt": "sha256:d5e869d632c1c3ae86527b62ee95cb8228ad73c213d1208f92248f1cbbf9cf61 (68690 chars)",
       "context": {
        "symbols": [
         {
@@ -5412,6 +5437,12 @@
        ],
        "cycleSkills": {
         "skills": [
+         "mtf-bias-filter",
+         "daily-bias",
+         "levels-and-reactions",
+         "vwap-volume-profile",
+         "pullback-vs-reversal",
+         "bos-vs-choch",
          "rejection",
          "cisd",
          "candle-reading",
@@ -5419,34 +5450,29 @@
          "top-down-entry",
          "invalidation",
          "take-profit",
-         "position-sizing",
-         "levels-and-reactions",
-         "vwap-volume-profile",
-         "mtf-bias-filter",
-         "daily-bias",
-         "pullback-vs-reversal",
-         "bos-vs-choch"
+         "position-sizing"
         ],
         "sections": [],
         "over": [],
         "why": [
+         "the trend rule",
+         "the day's bias",
+         "price at a key level",
+         "VWAP and value",
+         "price against the prevailing side (the Pullback line)",
+         "the last structure break",
          "a level rejected on the Setups to check",
          "a 3m or 5m CISD to time an entry",
          "a setup listed: its entry read",
-         "a setup listed: its stop, target and size",
-         "price at a key level",
-         "VWAP and value",
-         "the trend rule",
-         "the day's bias",
-         "price against the prevailing side (the Pullback line)",
-         "the last structure break"
+         "a setup listed: its stop, target and size"
         ],
         "stages": [
+         "bias",
+         "location",
+         "structure",
          "setup",
          "entry",
-         "risk",
-         "location",
-         "bias"
+         "risk"
         ],
         "bytes": 65060
        },
@@ -5516,42 +5542,43 @@
         "trade-plan"
        ],
        "embeddedSkills": [
+        "mtf-bias-filter",
+        "daily-bias",
+        "levels-and-reactions",
+        "vwap-volume-profile",
+        "pullback-vs-reversal",
+        "bos-vs-choch",
         "rejection",
         "candle-reading",
         "momentum-and-volume",
         "top-down-entry",
         "invalidation",
         "take-profit",
-        "position-sizing",
-        "levels-and-reactions",
-        "vwap-volume-profile",
-        "mtf-bias-filter",
-        "daily-bias",
-        "pullback-vs-reversal",
-        "bos-vs-choch"
+        "position-sizing"
        ],
        "cycleSkills": {
         "stages": [
+         "bias",
+         "location",
+         "structure",
          "setup",
          "entry",
-         "risk",
-         "location",
-         "bias"
+         "risk"
         ],
         "skills": [
+         "mtf-bias-filter",
+         "daily-bias",
+         "levels-and-reactions",
+         "vwap-volume-profile",
+         "pullback-vs-reversal",
+         "bos-vs-choch",
          "rejection",
          "candle-reading",
          "momentum-and-volume",
          "top-down-entry",
          "invalidation",
          "take-profit",
-         "position-sizing",
-         "levels-and-reactions",
-         "vwap-volume-profile",
-         "mtf-bias-filter",
-         "daily-bias",
-         "pullback-vs-reversal",
-         "bos-vs-choch"
+         "position-sizing"
         ],
         "sections": [],
         "bytes": 61658,
@@ -5635,7 +5662,7 @@
        "complete": true,
        "decided": true
       },
-      "prompt": "sha256:1ca85362b87c60e7a95b2c4e3a0067ecf5e5e89410861ed87cb9cd0394199e65 (66197 chars)",
+      "prompt": "sha256:e80dcf6b790e4affdb2b901fd78e190ed815d5c2320174601f5bce333d0e4035 (66197 chars)",
       "context": {
        "symbols": [
         {
@@ -5847,39 +5874,40 @@
        ],
        "cycleSkills": {
         "skills": [
+         "mtf-bias-filter",
+         "daily-bias",
+         "levels-and-reactions",
+         "vwap-volume-profile",
+         "pullback-vs-reversal",
+         "bos-vs-choch",
          "rejection",
          "candle-reading",
          "momentum-and-volume",
          "top-down-entry",
          "invalidation",
          "take-profit",
-         "position-sizing",
-         "levels-and-reactions",
-         "vwap-volume-profile",
-         "mtf-bias-filter",
-         "daily-bias",
-         "pullback-vs-reversal",
-         "bos-vs-choch"
+         "position-sizing"
         ],
         "sections": [],
         "over": [],
         "why": [
-         "a level rejected on the Setups to check",
-         "a setup listed: its entry read",
-         "a setup listed: its stop, target and size",
-         "price at a key level",
-         "VWAP and value",
          "the trend rule",
          "the day's bias",
+         "price at a key level",
+         "VWAP and value",
          "price against the prevailing side (the Pullback line)",
-         "the last structure break"
+         "the last structure break",
+         "a level rejected on the Setups to check",
+         "a setup listed: its entry read",
+         "a setup listed: its stop, target and size"
         ],
         "stages": [
+         "bias",
+         "location",
+         "structure",
          "setup",
          "entry",
-         "risk",
-         "location",
-         "bias"
+         "risk"
         ],
         "bytes": 61658
        },
@@ -5933,7 +5961,8 @@
        "cycleSkills": {
         "stages": [
          "management",
-         "bias"
+         "bias",
+         "structure"
         ],
         "skills": [
          "manage-position",
@@ -6251,7 +6280,8 @@
         ],
         "stages": [
          "management",
-         "bias"
+         "bias",
+         "structure"
         ],
         "bytes": 34979
        },
@@ -6299,6 +6329,12 @@
      "orders": [],
      "missingSkills": [],
      "embeddedSkills": [
+      "mtf-bias-filter",
+      "daily-bias",
+      "levels-and-reactions",
+      "vwap-volume-profile",
+      "pullback-vs-reversal",
+      "bos-vs-choch",
       "rejection",
       "cisd",
       "candle-reading",
@@ -6306,23 +6342,24 @@
       "top-down-entry",
       "invalidation",
       "take-profit",
-      "position-sizing",
-      "levels-and-reactions",
-      "vwap-volume-profile",
-      "mtf-bias-filter",
-      "daily-bias",
-      "pullback-vs-reversal",
-      "bos-vs-choch"
+      "position-sizing"
      ],
      "cycleSkills": {
       "stages": [
+       "bias",
+       "location",
+       "structure",
        "setup",
        "entry",
-       "risk",
-       "location",
-       "bias"
+       "risk"
       ],
       "skills": [
+       "mtf-bias-filter",
+       "daily-bias",
+       "levels-and-reactions",
+       "vwap-volume-profile",
+       "pullback-vs-reversal",
+       "bos-vs-choch",
        "rejection",
        "cisd",
        "candle-reading",
@@ -6330,13 +6367,7 @@
        "top-down-entry",
        "invalidation",
        "take-profit",
-       "position-sizing",
-       "levels-and-reactions",
-       "vwap-volume-profile",
-       "mtf-bias-filter",
-       "daily-bias",
-       "pullback-vs-reversal",
-       "bos-vs-choch"
+       "position-sizing"
       ],
       "sections": [],
       "bytes": 65060,
@@ -6417,42 +6448,43 @@
       "trade-plan"
      ],
      "embeddedSkills": [
+      "mtf-bias-filter",
+      "daily-bias",
+      "levels-and-reactions",
+      "vwap-volume-profile",
+      "pullback-vs-reversal",
+      "bos-vs-choch",
       "rejection",
       "candle-reading",
       "momentum-and-volume",
       "top-down-entry",
       "invalidation",
       "take-profit",
-      "position-sizing",
-      "levels-and-reactions",
-      "vwap-volume-profile",
-      "mtf-bias-filter",
-      "daily-bias",
-      "pullback-vs-reversal",
-      "bos-vs-choch"
+      "position-sizing"
      ],
      "cycleSkills": {
       "stages": [
+       "bias",
+       "location",
+       "structure",
        "setup",
        "entry",
-       "risk",
-       "location",
-       "bias"
+       "risk"
       ],
       "skills": [
+       "mtf-bias-filter",
+       "daily-bias",
+       "levels-and-reactions",
+       "vwap-volume-profile",
+       "pullback-vs-reversal",
+       "bos-vs-choch",
        "rejection",
        "candle-reading",
        "momentum-and-volume",
        "top-down-entry",
        "invalidation",
        "take-profit",
-       "position-sizing",
-       "levels-and-reactions",
-       "vwap-volume-profile",
-       "mtf-bias-filter",
-       "daily-bias",
-       "pullback-vs-reversal",
-       "bos-vs-choch"
+       "position-sizing"
       ],
       "sections": [],
       "bytes": 61658,
@@ -6522,7 +6554,8 @@
      "cycleSkills": {
       "stages": [
        "management",
-       "bias"
+       "bias",
+       "structure"
       ],
       "skills": [
        "manage-position",
@@ -6653,8 +6686,8 @@
      "sha256:0742c949be00ed678472ff13d8236e22a4ca60303184e7a27fe042704a96f197 (35221 chars)"
     ],
     [
-     "head-prompt/cycle-skills-ed0128aa497d474ee52a9ca95e53ef57cd97b3ef7b0008eba775f39ac87a16b2.md",
-     "sha256:ed0128aa497d474ee52a9ca95e53ef57cd97b3ef7b0008eba775f39ac87a16b2 (62202 chars)"
+     "head-prompt/cycle-skills-acc1d10d8b50a7f8dabb291cdf146ec588ad2c7f9d9a6bccf578dda4dac71a91.md",
+     "sha256:acc1d10d8b50a7f8dabb291cdf146ec588ad2c7f9d9a6bccf578dda4dac71a91 (62202 chars)"
     ],
     [
      "journal.jsonl",
