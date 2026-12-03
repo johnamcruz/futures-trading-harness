@@ -47,7 +47,7 @@
  *   TABLE, STAGES, SECTIONS, SKILLS (every skill the table can embed), ATTEST_ENV ('FTH_CYCLE_SKILLS')
  *   openOf(state)                      an open position or a working entry in the account state
  *   factsOf({ state, briefings })      the table's entries that apply: [{ id, stage, facts, skills | section, why }]
- *   choose(root, facts, { budget, loaded })   { skills, sections, over, why, stages, bytes }: in stage order, in budget
+ *   choose(root, facts, { budget, loaded })   { skills, sections, over, why, stages, bytes, order }: in stage order, in budget (`order`: the skills and `section:<id>`s in the order filled, which the prompt text follows)
  *   budgetFor({ base, max, reserve })  the room a prompt of max bytes leaves the section (never below 0)
  *   fit(root, facts, { budget, base, max, reserve, loaded })   choose's choice whose whole prompt fits max
  *   situationText(root, chosen)        the prompt's section ('' for none; starts with a space)
@@ -115,16 +115,17 @@ const TABLE = Object.freeze([
   { id: 'trend', stage: 'bias', facts: ['trendRule'], skills: [setupSkill.bias], why: 'the trend rule', when: c => nonEmpty(c.flat) },
   { id: 'day', stage: 'bias', facts: ['today', 'overnight'], skills: [S.bias.priorRth], why: 'the day\'s bias', when: c => nonEmpty(c.briefings) },
   // Price against the prevailing side on the 15m (the Pullback line, trading/pullback-read.js): the skill that weighs its
-  // pieces, after the trend rule's skill and the day's bias (on a full budget they stay, it is named). Flat with entries
-  // allowed only (the entry decision); embedded, never required.
+  // pieces, in the structure stage, after the day's bias, location and flow (on a full budget they stay, it is named). Flat
+  // with entries allowed only (the entry decision); embedded, never required.
   { id: 'pullback', stage: 'structure', facts: ['pullback'], skills: ['pullback-vs-reversal'], why: 'price against the prevailing side (the Pullback line)', when: c => c.flat.some(b => isObj(m3Of(b).pullback)) },
   { id: 'structure', stage: 'structure', facts: ['lastBreak'], skills: [S.bias.break], why: 'the last structure break', when: c => c.briefings.some(b => isObj(m3Of(b).lastBreak) && isObj(m3Of(b).lastBreak.last)) },
   { id: 'window', stage: 'bias', facts: ['windowEntries'], skills: ['session-timing'], why: 'the window refuses entries', when: c => c.briefings.some(b => m3Of(b).windowEntries && m3Of(b).windowEntries !== 'allowed') },
   // P1: an MTF entry arm (replay only): the briefing's MTF record carries the arm; today's never does.
   { id: 'mtf', stage: 'setup', facts: ['mtfStructure'], skills: ['mtf-entry'], why: 'an MTF entry arm is on (the MTF candidate lines)', when: c => c.briefings.some(b => { const r = m3Of(b).mtfStructure; return isObj(r) && isObj(r.mode) && typeof r.mode.entryMode === 'string' && r.mode.entryMode !== 'today'; }) },
-  // The flow lines (values, words, swings, session path, the Level lines' values) are in the briefing: the skill's reading order, after the bias skills
-  // (a section, not the whole skill: the structure skills keep their room; the full skill is read with a lookup). In a managed cycle and, flat with entries
-  // allowed, an entry cycle. Embedded, never required.
+  // The flow lines (values, words, swings, session path, the Level lines' values) are in the briefing: the skill's reading order, in the flow
+  // stage (after the day's bias and location, before the structure skills: it is small, and who is in control is read before the structure; it can
+  // cost a structure skill its room, never the reverse). A section, not the whole skill; the full skill is read with a lookup. In a managed cycle and,
+  // flat with entries allowed, an entry cycle. Embedded, never required.
   { id: 'flow-open', stage: 'flow', facts: ['brokerFields'], section: 'flow', why: 'the briefing carries described broker bar fields (a position is open)', when: c => c.open && c.briefings.some(flowDescribed) },
   { id: 'flow', stage: 'flow', facts: ['brokerFields'], section: 'flow', why: 'the briefing carries described broker bar fields', when: c => c.flat.some(flowDescribed) },
 ].map(e => Object.freeze({ ...e, facts: Object.freeze(e.facts), ...(e.skills ? { skills: Object.freeze(e.skills) } : {}) })));
@@ -244,7 +245,9 @@ function situationText(root, chosen) {
   const over = (Array.isArray(c.over) ? c.over : []).filter(s => typeof s === 'string' && /^[a-z0-9-]+$/.test(s));
   const why = (Array.isArray(c.why) ? c.why : []).filter(s => typeof s === 'string');
   // The parts in the order the budget filled them (choose's `order`: the reading order, each section inside its stage), so the
-  // model reads the context before the setup; a choice without a matching order: the skills, then the sections.
+  // model reads the context before the setup; a choice without a matching order (any skill or section missing or repeated):
+  // the skills, then the sections. The declared section sits in the bias stage, so it may render before the intro line that
+  // names the skills (the intro leads the first run of skills, wherever that falls).
   const want = [...skills, ...sections.map(x => `section:${x}`)];
   const given = Array.isArray(c.order) ? c.order.filter(x => want.includes(x)) : [];
   const order = given.length === want.length && new Set(given).size === want.length ? given : want;

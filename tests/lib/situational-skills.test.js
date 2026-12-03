@@ -383,6 +383,12 @@ test('the rendered prompt text is in the reading order: each skill block and sec
   const kept = keptOf(tight).map(x => x === 'FLOW' ? t.indexOf('the reading order from your `flow-reading` skill') : x === 'declared' ? t.indexOf('For the Trend declared? line') : t.indexOf(`<skill name="${x}">`));
   assert.ok(kept.every(i => i >= 0) && [...kept].sort((a, b) => a - b).join() === kept.join());
   assert.ok(t.lastIndexOf('Also relevant now') > Math.max(...kept));
+  // The intro naming every skill occurs once, before the first skill run; the run after a section only continues with a newline.
+  assert.strictEqual(text.split('needs your skills').length - 1, 1, 'one intro, not one per run');
+  assert.ok(text.includes(`${SS.sectionOf(ROOT, SS.SECTIONS.flow)}\n\n<skill name="pullback-vs-reversal">`), 'the run after the flow section starts with a newline and its skill block');
+  // A partial order (one skill missing) is no order: skills, then sections, and no embedded skill is lost.
+  const partial = SS.situationText(ROOT, { skills: ['compression', 'candle-reading'], sections: ['declared'], order: ['compression', 'section:declared'], over: [], why: ['w'] });
+  assert.ok(partial.includes('<skill name="candle-reading">') && partial.includes('<skill name="compression">') && partial.indexOf('<skill name="candle-reading">') < partial.indexOf('Trend declared?'), 'a partial order falls back, losing nothing');
   // A choice without its order (the attestation tests'): skills, then sections, as before.
   assert.ok(SS.situationText(ROOT, { skills: ['compression'], sections: ['declared'], over: [], why: ['w'] }).indexOf('<skill name="compression">') < SS.situationText(ROOT, { skills: ['compression'], sections: ['declared'], over: [], why: ['w'] }).indexOf('Trend declared?'));
 });
