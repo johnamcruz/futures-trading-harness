@@ -19,7 +19,836 @@ Autonomous cycle.
   Your skills trade-session, multi-timeframe-analysis, trade-lifecycle, htf-to-ltf, confluence-counting, setup-judgment, trade-plan, and day-context are in your prompt, already loaded (don't load them again): decide by them, then run the trade-session skill for MNQ on account 7.
   Write the trader-process skill's PLAN (1 HTF to 9 Manage) before the result line.
   Full cycle: market-structure-analyst, trend-momentum-analyst, volume-liquidity-analyst and risk-manager (phase 1) as parallel subagents, plan from their reports, then risk-manager phase 2 on your plan, if any; the gate refuses an entry until all report and phase 2 approves.
-  This cycle's situation (a compression break on the Setups to check; a setup listed: its entry read; a setup listed: its stop, target and size; price at a key level; a liquidity sweep; VWAP and value; the Trend declared? line; the trend rule; the day's bias; price against the prevailing side (the Pullback line); the last structure break) needs your skills `compression`, `candle-reading`, `momentum-and-volume`, `top-down-entry`, `take-profit`, `position-sizing`, `levels-and-reactions`, `breakout-vs-fakeout`, `vwap-volume-profile`, `mtf-bias-filter`, `daily-bias`, `pullback-vs-reversal`, and `bos-vs-choch`: they are below, already loaded (don't load them again).
+  This cycle's situation (the Trend declared? line; the trend rule; the day's bias; price at a key level; a liquidity sweep; VWAP and value; price against the prevailing side (the Pullback line); the last structure break; a compression break on the Setups to check; a setup listed: its entry read; a setup listed: its stop, target and size) needs your skills `mtf-bias-filter`, `daily-bias`, `levels-and-reactions`, `breakout-vs-fakeout`, `vwap-volume-profile`, `pullback-vs-reversal`, `bos-vs-choch`, `compression`, `candle-reading`, `momentum-and-volume`, `top-down-entry`, `take-profit`, and `position-sizing`: they are below, already loaded (don't load them again).
+
+<skill name="mtf-bias-filter">
+# MTF Bias Filter
+
+## When to Use
+
+- Authoring or testing a rules strategy that should trade only with the
+  higher timeframe.
+
+## How It Works
+
+In a prop attempt the entry rule already holds the side (`htf-to-ltf`).
+
+### In rules (mechanical strategies)
+
+`mtf_bias(m)` is the multi-timeframe trend per bar in strategy rules (the
+`strategy-authoring` skill defines it).
+Add it to a strategy's rules
+to keep its trades with the higher timeframe, and backtest both versions:
+
+```yaml
+rules:
+  long:
+    - close crosses_above ema(20)
+    - mtf_bias(60) > 0          # the 1-hour trend is up
+    - mtf_bias(240) >= 0        # and the 4-hour isn't down
+```
+
+The ported strategies keep their source's rules (parity); try a filter in a
+copy (e.g.
+  `strategies/<name>_mtf/`) and compare the two with
+`scripts/backtest.js`.
+
+## Examples
+
+```text
+<name>      long at 21500.25, stop 21490.25 (40 ticks, $20.00 per MNQ), 4h DOWN
+<name>_mtf  same bar: mtf_bias(240) >= 0 fails -> no trade; compare both with scripts/backtest.js
+```
+</skill>
+
+<skill name="daily-bias">
+# Daily Bias
+
+Whether price is more likely up or down today, from the higher timeframes
+(the trend per timeframe: `multi-timeframe-analysis`).
+
+## When to Use
+
+- Premarket: the bias per timeframe and the levels of the day.
+- At the open and each 1h close: today's bias, step by step.
+
+## How It Works
+
+### The daily read
+
+Without `daily` the highest timeframe is the 4-hour: the alignment is then
+judged from it, and the plan says "no daily read".
+  Fetch the daily bars once
+a session (premarket) and reuse the file; if the fetch fails, go on without
+them rather than retrying.
+
+### The bias
+
+The `bias` (long, short, or neutral) weights the higher timeframes more
+(score out of ±max): use it for the game plan's headline.
+
+### The levels
+
+The prior RTH day's high and low and the 4h swings are in the briefing
+(`timeframe-sources`, `m3.swingTargets`); the daily swings only in
+`mtf_read`: no target read.
+
+### Today's bias, step by step
+
+1.
+  **Prior day's candle.** `day.priorRthCandle`: `dir`, `closeLocation`
+   (top third: buyers held it), `closeVsDayBefore` (beyond its high or low:
+   accepted that way; inside: no lean).
+  A holiday or early-close prior day
+   is a weak read.
+2.
+  **Price against the prior day.** `m3.location.priorRthRange`,
+   `m3.location.priorRthClose` (`above`, `below`, `at`),
+   `m3.location.priorValue`: above leans long, below short, inside value
+   two-sided.
+  Acceptance beyond the prior high or low is closes holding
+   there (`breakout`), not a wick (`breakout-vs-fakeout`).
+3.
+  **The open.** `m3.today.openVs`, `m3.today.openType` (a drive leans its
+   way, an open-auction is two-sided), and the overnight range
+   (`m3.overnight.high`, `m3.overnight.low`): the first levels accepted or
+   rejected.
+4.
+  **1h and 4h structure.** `h1.lastBreak.last` (`bos-vs-choch`),
+   `h1.h1.swingPattern`, `h1.h4.swingPattern`.
+  The higher one sets the
+   side; the 1h against it lowers the confidence.
+5.
+  **Regime.** `m3.regime.primary`: a trend backs its side; range or
+   transition does not.
+6.
+  **Write it.** Long, short or neutral; high when steps 1-5 all back it,
+   medium when one does not, low when two or more do not; the reasons by
+   step; the level that flips it.
+
+Flow (`flow-reading`) may back bias, never set it.
+
+**Flips intraday**: a 1h CHoCH against it, or closes back inside the prior
+range after a breakout of it.
+
+**Neutral**: expect two-sided trade; the range's extremes (prior range,
+value, overnight) are the better locations.
+
+The bias is a read: the trend rule (`multi-timeframe-analysis`) and the
+priority order (strategy-library) decide entries.
+  Against a trending 4h or 1h: no entry
+(never counter); it never points at a side the rule refuses.
+
+## Examples
+
+```text
+Daily UP, 4h UP, 1h UP, 15m DOWN; bias long (score 8 of ±10).
+-> Game plan headline: bias long.
+  The 4h swing high 21720.50 is the target above
+   (`target 4h swing 21720.50`), 69.50 points (278 ticks, $139.00 per MNQ) over 21651.00.
+```
+
+NQ, back-adjusted CSV prices:
+
+```text
+2023-04-28 09:30, trend rule 4h up: 1 prior day up, top third, above its day
+before's high; 2 inside prior value, under the prior close 16230.25; 3 inside the
+overnight 16168.00-16235.00; 4 4h HH/HL, 1h CHoCH down at 16188.00; 5 range.
+-> Long, low: the 4h sets the side; 2-5 do not back it.
+12:00: 2 above the prior range; 3 the overnight high 16235.00 accepted; 4 1h CHoCH
+up at 16235.00.
+  -> Long, medium (5 range).
+  Flips on closes back under 16252.25.
+```
+</skill>
+
+<skill name="levels-and-reactions">
+# Levels and Reactions
+
+## When to Use
+
+- Trader-process step 3: what is near price and how price behaved there.
+
+## How It Works
+
+A read, never a veto: the count decides (`confluence-counting`).
+  Thresholds are
+hypotheses; a missing field is `unknown`.
+
+**Levels**: prior RTH `day.priorRth.high`, `day.priorRth.low`,
+`day.priorRth.close`; overnight `m3.overnight.high`, `m3.overnight.low`;
+opening range `m3.today.openingRange` (the first 15 minutes from 09:30 ET;
+null until formed); IB `m3.today.ibHigh`, `m3.today.ibLow`; VWAP `m3.vwap.rth`,
+`m3.vwap.session` (`m3.vwap.applies`); prior value `day.priorProfile.vah`,
+`day.priorProfile.val`, `day.priorProfile.poc`; session value
+`m3.sessionProfile.vah`, `m3.sessionProfile.val`, `m3.sessionProfile.poc`;
+15m and 1h `m3.htfLevels` (`brokenAt` null: holds), `m3.untested1hSwings`;
+FVGs `m3.fvgs` (`fair-value-gaps`); round numbers: `round number` in
+`m3.nearestLiquidity` (the multiples of the family's configured step just
+above and below price; price on one: its `at`; a refused step: none, the
+reason in its `roundNumbers`).
+  Never the entry frame's (3m) swings, equal
+highs and lows or gaps: they are structure for the stop (`m3.swings`;
+(the last 4: `m3.liquidity.swingHighs`, `m3.liquidity.swingLows`);
+`invalidation`), not levels.
+
+**Resting liquidity** (stops cluster just beyond obvious levels).
+  Equal
+highs/lows: two of the last 12 confirmed swing highs (lows) within 0.1
+× ATR(14) of each other (a frame's own swings from the 15m up, 2 bars
+each side); the last 3 such pairs, each `taken` once
+traded through.
+  A flat top or bottom (bars side by side at the same high
+or low) is no swing, so it is in neither.
+  Targets: the next untested
+liquidity pool in the trade's direction.
+  Reversals follow a sweep,
+continuations a break.
+
+**Which matter now**: the nearest, `m3.nearestLiquidity.above` and
+`m3.nearestLiquidity.below` (in points and R); for a setup,
+`candidate.inTheWay` and `candidate.ahead` in its own R.
+  Where price sits:
+`m3.location.priorValue`, `m3.location.sessionValue`, `m3.vwap.side`.
+Hypothesis: levels a few ticks apart act as one zone.
+  Which kind matters
+(census, 15m rejections, both halves): the opening range, prior value and
+RTH VWAP held (+R), the IB lost (-0.22R/-0.19R).
+
+**Reactions**, on closed bars:
+
+- rejection: traded through, closed back (`rejection`; per timeframe
+  `m3.candles`, in rules strategy-rules);
+- acceptance: closes beyond that hold (`breakout-vs-fakeout`);
+- sweep: `breakout-vs-fakeout` (`m3.sweeps`);
+- none yet: not reached.
+  No reaction is not a rejection.
+- `Level` lines (the session profile's too): untouched, held,
+  held-absorbed = effort without result, swept-*; the POC: tested, crossed,
+  accepted, crossed-back.
+
+A level may be a first touch or a later one: say which, from the candles shown; else `unknown`.
+  No call until the close; wicks are information, not signals.
+
+## Examples
+
+```text
+Take: m3.vwap.rth 21520.50; lows 21520.75, 21519.50, 21521.00, closes back above.
+  Read: rejection,
+  3m rejected vwap rth up; the session VAH 2.6R ahead, a read.
+  For outweighs against -> take.
+Skip: short at 21481.25, prior VAL 21480.00 5 ticks below, inTheWay 0.3R.
+  No rejection read -> pass.
+  That level is a read, not the reason.
+Loser: rejection at prior RTH low 21402.00 (wick 21401.25); long at 21408.50, stop 21399.75
+  (8.75 pts = 35 ticks, $17.50 on 1 MNQ); a close at 21398.00, acceptance below.
+  -35 ticks, -$17.50.
+```
+</skill>
+
+<skill name="breakout-vs-fakeout">
+# Breakout vs Fakeout
+
+## When to Use
+
+- Trader-process step 3, price through or at a level
+  (`levels-and-reactions`).
+
+## How It Works
+
+A read, never a veto: the count decides (`confluence-counting`).
+  Thresholds are
+hypotheses; a missing field is `unknown`.
+
+- **Fakeout (sweep), computed**: `m3.sweeps`, a level traded through from
+  inside and closed back inside within 1-3 bars, in the last 10 bars:
+  `m3.sweeps[].name`, `m3.sweeps[].price`, `m3.sweeps[].key` (prior RTH
+  or overnight extreme), `m3.sweeps[].back`, `m3.sweeps[].bars`,
+  `m3.sweeps[].wick` (the extreme), `m3.sweeps[].close`,
+  `m3.sweeps[].wickShare` (the share of its range beyond the level).
+  Never by
+  eye.
+  Read: `swept <level>`.
+- **A candle's sweep** is another fact: a completed candle that traded
+  beyond its previous candle's high or low and closed back inside
+  (`sweep` in `m3.candles`), read as its relation
+  (`15m rejected previous 15m high down`; `rejection`).
+  Read its reaction
+  with `candle-reading`: its side, who took control, and context; a
+  `breakout` one is a breakout attempt, not a sweep.
+  Context, never
+  decided on alone.
+- **Acceptance (breakout)**: closes beyond that hold (hypothesis: two or
+  more).
+  Shown as a 15m or 1h swing with `brokenAt` set
+  (`m3.htfLevels`), or a location that changed
+  side (`m3.location.priorValue`, `m3.location.initialBalance`,
+  `m3.location.priorRthRange`).
+- **Retest**: after acceptance, a pullback whose closes stay beyond the
+  level.
+  Not computed: read the last 10 bars.
+- **Undecided**: one close beyond, or a wick still inside its 3 bars:
+  `unknown`.
+  No call before the close.
+
+**Evidence**: fading every sweep of the previous hour's high or low lost
+after costs (Train, F1, docs/research/mtf-setup-catalog.md).
+  Separately, on
+5,002 `m3.sweeps` events in real NQ 3m bars (tuned 2021-05 to 2022-12, checked
+2023-01 to 2024-06; mean R per event): faded, -0.05R; with the trend at a key
+level, +0.08R then +0.13R over about 168 events a half (interval holds zero);
+against it, -0.10R.
+  `wickShare` and `m3.participation` did not separate them; a
+re-entry or a flip after a stop-out made 0R.
+  Read a sweep alone as no reversal
+signal.
+  A first 3m close through the IB high on volume
+lost (F8A); its retest (F8B) was positive on 38 trades, interval straddling
+zero; level retests (F9) fired too rarely to say.
+
+## Examples
+
+```text
+Take: prior RTH high 21615.00; closes 21619.25, 21622.50, 21621.75; retest low 21615.75 held.
+  Read: acceptance, 3m broke prior rth high up; aligned, for outweighs against -> take.
+Skip: m3.sweeps: prior RTH high 21625.00, key, wick 21629.50, back in 1 bar.
+  Long at 21616.50:
+  a fakeout against the long, no acceptance read -> pass.
+  The swept high 0.6R ahead is a read.
+Loser: read acceptance (closes 21618.50, 21620.25); long at 21620.25, stop 21615.75
+  (4.50 pts = 18 ticks, $9.00 on 1 MNQ); low 21612.00, now a sweep (bars 3).
+  -18 ticks, -$9.00.
+```
+</skill>
+
+<skill name="vwap-volume-profile">
+# VWAP and Volume
+
+## When to Use
+
+- Deciding trend day vs rotation day.
+- Grading a breakout's participation.
+- Choosing pullback entry areas.
+- Placing targets and judging room: the next high or low volume node.
+
+## How It Works
+
+In an autonomous cycle the bar briefing (`bar_briefing`, the
+`bar-briefing` skill) holds this bar's VWAP, participation and profiles
+(`m3`, `day`): use it, and compute only what it doesn't hold.
+
+1.
+  **VWAP** from market-snapshot: `vwapSession` (anchored 18:00 ET, Globex) and
+   `vwapRth` (anchored 09:30 ET).
+  `vwapRth` is null before today's 09:30 ET
+   open and after 16:00 ET: use `vwapSession` then, as the strategy filters
+   do.
+  The briefing's `m3.vwap`: which VWAP applies now (`applies`: `rth`
+   or `session`), the distance in ATR(14) (`distanceAtr`), and the closes
+   crossing each VWAP in the last 30 bars (`rthCrossesLast30`,
+   `sessionCrossesLast30`; read the one that applies).
+   - Price above a rising RTH VWAP, with pullbacks holding it → buyers in
+     control; buy pullbacks to VWAP.
+   - Price crossing VWAP repeatedly → rotation day: a read against trend
+     entries; at a range day's edge the side's way, the rotation is the
+     location, not an against (`trend-vs-range`).
+   - Distance from VWAP in ATRs: a read, never a pass alone (far from
+     VWAP did no worse in the census).
+2.
+  **Relative volume**: the participation fields, as computed, are the
+   `momentum-and-volume` skill's.
+3.
+  **Volume profile.** Don't estimate it by hand: market-snapshot's
+   `volumeProfile` has three, computed from closed bars
+   (`scripts/lib/trading/volume-profile.js`):
+   - `priorRth`: the last complete RTH day.
+  The reference for the day; fixed.
+   - `session`: this Globex session from 18:00 ET, developing.
+   - `rolling`: the last 360 bars (`vpLookback`).
+
+   Each has `poc` (point of control: the most-traded price), `vah`/`val`
+   (the value area: 70% of the volume around the POC), `price` (above,
+   inside, or below value, from the exact levels: a shown VAH a tick under
+   price can still read inside), `fromPocAtr` ((price - POC) / ATR(14)),
+   and the nodes: `hvn` (high volume:
+   acceptance, where moves stall and rotate) and `lvn` (low volume:
+   rejection, where price moves fast), with the nearest above and below
+   (`hvnAbove`, `lvnBelow`, ...).
+  Strategies read the same levels as
+   `prior_poc prior_vah prior_val`, `session_*`, `vp_*(n)`, and the nodes.
+   - Open outside the prior value area, then back inside for two 30m
+     closes (a 15m close at :00 or :30) → rotation toward the far side:
+     reached in 45% of NQ cases, not 80% (3m closes unmeasured; a read,
+     never a forecast).
+   - Two closes outside value on above-average volume → value is moving;
+     the next HVN is taught as the stall, an LVN
+     beyond the entry is open air.
+   - Inside value with VWAP flat → rotation: with the 4h and 1h ranging,
+     only the 15m and declared side, from its VA edge.
+   - A POC at one end of a wide value area means the day trended: a weak
+     reference for the next day.
+   - HVN stalls and LVN runs are teaching, not shown on NQ (an LVN was
+     touched no more often than a copy of it shifted away): judge a node by
+     the reaction there (`levels-and-reactions`).
+   - `session` develops from the 18:00 ET Globex open and moves as it
+     builds: weigh it below the fixed prior-day levels; the briefing's
+     reads at it stand.
+  Its POC, VAH and VAL have `Level` lines: the entry
+     read pairs that location with the flow on the reaction candle there
+     (`flow-reading`).
+   - Levels are computed on a 100-row grid over the day's range, and shown
+     on the contract's tick (as in the briefing) for a harness bars file or
+     with `symbol`; otherwise to two decimals, between ticks: round to
+     `tickSize` before using one as an order price.
+
+   It is a bar-based approximation (each bar's volume spread evenly over its
+   range), not a tick-level profile.
+  Say so when you cite it.
+4.
+  **Volume climax**: the `absorption` skill.
+5.
+  **The day so far** (`m3.today`, from the 09:30 ET open; the prompt's
+   "day:" line says the same): the open against the prior RTH day
+   (`openVs`: inside the prior value area, outside value inside the range,
+   or outside the range), the `gap` from the prior close, the `openType`
+   (open-drive, open-test-drive, open-rejection-reverse, open-auction, from
+   the first 30 minutes), the initial balance (`ibHigh`, `ibLow`, the first
+   hour) and how far the day has gone past it (`extUp`, `extDown`), the
+   `dayType` so far (inside the initial balance; normal variation: one side
+   extended, under 2 IBs; trend: 2 IBs or more, or 1 from a narrow IB under
+   0.35 ADR; neutral: both sides), and the range against the average daily
+   range (`rangeVsAdr`, over 10 days).
+
+## Examples
+
+```text
+10:09 ET: MNQ opened 21462.50, below the prior day's VAL 21480.00
+(volumeProfile.priorRth: POC 21522.00, VAH 21560.00).
+  Two 3m closes back
+inside, 21486.00 and 21490.25 → reads value inside, 3m rejected prior val
+up; VAH 21560.00 is 69.75 points away (room, not the 45% rule); the POC at 21522.00 is the halfway mark.
+
+09:52 ET: 3m close above OR high, v = 2,140 vs OR average 1,180 (1.8×), price
+0.6 ATR above rising RTH VWAP → participation confirmed: 3m momentum up.
+
+11:30 ET: 6 crosses of RTH VWAP in 90 min, ADX 14 → rotation: a read against
+trend entries until a range break.
+```
+</skill>
+
+<skill name="pullback-vs-reversal">
+# Pullback vs Reversal
+
+## When to Use
+
+- Step 4, price against the higher-frame trend
+  (`trend-vs-range`).
+  Side: `htf-to-ltf`'s.
+- An open trade ("Trade read"); `manage-position` acts.
+- The nested read across timeframes (stages, entry models): the `MTF structure` lines, `bos-vs-choch`.
+
+## How It Works
+
+A read, never a veto: the count decides (`confluence-counting`).
+  Thresholds are
+hypotheses; a missing field is `unknown`.
+  "Last 10 bars": the prompt's `V`, `(c-o)`.
+
+| Sign | Pullback | Reversal | Field |
+|---|---|---|---|
+| HTF break | with the trend | a CHoCH against it | `m15.lastBreak.last`, `h1.lastBreak.last`; `Pullback` breaks |
+| Depth | up to about 50-62% of the leg (hypothesis) | past the impulse origin | flat: `Pullback` depth; in a trade: the Trade read; the Market state names the pullback only while the leg has never retraced past about 62% since its extreme, was never given back, and its 15m swing holds; the `Pullback` line prints regardless |
+| Swing | the leg's 15m/1h swing holds | a 3m close broke it | `Pullback` swings (closes since the extreme); `m3.htfLevels` `brokenAt` (since the swing formed) |
+| Volume, bars | falling, shrinking | rising, wide against it | `Pullback` volume, range vs the leg; last 10 bars |
+
+**Flat**: the `Pullback` line (price against the prevailing side on the
+15m) holds these pieces; weigh them with the confirmation at a level.
+  In a
+trade: the Trade read governs.
+
+**The pullback to a broken level** (15m read, 3m entry; up shown, down
+the mirror).
+  Start from the `Pullback` line (steps 6-7 outlive it).
+  BOS the
+side's way confirms, CHoCH against warns; a CISD reads as the same: the
+side's way as a BOS, against as a CHoCH, earlier (`cisd`).
+  Strong
+(`displacement` strong; an engulfing confirming candle, `engulfing`, is
+one: `cisd`) weighs more in the count: the CISD line's `strong` is its displacement's strength, not a pattern name
+(`candle-reading`); weak (no zone) weighs less and is
+never the composed setup read (`compose_check` takes a live strong one):
+
+1.
+  The 4h + 1h set the side (`htf-to-ltf`); never counter.
+2.
+  A 15m close breaks a level the side's way (`15m broke <level> up`,
+   `m15.lastBreak.last` BOS up): old resistance, now support.
+  The break
+   itself is a `breakout` setup; the pullback to it after is this read.
+3.
+  Price pulls back toward it: small counter candles inside the impulse
+   candle's range (`N in a row inside the <time> candle`: `compression`'s
+   pennant), `Pullback` volume falling, its 15m swing holding.
+  A 15m
+   `range` or `transition` here is the pause, not chop.
+  The class word
+   is the Market state line's (`trade-session`).
+  The label is no
+   evidence of resumption either.
+  The impulse (a 15m `displacement` the
+   side's way, or the CISD's `leg`) sets the leg: measure the pullback on
+   it (`fib-retracement`, the CISD's `ote`), depth and location only, never
+   an entry or a reversal zone.
+  Counter candles that don't engulf it: a
+   pullback forming, not a reversal (a 15m CISD or CHoCH against overrides:
+   wait, whatever the depth or the engulfing read); a counter candle engulfing it reads
+   as a CHoCH against: wait.
+  "Engulfs it": a counter 15m close back
+   through the impulse candle's body (long: below its open), whatever lies
+   between; the `engulfing` label and the CISD's `engulfing` compare only
+   the prior candle.
+  Printed proxies: the printed `inside the <time> candle <low>-<high>`
+   (the impulse candle's), the `Pullback` depth.
+4.
+  **The setup**: the 15m turn: a live strong 15m CISD, a 15m BOS, a 15m CHoCH
+   back or a 15m reaction at the level, the side's way → the pullback ended
+   on the 15m; no 15m BOS to wait for after a strong CISD, a CHoCH back or a
+   reaction; a 15m CHoCH back: the first 15m break back after the
+   pullback's break against (`m15.lastBreak.last` the side's way, known at
+   its close), the potential reversal of the pullback, the trend resuming;
+   a later 15m BOS: hold; a live strong 15m CISD on the CISD line is the setup read even when the last 15m
+   candle line shows no pattern (`15m cisd up|down`).
+  The level: the
+   broken one or a level next to it (the RTH VWAP, a 15m swing; within
+   about 0.25 x the 15m ATR, a hypothesis: one zone; `levels-and-reactions`).
+   A 15m rejection of the RTH VWAP or a 15m swing inside the zone (within
+   about 0.25 × the 15m ATR of the broken level) is the reaction; no
+   exact touch of the broken level is needed; the entry still needs the
+   3m BOS or CISD near value.
+   Composed as `15m cisd up` (true while live), or that 15m candle's read
+   (`15m rejected <level> up`: long-wick, engulfing or confirmed,
+   `candle-reading`; a BOS's breaking candle `15m broke <level> up`), true
+   only while it is the last 15m candle; `15m bos up` is a bias read.
+5.
+  A 3m CHoCH back the side's way: the 3m counter-move ended; watch for
+   the BOS or CISD; not the entry.
+  No BOS or CISD after it: no setup, pass.
+6.
+  **Entry**: the first 3m BOS or 3m CISD the side's way, near value
+   (the `Trend declared?` RTH VWAP or EMA20 within about ±0.5; + is the
+   side's way, a short's too), the step
+   4 read true now → compose on that bar: the setup `15m cisd up` (or the
+   15m candle's read), `3m bos up` in the bias step or `3m cisd up` in the
+   setup step (a 3m CISD is the entry as a 3m BOS is, no BOS to wait for
+   after it); a limit at its close, filled within `valid_bars`
+   (`trade-lifecycle`).
+  Never a limit back at the broken or the CHoCH
+   level.
+  The step 4 read gone: no setup until a new 15m read.
+  Unfilled
+   or run away: no chase.
+  Far past the level, no retest: late, not this
+   read's entry; a 15m BOS far past value (no 3m BOS or CISD near it):
+   late, not an entry; wait for the next pullback.
+7.
+  A 15m BOS the side's way after the entry: continuation confirmed →
+   hold.
+  After a failed pullback, a later 15m BOS is a new broken level:
+   its own pullback and steps 4-6 are the entry, never the BOS bar itself.
+8.
+  A 15m CHoCH or CISD against → this pullback failed, a reversal
+   attempt: wait for a new 15m turn the side's way (step 4); in a trade: the
+   Trade read (`manage-position`); never counter.
+  A 3m CHoCH or CISD
+   against inside it: the watch restarts.
+  Most of the leg given back, or
+   its 15m swing broken by a close: against in the count; a candle at the
+   level is no confirmation alone.
+  Past the printed leg origin: no
+   with-side read on that leg.
+
+**Close to it is a read.** The sequence is the reference picture, not a
+checklist: depth, the pause's shape, how near the level it stopped, the
+candle type and the distance to value weigh in the count
+(`confluence-counting`); a stop short of the level inside the zone, or no
+named candle, is no reason to wait (a strong 15m CISD or a 15m BOS is the read).
+  Three lines hold, whatever the count: the 4h + 1h side; a 15m CHoCH
+or CISD against → wait; the entry needs a 3m BOS or CISD the side's way
+and a true 15m setup read the side's way (`compose_check` requires the
+15m read; the 3m timing and the wait lines are yours).
+
+**Top-down** (`bos-vs-choch`): a 3m CHoCH against the side inside an
+intact 15m trend: a pullback starting, wait.
+  A 15m CHoCH inside an intact
+1h and 4h structure is a pullback.
+  On the 1h, not an HTF reversal: the
+leg's 15m pullback failed (step 8).
+  CHoCHs stacking up the timeframes
+(15m, then 1h) are a reversal developing; a 1h CHoCH against the trend
+weighs most: a reversal attempt, context only (never counter).
+The pullback ends with the setup (15m) the bias's way at a level
+(`rejection`, `breakout`, `fair-value-gaps`, `cisd`); its entry: step 6.
+A CISD (`cisd`) is an earlier sign than the CHoCH; depth in fib terms: `fib-retracement`.
+**Premium and discount** (`fib-retracement`): within a trend, pullbacks into discount
+(premium for shorts) are where continuation setups sit.
+
+**An open trade** ("Trade read": 15m structure, never 3m swings):
+
+- Under 2 weakening signs, no reversal: a pullback → hold.
+- Weakening: 2+ signs, one per kind (`failed extreme`: a 15m lower high;
+  `pushes fading`; `deep retrace`; `compression against`; `HTF flip`).
+- Reversal: a 15m break against, or a 15m `displacement` label through the swing.
+
+**Evidence** (docs/research/mtf-setup-catalog.md, docs/research/pullback-read-evidence.md):
+depth alone is no edge; buying a 50% or 62% retrace with the 4h trend lost
+after costs (F5).
+  In five years of strict-side pullbacks no candle,
+retest or engulfing-at-the-level read separated resumption from range
+or reversal beyond depth; the 15m label inside a pullback: AUC 0.44.
+  A
+limit back at the broken level earned less on both halves and missed the
+best runners (docs/research/retest-entry-study.md).
+  Entering at the 15m
+break back (BOS or CHoCH): -0.20R, 79% into the leg; at the first 3m BOS or CHoCH near
+value: +0.05R, n 69, interval spans 0.
+  The 3m BOS or CISD alone, and
+with the 15m CISD: unmeasured.
+  Depth was the one fact that separated outcomes; counter candles not
+engulfing the impulse: unmeasured.
+  Taught as the read, no edge shown.
+
+## Examples
+
+```text
+Take: long (4h, 1h up); 15m pullback to the broken prior RTH high 21500.00, inside candles, V
+  falling, swing 21462.50 holds; 15m turn: CISD up, strong (a bullish engulfing); 3m: BOS up,
+  RTH VWAP +0.3, near value -> strong setup: enter, a limit at the 3m close 21518.25.
+Watch: long; 15m pullback to 21500.00; 15m turn: CISD up, weak; 3m: CHoCH up -> watch.
+Wait: long; 15m pullback to 21500.00; 15m turn: none, a 15m CHoCH down -> wait; no short.
+Close: long; the pullback stopped at 21502.25 (no touch); 15m turn: rejected the RTH VWAP 21502.50
+  up (long-wick, still the last 15m); 3m: CISD up, RTH VWAP +0.4 -> enter: the lines hold.
+Pause: 4h, 1h up; after the 15m break up, 15m transition, inside candles, swing holds; the
+  Market state line prints the pullback -> class trend-up (the line's).
+Skip: 15m, then 1h CHoCH down, the 1h ranging; 15m swing low broken; wide down bars, rising V:
+  reversal attempt.
+  A long: the 1h CHoCH against is decisive -> pass.
+Loser: long at 21502.25, stop 21493.75 (8.50 pts = 34 ticks, $17.00 on 1 MNQ); a 15m close
+  back below 21500.00, then a 15m CHoCH down: failed, stopped: -34 ticks, -$17.00.
+  Wait; no short.
+Down: short (4h, 1h down); 15m pullback to the broken prior RTH low 21400.00; 15m turn: CISD
+  down, strong; 3m: BOS down, EMA20 +0.4 -> strong setup: enter, a limit at its close.
+Open: 15m push FAILED, pushes fading, no 15m break -> weakening.
+```
+</skill>
+
+<skill name="bos-vs-choch">
+# BOS vs CHoCH
+
+## When to Use
+
+- Trader-process steps 1 (HTF), 4 (Setup) and 9 (Manage): whenever a read
+  rests on a structure break.
+
+## How It Works
+
+A read, never a veto: the count decides (`confluence-counting`).
+  A missing field
+or a null break is `unknown`.
+
+The bar briefing holds the breaks.
+  The latest BOS or CHoCH (`lastBreak`)
+is computed there from confirmed swings: never call it by eye.
+
+**Swings.** Confirmed fractal swings (k=2: a pivot with 2 strictly lower
+highs or higher lows on each side, confirmed 2 bars later).
+  The same on
+3m bars and completed 15m and 1h candles (structure-events.js).
+  Fields:
+`m3.swings.high`, `m3.swings.low`, `m3.htfLevels` (15m and 1h swings),
+`m15.frame.swingPattern`, `h1.h1.swingPattern`.
+
+**Breaks.** A close strictly beyond the last confirmed swing not yet
+broken; each swing breaks once.
+  Only closes count, on completed candles.
+A wick through a swing that closes back inside is a sweep, not a break
+(the `breakout-vs-fakeout` skill).
+
+- BOS: a close beyond the last swing in the trend's direction.
+  In the
+  code, that is the previous break's direction (the first break too): a
+  continuation.
+- CHoCH: the first close beyond the last swing against it, an early
+  warning, not a reversal by itself (the `pullback-vs-reversal` skill).
+  CHoCH then BOS the same way: a confirmed transition; a reversal once a
+  close goes through the old leg's protected level.
+
+**Three layers** (owner): "1.
+  Internal structure: Small swings inside the
+larger market structure.
+  These can change without invalidating the main
+trend.
+  2.
+  Protected structure: The meaningful swing level protecting the
+current directional trend.
+  A break of this level carries greater
+structural significance.
+  3.
+  Price behavior: Whether price is trending,
+overlapping, consolidating, or repeatedly failing to continue."
+
+- Internal: the 3m k=2 swings and their BOS/CHoCH.
+  An internal CHoCH
+  against the leg while its protected level holds is pullback or
+  consolidation evidence, never a trend change.
+- Protected: the origin of the move that made the leg's last break its way
+  (the line's `HL` up, `LH` down); a close through it, past a tie, is the
+  only invalidation of the leg.
+  A CHoCH then BOS against it confirms a
+  transition (`CHoCH then BOS: transition confirmed`), the level unbroken;
+  a close through it makes the reversal (`reversal confirmed`).
+- Each break has a protected swing: a BOS holds until the leg's higher
+  low (lower high) breaks; a CHoCH holds until the low (high) that started
+  the shift breaks.
+  Only a close through it counts; a wick is not.
+- A CHoCH fails one way only (owner): a CLOSE through its ORIGIN, the
+  swing its move started from (CHoCH up: the low under it; CHoCH down:
+  the high above it).
+  Two levels, never mix them:
+  - a close back through the level the CHoCH BROKE -> early warning
+    only; the CHoCH still stands;
+  - a close through its ORIGIN -> the CHoCH is invalidated; the old
+    structure stands as before.
+  - a wick through either -> nothing.
+- Behavior: `behavior` (rotation/weakening/transition), 15m words.
+- A BOS stays labelled BOS after its protected swing breaks; the Market
+  state line's status (`holds` or `broken by a close`) decides what it
+  means now: a broken protected swing ends that BOS's trend read.
+  - `LH X broken by a close`, `range: no leg holds` or `transition` ->
+    the new side's swing is `new protected low Y`.
+  - `LH X broken by a close ..., closed back below`, any state -> a close
+    went through X, then one came back: X no longer protects; `the
+    break's high` is the swing above.
+  In a leg state the break failed
+    within 3 bars and the line keeps the leg's read.
+- Momentum (owner: "Displacement detects emerging pressure.
+  Failed
+  continuation detects loss of directional control."): the line's
+  warnings (`displacement down 2 bars ago broke internal low ...`, `no
+  new high for 30 min`) never end the leg; only its level does.
+
+**Multi-timeframe structure** (the two `MTF structure` lines under
+the `Market state` line, the runner's briefing).
+  `1h > 15m` (primary,
+timed on the 3m; the only `Entry:` clause) and `below: 15m > 3m`
+(context; no frame under it, so no `POTENTIAL`, `WEAKENING`,
+`REVERSING`).
+  The 4h is the Bias line's; no line prints a 4h stage.
+Each `stage` word is computed: copy it from its own line, never infer
+it, never carry it to another level.
+  Primary with the 1h up; mirror
+for down:
+
+| stage | printed when | means |
+|---|---|---|
+| `NONE` | no pullback open | nothing to read |
+| `POTENTIAL` | a 3m CHoCH down, the 1h protected low holding | a pullback may start: monitor |
+| `DEVELOPING` | a 15m CHoCH down | a 15m pullback forming: track its low; `Entry: none` |
+| `ESTABLISHED` | then a 15m BOS down | the 15m has turned against the 1h (CHoCH then BOS): a pullback only while the 1h protected low holds; says nothing about which way it resolves; watch the 3m; `Entry: none yet` |
+| `WEAKENING` | then a 3m CHoCH or CISD up | the first 3m sign back UP with the 1h (may fail: Reset): the aggressive model's condition met |
+| `REVERSING` | then a 3m BOS up | the 3m turn up confirmed: the balanced model's condition met (the default) |
+| `CONFIRMED REVERSAL` | a 15m close above the pullback's protected high | the pullback is over on the 15m; conservative: a fresh 3m CHoCH down, then a 3m BOS up |
+| `COMPLETED` | a 15m close above the 1h impulse high | the 1h trend continued: this pullback is finished |
+| `INVALIDATED` | a 1h close below the 1h protected low | that line's parent structure is broken: setup cancelled |
+
+- Reading direction: every level prints two words, never one for the
+  other: `<parent> structure UP|DOWN` (the parent's way) and `<frame>
+  pullback against the <parent>: UP|DOWN|NONE` (the pullback's way:
+  always opposite to that structure word; `NONE` = not pulling back).
+  Take each pair from its own line: 1h and 15m from the primary, 15m
+  and 3m from `below:`, whose phrase names its frame (`below 15m > 3m:
+  3m pullback against the 15m:`).
+  `15m structure UP ...
+  below 15m >
+  3m: 3m pullback against the 15m: DOWN` -> the 3m pullback runs down.
+- No stage predicts the outcome: a stage is where the structure is, not
+  where it goes.
+- Direction: the pullback runs AGAINST the parent.
+  Price has turned back
+  WITH the parent only at `WEAKENING`, `REVERSING`, `CONFIRMED
+  REVERSAL`; not at `POTENTIAL`, `DEVELOPING`, `ESTABLISHED`.
+  None is a
+  reversal of the parent; only `INVALIDATED` is, on its own line only.
+- Order: a 3m CHoCH or CISD up before `ESTABLISHED` is a 3m fact, not
+  `WEAKENING`.
+  A 15m break up printed while `ESTABLISHED` is the minor
+  high (`early weakening`) unless the line says `CONFIRMED REVERSAL`.
+- Reset: a 3m close below the pullback low after `WEAKENING` or
+  `REVERSING` -> `ESTABLISHED` again; the 3m turn is void.
+- `Entry:` (a fact, never an order, a wait or a filter; other setups
+  stand): `ready` names the model whose condition is met, since when,
+  and the structural stop: the structure's level, a fact, never an
+  order's stop (flat or not, an order's stop is the STOP line's).
+  `Entry: none: <why>` -> context only
+  (against the side, no side, a warning, the stop already traded).
+- `1h structure` is the 1h break record; the Bias line's 1h is the
+  trend read; they can differ, and the line says so: the side is the
+  Bias line's.
+  The `Pullback` line measures the trend rule's leg and
+  its own swings: a swing can be broken there and hold here; neither
+  changes the class word or the side.
+- Depth (`shallow` < 0.30, `moderate` < 0.75, `deep`, `breached`) is
+  context.
+
+**Fields**: `m3.lastBreak.last` and `m3.lastBreak.previous`; the same
+under `m15.lastBreak` and `h1.lastBreak` (`knownAt`: the candle's close);
+a 5m lane's briefing has it in its `bar` part.
+  Each: `kind` (`BOS` or
+`CHoCH`), `direction` (`up` or `down`), `level`, `barsAgo` (that
+timeframe's candles); the 3m ones and the 15m `last` also `protected`
+(`level`, `brokenAt`); the 3m and 15m `last` also `quality`, its
+strength (`displacement`).
+  The 4h has swings only (`h1.h4.swingPattern`).
+
+**By timeframe.** No one timeframe is the signal; read them top-down.
+
+| Timeframe | BOS | CHoCH |
+|---|---|---|
+| 3m, 5m | a candle fact only: never the setup, never a wait (unless a `Pullback` line is printed: `pullback-vs-reversal`) | a candle fact only (its swings are the stop's) |
+| 15m | the working structure continues | the working structure shifting: a deeper pullback, or a reversal starting |
+| 1h (4h swings) | the HTF trend continues | the strongest sign of an HTF trend change, not a reversal by itself: a BOS the new way confirms it |
+
+No single BOS or CHoCH classifies the market.
+
+A break against a trending 4h or 1h: the trend rule refuses it (never counter).
+CHoCHs stacking up the timeframes (15m, then 1h) are a reversal
+developing; a 1h CHoCH while the 4h and 1h agree is context.
+
+**In the PLAN.**
+
+- **1 HTF**: a 1h break is the side rule's, a 15m one structure
+  (`confluence-counting`).
+- **4 Setup**: a 15m (or higher) BOS the bias's way, or a pullback to a
+  level ending in the 15m turn the bias's way; never a 3m break.
+- **9 Manage**: a CHoCH against an open trade on its timeframe or higher
+  (15m, 1h) is significant (`invalidation`); a 3m one is noise.
+  The exit stays the trail.
+
+## Examples
+
+```text
+Take: 4h, 1h up, 1h and 15m BOS up; pullback to the RTH VWAP 21520.50; the 15m rejected it up.
+  Reads: 1h bos up, at vwap rth, 15m rejected vwap rth up, 3m close top.
+  Priority order: aligned -> take.
+Skip: 1h trending up; a 15m CHoCH down through 21512.50: a 15m pullback.
+  A short: against the 1h
+  trend (the trend rule refuses it, whatever CHoCH) -> pass.
+Loser: 4h up, 1h ranging; a 15m CHoCH down through 21560.00, then a 15m BOS down: against the 4h
+  (the trend rule refuses it).
+  A short at 21548.75 anyway, stop 21557.25 (8.50 pts = 34 ticks, $17.00 on 1 MNQ):
+  a 15m CHoCH up through 21562.50, price resumed up.
+  -34 ticks, -$17.00.
+```
+</skill>
 
 <skill name="compression">
 # Compression
@@ -624,835 +1453,6 @@ Plan: 1 MNQ, risk $35.
 compose record, a long on MNQ, stop 27.75 pts = 111 ticks ($55.50/MNQ contract):
 risk.max_risk_usd $300 -> maxSize 5; size 5, risk $277.50 = 5 x 111 ticks x $0.50/tick
 (the same stop on MES: 111 ticks x $1.25 = $138.75 a contract: maxSize 2, $277.50)
-```
-</skill>
-
-<skill name="levels-and-reactions">
-# Levels and Reactions
-
-## When to Use
-
-- Trader-process step 3: what is near price and how price behaved there.
-
-## How It Works
-
-A read, never a veto: the count decides (`confluence-counting`).
-  Thresholds are
-hypotheses; a missing field is `unknown`.
-
-**Levels**: prior RTH `day.priorRth.high`, `day.priorRth.low`,
-`day.priorRth.close`; overnight `m3.overnight.high`, `m3.overnight.low`;
-opening range `m3.today.openingRange` (the first 15 minutes from 09:30 ET;
-null until formed); IB `m3.today.ibHigh`, `m3.today.ibLow`; VWAP `m3.vwap.rth`,
-`m3.vwap.session` (`m3.vwap.applies`); prior value `day.priorProfile.vah`,
-`day.priorProfile.val`, `day.priorProfile.poc`; session value
-`m3.sessionProfile.vah`, `m3.sessionProfile.val`, `m3.sessionProfile.poc`;
-15m and 1h `m3.htfLevels` (`brokenAt` null: holds), `m3.untested1hSwings`;
-FVGs `m3.fvgs` (`fair-value-gaps`); round numbers: `round number` in
-`m3.nearestLiquidity` (the multiples of the family's configured step just
-above and below price; price on one: its `at`; a refused step: none, the
-reason in its `roundNumbers`).
-  Never the entry frame's (3m) swings, equal
-highs and lows or gaps: they are structure for the stop (`m3.swings`;
-(the last 4: `m3.liquidity.swingHighs`, `m3.liquidity.swingLows`);
-`invalidation`), not levels.
-
-**Resting liquidity** (stops cluster just beyond obvious levels).
-  Equal
-highs/lows: two of the last 12 confirmed swing highs (lows) within 0.1
-× ATR(14) of each other (a frame's own swings from the 15m up, 2 bars
-each side); the last 3 such pairs, each `taken` once
-traded through.
-  A flat top or bottom (bars side by side at the same high
-or low) is no swing, so it is in neither.
-  Targets: the next untested
-liquidity pool in the trade's direction.
-  Reversals follow a sweep,
-continuations a break.
-
-**Which matter now**: the nearest, `m3.nearestLiquidity.above` and
-`m3.nearestLiquidity.below` (in points and R); for a setup,
-`candidate.inTheWay` and `candidate.ahead` in its own R.
-  Where price sits:
-`m3.location.priorValue`, `m3.location.sessionValue`, `m3.vwap.side`.
-Hypothesis: levels a few ticks apart act as one zone.
-  Which kind matters
-(census, 15m rejections, both halves): the opening range, prior value and
-RTH VWAP held (+R), the IB lost (-0.22R/-0.19R).
-
-**Reactions**, on closed bars:
-
-- rejection: traded through, closed back (`rejection`; per timeframe
-  `m3.candles`, in rules strategy-rules);
-- acceptance: closes beyond that hold (`breakout-vs-fakeout`);
-- sweep: `breakout-vs-fakeout` (`m3.sweeps`);
-- none yet: not reached.
-  No reaction is not a rejection.
-- `Level` lines (the session profile's too): untouched, held,
-  held-absorbed = effort without result, swept-*; the POC: tested, crossed,
-  accepted, crossed-back.
-
-A level may be a first touch or a later one: say which, from the candles shown; else `unknown`.
-  No call until the close; wicks are information, not signals.
-
-## Examples
-
-```text
-Take: m3.vwap.rth 21520.50; lows 21520.75, 21519.50, 21521.00, closes back above.
-  Read: rejection,
-  3m rejected vwap rth up; the session VAH 2.6R ahead, a read.
-  For outweighs against -> take.
-Skip: short at 21481.25, prior VAL 21480.00 5 ticks below, inTheWay 0.3R.
-  No rejection read -> pass.
-  That level is a read, not the reason.
-Loser: rejection at prior RTH low 21402.00 (wick 21401.25); long at 21408.50, stop 21399.75
-  (8.75 pts = 35 ticks, $17.50 on 1 MNQ); a close at 21398.00, acceptance below.
-  -35 ticks, -$17.50.
-```
-</skill>
-
-<skill name="breakout-vs-fakeout">
-# Breakout vs Fakeout
-
-## When to Use
-
-- Trader-process step 3, price through or at a level
-  (`levels-and-reactions`).
-
-## How It Works
-
-A read, never a veto: the count decides (`confluence-counting`).
-  Thresholds are
-hypotheses; a missing field is `unknown`.
-
-- **Fakeout (sweep), computed**: `m3.sweeps`, a level traded through from
-  inside and closed back inside within 1-3 bars, in the last 10 bars:
-  `m3.sweeps[].name`, `m3.sweeps[].price`, `m3.sweeps[].key` (prior RTH
-  or overnight extreme), `m3.sweeps[].back`, `m3.sweeps[].bars`,
-  `m3.sweeps[].wick` (the extreme), `m3.sweeps[].close`,
-  `m3.sweeps[].wickShare` (the share of its range beyond the level).
-  Never by
-  eye.
-  Read: `swept <level>`.
-- **A candle's sweep** is another fact: a completed candle that traded
-  beyond its previous candle's high or low and closed back inside
-  (`sweep` in `m3.candles`), read as its relation
-  (`15m rejected previous 15m high down`; `rejection`).
-  Read its reaction
-  with `candle-reading`: its side, who took control, and context; a
-  `breakout` one is a breakout attempt, not a sweep.
-  Context, never
-  decided on alone.
-- **Acceptance (breakout)**: closes beyond that hold (hypothesis: two or
-  more).
-  Shown as a 15m or 1h swing with `brokenAt` set
-  (`m3.htfLevels`), or a location that changed
-  side (`m3.location.priorValue`, `m3.location.initialBalance`,
-  `m3.location.priorRthRange`).
-- **Retest**: after acceptance, a pullback whose closes stay beyond the
-  level.
-  Not computed: read the last 10 bars.
-- **Undecided**: one close beyond, or a wick still inside its 3 bars:
-  `unknown`.
-  No call before the close.
-
-**Evidence**: fading every sweep of the previous hour's high or low lost
-after costs (Train, F1, docs/research/mtf-setup-catalog.md).
-  Separately, on
-5,002 `m3.sweeps` events in real NQ 3m bars (tuned 2021-05 to 2022-12, checked
-2023-01 to 2024-06; mean R per event): faded, -0.05R; with the trend at a key
-level, +0.08R then +0.13R over about 168 events a half (interval holds zero);
-against it, -0.10R.
-  `wickShare` and `m3.participation` did not separate them; a
-re-entry or a flip after a stop-out made 0R.
-  Read a sweep alone as no reversal
-signal.
-  A first 3m close through the IB high on volume
-lost (F8A); its retest (F8B) was positive on 38 trades, interval straddling
-zero; level retests (F9) fired too rarely to say.
-
-## Examples
-
-```text
-Take: prior RTH high 21615.00; closes 21619.25, 21622.50, 21621.75; retest low 21615.75 held.
-  Read: acceptance, 3m broke prior rth high up; aligned, for outweighs against -> take.
-Skip: m3.sweeps: prior RTH high 21625.00, key, wick 21629.50, back in 1 bar.
-  Long at 21616.50:
-  a fakeout against the long, no acceptance read -> pass.
-  The swept high 0.6R ahead is a read.
-Loser: read acceptance (closes 21618.50, 21620.25); long at 21620.25, stop 21615.75
-  (4.50 pts = 18 ticks, $9.00 on 1 MNQ); low 21612.00, now a sweep (bars 3).
-  -18 ticks, -$9.00.
-```
-</skill>
-
-<skill name="vwap-volume-profile">
-# VWAP and Volume
-
-## When to Use
-
-- Deciding trend day vs rotation day.
-- Grading a breakout's participation.
-- Choosing pullback entry areas.
-- Placing targets and judging room: the next high or low volume node.
-
-## How It Works
-
-In an autonomous cycle the bar briefing (`bar_briefing`, the
-`bar-briefing` skill) holds this bar's VWAP, participation and profiles
-(`m3`, `day`): use it, and compute only what it doesn't hold.
-
-1.
-  **VWAP** from market-snapshot: `vwapSession` (anchored 18:00 ET, Globex) and
-   `vwapRth` (anchored 09:30 ET).
-  `vwapRth` is null before today's 09:30 ET
-   open and after 16:00 ET: use `vwapSession` then, as the strategy filters
-   do.
-  The briefing's `m3.vwap`: which VWAP applies now (`applies`: `rth`
-   or `session`), the distance in ATR(14) (`distanceAtr`), and the closes
-   crossing each VWAP in the last 30 bars (`rthCrossesLast30`,
-   `sessionCrossesLast30`; read the one that applies).
-   - Price above a rising RTH VWAP, with pullbacks holding it → buyers in
-     control; buy pullbacks to VWAP.
-   - Price crossing VWAP repeatedly → rotation day: a read against trend
-     entries; at a range day's edge the side's way, the rotation is the
-     location, not an against (`trend-vs-range`).
-   - Distance from VWAP in ATRs: a read, never a pass alone (far from
-     VWAP did no worse in the census).
-2.
-  **Relative volume**: the participation fields, as computed, are the
-   `momentum-and-volume` skill's.
-3.
-  **Volume profile.** Don't estimate it by hand: market-snapshot's
-   `volumeProfile` has three, computed from closed bars
-   (`scripts/lib/trading/volume-profile.js`):
-   - `priorRth`: the last complete RTH day.
-  The reference for the day; fixed.
-   - `session`: this Globex session from 18:00 ET, developing.
-   - `rolling`: the last 360 bars (`vpLookback`).
-
-   Each has `poc` (point of control: the most-traded price), `vah`/`val`
-   (the value area: 70% of the volume around the POC), `price` (above,
-   inside, or below value, from the exact levels: a shown VAH a tick under
-   price can still read inside), `fromPocAtr` ((price - POC) / ATR(14)),
-   and the nodes: `hvn` (high volume:
-   acceptance, where moves stall and rotate) and `lvn` (low volume:
-   rejection, where price moves fast), with the nearest above and below
-   (`hvnAbove`, `lvnBelow`, ...).
-  Strategies read the same levels as
-   `prior_poc prior_vah prior_val`, `session_*`, `vp_*(n)`, and the nodes.
-   - Open outside the prior value area, then back inside for two 30m
-     closes (a 15m close at :00 or :30) → rotation toward the far side:
-     reached in 45% of NQ cases, not 80% (3m closes unmeasured; a read,
-     never a forecast).
-   - Two closes outside value on above-average volume → value is moving;
-     the next HVN is taught as the stall, an LVN
-     beyond the entry is open air.
-   - Inside value with VWAP flat → rotation: with the 4h and 1h ranging,
-     only the 15m and declared side, from its VA edge.
-   - A POC at one end of a wide value area means the day trended: a weak
-     reference for the next day.
-   - HVN stalls and LVN runs are teaching, not shown on NQ (an LVN was
-     touched no more often than a copy of it shifted away): judge a node by
-     the reaction there (`levels-and-reactions`).
-   - `session` develops from the 18:00 ET Globex open and moves as it
-     builds: weigh it below the fixed prior-day levels; the briefing's
-     reads at it stand.
-  Its POC, VAH and VAL have `Level` lines: the entry
-     read pairs that location with the flow on the reaction candle there
-     (`flow-reading`).
-   - Levels are computed on a 100-row grid over the day's range, and shown
-     on the contract's tick (as in the briefing) for a harness bars file or
-     with `symbol`; otherwise to two decimals, between ticks: round to
-     `tickSize` before using one as an order price.
-
-   It is a bar-based approximation (each bar's volume spread evenly over its
-   range), not a tick-level profile.
-  Say so when you cite it.
-4.
-  **Volume climax**: the `absorption` skill.
-5.
-  **The day so far** (`m3.today`, from the 09:30 ET open; the prompt's
-   "day:" line says the same): the open against the prior RTH day
-   (`openVs`: inside the prior value area, outside value inside the range,
-   or outside the range), the `gap` from the prior close, the `openType`
-   (open-drive, open-test-drive, open-rejection-reverse, open-auction, from
-   the first 30 minutes), the initial balance (`ibHigh`, `ibLow`, the first
-   hour) and how far the day has gone past it (`extUp`, `extDown`), the
-   `dayType` so far (inside the initial balance; normal variation: one side
-   extended, under 2 IBs; trend: 2 IBs or more, or 1 from a narrow IB under
-   0.35 ADR; neutral: both sides), and the range against the average daily
-   range (`rangeVsAdr`, over 10 days).
-
-## Examples
-
-```text
-10:09 ET: MNQ opened 21462.50, below the prior day's VAL 21480.00
-(volumeProfile.priorRth: POC 21522.00, VAH 21560.00).
-  Two 3m closes back
-inside, 21486.00 and 21490.25 → reads value inside, 3m rejected prior val
-up; VAH 21560.00 is 69.75 points away (room, not the 45% rule); the POC at 21522.00 is the halfway mark.
-
-09:52 ET: 3m close above OR high, v = 2,140 vs OR average 1,180 (1.8×), price
-0.6 ATR above rising RTH VWAP → participation confirmed: 3m momentum up.
-
-11:30 ET: 6 crosses of RTH VWAP in 90 min, ADX 14 → rotation: a read against
-trend entries until a range break.
-```
-</skill>
-
-<skill name="mtf-bias-filter">
-# MTF Bias Filter
-
-## When to Use
-
-- Authoring or testing a rules strategy that should trade only with the
-  higher timeframe.
-
-## How It Works
-
-In a prop attempt the entry rule already holds the side (`htf-to-ltf`).
-
-### In rules (mechanical strategies)
-
-`mtf_bias(m)` is the multi-timeframe trend per bar in strategy rules (the
-`strategy-authoring` skill defines it).
-Add it to a strategy's rules
-to keep its trades with the higher timeframe, and backtest both versions:
-
-```yaml
-rules:
-  long:
-    - close crosses_above ema(20)
-    - mtf_bias(60) > 0          # the 1-hour trend is up
-    - mtf_bias(240) >= 0        # and the 4-hour isn't down
-```
-
-The ported strategies keep their source's rules (parity); try a filter in a
-copy (e.g.
-  `strategies/<name>_mtf/`) and compare the two with
-`scripts/backtest.js`.
-
-## Examples
-
-```text
-<name>      long at 21500.25, stop 21490.25 (40 ticks, $20.00 per MNQ), 4h DOWN
-<name>_mtf  same bar: mtf_bias(240) >= 0 fails -> no trade; compare both with scripts/backtest.js
-```
-</skill>
-
-<skill name="daily-bias">
-# Daily Bias
-
-Whether price is more likely up or down today, from the higher timeframes
-(the trend per timeframe: `multi-timeframe-analysis`).
-
-## When to Use
-
-- Premarket: the bias per timeframe and the levels of the day.
-- At the open and each 1h close: today's bias, step by step.
-
-## How It Works
-
-### The daily read
-
-Without `daily` the highest timeframe is the 4-hour: the alignment is then
-judged from it, and the plan says "no daily read".
-  Fetch the daily bars once
-a session (premarket) and reuse the file; if the fetch fails, go on without
-them rather than retrying.
-
-### The bias
-
-The `bias` (long, short, or neutral) weights the higher timeframes more
-(score out of ±max): use it for the game plan's headline.
-
-### The levels
-
-The prior RTH day's high and low and the 4h swings are in the briefing
-(`timeframe-sources`, `m3.swingTargets`); the daily swings only in
-`mtf_read`: no target read.
-
-### Today's bias, step by step
-
-1.
-  **Prior day's candle.** `day.priorRthCandle`: `dir`, `closeLocation`
-   (top third: buyers held it), `closeVsDayBefore` (beyond its high or low:
-   accepted that way; inside: no lean).
-  A holiday or early-close prior day
-   is a weak read.
-2.
-  **Price against the prior day.** `m3.location.priorRthRange`,
-   `m3.location.priorRthClose` (`above`, `below`, `at`),
-   `m3.location.priorValue`: above leans long, below short, inside value
-   two-sided.
-  Acceptance beyond the prior high or low is closes holding
-   there (`breakout`), not a wick (`breakout-vs-fakeout`).
-3.
-  **The open.** `m3.today.openVs`, `m3.today.openType` (a drive leans its
-   way, an open-auction is two-sided), and the overnight range
-   (`m3.overnight.high`, `m3.overnight.low`): the first levels accepted or
-   rejected.
-4.
-  **1h and 4h structure.** `h1.lastBreak.last` (`bos-vs-choch`),
-   `h1.h1.swingPattern`, `h1.h4.swingPattern`.
-  The higher one sets the
-   side; the 1h against it lowers the confidence.
-5.
-  **Regime.** `m3.regime.primary`: a trend backs its side; range or
-   transition does not.
-6.
-  **Write it.** Long, short or neutral; high when steps 1-5 all back it,
-   medium when one does not, low when two or more do not; the reasons by
-   step; the level that flips it.
-
-Flow (`flow-reading`) may back bias, never set it.
-
-**Flips intraday**: a 1h CHoCH against it, or closes back inside the prior
-range after a breakout of it.
-
-**Neutral**: expect two-sided trade; the range's extremes (prior range,
-value, overnight) are the better locations.
-
-The bias is a read: the trend rule (`multi-timeframe-analysis`) and the
-priority order (strategy-library) decide entries.
-  Against a trending 4h or 1h: no entry
-(never counter); it never points at a side the rule refuses.
-
-## Examples
-
-```text
-Daily UP, 4h UP, 1h UP, 15m DOWN; bias long (score 8 of ±10).
--> Game plan headline: bias long.
-  The 4h swing high 21720.50 is the target above
-   (`target 4h swing 21720.50`), 69.50 points (278 ticks, $139.00 per MNQ) over 21651.00.
-```
-
-NQ, back-adjusted CSV prices:
-
-```text
-2023-04-28 09:30, trend rule 4h up: 1 prior day up, top third, above its day
-before's high; 2 inside prior value, under the prior close 16230.25; 3 inside the
-overnight 16168.00-16235.00; 4 4h HH/HL, 1h CHoCH down at 16188.00; 5 range.
--> Long, low: the 4h sets the side; 2-5 do not back it.
-12:00: 2 above the prior range; 3 the overnight high 16235.00 accepted; 4 1h CHoCH
-up at 16235.00.
-  -> Long, medium (5 range).
-  Flips on closes back under 16252.25.
-```
-</skill>
-
-<skill name="pullback-vs-reversal">
-# Pullback vs Reversal
-
-## When to Use
-
-- Step 4, price against the higher-frame trend
-  (`trend-vs-range`).
-  Side: `htf-to-ltf`'s.
-- An open trade ("Trade read"); `manage-position` acts.
-- The nested read across timeframes (stages, entry models): the `MTF structure` lines, `bos-vs-choch`.
-
-## How It Works
-
-A read, never a veto: the count decides (`confluence-counting`).
-  Thresholds are
-hypotheses; a missing field is `unknown`.
-  "Last 10 bars": the prompt's `V`, `(c-o)`.
-
-| Sign | Pullback | Reversal | Field |
-|---|---|---|---|
-| HTF break | with the trend | a CHoCH against it | `m15.lastBreak.last`, `h1.lastBreak.last`; `Pullback` breaks |
-| Depth | up to about 50-62% of the leg (hypothesis) | past the impulse origin | flat: `Pullback` depth; in a trade: the Trade read; the Market state names the pullback only while the leg has never retraced past about 62% since its extreme, was never given back, and its 15m swing holds; the `Pullback` line prints regardless |
-| Swing | the leg's 15m/1h swing holds | a 3m close broke it | `Pullback` swings (closes since the extreme); `m3.htfLevels` `brokenAt` (since the swing formed) |
-| Volume, bars | falling, shrinking | rising, wide against it | `Pullback` volume, range vs the leg; last 10 bars |
-
-**Flat**: the `Pullback` line (price against the prevailing side on the
-15m) holds these pieces; weigh them with the confirmation at a level.
-  In a
-trade: the Trade read governs.
-
-**The pullback to a broken level** (15m read, 3m entry; up shown, down
-the mirror).
-  Start from the `Pullback` line (steps 6-7 outlive it).
-  BOS the
-side's way confirms, CHoCH against warns; a CISD reads as the same: the
-side's way as a BOS, against as a CHoCH, earlier (`cisd`).
-  Strong
-(`displacement` strong; an engulfing confirming candle, `engulfing`, is
-one: `cisd`) weighs more in the count: the CISD line's `strong` is its displacement's strength, not a pattern name
-(`candle-reading`); weak (no zone) weighs less and is
-never the composed setup read (`compose_check` takes a live strong one):
-
-1.
-  The 4h + 1h set the side (`htf-to-ltf`); never counter.
-2.
-  A 15m close breaks a level the side's way (`15m broke <level> up`,
-   `m15.lastBreak.last` BOS up): old resistance, now support.
-  The break
-   itself is a `breakout` setup; the pullback to it after is this read.
-3.
-  Price pulls back toward it: small counter candles inside the impulse
-   candle's range (`N in a row inside the <time> candle`: `compression`'s
-   pennant), `Pullback` volume falling, its 15m swing holding.
-  A 15m
-   `range` or `transition` here is the pause, not chop.
-  The class word
-   is the Market state line's (`trade-session`).
-  The label is no
-   evidence of resumption either.
-  The impulse (a 15m `displacement` the
-   side's way, or the CISD's `leg`) sets the leg: measure the pullback on
-   it (`fib-retracement`, the CISD's `ote`), depth and location only, never
-   an entry or a reversal zone.
-  Counter candles that don't engulf it: a
-   pullback forming, not a reversal (a 15m CISD or CHoCH against overrides:
-   wait, whatever the depth or the engulfing read); a counter candle engulfing it reads
-   as a CHoCH against: wait.
-  "Engulfs it": a counter 15m close back
-   through the impulse candle's body (long: below its open), whatever lies
-   between; the `engulfing` label and the CISD's `engulfing` compare only
-   the prior candle.
-  Printed proxies: the printed `inside the <time> candle <low>-<high>`
-   (the impulse candle's), the `Pullback` depth.
-4.
-  **The setup**: the 15m turn: a live strong 15m CISD, a 15m BOS, a 15m CHoCH
-   back or a 15m reaction at the level, the side's way → the pullback ended
-   on the 15m; no 15m BOS to wait for after a strong CISD, a CHoCH back or a
-   reaction; a 15m CHoCH back: the first 15m break back after the
-   pullback's break against (`m15.lastBreak.last` the side's way, known at
-   its close), the potential reversal of the pullback, the trend resuming;
-   a later 15m BOS: hold; a live strong 15m CISD on the CISD line is the setup read even when the last 15m
-   candle line shows no pattern (`15m cisd up|down`).
-  The level: the
-   broken one or a level next to it (the RTH VWAP, a 15m swing; within
-   about 0.25 x the 15m ATR, a hypothesis: one zone; `levels-and-reactions`).
-   A 15m rejection of the RTH VWAP or a 15m swing inside the zone (within
-   about 0.25 × the 15m ATR of the broken level) is the reaction; no
-   exact touch of the broken level is needed; the entry still needs the
-   3m BOS or CISD near value.
-   Composed as `15m cisd up` (true while live), or that 15m candle's read
-   (`15m rejected <level> up`: long-wick, engulfing or confirmed,
-   `candle-reading`; a BOS's breaking candle `15m broke <level> up`), true
-   only while it is the last 15m candle; `15m bos up` is a bias read.
-5.
-  A 3m CHoCH back the side's way: the 3m counter-move ended; watch for
-   the BOS or CISD; not the entry.
-  No BOS or CISD after it: no setup, pass.
-6.
-  **Entry**: the first 3m BOS or 3m CISD the side's way, near value
-   (the `Trend declared?` RTH VWAP or EMA20 within about ±0.5; + is the
-   side's way, a short's too), the step
-   4 read true now → compose on that bar: the setup `15m cisd up` (or the
-   15m candle's read), `3m bos up` in the bias step or `3m cisd up` in the
-   setup step (a 3m CISD is the entry as a 3m BOS is, no BOS to wait for
-   after it); a limit at its close, filled within `valid_bars`
-   (`trade-lifecycle`).
-  Never a limit back at the broken or the CHoCH
-   level.
-  The step 4 read gone: no setup until a new 15m read.
-  Unfilled
-   or run away: no chase.
-  Far past the level, no retest: late, not this
-   read's entry; a 15m BOS far past value (no 3m BOS or CISD near it):
-   late, not an entry; wait for the next pullback.
-7.
-  A 15m BOS the side's way after the entry: continuation confirmed →
-   hold.
-  After a failed pullback, a later 15m BOS is a new broken level:
-   its own pullback and steps 4-6 are the entry, never the BOS bar itself.
-8.
-  A 15m CHoCH or CISD against → this pullback failed, a reversal
-   attempt: wait for a new 15m turn the side's way (step 4); in a trade: the
-   Trade read (`manage-position`); never counter.
-  A 3m CHoCH or CISD
-   against inside it: the watch restarts.
-  Most of the leg given back, or
-   its 15m swing broken by a close: against in the count; a candle at the
-   level is no confirmation alone.
-  Past the printed leg origin: no
-   with-side read on that leg.
-
-**Close to it is a read.** The sequence is the reference picture, not a
-checklist: depth, the pause's shape, how near the level it stopped, the
-candle type and the distance to value weigh in the count
-(`confluence-counting`); a stop short of the level inside the zone, or no
-named candle, is no reason to wait (a strong 15m CISD or a 15m BOS is the read).
-  Three lines hold, whatever the count: the 4h + 1h side; a 15m CHoCH
-or CISD against → wait; the entry needs a 3m BOS or CISD the side's way
-and a true 15m setup read the side's way (`compose_check` requires the
-15m read; the 3m timing and the wait lines are yours).
-
-**Top-down** (`bos-vs-choch`): a 3m CHoCH against the side inside an
-intact 15m trend: a pullback starting, wait.
-  A 15m CHoCH inside an intact
-1h and 4h structure is a pullback.
-  On the 1h, not an HTF reversal: the
-leg's 15m pullback failed (step 8).
-  CHoCHs stacking up the timeframes
-(15m, then 1h) are a reversal developing; a 1h CHoCH against the trend
-weighs most: a reversal attempt, context only (never counter).
-The pullback ends with the setup (15m) the bias's way at a level
-(`rejection`, `breakout`, `fair-value-gaps`, `cisd`); its entry: step 6.
-A CISD (`cisd`) is an earlier sign than the CHoCH; depth in fib terms: `fib-retracement`.
-**Premium and discount** (`fib-retracement`): within a trend, pullbacks into discount
-(premium for shorts) are where continuation setups sit.
-
-**An open trade** ("Trade read": 15m structure, never 3m swings):
-
-- Under 2 weakening signs, no reversal: a pullback → hold.
-- Weakening: 2+ signs, one per kind (`failed extreme`: a 15m lower high;
-  `pushes fading`; `deep retrace`; `compression against`; `HTF flip`).
-- Reversal: a 15m break against, or a 15m `displacement` label through the swing.
-
-**Evidence** (docs/research/mtf-setup-catalog.md, docs/research/pullback-read-evidence.md):
-depth alone is no edge; buying a 50% or 62% retrace with the 4h trend lost
-after costs (F5).
-  In five years of strict-side pullbacks no candle,
-retest or engulfing-at-the-level read separated resumption from range
-or reversal beyond depth; the 15m label inside a pullback: AUC 0.44.
-  A
-limit back at the broken level earned less on both halves and missed the
-best runners (docs/research/retest-entry-study.md).
-  Entering at the 15m
-break back (BOS or CHoCH): -0.20R, 79% into the leg; at the first 3m BOS or CHoCH near
-value: +0.05R, n 69, interval spans 0.
-  The 3m BOS or CISD alone, and
-with the 15m CISD: unmeasured.
-  Depth was the one fact that separated outcomes; counter candles not
-engulfing the impulse: unmeasured.
-  Taught as the read, no edge shown.
-
-## Examples
-
-```text
-Take: long (4h, 1h up); 15m pullback to the broken prior RTH high 21500.00, inside candles, V
-  falling, swing 21462.50 holds; 15m turn: CISD up, strong (a bullish engulfing); 3m: BOS up,
-  RTH VWAP +0.3, near value -> strong setup: enter, a limit at the 3m close 21518.25.
-Watch: long; 15m pullback to 21500.00; 15m turn: CISD up, weak; 3m: CHoCH up -> watch.
-Wait: long; 15m pullback to 21500.00; 15m turn: none, a 15m CHoCH down -> wait; no short.
-Close: long; the pullback stopped at 21502.25 (no touch); 15m turn: rejected the RTH VWAP 21502.50
-  up (long-wick, still the last 15m); 3m: CISD up, RTH VWAP +0.4 -> enter: the lines hold.
-Pause: 4h, 1h up; after the 15m break up, 15m transition, inside candles, swing holds; the
-  Market state line prints the pullback -> class trend-up (the line's).
-Skip: 15m, then 1h CHoCH down, the 1h ranging; 15m swing low broken; wide down bars, rising V:
-  reversal attempt.
-  A long: the 1h CHoCH against is decisive -> pass.
-Loser: long at 21502.25, stop 21493.75 (8.50 pts = 34 ticks, $17.00 on 1 MNQ); a 15m close
-  back below 21500.00, then a 15m CHoCH down: failed, stopped: -34 ticks, -$17.00.
-  Wait; no short.
-Down: short (4h, 1h down); 15m pullback to the broken prior RTH low 21400.00; 15m turn: CISD
-  down, strong; 3m: BOS down, EMA20 +0.4 -> strong setup: enter, a limit at its close.
-Open: 15m push FAILED, pushes fading, no 15m break -> weakening.
-```
-</skill>
-
-<skill name="bos-vs-choch">
-# BOS vs CHoCH
-
-## When to Use
-
-- Trader-process steps 1 (HTF), 4 (Setup) and 9 (Manage): whenever a read
-  rests on a structure break.
-
-## How It Works
-
-A read, never a veto: the count decides (`confluence-counting`).
-  A missing field
-or a null break is `unknown`.
-
-The bar briefing holds the breaks.
-  The latest BOS or CHoCH (`lastBreak`)
-is computed there from confirmed swings: never call it by eye.
-
-**Swings.** Confirmed fractal swings (k=2: a pivot with 2 strictly lower
-highs or higher lows on each side, confirmed 2 bars later).
-  The same on
-3m bars and completed 15m and 1h candles (structure-events.js).
-  Fields:
-`m3.swings.high`, `m3.swings.low`, `m3.htfLevels` (15m and 1h swings),
-`m15.frame.swingPattern`, `h1.h1.swingPattern`.
-
-**Breaks.** A close strictly beyond the last confirmed swing not yet
-broken; each swing breaks once.
-  Only closes count, on completed candles.
-A wick through a swing that closes back inside is a sweep, not a break
-(the `breakout-vs-fakeout` skill).
-
-- BOS: a close beyond the last swing in the trend's direction.
-  In the
-  code, that is the previous break's direction (the first break too): a
-  continuation.
-- CHoCH: the first close beyond the last swing against it, an early
-  warning, not a reversal by itself (the `pullback-vs-reversal` skill).
-  CHoCH then BOS the same way: a confirmed transition; a reversal once a
-  close goes through the old leg's protected level.
-
-**Three layers** (owner): "1.
-  Internal structure: Small swings inside the
-larger market structure.
-  These can change without invalidating the main
-trend.
-  2.
-  Protected structure: The meaningful swing level protecting the
-current directional trend.
-  A break of this level carries greater
-structural significance.
-  3.
-  Price behavior: Whether price is trending,
-overlapping, consolidating, or repeatedly failing to continue."
-
-- Internal: the 3m k=2 swings and their BOS/CHoCH.
-  An internal CHoCH
-  against the leg while its protected level holds is pullback or
-  consolidation evidence, never a trend change.
-- Protected: the origin of the move that made the leg's last break its way
-  (the line's `HL` up, `LH` down); a close through it, past a tie, is the
-  only invalidation of the leg.
-  A CHoCH then BOS against it confirms a
-  transition (`CHoCH then BOS: transition confirmed`), the level unbroken;
-  a close through it makes the reversal (`reversal confirmed`).
-- Each break has a protected swing: a BOS holds until the leg's higher
-  low (lower high) breaks; a CHoCH holds until the low (high) that started
-  the shift breaks.
-  Only a close through it counts; a wick is not.
-- A CHoCH fails one way only (owner): a CLOSE through its ORIGIN, the
-  swing its move started from (CHoCH up: the low under it; CHoCH down:
-  the high above it).
-  Two levels, never mix them:
-  - a close back through the level the CHoCH BROKE -> early warning
-    only; the CHoCH still stands;
-  - a close through its ORIGIN -> the CHoCH is invalidated; the old
-    structure stands as before.
-  - a wick through either -> nothing.
-- Behavior: `behavior` (rotation/weakening/transition), 15m words.
-- A BOS stays labelled BOS after its protected swing breaks; the Market
-  state line's status (`holds` or `broken by a close`) decides what it
-  means now: a broken protected swing ends that BOS's trend read.
-  - `LH X broken by a close`, `range: no leg holds` or `transition` ->
-    the new side's swing is `new protected low Y`.
-  - `LH X broken by a close ..., closed back below`, any state -> a close
-    went through X, then one came back: X no longer protects; `the
-    break's high` is the swing above.
-  In a leg state the break failed
-    within 3 bars and the line keeps the leg's read.
-- Momentum (owner: "Displacement detects emerging pressure.
-  Failed
-  continuation detects loss of directional control."): the line's
-  warnings (`displacement down 2 bars ago broke internal low ...`, `no
-  new high for 30 min`) never end the leg; only its level does.
-
-**Multi-timeframe structure** (the two `MTF structure` lines under
-the `Market state` line, the runner's briefing).
-  `1h > 15m` (primary,
-timed on the 3m; the only `Entry:` clause) and `below: 15m > 3m`
-(context; no frame under it, so no `POTENTIAL`, `WEAKENING`,
-`REVERSING`).
-  The 4h is the Bias line's; no line prints a 4h stage.
-Each `stage` word is computed: copy it from its own line, never infer
-it, never carry it to another level.
-  Primary with the 1h up; mirror
-for down:
-
-| stage | printed when | means |
-|---|---|---|
-| `NONE` | no pullback open | nothing to read |
-| `POTENTIAL` | a 3m CHoCH down, the 1h protected low holding | a pullback may start: monitor |
-| `DEVELOPING` | a 15m CHoCH down | a 15m pullback forming: track its low; `Entry: none` |
-| `ESTABLISHED` | then a 15m BOS down | the 15m has turned against the 1h (CHoCH then BOS): a pullback only while the 1h protected low holds; says nothing about which way it resolves; watch the 3m; `Entry: none yet` |
-| `WEAKENING` | then a 3m CHoCH or CISD up | the first 3m sign back UP with the 1h (may fail: Reset): the aggressive model's condition met |
-| `REVERSING` | then a 3m BOS up | the 3m turn up confirmed: the balanced model's condition met (the default) |
-| `CONFIRMED REVERSAL` | a 15m close above the pullback's protected high | the pullback is over on the 15m; conservative: a fresh 3m CHoCH down, then a 3m BOS up |
-| `COMPLETED` | a 15m close above the 1h impulse high | the 1h trend continued: this pullback is finished |
-| `INVALIDATED` | a 1h close below the 1h protected low | that line's parent structure is broken: setup cancelled |
-
-- Reading direction: every level prints two words, never one for the
-  other: `<parent> structure UP|DOWN` (the parent's way) and `<frame>
-  pullback against the <parent>: UP|DOWN|NONE` (the pullback's way:
-  always opposite to that structure word; `NONE` = not pulling back).
-  Take each pair from its own line: 1h and 15m from the primary, 15m
-  and 3m from `below:`, whose phrase names its frame (`below 15m > 3m:
-  3m pullback against the 15m:`).
-  `15m structure UP ...
-  below 15m >
-  3m: 3m pullback against the 15m: DOWN` -> the 3m pullback runs down.
-- No stage predicts the outcome: a stage is where the structure is, not
-  where it goes.
-- Direction: the pullback runs AGAINST the parent.
-  Price has turned back
-  WITH the parent only at `WEAKENING`, `REVERSING`, `CONFIRMED
-  REVERSAL`; not at `POTENTIAL`, `DEVELOPING`, `ESTABLISHED`.
-  None is a
-  reversal of the parent; only `INVALIDATED` is, on its own line only.
-- Order: a 3m CHoCH or CISD up before `ESTABLISHED` is a 3m fact, not
-  `WEAKENING`.
-  A 15m break up printed while `ESTABLISHED` is the minor
-  high (`early weakening`) unless the line says `CONFIRMED REVERSAL`.
-- Reset: a 3m close below the pullback low after `WEAKENING` or
-  `REVERSING` -> `ESTABLISHED` again; the 3m turn is void.
-- `Entry:` (a fact, never an order, a wait or a filter; other setups
-  stand): `ready` names the model whose condition is met, since when,
-  and the structural stop: the structure's level, a fact, never an
-  order's stop (flat or not, an order's stop is the STOP line's).
-  `Entry: none: <why>` -> context only
-  (against the side, no side, a warning, the stop already traded).
-- `1h structure` is the 1h break record; the Bias line's 1h is the
-  trend read; they can differ, and the line says so: the side is the
-  Bias line's.
-  The `Pullback` line measures the trend rule's leg and
-  its own swings: a swing can be broken there and hold here; neither
-  changes the class word or the side.
-- Depth (`shallow` < 0.30, `moderate` < 0.75, `deep`, `breached`) is
-  context.
-
-**Fields**: `m3.lastBreak.last` and `m3.lastBreak.previous`; the same
-under `m15.lastBreak` and `h1.lastBreak` (`knownAt`: the candle's close);
-a 5m lane's briefing has it in its `bar` part.
-  Each: `kind` (`BOS` or
-`CHoCH`), `direction` (`up` or `down`), `level`, `barsAgo` (that
-timeframe's candles); the 3m ones and the 15m `last` also `protected`
-(`level`, `brokenAt`); the 3m and 15m `last` also `quality`, its
-strength (`displacement`).
-  The 4h has swings only (`h1.h4.swingPattern`).
-
-**By timeframe.** No one timeframe is the signal; read them top-down.
-
-| Timeframe | BOS | CHoCH |
-|---|---|---|
-| 3m, 5m | a candle fact only: never the setup, never a wait (unless a `Pullback` line is printed: `pullback-vs-reversal`) | a candle fact only (its swings are the stop's) |
-| 15m | the working structure continues | the working structure shifting: a deeper pullback, or a reversal starting |
-| 1h (4h swings) | the HTF trend continues | the strongest sign of an HTF trend change, not a reversal by itself: a BOS the new way confirms it |
-
-No single BOS or CHoCH classifies the market.
-
-A break against a trending 4h or 1h: the trend rule refuses it (never counter).
-CHoCHs stacking up the timeframes (15m, then 1h) are a reversal
-developing; a 1h CHoCH while the 4h and 1h agree is context.
-
-**In the PLAN.**
-
-- **1 HTF**: a 1h break is the side rule's, a 15m one structure
-  (`confluence-counting`).
-- **4 Setup**: a 15m (or higher) BOS the bias's way, or a pullback to a
-  level ending in the 15m turn the bias's way; never a 3m break.
-- **9 Manage**: a CHoCH against an open trade on its timeframe or higher
-  (15m, 1h) is significant (`invalidation`); a 3m one is noise.
-  The exit stays the trail.
-
-## Examples
-
-```text
-Take: 4h, 1h up, 1h and 15m BOS up; pullback to the RTH VWAP 21520.50; the 15m rejected it up.
-  Reads: 1h bos up, at vwap rth, 15m rejected vwap rth up, 3m close top.
-  Priority order: aligned -> take.
-Skip: 1h trending up; a 15m CHoCH down through 21512.50: a 15m pullback.
-  A short: against the 1h
-  trend (the trend rule refuses it, whatever CHoCH) -> pass.
-Loser: 4h up, 1h ranging; a 15m CHoCH down through 21560.00, then a 15m BOS down: against the 4h
-  (the trend rule refuses it).
-  A short at 21548.75 anyway, stop 21557.25 (8.50 pts = 34 ticks, $17.00 on 1 MNQ):
-  a 15m CHoCH up through 21562.50, price resumed up.
-  -34 ticks, -$17.00.
 ```
 </skill>
  For the Trend declared? line, from your `trend-vs-range` skill:
