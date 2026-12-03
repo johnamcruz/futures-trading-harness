@@ -309,8 +309,9 @@ level, +0.08R then +0.13R over about 168 events a half (interval holds zero);
 against it, -0.10R.
   `wickShare` and `m3.participation` did not separate them; a
 re-entry or a flip after a stop-out made 0R.
-  Read a sweep alone (no reaction at a level, no bias side) as no reversal
-signal; the break's flow is `flow-reading`'s.
+  Read a sweep alone as no reversal
+signal; with the trend at a key level it is a read, never over the 4h/1h side.
+  The break's flow is `flow-reading`'s.
   A first 3m close through the IB high on volume
 lost (F8A); its retest (F8B) was positive on 38 trades, interval straddling
 zero; level retests (F9) fired too rarely to say.
@@ -1793,8 +1794,9 @@ level, +0.08R then +0.13R over about 168 events a half (interval holds zero);
 against it, -0.10R.
   `wickShare` and `m3.participation` did not separate them; a
 re-entry or a flip after a stop-out made 0R.
-  Read a sweep alone (no reaction at a level, no bias side) as no reversal
-signal; the break's flow is `flow-reading`'s.
+  Read a sweep alone as no reversal
+signal; with the trend at a key level it is a read, never over the 4h/1h side.
+  The break's flow is `flow-reading`'s.
   A first 3m close through the IB high on volume
 lost (F8A); its retest (F8B) was positive on 38 trades, interval straddling
 zero; level retests (F9) fired too rarely to say.
@@ -3277,8 +3279,9 @@ level, +0.08R then +0.13R over about 168 events a half (interval holds zero);
 against it, -0.10R.
   `wickShare` and `m3.participation` did not separate them; a
 re-entry or a flip after a stop-out made 0R.
-  Read a sweep alone (no reaction at a level, no bias side) as no reversal
-signal; the break's flow is `flow-reading`'s.
+  Read a sweep alone as no reversal
+signal; with the trend at a key level it is a read, never over the 4h/1h side.
+  The break's flow is `flow-reading`'s.
   A first 3m close through the IB high on volume
 lost (F8A); its retest (F8B) was positive on 38 trades, interval straddling
 zero; level retests (F9) fired too rarely to say.
@@ -4752,8 +4755,9 @@ level, +0.08R then +0.13R over about 168 events a half (interval holds zero);
 against it, -0.10R.
   `wickShare` and `m3.participation` did not separate them; a
 re-entry or a flip after a stop-out made 0R.
-  Read a sweep alone (no reaction at a level, no bias side) as no reversal
-signal; the break's flow is `flow-reading`'s.
+  Read a sweep alone as no reversal
+signal; with the trend at a key level it is a read, never over the 4h/1h side.
+  The break's flow is `flow-reading`'s.
   A first 3m close through the IB high on volume
 lost (F8A); its retest (F8B) was positive on 38 trades, interval straddling
 zero; level retests (F9) fired too rarely to say.
@@ -6236,8 +6240,9 @@ level, +0.08R then +0.13R over about 168 events a half (interval holds zero);
 against it, -0.10R.
   `wickShare` and `m3.participation` did not separate them; a
 re-entry or a flip after a stop-out made 0R.
-  Read a sweep alone (no reaction at a level, no bias side) as no reversal
-signal; the break's flow is `flow-reading`'s.
+  Read a sweep alone as no reversal
+signal; with the trend at a key level it is a read, never over the 4h/1h side.
+  The break's flow is `flow-reading`'s.
   A first 3m close through the IB high on volume
 lost (F8A); its retest (F8B) was positive on 38 trades, interval straddling
 zero; level retests (F9) fired too rarely to say.
@@ -7804,8 +7809,9 @@ level, +0.08R then +0.13R over about 168 events a half (interval holds zero);
 against it, -0.10R.
   `wickShare` and `m3.participation` did not separate them; a
 re-entry or a flip after a stop-out made 0R.
-  Read a sweep alone (no reaction at a level, no bias side) as no reversal
-signal; the break's flow is `flow-reading`'s.
+  Read a sweep alone as no reversal
+signal; with the trend at a key level it is a read, never over the 4h/1h side.
+  The break's flow is `flow-reading`'s.
   A first 3m close through the IB high on volume
 lost (F8A); its retest (F8B) was positive on 38 trades, interval straddling
 zero; level retests (F9) fired too rarely to say.
@@ -9375,8 +9381,9 @@ level, +0.08R then +0.13R over about 168 events a half (interval holds zero);
 against it, -0.10R.
   `wickShare` and `m3.participation` did not separate them; a
 re-entry or a flip after a stop-out made 0R.
-  Read a sweep alone (no reaction at a level, no bias side) as no reversal
-signal; the break's flow is `flow-reading`'s.
+  Read a sweep alone as no reversal
+signal; with the trend at a key level it is a read, never over the 4h/1h side.
+  The break's flow is `flow-reading`'s.
   A first 3m close through the IB high on volume
 lost (F8A); its retest (F8B) was positive on 38 trades, interval straddling
 zero; level retests (F9) fired too rarely to say.
@@ -10864,8 +10871,9 @@ level, +0.08R then +0.13R over about 168 events a half (interval holds zero);
 against it, -0.10R.
   `wickShare` and `m3.participation` did not separate them; a
 re-entry or a flip after a stop-out made 0R.
-  Read a sweep alone (no reaction at a level, no bias side) as no reversal
-signal; the break's flow is `flow-reading`'s.
+  Read a sweep alone as no reversal
+signal; with the trend at a key level it is a read, never over the 4h/1h side.
+  The break's flow is `flow-reading`'s.
   A first 3m close through the IB high on volume
 lost (F8A); its retest (F8B) was positive on 38 trades, interval straddling
 zero; level retests (F9) fired too rarely to say.
@@ -12344,8 +12352,9 @@ level, +0.08R then +0.13R over about 168 events a half (interval holds zero);
 against it, -0.10R.
   `wickShare` and `m3.participation` did not separate them; a
 re-entry or a flip after a stop-out made 0R.
-  Read a sweep alone (no reaction at a level, no bias side) as no reversal
-signal; the break's flow is `flow-reading`'s.
+  Read a sweep alone as no reversal
+signal; with the trend at a key level it is a read, never over the 4h/1h side.
+  The break's flow is `flow-reading`'s.
   A first 3m close through the IB high on volume
 lost (F8A); its retest (F8B) was positive on 38 trades, interval straddling
 zero; level retests (F9) fired too rarely to say.
@@ -15407,8 +15416,9 @@ level, +0.08R then +0.13R over about 168 events a half (interval holds zero);
 against it, -0.10R.
   `wickShare` and `m3.participation` did not separate them; a
 re-entry or a flip after a stop-out made 0R.
-  Read a sweep alone (no reaction at a level, no bias side) as no reversal
-signal; the break's flow is `flow-reading`'s.
+  Read a sweep alone as no reversal
+signal; with the trend at a key level it is a read, never over the 4h/1h side.
+  The break's flow is `flow-reading`'s.
   A first 3m close through the IB high on volume
 lost (F8A); its retest (F8B) was positive on 38 trades, interval straddling
 zero; level retests (F9) fired too rarely to say.

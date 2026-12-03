@@ -100,7 +100,7 @@ const PINS = {
     'Never by eye.',
     'No call before the close.',
     'sweep of the previous hour\'s high or low lost after costs (Train, F1, docs/research/mtf-setup-catalog.md). Separately, on 5,002',
-    'Read a sweep alone (no reaction at a level, no bias side) as no reversal',
+    'Read a sweep alone as no reversal',
   ],
   'levels-and-reactions': [
     'No reaction is not a rejection.',
