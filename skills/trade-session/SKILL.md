@@ -112,7 +112,8 @@ reports, `[roles-ran]`; an analyst on its own timeframe: `runner-lanes`).
 Decide top-down in the `trader-process` skill's order (HTF, context,
 location, setup, confluence, entry, risk, decision, management) and write
 its PLAN block before your result line; the checks below fill its lines.
-It orders the thinking and adds no filter.
+It orders the thinking and adds no filter. Write its READ block first
+(`trader-process`, "The read").
 
 Last line of the PLAN block, every PLAN, an open trade's too: the frames
 are your own read from the bars and facts, not the labels copied (a label
@@ -156,6 +157,10 @@ line of its PLAN; taught: the gate and `compose_check` do not read it):
   changes it. When your frames differ, say why in the PLAN. Your 15m
   `range` or `transition` is a frame read: it feeds the setup, not the
   class.
+- Your READ block's Day line is your own present read of the day, from the
+  briefing's facts (`Day so far`, the declared facts); when the `Market
+  state` line differs from them, say so. The Day line never replaces the
+  printed class in STATE and changes no row of the table below.
 
 | class printed | action |
 |---|---|
