@@ -115,9 +115,9 @@ test('choose: stage order under the budget, nothing the prompt already holds, th
   // 91238 with feat/level-state-flow-values (owner-approved 2026-11-28 (Level line states), measured: levels-and-reactions' Level
   // lines bullet, +177, the measured need of every trigger at once; set at 91239, tightened to the shorter bullet).
   // 91360 with feat/flow-read (owner-approved 2026-12-01, measured: vwap-volume-profile's pointer to the session profile's Level lines, +122, the measured need of every trigger at once).
-  // 92800 with feat/order-flow-skill layer E (owner-approved: improves context, 2026-12-02): flow-reading's reading order (1435 bytes) is embedded as a SECTION after the bias skills in a cycle whose briefing carries described
+  // 93400 with feat/order-flow-skill layer H (owner-approved: improves context): the reading order section grew with the no-trigger line, the footprint and flip text (93350 fails, 93400 holds); 92800 with layer E (owner-approved: improves context, 2026-12-02): flow-reading's reading order (1435 bytes) is embedded as a SECTION after the bias skills in a cycle whose briefing carries described
   // broker bar fields (the structure skills keep their room); measured need of every trigger at once (92775 fails, 92800 holds).
-  assert.strictEqual(require('../../scripts/lib/tunables').runner().prompt.situationalSkillBytes, 92800);
+  assert.strictEqual(require('../../scripts/lib/tunables').runner().prompt.situationalSkillBytes, 93400);
 });
 
 test('the Setups-to-check line: a compression break on an allowed side (at its key level when its box sits at one) and a tradeable 15m or 1h CISD, the stronger first; nothing against the trend rule, on the 3m or 5m, or outside the window', () => {
@@ -355,4 +355,16 @@ test('fit: the flow section never costs a skill: skills are decided without it; 
     const b = SS.fit(ROOT, coreFacts, { budget: 1e6, base: 0, max: L + spare, reserve: 0, loaded: [] });
     assert.deepStrictEqual(a.skills, b.skills, `spare ${spare}`);
   }
+});
+
+test('the flow section: flat with entries allowed embeds it, flat with entries refused does not, a position open embeds it (only the open table row); no described fields embeds nothing', () => {
+  const FLAT = { positions: [], workingOrders: 0 };
+  const OPEN = { positions: [{ contractId: 'MNQ', type: 1, size: 1, averagePrice: 21500 }], workingOrders: 1 };
+  const described = { paths: ['a.b'], bars: [], shown: [{ path: 'a.b', meaning: 'm', values: [1] }] };
+  const brief = (m3 = {}) => ({ symbol: 'MNQ', minutes: 3, sections: { m3: { data: { windowEntries: 'allowed', brokerFields: described, ...m3 } } } });
+  const ids = facts => SS.factsOf(facts).map(f => f.id).filter(id => id.startsWith('flow'));
+  assert.deepStrictEqual(ids({ state: FLAT, briefings: [brief()] }), ['flow']);
+  assert.deepStrictEqual(ids({ state: FLAT, briefings: [brief({ windowEntries: 'none' })] }), [], 'entries refused: no entry flow section');
+  assert.deepStrictEqual(ids({ state: OPEN, briefings: [brief({ windowEntries: 'none' })] }), ['flow-open'], 'managing a position: the open row, whatever the window');
+  assert.deepStrictEqual(ids({ state: FLAT, briefings: [brief({ brokerFields: { paths: ['a.b'], bars: [] } })] }), [], 'fields without the server\'s words: nothing');
 });

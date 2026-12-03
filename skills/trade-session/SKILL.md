@@ -145,8 +145,8 @@ about 0.25 × the 15m ATR of the broken level) is the reaction.
 **Flow in the decision** (`flow-reading`): the plan entry says how the
 volume analyst's `Flow:` line supports or contradicts the proposed trade, in
 the skill's categories (the value, its bar, what it says, against price and
-structure). It is one participation vote (`confluence-counting`). A measurement
-not provided or unreliable is `unknown`, said in the plan entry.
+structure). Its vote and weight: `confluence-counting`. A measurement the report
+lists as `unknown` or unreliable stays `unknown`, said in the plan entry.
 
 **The decision follows your STATE read** (the head trader's own, the last
 line of its PLAN; taught: the gate and `compose_check` do not read it):

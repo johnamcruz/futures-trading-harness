@@ -99,13 +99,16 @@ never paste a long `get_bars` reply into a file.
    nodes above and below (`m3` `sessionProfile` and `priorProfileNodes`:
    `hvnAbove`, `lvnBelow`, ...). Round levels to the tick. Say it is
    bar-based.
-7. Flow (the `flow-reading` skill): read the briefing's flow values with it
-   and report what they show: each provided measurement's value, bar and
-   time, and its read against price and structure (the skill's
-   categories). A measurement the briefing does not describe, or leaves
-   null, is `not provided`. Reads, never advice or a trigger.
+7. Flow (the `flow-reading` skill, embedded: its procedure and the profile
+   read of `vwap-volume-profile`): take the latest closed bar's values at
+   the level from the briefing in the skill's order and report: the
+   location (the level), whether price accepted or rejected it, what the
+   described flow values show there (each with its bar and time), the
+   skill's classification, the flip status (flip, divergence without a
+   flip, or none), and what is `unknown`: a measurement the briefing does
+   not describe or leaves null. Reads, never advice or a trigger.
 
-## Output (keep it under 315 words)
+## Output (keep it under 335 words)
 
 ```text
 ## Volume/Liquidity: <SYMBOL> @ <time ET>, last <price> (bid <b> / ask <a>)
@@ -118,7 +121,7 @@ Liquidity above: <price - type>, nearest first
 Liquidity below: <price - type>, nearest first
 Recent sweeps / FVGs: <price, time, status>
 Value: prior POC <p>, VA <val>-<vah>, price <above|inside|below>; session POC <p>; next HVN/LVN <prices>
-Flow: <per measurement shown: value, bar, its read against price and structure; not provided: <list>>
+Flow: location <level>; price <accepted|rejected|none>; flow <per measurement: value, bar, read>; class <the skill's category, or no read>; flip <flip|divergence only|none>; unknown: <list>
 Reads for <the trend rule's side>: <category: fact, level, number>; against: <same>
 ```
 

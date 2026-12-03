@@ -39,12 +39,24 @@ digits to show; `docs/BROKER-MCP-INTERFACE.md`): the line then prints the
 fields the server described, each as a value (a ratio to the bar's volume
 where the server says so, rounded) with the server's meaning verbatim. With
 none given the line shows the raw values and the agents treat each field as
-unknown (`skills/broker-bar-fields`): the harness states no meaning and
+unknown (`skills/broker-bar-fields`; reading them: `skills/flow-reading`): the harness states no meaning and
 never works one out. What the servers add:
 [ORDER-FLOW-BAR-FIELDS-HANDOFF.md](ORDER-FLOW-BAR-FIELDS-HANDOFF.md).
 Nothing in the gate, sizing, exits or entry check reads a flow field; the
-model reads one only as context and confirmation, at a mapped level
-(`skills/absorption`).
+model reads one only as context and confirmation, at a mapped level.
+
+## The one teaching skill
+
+`skills/flow-reading` is the single place that teaches the model what the
+values the broker's words describe mean against price (the measurements,
+their limits, the reading order, the distinctions, the rules). It teaches
+meaning and reading, not order-flow math: it computes nothing, names no field
+path and states no broker's convention beyond "as the broker's words say".
+Every other skill, agent and rule only points to it. That is the one
+exception to "the harness knows nothing about order flow", and it is held
+narrow by `tests/plugin/no-order-flow-terms.test.js`: its carve-out is that
+skill file and the generated file that embeds its text, five plain terms
+only, shrink-only against the base branch.
 
 ## What the server's contract defines
 

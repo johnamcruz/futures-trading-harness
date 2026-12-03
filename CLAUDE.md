@@ -16,7 +16,7 @@ enforced by hooks and by an MCP gateway; and an autonomous runner.
 
 | Layer | Owns | Never |
 |---|---|---|
-| Harness (futures-trading-harness) | Agents, skills, rules, strategies, accounts (firm rules as documents); the order gate (fails closed); the runner (cycles, clock, end of day); the replay driver (the same runner against a replay broker); session recording, scorecard, the learned-policy loop; generated CLI adapters (Claude Code, Codex, Qwen Code, opencode); the generic broker MCP interface spec; the contract translator; `mcp-configs/brokers.json`, the one link to broker servers | Broker or platform names, ids or APIs; firm rules in code; model names or the model runtime; order-flow math or fields; machine paths |
+| Harness (futures-trading-harness) | Agents, skills, rules, strategies, accounts (firm rules as documents); the order gate (fails closed); the runner (cycles, clock, end of day); the replay driver (the same runner against a replay broker); session recording, scorecard, the learned-policy loop; generated CLI adapters (Claude Code, Codex, Qwen Code, opencode); the generic broker MCP interface spec; the contract translator; `mcp-configs/brokers.json`, the one link to broker servers | Broker or platform names, ids or APIs; firm rules in code; model names or the model runtime; order-flow math or fields (the one skill `flow-reading` teaches the meaning of what the broker's words describe, never the math: `docs/ORDER-FLOW.md`); machine paths |
 | The live broker server (its own repo) | Everything about its platform: API, auth, orders, brackets, protection, flatten, reconcile, rate limits, contracts, live bars, L1/L2, order flow. It is the reference | Being changed to match local data; harness logic |
 | The replay broker server (its own repo) | Serving local historical data through the same interface (bars, store, replay clock, simulated fills); reproducing the live server's output and proving it against the live server's golden files | Its own definitions that differ from live; harness logic |
 | The user's machine (no repo) | `.env` credentials, local config overrides, runner config, the model server and its watchdog, the CLI's config | Anything committed |
@@ -189,7 +189,9 @@ request, every time, whatever the size of the change:
    contract-id formats or paths). Any change to the platform guard files
    (`tests/plugin/no-platform-specifics.test.js`, `tests/plugin/platform-scan.js`) or their pins
    (`tests/plugin/no-platform-specifics.pins.json`), other than lines removed, is a finding by
-   default. So is a changed golden (`tests/fixtures/golden/`, `tests/scripts/cli-parity.snapshot.json`)
+   default. So is any change to `tests/plugin/no-order-flow-terms.test.js` that widens its `CARVE_OUT` (the
+   one skill `skills/flow-reading` and the generated file that embeds it; shrink-only against the base branch)
+   or its excused terms. So is a changed golden (`tests/fixtures/golden/`, `tests/scripts/cli-parity.snapshot.json`)
    that the pull request doesn't explain as intended (CONTRIBUTING.md, "Golden files"), and so is any change to the
    tunables' pins or built-ins (`PINS`, `BUILT_IN` in `scripts/lib/tunables.js`, which `tests/lib/tunables.test.js`
    imports) other than a tightened pin. So is a change to the goal

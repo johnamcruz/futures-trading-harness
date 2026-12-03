@@ -10,7 +10,10 @@
 // the others only reference it"): the one skill that holds all order-flow knowledge, skills/flow-reading/SKILL.md (its name
 // and description stay clear of the terms, so every reference passes), and the generated file that embeds its text,
 // workspace/opencode.json (the opencode role prompts): only that exact embedded text is excused there, any other
-// line of it is scanned. CARVE_OUT is pinned below and may only shrink; a path in it that no longer needs it fails.
+// line of it is scanned. Even in the skill only five plain terms are excused (OFI, order flow, footprint, imbalance,
+// cumulative delta); every identifier (bv, sv, ofiTrade, includeOrderFlow, order_flow, bar_delta, ...) stays forbidden
+// there. CARVE_OUT is pinned below, may only shrink, and is compared with the base branch's (git merge-base HEAD
+// origin/main) so widening it and editing its own pin fails; a path in it that no longer needs it fails too.
 // Every other file keeps the guard: a hit is fixed, never excused. A skill that must say bars carry extra
 // fields says it generically.
 
@@ -18,6 +21,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
+const { spawnSync } = require('child_process');
 const { listFiles, normalize, isBinary } = require('./platform-scan');
 
 const REPO = path.resolve(__dirname, '..', '..');
@@ -57,6 +61,10 @@ const SKILL_FILE = 'skills/flow-reading/SKILL.md';
 const EMBEDDED_IN = 'workspace/opencode.json';
 const CARVE_OUT = Object.freeze([SKILL_FILE, EMBEDDED_IN]);
 
+/** The only plain terms the carve-out excuses (spaced prose forms; identifiers such as order_flow, ofiTrade, bv stay forbidden). */
+const EXCUSED = [/\bofi\b/gi, /order[ -]flow/gi, /footprint/gi, /imbalance/gi, /cum(?:ulative)?[ -]delta/gi];
+const excuse = text => EXCUSED.reduce((s, re) => s.replace(re, ' '), text);
+
 /** The skill's body as a generated JSON string holds it (escaped), the one text excused in EMBEDDED_IN. */
 const embeddedText = read => {
   const raw = normalize(read(SKILL_FILE).toString('utf8'));
@@ -70,11 +78,11 @@ function scan(files, read, { carve = true } = {}) {
   for (const file of files) {
     if (!SCOPE.test(file)) continue;
     if (FORBIDDEN.test(normalize(file))) hits.push(`${file}: the path names order flow`);
-    if (carve && file === SKILL_FILE) continue;
     const buf = read(file);
     if (isBinary(file, buf)) continue;
     let body = normalize(buf.toString('utf8'));
-    if (carve && file === EMBEDDED_IN) body = body.split(embeddedText(read)).join('');
+    if (carve && file === SKILL_FILE) body = excuse(body);
+    if (carve && file === EMBEDDED_IN) { const e = embeddedText(read); body = body.split(e).join(excuse(e)); }
     body.split('\n').forEach((text, i) => {
       // An escaped newline or tab in a string (JSON, code) separates words as the real one does.
       const m = FORBIDDEN.match(text.replace(/\\[ntr]/g, ' '));
@@ -173,4 +181,45 @@ test('the carve-out covers only the one skill and the text it embeds in the gene
   // The real repo: the generated file's remaining text is clean (the scan above covers it), and no other file names a term.
   const hits = scan(repo, f => fs.readFileSync(path.join(REPO, f)));
   assert.deepStrictEqual(hits.filter(h => !CARVE_OUT.some(c => h.startsWith(`${c}:`))), []);
+});
+
+/** The base branch's CARVE_OUT as paths (git merge-base HEAD origin/main), null when the base has no carve-out yet; throws when the base can't be read. */
+function baseCarveOut(repo = REPO) {
+  const run = args => { const r = spawnSync('git', args, { cwd: repo, encoding: 'utf8' }); if (r.status !== 0) throw new Error(`git ${args.join(' ')}: ${(r.stderr || '').trim()}`); return r.stdout; };
+  const base = run(['merge-base', 'HEAD', 'origin/main']).trim();
+  return carveOutOf(run(['show', `${base}:tests/plugin/no-order-flow-terms.test.js`]));
+}
+
+/** The paths a test file's CARVE_OUT lists (literals, or constants it defines as string literals), null when it has none. */
+function carveOutOf(text) {
+  const m = /const CARVE_OUT = Object\.freeze\(\[([^\]]*)\]\)/.exec(text);
+  if (!m) return null;
+  return m[1].split(',').map(s => s.trim()).filter(Boolean).map(tok => {
+    const lit = /^'([^']+)'$/.exec(tok);
+    if (lit) return lit[1];
+    const def = new RegExp(`const ${tok} = '([^']+)'`).exec(text);
+    return def ? def[1] : `unresolved:${tok}`;
+  });
+}
+
+test('the carve-out only shrinks against the base branch (git merge-base HEAD origin/main); an unreadable base fails closed', () => {
+  assert.deepStrictEqual(carveOutOf("const A = 'a.md';\nconst CARVE_OUT = Object.freeze([A, 'b.md']);"), ['a.md', 'b.md']);
+  assert.strictEqual(carveOutOf('nothing here'), null);
+  const base = baseCarveOut(); // throws when the base can't be read (CI checks out with fetch-depth: 0)
+  if (base === null) return; // the change that brings the rule: the base has none yet
+  for (const p of CARVE_OUT) assert.ok(base.includes(p), `${p} is not in the base branch's carve-out: it only shrinks`);
+});
+
+test('the excused terms are only the five plain ones: identifiers stay forbidden even in the skill and its embedded text', () => {
+  const skill = '---\nname: flow-reading\n---\n\nThe OFI, order flow, footprint, imbalance and cumulative delta are fine here.\n';
+  const ok = { [SKILL_FILE]: skill };
+  assert.deepStrictEqual(scan([SKILL_FILE], f => Buffer.from(ok[f])), []);
+  for (const bad of ['the ofiTrade field', 'includeOrderFlow', 'b.bv', 'b.sv', 'order_flow', 'bar_delta', 'the aggressor side', 'buy volume', 'ORDER_FLOW', 'flowWindows']) {
+    const files = { [SKILL_FILE]: `${skill}${bad}\n` };
+    assert.ok(scan([SKILL_FILE], f => Buffer.from(files[f])).length === 1, `${bad} is still forbidden in the skill`);
+  }
+  const body = JSON.stringify('x OFI y').slice(1, -1);
+  const emb = { [SKILL_FILE]: '---\nname: flow-reading\n---\n\nx OFI y\n', [EMBEDDED_IN]: `{ "p": "${body}" }\n{ "q": "ofiTrade" }\n` };
+  const hits = scan([EMBEDDED_IN, SKILL_FILE], f => Buffer.from(emb[f]));
+  assert.deepStrictEqual(hits.map(h => h.split(':')[0]), [EMBEDDED_IN], 'an identifier in the generated file is a hit; the embedded plain terms are not');
 });
