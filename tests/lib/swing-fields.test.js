@@ -152,7 +152,7 @@ test('the briefing: the swings as data and one summary line under the words line
   assert.ok(!/ swingValues: /.test(B.renderBriefing(worded, { now }).split('Detail by timeframe:')[1]), 'said once, in the summary');
   assert.strictEqual(plain.sections.m3.data.swingValues, null);
   const base = B.renderBriefing(plain, { now }).split('\n');
-  const other = l => !SWING_LINE.test(l) && !l.startsWith('- Broker bar fields') && !l.startsWith('- The broker\'s words') && !l.startsWith('- Level ');
+  const other = l => !SWING_LINE.test(l) && !l.startsWith('- Broker bar fields') && !l.startsWith('- The broker\'s words') && !l.startsWith('- Level ') && !l.startsWith('- Session path');
   assert.deepStrictEqual(lines.filter(other), base.filter(other));
 });
 

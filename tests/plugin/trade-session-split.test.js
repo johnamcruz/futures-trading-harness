@@ -475,7 +475,8 @@ const OLD_AGENTS_MD = 24466;
 // workspace/AGENTS.md (+188, the measured need: the line and its newline; the skill itself is embedded only in an MTF entry arm).
 // feat/gex-regime: the `gex-regime` catalog line in workspace/AGENTS.md (181 bytes with its newline; +179 is the measured
 // minimum, the worst path had 2 bytes left); the skill is read only in a cycle whose prompt prints the code's gamma line (a lookup), never embedded.
-const RAISED = 154 + 130 + 1625 + 336 + 382 + 939 + 843 + 1621 + 138 + 146 + 144 + 202 + 188 + 179;
+// feat/order-flow-skill layer D (owner-approved: improves context): the `flow-reading` catalog line in workspace/AGENTS.md and trade-session's flow-in-the-decision paragraph (+636, the measured need of the worst path).
+const RAISED = 154 + 130 + 1625 + 336 + 382 + 939 + 843 + 1621 + 138 + 146 + 144 + 202 + 188 + 179 + 636;
 const EVERY_CYCLE = ['multi-timeframe-analysis', 'strategy-library', 'strategy-scan', 'strategy-gate-checks', 'trader-process', 'htf-to-ltf', 'autonomous-trading'];
 const PATHS = {
   'full cycle, no candidate': ['role-round', 'setup-judgment', 'day-context'],
@@ -691,9 +692,17 @@ test('trade-session split: no head-trader path reads more than the base\'s every
 // feat/flow-read (owner-approved 2026-12-01): the broker-bar-fields skill teaches the order-flow reading order (session, entry candle,
 // swings, point of most volume): volume analyst, full mode only, 57211 -> 58567 (+1356, measured: the skill's reading order and the session-profile entry read). Index mode 37139 -> 37288 (+149: the levels-and-reactions
 // Level lines bullet, the POC's states). The head trader's paths are unchanged.
+// feat/order-flow-skill layer D (owner-approved: improves context; one skill holds all order-flow knowledge, measured on main 6a2e11acc): the new flow-reading skill
+// is embedded in the volume analyst's prompt (role-skills) and broker-bar-fields shrinks to its generic mechanism: volume analyst 58567 -> 62794 full (+4227, pin +4227 over the
+// pin's 58567), 37288 -> 45878 index (+8590: in index mode broker-bar-fields was only an index line); the confluence-counting row and absorption's trimmed flow sections leave every
+// other role within its pin.
+// feat/order-flow-skill layer E (owner-approved: improves context): the Session path line in flow-reading (where it is carried, the running value's slope): volume analyst +331 (62794 -> 63125 full, 45878 -> 46209 index); every other role unchanged.
+// feat/order-flow-skill layer H (owner-approved: improves context): flow-reading composed (footprint, delta divergence and flip, the procedure, four worked examples), reworded as hint, confirm or weaken, and the analyst reads the latest closed bar in its order: volume analyst 63125 -> 65895 full (+2770), 46209 -> 48979 index (+2770); every other role unchanged.
+// feat/order-flow-skill re-review fixes (owner-approved: improves context): the reading order's header says it never moves a stop or sizes a trade and the broker-words wording: volume analyst 65895 -> 66131 full (+236), 48979 -> 49215 index (+236); every other role unchanged.
+// feat/order-flow-skill review fixes (owner-approved: improves context): flow-reading says it never sizes a trade on its own (its vote counts in confluence-counting): volume analyst +20 (66131 -> 66151 full, 49215 -> 49235 index).
 const ROLE_PROMPTS = {
-  full: { 'market-structure-analyst': 124823, 'news-calendar-analyst': 10959, 'risk-manager': 96713, 'strategy-researcher': 25726, 'trade-executor': 30768, 'trade-reviewer': 9400, 'trend-momentum-analyst': 82959, 'volume-liquidity-analyst': 58567 },
-  index: { 'market-structure-analyst': 54476, 'news-calendar-analyst': 10959, 'risk-manager': 82601, 'strategy-researcher': 25726, 'trade-executor': 30757, 'trade-reviewer': 9400, 'trend-momentum-analyst': 50436, 'volume-liquidity-analyst': 37288 },
+  full: { 'market-structure-analyst': 124823, 'news-calendar-analyst': 10959, 'risk-manager': 96713, 'strategy-researcher': 25726, 'trade-executor': 30768, 'trade-reviewer': 9400, 'trend-momentum-analyst': 82959, 'volume-liquidity-analyst': 66151 },
+  index: { 'market-structure-analyst': 54476, 'news-calendar-analyst': 10959, 'risk-manager': 82601, 'strategy-researcher': 25726, 'trade-executor': 30757, 'trade-reviewer': 9400, 'trend-momentum-analyst': 50436, 'volume-liquidity-analyst': 49235 },
 };
 
 test('trade-session split: no role prompt grows, in full or index mode, and no role lists a piece', () => {

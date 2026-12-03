@@ -69,6 +69,9 @@ const FIXTURES = {
   attempt: { present: { state: { ...FLAT, attempts: [{ account: 'x', status: 'active' }] }, briefings: [brief({ compression: expanding() })] }, absent: { state: FLAT, briefings: [brief({ compression: expanding() })] } },
   level: { present: { state: FLAT, briefings: [brief({ compression: expanding([{ name: 'overnight low', edge: 'top' }]) })] }, absent: { state: FLAT, briefings: [brief({ compression: expanding() })] } },
   sweep: { present: { state: FLAT, briefings: [brief({ sweeps: [{ name: 'equal highs' }] })] }, absent: { state: FLAT, briefings: [brief({ sweeps: [] })] } },
+  // The briefing carries described broker bar fields (brokerFields.shown): flow-reading's reading order, flat with entries allowed or with a position open.
+  flow: { present: { state: FLAT, briefings: [brief({ brokerFields: { paths: ['a.b'], bars: [], shown: [{ path: 'a.b', meaning: 'm', values: [1] }] } })] }, absent: { state: FLAT, briefings: [brief({ brokerFields: { paths: ['a.b'], bars: [] } })] } },
+  'flow-open': { present: { state: OPEN, briefings: [brief({ brokerFields: { paths: ['a.b'], bars: [], shown: [{ path: 'a.b', meaning: 'm', values: [1] }] } })] }, absent: { state: OPEN, briefings: [brief({})] } },
   vwap: { present: { state: FLAT, briefings: [brief({ vwap: { side: 'above' } })] }, absent: { state: FLAT, briefings: [brief({})] } },
   declared: { present: { state: FLAT, briefings: [brief({ declared: DECLARED })] }, absent: { state: FLAT, briefings: [brief({})] } },
   trend: { present: { state: FLAT, briefings: [brief({})] }, absent: { state: OPEN, briefings: [brief({})] } },
@@ -90,7 +93,7 @@ const EXPECTED = {
   a: ['autonomous-trading', 'confluence-counting', 'day-context', 'htf-to-ltf', 'multi-timeframe-analysis',
     'setup-judgment', 'trade-lifecycle', 'trade-plan', 'trade-session'],
   b: ['bos-vs-choch', 'breakout', 'breakout-vs-fakeout', 'candle-reading', 'cisd', 'compression', 'daily-bias',
-    'entry-outcome', 'fair-value-gaps', 'fib-retracement', 'invalidation', 'leftover-orders', 'levels-and-reactions',
+    'entry-outcome', 'fair-value-gaps', 'fib-retracement', 'flow-reading', 'invalidation', 'leftover-orders', 'levels-and-reactions',
     'manage-position', 'momentum-and-volume', 'mtf-bias-filter', 'mtf-entry', 'position-sizing', 'prop-challenge-pacing',
     'pullback-vs-reversal', 'rejection', 'session-timing', 'take-profit', 'top-down-entry', 'trend-vs-range',
     'vwap-volume-profile'],

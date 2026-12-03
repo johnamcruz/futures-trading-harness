@@ -142,6 +142,12 @@ value; strong setup: enter`: no exact touch, no named candle: no wait;
 a 15m rejection of the RTH VWAP or a 15m swing inside the zone (within
 about 0.25 × the 15m ATR of the broken level) is the reaction.
 
+**Flow in the decision** (`flow-reading`): the plan entry says how the
+volume analyst's `Flow:` line supports or contradicts the proposed trade, in
+the skill's categories (the value, its bar, what it says, against price and
+structure). Its vote and weight: `confluence-counting`. A measurement the report
+lists as `unknown` or unreliable stays `unknown`, said in the plan entry.
+
 **The decision follows your STATE read** (the head trader's own, the last
 line of its PLAN; taught: the gate and `compose_check` do not read it):
 

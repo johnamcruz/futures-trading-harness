@@ -127,10 +127,9 @@ const PINS = {
     'The code\'s note (under 1.0 thin, 1.5 or more strong) is a hypothesis.',
   ],
   absorption: [
-    // Broker bar fields are broker-bar-fields' (fix/skills-concept-owners): this skill points there.
-    '(the harness computes none of',
-    '`broker-bar-fields`. Never derive one from OHLCV; without them, `unknown`.',
-    'A bar\'s volume has no side',
+    // Who traded, and how aggressive, is flow-reading's (feat/order-flow-skill: one skill holds all order-flow knowledge): this skill points there.
+    'Who traded, and how aggressive, is `flow-reading`',
+    'from bars alone absorption is a guess at who traded, never a measurement.',
   ],
   invalidation: [
     'This skill never moves, widens or replaces it.',
@@ -163,7 +162,7 @@ const PINS = {
     '| location | the level, POI or FVG it reacts at |',
     '| liquidity | a sweep taken, or liquidity as the target |',
     '| trigger | the setup candle\'s strength and close (`candle-reading`) |',
-    '| participation | volume, absorption, a described delta at a level: one participation vote, never decisive (`broker-bar-fields`); thin is neutral |',
+    '| participation | volume, absorption, flow values at a level (`flow-reading`): one participation vote, never decisive; thin is neutral |',
     '| context | VWAP side, value area, day type, session |',
     '**One vote**: all its reads your way → for; all against → against; mixed, none or `unknown` → neutral.',
     'Labels never add: a 15m BOS, an EMA slope and ADX are one structure vote.',

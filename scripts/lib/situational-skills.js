@@ -79,6 +79,8 @@ const anyFvgRetest = m3 => Object.values(isObj(m3.fvgs) ? m3.fvgs : {}).some(lis
 // first (management while a trade is open; the setup, its entry, then its risk and target when a setup is listed),
 // then location, then bias and day context.
 const STAGES = Object.freeze(['management', 'setup', 'entry', 'risk', 'location', 'bias']);
+// The briefing carries described broker bar fields (the server's own words: brokerFields.shown, broker-fields.js): generic, no field named.
+const flowDescribed = b => { const f = (m3Of(b) || {}).brokerFields; return isObj(f) && nonEmpty(f.shown); };
 const listed = b => nonEmpty(reactionsOf(b)) || nonEmpty(checksOf(b)) || nonEmpty(m3Of(b).candidates);
 /**
  * The table: each fact (`when`, on { open, state, briefings, flat }), the briefing fields it reads (`facts`: m3 keys, or
@@ -112,8 +114,16 @@ const TABLE = Object.freeze([
   { id: 'window', stage: 'bias', facts: ['windowEntries'], skills: ['session-timing'], why: 'the window refuses entries', when: c => c.briefings.some(b => m3Of(b).windowEntries && m3Of(b).windowEntries !== 'allowed') },
   // P1: an MTF entry arm (replay only): the briefing's MTF record carries the arm; today's never does.
   { id: 'mtf', stage: 'setup', facts: ['mtfStructure'], skills: ['mtf-entry'], why: 'an MTF entry arm is on (the MTF candidate lines)', when: c => c.briefings.some(b => { const r = m3Of(b).mtfStructure; return isObj(r) && isObj(r.mode) && typeof r.mode.entryMode === 'string' && r.mode.entryMode !== 'today'; }) },
+  // The flow lines (values, words, swings, session path, the Level lines' values) are in the briefing: the skill's reading order, after the bias skills
+  // (a section, not the whole skill: the structure skills keep their room; the full skill is read with a lookup). In a managed cycle and, flat with entries
+  // allowed, an entry cycle. Embedded, never required.
+  { id: 'flow-open', stage: 'bias', facts: ['brokerFields'], section: 'flow', why: 'the briefing carries described broker bar fields (a position is open)', when: c => c.open && c.briefings.some(flowDescribed) },
+  { id: 'flow', stage: 'bias', facts: ['brokerFields'], section: 'flow', why: 'the briefing carries described broker bar fields', when: c => c.flat.some(flowDescribed) },
 ].map(e => Object.freeze({ ...e, facts: Object.freeze(e.facts), ...(e.skills ? { skills: Object.freeze(e.skills) } : {}) })));
-const SECTIONS = Object.freeze({ declared: Object.freeze({ skill: S.bias.regime, heading: '**Declared yet?**', intro: 'For the Trend declared? line, from your `trend-vs-range` skill' }) });
+const SECTIONS = Object.freeze({
+  declared: Object.freeze({ skill: S.bias.regime, heading: '**Declared yet?**', intro: 'For the Trend declared? line, from your `trend-vs-range` skill' }),
+  flow: Object.freeze({ skill: 'flow-reading', fill: true, heading: '**Reading order**', intro: 'For the broker bar field lines of the briefing, the reading order from your `flow-reading` skill' }),
+});
 const SKILLS = Object.freeze([...new Set(TABLE.flatMap(e => e.skills || []))]);
 const CA = require('./cycle-skills-attest');
 const BUDGET = () => require('./tunables').runner().prompt.situationalSkillBytes; // config/runner.json
@@ -162,7 +172,10 @@ function choose(root, facts, { budget = BUDGET(), loaded = [], hard = Infinity }
       const text = sectionOf(root, SECTIONS[f.section]);
       if (!text || out.sections.includes(f.section)) continue;
       const n = Buffer.byteLength(text);
-      if (!full && out.bytes - mustBytes + n <= budget) { out.sections.push(f.section); out.bytes += n; used = true; } else { full = true; out.over.push(SECTIONS[f.section].skill); }
+      // A `fill` section (the flow lines' reading order) takes only what is left after every earlier skill was decided, even when one of them did not
+      // fit: it never displaces a structure skill, and its failing to fit stops no later one.
+      const sec = SECTIONS[f.section];
+      if ((!full || sec.fill) && out.bytes - mustBytes + n <= budget) { out.sections.push(f.section); out.bytes += n; used = true; } else { if (!sec.fill) full = true; out.over.push(sec.skill); }
     }
     for (const name of f.skills || []) {
       if (seen.has(name)) continue;
@@ -189,6 +202,28 @@ const budgetFor = ({ base = 0, max, reserve = 0 } = {}) => Math.max(0, Number(ma
  * A required skill (MUST) is above the soft budget and goes last, only when the hard limit leaves it no room.
  */
 function fit(root, facts, { budget = BUDGET(), base = 0, max = Infinity, reserve = 0, loaded = [] } = {}) {
+  // A `fill` section (the flow lines' reading order) is never allowed to cost a skill: the skills are decided without it, then it is added only if the
+  // whole prompt still fits, and its name goes on the Also-relevant line only if that line fits too (a line that would not fit is dropped, never made room for).
+  const isFill = f => f.section && SECTIONS[f.section] && SECTIONS[f.section].fill;
+  const core = fitCore(root, facts.filter(f => !isFill(f)), { budget, base, max, reserve, loaded });
+  const total = c => base + Buffer.byteLength(situationText(root, c)) + reserve;
+  let out = core;
+  for (const f of facts.filter(isFill)) {
+    if (out.sections.includes(f.section)) continue;
+    const text = sectionOf(root, SECTIONS[f.section]);
+    if (!text) continue;
+    const n = Buffer.byteLength(text);
+    const withIt = { ...out, sections: [...out.sections, f.section], bytes: out.bytes + n, why: [...out.why, f.why], stages: out.stages.includes(f.stage) ? out.stages : [...out.stages, f.stage] };
+    const named = { ...out, over: [...new Set([...out.over, SECTIONS[f.section].skill])] };
+    if (out.bytes - mustBytesOf(root, out) + n <= budget && total(withIt) <= max) out = withIt;
+    else if (total(named) <= max) out = named;
+  }
+  return out;
+}
+// The bytes of a choice's required skills (MUST): above the soft budget, as choose counts them.
+const mustBytesOf = (root, c) => { const must = new Set(MUST()); return c.skills.filter(x => must.has(x)).reduce((n, x) => n + Buffer.byteLength(blockOf(root, x)), 0); };
+
+function fitCore(root, facts, { budget, base, max, reserve, loaded }) {
   // A required skill (MUST) is held to the hard room only, and is the last to go: its bytes are reserved first, the rest
   // gets what is left (and shrinks first).
   let h = budgetFor({ base, max, reserve });

@@ -120,3 +120,11 @@ item is removed from the list in the PR that fixes it.
   marked account (`[prop-account-attempt]`) unless its profile's attempt runs,
   in every mode, and preflight fails a marked account with none. Stage 1's
   replays are unmarked, so they are unchanged (docs/LIVE-DRY-RUN.md, section 2).
+
+## The Session path line assumes the server lists its described fields most important first
+
+`scripts/lib/trading/session-path.js` prints the first `sessionPath.fields` (3) described fields in the server's order, and the
+`flow-reading` skill's step 1 reads that line as the running value's path. Neither `docs/BROKER-MCP-INTERFACE.md` nor the broker
+config promises that order (a server "may order its entries as it likes"); the live server happens to list delta, the session and the
+regular-session running values first. A server that orders them otherwise prints other fields on the line, and the skill would read
+them as the running value. It is display only; fix by making the interface name the order, or by choosing the fields by the words.
