@@ -34,8 +34,8 @@ test('the table: every entry a known stage, its skills real skills, its facts fi
     for (const s of e.skills || []) assert.ok(fs.existsSync(path.join(ROOT, 'skills', s, 'SKILL.md')), `${e.id}: ${s}`);
     for (const f of e.facts) assert.ok(f === 'account' || f in m3, `${e.id}: ${f} is no briefing field`);
   }
-  // The reading order (the context first, then the setup, its entry, its risk): the day's bias, location, flow, the structure, then the setup.
-  assert.deepStrictEqual(SS.STAGES, ['management', 'bias', 'location', 'flow', 'structure', 'setup', 'entry', 'risk']);
+  // The reading order (the context first, then the setup, its entry, its risk): the day's bias, location, flow, the structure, the account's own room, then the setup.
+  assert.deepStrictEqual(SS.STAGES, ['management', 'bias', 'location', 'flow', 'structure', 'account', 'setup', 'entry', 'risk']);
   // The section is read from the skill itself: the "Declared yet?" part of trend-vs-range, whole, nothing after it.
   const text = SS.sectionOf(ROOT, SS.SECTIONS.declared);
   assert.ok(text.startsWith('**Declared yet?**') && HP.skillBody(ROOT, 'trend-vs-range').includes(text) && !text.includes('## Examples'), text);
@@ -311,14 +311,19 @@ test('the flow reading-order section sits in its stage, after the day\'s bias an
   const wide = SS.choose(ROOT, facts, { budget: 1e6, loaded: [] });
   assert.deepStrictEqual([wide.skills, wide.sections, wide.over], [['bos-vs-choch', 'pullback-vs-reversal'], ['flow'], []]);
   const text = SS.situationText(ROOT, wide);
-  assert.ok(text.includes('the reading order from your `flow-reading` skill') && text.includes('<skill name="pullback-vs-reversal">'));
+  assert.ok(text.indexOf('the reading order from your `flow-reading` skill') > 0 && text.indexOf('the reading order from your `flow-reading` skill') < text.indexOf('<skill name="bos-vs-choch">'), 'the flow section is rendered before the structure skills');
   assert.ok(!text.includes('<skill name="flow-reading">'));
   assert.match(text, /\*\*Reading order\*\*/);
   assert.doesNotMatch(text, /One vote, in context/);
   // Not enough for the section: named (its skill), and the strict order holds: nothing after it is taken in its place.
-  const small = SS.choose(ROOT, facts, { budget: bytes - 1, loaded: [] });
-  assert.deepStrictEqual([small.sections, small.skills], [[], []]);
-  assert.deepStrictEqual(small.over, ['flow-reading', 'bos-vs-choch', 'pullback-vs-reversal']);
+  const later = [...facts, { id: 'setup', stage: 'setup', skills: ['mtf-bias-filter'], why: 'a later, small skill' }];
+  assert.ok(Buffer.byteLength(HP.block('mtf-bias-filter', HP.skillBody(ROOT, 'mtf-bias-filter'))) < bytes - 1, 'the later skill fits where the section does not');
+  const small = SS.choose(ROOT, later, { budget: bytes - 1, loaded: [] });
+  assert.deepStrictEqual([small.sections, small.skills], [[], []], 'the section that did not fit stops every later one, even a small one');
+  assert.deepStrictEqual(small.over, ['flow-reading', 'bos-vs-choch', 'pullback-vs-reversal', 'mtf-bias-filter']);
+  // Only the section before it: a later skill that would fit is still named (the strict order starts at the section).
+  const only = SS.choose(ROOT, [facts[1], later[2]], { budget: bytes - 1, loaded: [] });
+  assert.deepStrictEqual([only.sections, only.skills, only.over], [[], [], ['flow-reading', 'mtf-bias-filter']]);
   // The same for the declared section.
   const strict = SS.choose(ROOT, [{ id: 'structure', stage: 'structure', skills: ['bos-vs-choch'], why: 's' }, { id: 'declared', stage: 'bias', section: 'declared', why: 'd' }], { budget: 500, loaded: [] });
   assert.deepStrictEqual([strict.sections, strict.over], [['declared'], ['bos-vs-choch']]);
@@ -364,6 +369,41 @@ test('fit in reading order: at any room the context (the day, location, flow, st
   const short = SS.fit(ROOT, facts, { loaded: LOADED, budget: 1e9, base: 0, max: total - 1500 });
   assert.ok(!short.skills.includes('position-sizing') && short.over.includes('position-sizing'));
   assert.ok(short.sections.includes('flow') && short.skills.includes('bos-vs-choch') && short.skills.includes('pullback-vs-reversal'));
+});
+
+test('the rendered prompt text is in the reading order: each skill block and section sits where its stage fills, the context before the setup, entry and risk', () => {
+  const full = SS.fit(ROOT, ALL(), { loaded: LOADED, budget: 1e9, base: 0, max: 1e9 });
+  const text = SS.situationText(ROOT, full);
+  const at = x => { const i = text.indexOf(x); assert.ok(i >= 0, x); return i; };
+  const where = READING_ORDER.map(x => x === 'FLOW' ? at('the reading order from your `flow-reading` skill') : x === 'declared' ? at('For the Trend declared? line') : at(`<skill name="${x}">`));
+  assert.deepStrictEqual([...where].sort((a, b) => a - b), where, `rendered out of the reading order: ${READING_ORDER.join(', ')}`);
+  // The same under a tight room: what is kept is rendered in order, the over-line last.
+  const tight = SS.fit(ROOT, ALL(), { loaded: LOADED, budget: 1e9, base: 0, max: Buffer.byteLength(text) - 6000 });
+  const t = SS.situationText(ROOT, tight);
+  const kept = keptOf(tight).map(x => x === 'FLOW' ? t.indexOf('the reading order from your `flow-reading` skill') : x === 'declared' ? t.indexOf('For the Trend declared? line') : t.indexOf(`<skill name="${x}">`));
+  assert.ok(kept.every(i => i >= 0) && [...kept].sort((a, b) => a - b).join() === kept.join());
+  assert.ok(t.lastIndexOf('Also relevant now') > Math.max(...kept));
+  // A choice without its order (the attestation tests'): skills, then sections, as before.
+  assert.ok(SS.situationText(ROOT, { skills: ['compression'], sections: ['declared'], over: [], why: ['w'] }).indexOf('<skill name="compression">') < SS.situationText(ROOT, { skills: ['compression'], sections: ['declared'], over: [], why: ['w'] }).indexOf('Trend declared?'));
+});
+
+test('a prop attempt: its pacing skill (the head\'s own judgement near the floor) is context: kept after the structure skills and before the setup, entry and risk, at any room', () => {
+  const facts = SS.factsOf({ state: { ...FLAT, attempts: [{ account: 'x' }] }, briefings: [brief({ compression: expanding('up', [{ name: 'overnight low', edge: 'top' }]), vwap: { side: 'above' }, pullback: { side: 'long', frame: '15m', prevailing: '4h up', leg: { origin: 21480, extreme: 21530.5 }, depth: 0.41 }, lastBreak: { last: { kind: 'BOS' } } })] });
+  const ORDER = ['mtf-bias-filter', 'daily-bias', 'levels-and-reactions', 'vwap-volume-profile', 'pullback-vs-reversal', 'bos-vs-choch', 'prop-challenge-pacing', 'compression', 'candle-reading', 'momentum-and-volume', 'top-down-entry', 'invalidation', 'take-profit', 'position-sizing'];
+  const full = SS.fit(ROOT, facts, { loaded: LOADED, budget: 1e9, base: 0, max: 1e9 });
+  assert.deepStrictEqual(full.skills, ORDER);
+  const must = new Set(require('../../scripts/lib/trading/skills-loaded').headSituationalSkills());
+  const total = Buffer.byteLength(SS.situationText(ROOT, full));
+  for (let room = total; room >= 20000; room -= 500) {
+    const c = SS.fit(ROOT, facts, { loaded: LOADED, budget: 1e9, base: 0, max: room });
+    const kept = ORDER.filter(x => c.skills.includes(x));
+    let gap = false;
+    for (const x of ORDER) { if (!kept.includes(x)) gap = true; else if (gap) assert.ok(must.has(x), `${x} kept at ${room} though an earlier one went`); }
+    // The pacing skill is never given up for a setup, entry or risk skill, nor before the structure skills.
+    if (c.skills.includes('compression') || c.skills.includes('top-down-entry') || c.skills.includes('position-sizing')) assert.ok(c.skills.includes('prop-challenge-pacing') && c.skills.includes('bos-vs-choch'), `room ${room}: ${kept}`);
+  }
+  const text = SS.situationText(ROOT, full);
+  assert.ok(text.indexOf('<skill name="bos-vs-choch">') < text.indexOf('<skill name="prop-challenge-pacing">') && text.indexOf('<skill name="prop-challenge-pacing">') < text.indexOf('<skill name="compression">'));
 });
 
 test('fit: a managed cycle keeps its exit skills first, then the flow section before the structure skills', () => {

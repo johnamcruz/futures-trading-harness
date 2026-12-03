@@ -19,7 +19,17 @@ Autonomous cycle.
   Your skills trade-session, multi-timeframe-analysis, trade-lifecycle, htf-to-ltf, confluence-counting, setup-judgment, trade-plan, and day-context are in your prompt, already loaded (don't load them again): decide by them, then run the trade-session skill for MNQ on account 7.
   Write the trader-process skill's PLAN (1 HTF to 9 Manage) before the result line.
   Full cycle: market-structure-analyst, trend-momentum-analyst, volume-liquidity-analyst and risk-manager (phase 1) as parallel subagents, plan from their reports, then risk-manager phase 2 on your plan, if any; the gate refuses an entry until all report and phase 2 approves.
-  This cycle's situation (the Trend declared? line; the trend rule; the day's bias; price at a key level; a liquidity sweep; VWAP and value; price against the prevailing side (the Pullback line); the last structure break; a compression break on the Setups to check; a setup listed: its entry read; a setup listed: its stop, target and size) needs your skills `mtf-bias-filter`, `daily-bias`, `levels-and-reactions`, `breakout-vs-fakeout`, `vwap-volume-profile`, `pullback-vs-reversal`, `bos-vs-choch`, `compression`, `candle-reading`, `momentum-and-volume`, `top-down-entry`, `take-profit`, and `position-sizing`: they are below, already loaded (don't load them again).
+  For the Trend declared? line, from your `trend-vs-range` skill:
+
+**Declared yet?** (`Trend declared?` line; ATR, + your way; census
+hypotheses):
+
+- Declared (any one): regime `with`, overnight range broke out its way,
+  RTH VWAP +1 to +2.5, day's move +3 or more.
+- Not yet (false starts): RTH VWAP and EMA20 under 0 (EMA20 under -1
+  worse), regime `against`, inside the overnight range (back third worst):
+  wait for it, in the count; size is the policy's.
+ This cycle's situation (the Trend declared? line; the trend rule; the day's bias; price at a key level; a liquidity sweep; VWAP and value; price against the prevailing side (the Pullback line); the last structure break; a compression break on the Setups to check; a setup listed: its entry read; a setup listed: its stop, target and size) needs your skills `mtf-bias-filter`, `daily-bias`, `levels-and-reactions`, `breakout-vs-fakeout`, `vwap-volume-profile`, `pullback-vs-reversal`, `bos-vs-choch`, `compression`, `candle-reading`, `momentum-and-volume`, `top-down-entry`, `take-profit`, and `position-sizing`: they are below, already loaded (don't load them again).
 
 <skill name="mtf-bias-filter">
 # MTF Bias Filter
@@ -1455,15 +1465,5 @@ risk.max_risk_usd $300 -> maxSize 5; size 5, risk $277.50 = 5 x 111 ticks x $0.5
 (the same stop on MES: 111 ticks x $1.25 = $138.75 a contract: maxSize 2, $277.50)
 ```
 </skill>
- For the Trend declared? line, from your `trend-vs-range` skill:
-
-**Declared yet?** (`Trend declared?` line; ATR, + your way; census
-hypotheses):
-
-- Declared (any one): regime `with`, overnight range broke out its way,
-  RTH VWAP +1 to +2.5, day's move +3 or more.
-- Not yet (false starts): RTH VWAP and EMA20 under 0 (EMA20 under -1
-  worse), regime `against`, inside the overnight range (back third worst):
-  wait for it, in the count; size is the policy's.
  End with the cycle result as plain text in your final message, never as a tool call.
   Your last line must be exactly: CYCLE RESULT: <no-trade | planned | executed | managed | flattened | blocked | error> - <reason>.
