@@ -1,5 +1,5 @@
 {
- "commit": "56f10218b",
+ "commit": "889003904",
  "days": {
   "no-fill": {
    "passes": [
@@ -564,7 +564,23 @@
          "entry",
          "risk"
         ],
-        "bytes": 65060
+        "bytes": 65060,
+        "order": [
+         "mtf-bias-filter",
+         "daily-bias",
+         "levels-and-reactions",
+         "vwap-volume-profile",
+         "pullback-vs-reversal",
+         "bos-vs-choch",
+         "rejection",
+         "cisd",
+         "candle-reading",
+         "momentum-and-volume",
+         "top-down-entry",
+         "invalidation",
+         "take-profit",
+         "position-sizing"
+        ]
        },
        "cachedLookups": {}
       },
@@ -942,7 +958,22 @@
          "entry",
          "risk"
         ],
-        "bytes": 61658
+        "bytes": 61658,
+        "order": [
+         "mtf-bias-filter",
+         "daily-bias",
+         "levels-and-reactions",
+         "vwap-volume-profile",
+         "pullback-vs-reversal",
+         "bos-vs-choch",
+         "rejection",
+         "candle-reading",
+         "momentum-and-volume",
+         "top-down-entry",
+         "invalidation",
+         "take-profit",
+         "position-sizing"
+        ]
        },
        "cachedLookups": {}
       },
@@ -1311,7 +1342,22 @@
          "entry",
          "risk"
         ],
-        "bytes": 61658
+        "bytes": 61658,
+        "order": [
+         "mtf-bias-filter",
+         "daily-bias",
+         "levels-and-reactions",
+         "vwap-volume-profile",
+         "pullback-vs-reversal",
+         "bos-vs-choch",
+         "rejection",
+         "candle-reading",
+         "momentum-and-volume",
+         "top-down-entry",
+         "invalidation",
+         "take-profit",
+         "position-sizing"
+        ]
        },
        "cachedLookups": {}
       },
@@ -2419,7 +2465,23 @@
          "entry",
          "risk"
         ],
-        "bytes": 65060
+        "bytes": 65060,
+        "order": [
+         "mtf-bias-filter",
+         "daily-bias",
+         "levels-and-reactions",
+         "vwap-volume-profile",
+         "pullback-vs-reversal",
+         "bos-vs-choch",
+         "rejection",
+         "cisd",
+         "candle-reading",
+         "momentum-and-volume",
+         "top-down-entry",
+         "invalidation",
+         "take-profit",
+         "position-sizing"
+        ]
        },
        "cachedLookups": {}
       },
@@ -2797,7 +2859,22 @@
          "entry",
          "risk"
         ],
-        "bytes": 61658
+        "bytes": 61658,
+        "order": [
+         "mtf-bias-filter",
+         "daily-bias",
+         "levels-and-reactions",
+         "vwap-volume-profile",
+         "pullback-vs-reversal",
+         "bos-vs-choch",
+         "rejection",
+         "candle-reading",
+         "momentum-and-volume",
+         "top-down-entry",
+         "invalidation",
+         "take-profit",
+         "position-sizing"
+        ]
        },
        "cachedLookups": {}
       },
@@ -3173,7 +3250,14 @@
          "bias",
          "structure"
         ],
-        "bytes": 34979
+        "bytes": 34979,
+        "order": [
+         "manage-position",
+         "pullback-vs-reversal",
+         "take-profit",
+         "daily-bias",
+         "bos-vs-choch"
+        ]
        },
        "cachedLookups": {}
       },
@@ -4174,7 +4258,23 @@
          "entry",
          "risk"
         ],
-        "bytes": 65060
+        "bytes": 65060,
+        "order": [
+         "mtf-bias-filter",
+         "daily-bias",
+         "levels-and-reactions",
+         "vwap-volume-profile",
+         "pullback-vs-reversal",
+         "bos-vs-choch",
+         "rejection",
+         "cisd",
+         "candle-reading",
+         "momentum-and-volume",
+         "top-down-entry",
+         "invalidation",
+         "take-profit",
+         "position-sizing"
+        ]
        },
        "cachedLookups": {}
       },
@@ -4515,7 +4615,14 @@
          "bias",
          "structure"
         ],
-        "bytes": 34979
+        "bytes": 34979,
+        "order": [
+         "manage-position",
+         "pullback-vs-reversal",
+         "take-profit",
+         "daily-bias",
+         "bos-vs-choch"
+        ]
        },
        "cachedLookups": {}
       },
@@ -5474,7 +5581,23 @@
          "entry",
          "risk"
         ],
-        "bytes": 65060
+        "bytes": 65060,
+        "order": [
+         "mtf-bias-filter",
+         "daily-bias",
+         "levels-and-reactions",
+         "vwap-volume-profile",
+         "pullback-vs-reversal",
+         "bos-vs-choch",
+         "rejection",
+         "cisd",
+         "candle-reading",
+         "momentum-and-volume",
+         "top-down-entry",
+         "invalidation",
+         "take-profit",
+         "position-sizing"
+        ]
        },
        "cachedLookups": {}
       },
@@ -5909,7 +6032,22 @@
          "entry",
          "risk"
         ],
-        "bytes": 61658
+        "bytes": 61658,
+        "order": [
+         "mtf-bias-filter",
+         "daily-bias",
+         "levels-and-reactions",
+         "vwap-volume-profile",
+         "pullback-vs-reversal",
+         "bos-vs-choch",
+         "rejection",
+         "candle-reading",
+         "momentum-and-volume",
+         "top-down-entry",
+         "invalidation",
+         "take-profit",
+         "position-sizing"
+        ]
        },
        "cachedLookups": {}
       },
@@ -6283,7 +6421,14 @@
          "bias",
          "structure"
         ],
-        "bytes": 34979
+        "bytes": 34979,
+        "order": [
+         "manage-position",
+         "pullback-vs-reversal",
+         "take-profit",
+         "daily-bias",
+         "bos-vs-choch"
+        ]
        },
        "cachedLookups": {}
       },
