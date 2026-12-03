@@ -252,7 +252,7 @@ function situationText(root, chosen) {
   let lead = true;
   for (let i = 0; i < order.length;) {
     if (order[i].startsWith('section:')) {
-      const id = order[i++].slice(8);
+      const id = order[i++].slice('section:'.length);
       const text = sectionOf(root, SECTIONS[id]);
       if (text) parts.push(` ${SECTIONS[id].intro}:\n\n${text}\n`);
       continue;
