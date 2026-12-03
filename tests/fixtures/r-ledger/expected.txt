@@ -1,0 +1,13 @@
+4 valid trades, 1 INVALID (no initial risk recorded: listed, never estimated, in no metric), 1 still open
+ALL n 4, win rate 0.5, avg win 1.225R, avg loss -1.3833R, expectancy -0.0792R, net -0.3167R $37, profit factor 2.1935, max drawdown 2.7667R $31, 1 with a cost missing (net without it)
+SIDE long: n 3, win rate 0.6667, avg win 1.225R, avg loss -0.6667R, expectancy 0.5944R, net 1.7833R $58, profit factor 6.8, max drawdown 0.6667R $10, 1 with a cost missing (net without it)
+SIDE short: n 1, win rate 0, avg win n/a, avg loss -2.1R, expectancy -2.1R, net -2.1R -$21, profit factor 0, max drawdown 2.1R $21
+SETUP fx_break: n 2, win rate 0, avg win n/a, avg loss -1.3833R, expectancy -1.3833R, net -2.7667R -$31, profit factor 0, max drawdown 2.7667R $31
+SETUP orb: n 2, win rate 1, avg win 1.225R, avg loss n/a, expectancy 1.225R, net 2.45R $68, profit factor n/a, max drawdown 0R $0, 1 with a cost missing (net without it)
+CONDITION chop: n 2, win rate 0.5, avg win 1R, avg loss -0.6667R, expectancy 0.1667R, net 0.3333R $0, profit factor 1, max drawdown 0.6667R $10, 1 with a cost missing (net without it)
+CONDITION trend: n 2, win rate 0.5, avg win 1.45R, avg loss -2.1R, expectancy -0.325R, net -0.65R $37, profit factor 2.7619, max drawdown 2.1R $21
+INVALID 2026-10-07T15:00:05.000Z long 1: no stop bracket (initial stop unknown) (net $14)
+2026-10-07T13:35:05.000Z long 2 orb [trend] stop 40t risk 40 USD planned 2R net 58 USD, 1.45R
+2026-10-07T14:00:10.000Z short 1 fx_break [trend] stop 20t risk 10 USD planned n/a net -21 USD, -2.1R
+2026-10-08T13:40:05.000Z long 2 fx_break [chop] stop 10t risk 15 USD planned n/a net -10 USD, -0.6667R
+2026-10-08T15:00:05.000Z long 1 orb [chop] stop 20t risk 10 USD planned n/a net 10 USD, 1R (cost missing)
