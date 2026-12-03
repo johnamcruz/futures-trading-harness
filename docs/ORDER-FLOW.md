@@ -50,13 +50,17 @@ model reads one only as context and confirmation, at a mapped level.
 `skills/flow-reading` is the single place that teaches the model what the
 values the broker's words describe mean against price (the measurements,
 their limits, the reading order, the distinctions, the rules). It teaches
-meaning and reading, not order-flow math: it computes nothing, names no field
-path and states no broker's convention beyond "as the broker's words say".
-Every other skill, agent and rule only points to it. That is the one
-exception to "the harness knows nothing about order flow", and it is held
-narrow by `tests/plugin/no-order-flow-terms.test.js`: its carve-out is that
-skill file and the generated file that embeds its text, five plain terms
-only, shrink-only against the base branch.
+meaning and reading, not order-flow math: it computes nothing and names no
+field path. Where it states a convention of the values (a stacked run's
+diagonal, when a value is null, that a zone's prices are not described) it
+says so "per the broker's words", the words the live server's `barFields`
+give; a measurement whose words are not printed is `unknown`. Every other
+skill, agent and rule only points to it. That is the one exception to "the
+harness knows nothing about order flow", held narrow by
+`tests/plugin/no-order-flow-terms.test.js`: its carve-out is that skill file
+and the generated file that embeds its text, five plain terms only (OFI,
+order flow, footprint, imbalance, cumulative delta); the paths and the terms
+are both compared with the base branch and may only shrink.
 
 ## What the server's contract defines
 

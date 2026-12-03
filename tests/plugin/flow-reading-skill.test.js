@@ -33,7 +33,7 @@ test('flow-reading: frontmatter, title, sections in order, size, no broker field
   has(body, '# Order Flow Reading');
   const at = ['## When to Use', '## How It Works', '## Examples'].map(h => text.indexOf(`\n${h}\n`));
   assert.ok(at.every(i => i > 0) && at[0] < at[1] && at[1] < at[2]);
-  assert.ok(Buffer.byteLength(body) <= 10900, `${Buffer.byteLength(body)} bytes`);
+  assert.ok(Buffer.byteLength(body) <= 11100, `${Buffer.byteLength(body)} bytes`);
   assert.doesNotMatch(text, /`(?!m3\.)[a-z]+\.[A-Za-z0-9.]+`/, 'no broker field path');
   assert.doesNotMatch(text, /\b(?:will|going to|likely to)\b/i, 'present tense: reads, never predictions');
 });
@@ -44,12 +44,12 @@ test('flow-reading: the seven measurements, each with its meaning, limit and rel
     '**Cumulative delta** (the running sum of the bars\' nets since a stated start', 'Compare it only within one session, never across a restart or a null.',
     '**Trade OFI** (net over total traded, one bar)', 'size-free, so a few trades can swing it',
     '**Quote OFI**', 'quotes, not trades; orders can be placed and pulled (spoofed)', 'With price: a hint only; it counts when the trade measures agree.',
-    '**Footprint data** (per-price summary of the bar)', 'stacked runs', '(the diagonal: the ask against the bid one tick below) by the multiple the words state',
+    '**Footprint data** (per-price summary of the bar)', 'stacked runs', '(per the broker\'s words, the ask against the bid one tick below) by the multiple the words state',
     'The field gives the run\'s length: 3 or more in a row is stacked', 'Per bar; short runs are noise.',
     'the zone they cover is a level to watch, confirmed only by price (a hint, never a trigger)',
-    'The zone\'s prices are in the bar JSON only; the briefing lines carry no per-price cells and no zero print (0 on one side of a level): never claim one.',
+    'The zone\'s prices are not described, so they are in the bar JSON only; the briefing lines carry no per-price cells and no zero print (0 on one side of a level): never claim one.',
     '**Large buy/sell prints**: shown as a share of the bar\'s volume (the words give the print size).', 'The threshold is arbitrary and big orders are split, so a low share proves nothing.',
-    '**Book imbalance**: not described (no words), so `unknown` even where a bar\'s JSON carries a value.',
+    '**Book imbalance**: `unknown` unless the broker\'s words describe it; a value in a bar\'s JSON without words stays `unknown`.',
     '**Completeness**: when the bar\'s flag says it is incomplete, its flow values are null and say nothing.',
   ]) has(SKILL, pin);
   assert.strictEqual((SKILL.match(/With price:/g) || []).length, 6, 'each provided measurement says how it relates to price');
@@ -59,7 +59,7 @@ test('flow-reading: broker neutrality: the meaning is the broker\'s words; no on
   has(SKILL, 'The meaning of each value is the broker\'s words; this skill teaches how to read what they describe against price.');
   assert.doesNotMatch(SKILL, /\b3x\b|300%|not validated|verified reconstruction|inferred by a rule|unsided|17:00|08:30|replay/i);
   for (const pin of [
-    'In regular hours read the regular-session value; read the session one only when it is printed, as it can be null for whole sessions: never assume it.',
+    'In regular hours read the regular-session value; read the session one only when it is printed; per the broker\'s words it can be null, for whole sessions too: never assume it.',
   ]) has(SKILL, pin);
 });
 
@@ -67,7 +67,7 @@ test('flow-reading: how the briefing carries the values (the Session path shows 
   for (const pin of [
     '**Only what the briefing describes exists.** A measurement that is not printed, has no words, or is null is `unknown`, said plainly, never assumed, never worked out from OHLCV, never guessed from a name.',
     '- the `Broker bar fields` line: the last 3 bars, oldest first;',
-    '- a `Level` line: the values on the bar its state names (only while that bar is recent; an older one prints none), and, when the latest closed bar is at or through the level, on "this bar" (the entry candle',
+    '- a `Level` line: the values on the bar its state names (only while that bar is recent; an older one prints none), and, when the latest closed bar is at the level or within reach of it, on "this bar" (the entry candle, with how it met the level: reached it, or N ticks short);',
     '- the `Swings` line: the values on each swing\'s own bar, this session\'s joined by `->`, `|` marking the session start; the latest bar stands apart and is not a swing;',
     '- the `Session path` line: the first described values at each quarter hour of this session (the last eight when it is longer; the bar closing on it, labelled by its open time in ET), then the latest closed bar apart.',
   ]) has(SKILL, pin);
@@ -78,7 +78,7 @@ test('flow-reading: who is aggressive now, and the reading order (a read, never 
     '**Who is aggressive now**: buyers, sellers, or no read (near neutral, unknown, or the bars disagree)',
     '(an earlier NQ 1m measurement, not re-checked here: bars with a clear one-sided reading closed that way 93%, near-neutral ones 66%; the next bar followed 49%): never a forecast.',
     'state the side, not which; it never delays a valid setup.',
-    '**Reading order** (a read, never a trigger and never a veto; positive delta is not automatically bullish, nor negative delta bearish), each step only where the words describe what it needs, at a level, never mid-range',
+    '**Reading order** (a read, never a trigger and never a veto, never moves a stop or sizes a trade; positive delta is not automatically bullish, nor negative delta bearish), each step only where the words describe what it needs, at a level, never mid-range',
     'no flow read, nothing to confirm',
     '1. **The session**: the running value\'s sign and slope say which side has pushed since its start.',
     'rising when above its value two quarter hours earlier (falling: below). Context for the day.',
@@ -121,7 +121,7 @@ test('flow-reading: the delta divergence and the flip, the composed procedure, a
     'That is the delta divergence: price makes a lower low, the selling behind it does not. The flip: the net turning to the buyers after the divergence, at the level, with price confirming (the mirror at highs), is a confirming hint for the timing.',
     '**Putting it together** (one procedure; each step is the section named):',
     '1. Location first: a level from structure or the session profile (a swing, POC, VAH, VAL;',
-    '2. What price did there: accepted (closes beyond it, holding) or rejected (swept and closed back), from the `Level` line\'s state word.',
+    '2. What price did there, from the `Level` line\'s state word: accepted (the accepted states: closes beyond it, holding) or rejected (swept-reclaimed or crossed-back: traded beyond it, closed back inside).',
     '4. Classify with the distinctions above.',
     '5. The flip: a flow change after the divergence, at the level, confirmed by price and on the 4h and 1h bias side, is a confirming hint for the timing; flow alone never makes an entry.',
     '6. Conflicts: price and structure outweigh flow (the rules).',
@@ -143,7 +143,7 @@ test('flow-reading: the delta divergence and the flip, the composed procedure, a
 test('the head trader gets the skill\'s reading order with the no-trigger, no-veto line and the positive-delta rule in the text a cycle embeds', () => {
   const SS = require('../../scripts/lib/situational-skills');
   const section = flat(SS.sectionOf(ROOT, SS.SECTIONS.flow));
-  for (const pin of ['**Reading order** (a read, never a trigger and never a veto; positive delta is not automatically bullish, nor negative delta bearish)', '3. **The swings line**', 'is a confirming hint for the timing.']) has(section, pin);
+  for (const pin of ['**Reading order** (a read, never a trigger and never a veto, never moves a stop or sizes a trade; positive delta is not automatically bullish, nor negative delta bearish)', '3. **The swings line**', 'is a confirming hint for the timing.']) has(section, pin);
   assert.ok(Buffer.byteLength(section) <= 2300, `${Buffer.byteLength(section)} bytes`);
 });
 
@@ -210,4 +210,16 @@ test('SRP: absorption holds the volume read only, broker-bar-fields only the gen
   assert.match(read('workspace/AGENTS.md'), /^- `flow-reading` \(skills\/flow-reading\/SKILL\.md\): Use when /m);
   // The retired F/G pieces stay out of this branch: no exception to the declared-trend rule, no flow sit-out, no exit sign.
   for (const [f, re] of [['skills/trade-session/SKILL.md', /one exception/], ['skills/manage-position/SKILL.md', /participation sign/], ['skills/day-context/SKILL.md', /session read of `flow-reading`/], ['skills/momentum-and-volume/SKILL.md', /A momentum candle is not the entry/]]) assert.doesNotMatch(flat(read(f)), re, f);
+});
+
+test('an OPEN cycle (a position held) embeds the reading order with the no-stop, no-size, no-trigger line (the managed cycle must not read a flow warning as an exit sign)', () => {
+  const SS = require('../../scripts/lib/situational-skills');
+  const OPEN = { positions: [{ contractId: 'MNQ', type: 1, size: 1, averagePrice: 21500 }], workingOrders: 1 };
+  const described = { paths: ['a.b'], bars: [], shown: [{ path: 'a.b', meaning: 'm', values: [1] }] };
+  const facts = SS.factsOf({ state: OPEN, briefings: [{ symbol: 'MNQ', minutes: 3, sections: { m3: { data: { windowEntries: 'none', brokerFields: described } } } }] });
+  assert.ok(facts.some(f => f.id === 'flow-open'), 'the open row fires');
+  const chosen = SS.fit(ROOT, facts, { budget: 1e6, base: 0, max: 1e9, reserve: 0, loaded: [] });
+  assert.ok(chosen.sections.includes('flow'));
+  const text = flat(SS.situationText(ROOT, chosen));
+  for (const pin of ['never a trigger and never a veto, never moves a stop or sizes a trade', 'positive delta is not automatically bullish']) has(text, pin);
 });

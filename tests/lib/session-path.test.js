@@ -153,3 +153,12 @@ test('a frame briefing (15m up, built from the runner\'s) never carries a sessio
   assert.strictEqual(f.sections.bar.data.sessionPath, null);
   assert.ok(!B.renderBriefing(f, { now: new Date(f.closedAt) }).split('\n').some(l => l.startsWith('- Session path')));
 });
+
+test('the briefing hands the session path only the fields the Broker bar fields line printed: a described field that the last 3 bars do not carry is not on the path', () => {
+  const old = BROKER.map((b, i) => (i < BROKER.length - 3 ? { ...b, x: { gone: i } } : b));
+  const docs = { ...WORDS, 'x.gone': { meaning: 'a field only the older bars carry' } };
+  const b = B.buildBriefing({ symbol: 'MNQ', bars: old, minutes: 3, blackouts: { items: [] }, barFieldDocs: docs });
+  assert.ok(!b.sections.m3.data.brokerFields.shown.some(s => s.path === 'x.gone'), 'not printed on the Broker bar fields line');
+  assert.deepStrictEqual(b.sections.m3.data.sessionPath.paths, ['flow.ofiTrade', 'ext.b.flag'], 'nor on the session path');
+  assert.ok(!JSON.stringify(b.sections.m3.data.swingValues || {}).includes('x.gone'), 'nor on the swings');
+});

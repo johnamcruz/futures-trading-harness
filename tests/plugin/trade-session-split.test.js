@@ -698,9 +698,10 @@ test('trade-session split: no head-trader path reads more than the base\'s every
 // other role within its pin.
 // feat/order-flow-skill layer E (owner-approved: improves context): the Session path line in flow-reading (where it is carried, the running value's slope): volume analyst +331 (62794 -> 63125 full, 45878 -> 46209 index); every other role unchanged.
 // feat/order-flow-skill layer H (owner-approved: improves context): flow-reading composed (footprint, delta divergence and flip, the procedure, four worked examples), reworded as hint, confirm or weaken, and the analyst reads the latest closed bar in its order: volume analyst 63125 -> 65895 full (+2770), 46209 -> 48979 index (+2770); every other role unchanged.
+// feat/order-flow-skill re-review fixes (owner-approved: improves context): the reading order's header says it never moves a stop or sizes a trade and the broker-words wording: volume analyst 65895 -> 66131 full (+236), 48979 -> 49215 index (+236); every other role unchanged.
 const ROLE_PROMPTS = {
-  full: { 'market-structure-analyst': 124823, 'news-calendar-analyst': 10959, 'risk-manager': 96713, 'strategy-researcher': 25726, 'trade-executor': 30768, 'trade-reviewer': 9400, 'trend-momentum-analyst': 82959, 'volume-liquidity-analyst': 65895 },
-  index: { 'market-structure-analyst': 54476, 'news-calendar-analyst': 10959, 'risk-manager': 82601, 'strategy-researcher': 25726, 'trade-executor': 30757, 'trade-reviewer': 9400, 'trend-momentum-analyst': 50436, 'volume-liquidity-analyst': 48979 },
+  full: { 'market-structure-analyst': 124823, 'news-calendar-analyst': 10959, 'risk-manager': 96713, 'strategy-researcher': 25726, 'trade-executor': 30768, 'trade-reviewer': 9400, 'trend-momentum-analyst': 82959, 'volume-liquidity-analyst': 66131 },
+  index: { 'market-structure-analyst': 54476, 'news-calendar-analyst': 10959, 'risk-manager': 82601, 'strategy-researcher': 25726, 'trade-executor': 30757, 'trade-reviewer': 9400, 'trend-momentum-analyst': 50436, 'volume-liquidity-analyst': 49215 },
 };
 
 test('trade-session split: no role prompt grows, in full or index mode, and no role lists a piece', () => {

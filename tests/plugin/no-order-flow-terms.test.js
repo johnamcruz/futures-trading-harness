@@ -183,31 +183,55 @@ test('the carve-out covers only the one skill and the text it embeds in the gene
   assert.deepStrictEqual(hits.filter(h => !CARVE_OUT.some(c => h.startsWith(`${c}:`))), []);
 });
 
-/** The base branch's CARVE_OUT as paths (git merge-base HEAD origin/main), null when the base has no carve-out yet; throws when the base can't be read. */
-function baseCarveOut(repo = REPO) {
+/** The base branch's test file text (git merge-base HEAD origin/main); throws when the base can't be read. */
+function baseText(repo = REPO) {
   const run = args => { const r = spawnSync('git', args, { cwd: repo, encoding: 'utf8' }); if (r.status !== 0) throw new Error(`git ${args.join(' ')}: ${(r.stderr || '').trim()}`); return r.stdout; };
   const base = run(['merge-base', 'HEAD', 'origin/main']).trim();
-  return carveOutOf(run(['show', `${base}:tests/plugin/no-order-flow-terms.test.js`]));
+  return run(['show', `${base}:tests/plugin/no-order-flow-terms.test.js`]);
 }
 
-/** The paths a test file's CARVE_OUT lists (literals, or constants it defines as string literals), null when it has none. */
+/**
+ * The paths a test file's CARVE_OUT lists (literals, or constants it defines as string literals). Null when the file has no carve-out
+ * yet (the change that brings the rule); a file that has one but whose block no longer parses THROWS (fails closed: a reformat must
+ * not let a later widening through the shrink-only check).
+ */
 function carveOutOf(text) {
+  if (!/const CARVE_OUT\b/.test(text)) return null;
   const m = /const CARVE_OUT = Object\.freeze\(\[([^\]]*)\]\)/.exec(text);
-  if (!m) return null;
+  if (!m) throw new Error('the base branch\'s CARVE_OUT block no longer parses: the shrink-only check cannot compare with it');
   return m[1].split(',').map(s => s.trim()).filter(Boolean).map(tok => {
     const lit = /^'([^']+)'$/.exec(tok);
     if (lit) return lit[1];
     const def = new RegExp(`const ${tok} = '([^']+)'`).exec(text);
-    return def ? def[1] : `unresolved:${tok}`;
+    if (!def) throw new Error(`the base branch's CARVE_OUT entry ${tok} no longer resolves`);
+    return def[1];
   });
 }
 
-test('the carve-out only shrinks against the base branch (git merge-base HEAD origin/main); an unreadable base fails closed', () => {
+/** The excused terms (as regex source/flags text) a test file's EXCUSED lists; null when it has none yet; throws when its block no longer parses. */
+function excusedOf(text) {
+  if (!/const EXCUSED\b/.test(text)) return null;
+  const m = /const EXCUSED = \[([^;]*)\];/.exec(text);
+  if (!m) throw new Error('the base branch\'s EXCUSED block no longer parses: the shrink-only check cannot compare with it');
+  const items = m[1].split(/,\s*(?=\/)/).map(s => s.trim()).filter(Boolean);
+  if (!items.length || !items.every(s => /^\/.+\/[a-z]*$/.test(s))) throw new Error('the base branch\'s EXCUSED entries no longer parse');
+  return items;
+}
+
+test('the carve-out and the excused terms only shrink against the base branch (git merge-base HEAD origin/main); an unreadable or unparseable base fails closed', () => {
   assert.deepStrictEqual(carveOutOf("const A = 'a.md';\nconst CARVE_OUT = Object.freeze([A, 'b.md']);"), ['a.md', 'b.md']);
   assert.strictEqual(carveOutOf('nothing here'), null);
-  const base = baseCarveOut(); // throws when the base can't be read (CI checks out with fetch-depth: 0)
-  if (base === null) return; // the change that brings the rule: the base has none yet
-  for (const p of CARVE_OUT) assert.ok(base.includes(p), `${p} is not in the base branch's carve-out: it only shrinks`);
+  assert.throws(() => carveOutOf('const CARVE_OUT = [A];'), /no longer parses/);
+  assert.throws(() => carveOutOf('const CARVE_OUT = Object.freeze([A]);'), /no longer resolves/);
+  assert.deepStrictEqual(excusedOf('const EXCUSED = [/\\bofi\\b/gi, /footprint/gi];'), ['/\\bofi\\b/gi', '/footprint/gi']);
+  assert.strictEqual(excusedOf('nothing here'), null);
+  assert.throws(() => excusedOf('const EXCUSED = makeThem();'), /no longer parses/);
+  assert.throws(() => excusedOf('const EXCUSED = [notARegex];'), /no longer parse/);
+  const text = baseText(); // throws when the base can't be read (CI checks out with fetch-depth: 0)
+  const base = carveOutOf(text);
+  if (base !== null) for (const p of CARVE_OUT) assert.ok(base.includes(p), `${p} is not in the base branch's carve-out: it only shrinks`);
+  const baseExcused = excusedOf(text);
+  if (baseExcused !== null) for (const re of EXCUSED) assert.ok(baseExcused.includes(String(re)), `${re} is not among the base branch's excused terms: they only shrink`);
 });
 
 test('the excused terms are only the five plain ones: identifiers stay forbidden even in the skill and its embedded text', () => {

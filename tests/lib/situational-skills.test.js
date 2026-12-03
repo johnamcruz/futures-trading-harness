@@ -368,3 +368,18 @@ test('the flow section: flat with entries allowed embeds it, flat with entries r
   assert.deepStrictEqual(ids({ state: OPEN, briefings: [brief({ windowEntries: 'none' })] }), ['flow-open'], 'managing a position: the open row, whatever the window');
   assert.deepStrictEqual(ids({ state: FLAT, briefings: [brief({ brokerFields: { paths: ['a.b'], bars: [] } })] }), [], 'fields without the server\'s words: nothing');
 });
+
+test('fit: a required skill (MUST) plus the fill section near the budget: the section is judged on the room beyond the required skill, which the soft budget never holds', () => {
+  const must = require('../../scripts/lib/trading/skills-loaded').headSituationalSkills()[0];
+  const facts = [{ id: 'must', stage: 'bias', skills: [must], why: 'required' }, { id: 'flow', stage: 'bias', section: 'flow', why: 'flow' }];
+  const section = Buffer.byteLength(SS.sectionOf(ROOT, SS.SECTIONS.flow));
+  const mustBytes = Buffer.byteLength(SS.situationText(ROOT, SS.fit(ROOT, facts.slice(0, 1), { budget: 1e6, base: 0, max: 1e9, reserve: 0, loaded: [] })));
+  assert.ok(mustBytes > 3 * section, 'the required skill is the larger part');
+  // The soft budget is only a little above the section: the required skill is above it by itself, but it is not charged against it.
+  const r = SS.fit(ROOT, facts, { budget: section + 200, base: 0, max: 1e9, reserve: 0, loaded: [] });
+  assert.ok(r.skills.includes(must), 'the required skill stays');
+  assert.deepStrictEqual(r.sections, ['flow'], 'the section fits the room the soft budget leaves beyond the required skill');
+  // Without room for the section itself it is named, never embedded.
+  const small = SS.fit(ROOT, facts, { budget: section - 1, base: 0, max: 1e9, reserve: 0, loaded: [] });
+  assert.deepStrictEqual(small.sections, []);
+});

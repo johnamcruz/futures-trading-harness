@@ -32,8 +32,8 @@ broker's words, printed once on the words line):
 - the `Broker bar fields` line: the last 3 bars, oldest first;
 - a `Level` line: the values on the bar its state names (only while that
   bar is recent; an older one prints none), and, when the latest closed
-  bar is at or through the level, on "this bar" (the entry candle, with
-  how it met the level);
+  bar is at the level or within reach of it, on "this bar" (the entry
+  candle, with how it met the level: reached it, or N ticks short);
 - the `Swings` line: the values on each swing's own bar, this session's
   joined by `->`, `|` marking the session start; the latest bar stands
   apart and is not a swing;
@@ -52,8 +52,8 @@ broker's words, printed once on the words line):
   start; the session one from the session open, the regular-session one
   from the regular open, as the words say). Compare it only within one
   session, never across a restart or a null. In regular hours read the
-  regular-session value; read the session one only when it is printed, as
-  it can be null for whole sessions: never assume it. With price: a new
+  regular-session value; read the session one only when it is printed; per
+  the broker's words it can be null, for whole sessions too: never assume it. With price: a new
   extreme the running value does not make is not backed.
 - **Trade OFI** (net over total traded, one bar): size-free, so a few
   trades can swing it; read it with the bar's volume. With price: as the
@@ -64,23 +64,23 @@ broker's words, printed once on the words line):
   agree.
 - **Footprint data** (per-price summary of the bar): stacked runs, the
   longest run of consecutive price levels where one side's aggression
-  beats the other's a tick across (the diagonal: the ask against the bid
-  one tick below) by the multiple the words state, and the bar's own POC
+  beats the other's a tick across (per the broker's words, the ask against the
+  bid one tick below) by the multiple the words state, and the bar's own POC
   (the price with the bar's most volume). The field gives the run's
   length: 3 or more in a row is stacked (buyers lifted every offer, or
   sellers hit every bid). Per bar; short runs are noise. With price: runs
   on the move's side at its level confirm it, and the zone they cover is a
   level to watch, confirmed only by price (a hint, never a trigger); runs
-  against it weigh against it. The zone's prices are in the bar JSON only;
-  the briefing lines carry no per-price cells and no zero print (0 on one
+  against it weigh against it. The zone's prices are not described, so they are in the
+  bar JSON only; the briefing lines carry no per-price cells and no zero print (0 on one
   side of a level): never claim one.
 - **Large buy/sell prints**: shown as a share of the bar's volume (the
   words give the print size). The threshold is arbitrary and big orders
   are split, so a low share proves nothing. With price: a high share on
   the side of a move that holds is with it; at a level that does not move,
   a candidate for absorption.
-- **Book imbalance**: not described (no words), so `unknown` even where a
-  bar's JSON carries a value.
+- **Book imbalance**: `unknown` unless the broker's words describe it; a
+  value in a bar's JSON without words stays `unknown`.
 - **Completeness**: when the bar's flag says it is incomplete, its flow
   values are null and say nothing.
 
@@ -92,8 +92,9 @@ near-neutral ones 66%; the next bar followed 49%): never a forecast. At a
 burst the side is clear but absorbed and a real push look alike on that
 bar: state the side, not which; it never delays a valid setup.
 
-**Reading order** (a read, never a trigger and never a veto; positive
-delta is not automatically bullish, nor negative delta bearish), each step
+**Reading order** (a read, never a trigger and never a veto, never moves a
+stop or sizes a trade; positive delta is not automatically bullish, nor
+negative delta bearish), each step
 only where the words describe what it needs, at a level, never mid-range
 (mid-range, away from a mapped level, or in the day's balance: no flow
 read, nothing to confirm):
@@ -156,8 +157,9 @@ say which it was.
 
 1. Location first: a level from structure or the session profile (a swing,
    POC, VAH, VAL; `levels-and-reactions`, `vwap-volume-profile`).
-2. What price did there: accepted (closes beyond it, holding) or rejected
-   (swept and closed back), from the `Level` line's state word.
+2. What price did there, from the `Level` line's state word: accepted
+   (the accepted states: closes beyond it, holding) or rejected (swept-reclaimed
+   or crossed-back: traded beyond it, closed back inside).
 3. What flow shows there, from the reading order and the measurements: the
    running value, the bar's net, runs, large prints, quote pressure as a
    hint; each only if printed.
