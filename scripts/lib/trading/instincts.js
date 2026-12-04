@@ -64,7 +64,7 @@ function graded(entries) {
 }
 
 /** A review's mistake: tags, none about the exit or the size (lesson-advice.js EXIT_TAG: the runner owns the exit, the rulebook the size). */
-const mistakeTags = r => (r.tags || []).filter(x => String(x).toLowerCase().startsWith('mistake:') && true);
+const mistakeTags = r => (r.tags || []).filter(x => String(x).toLowerCase().startsWith('mistake:') && !isExitTag(x));
 
 const confidenceFor = n => Math.min(0.9, 0.3 + 0.05 * Math.max(0, n - 1));
 const round = (x, d = 2) => Math.round(x * 10 ** d) / 10 ** d;
