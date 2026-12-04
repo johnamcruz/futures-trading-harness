@@ -261,7 +261,8 @@ function exitSentence(exit) {
   if (!mode || !Object.prototype.hasOwnProperty.call(EXIT_SENTENCES, mode)) return null;
   const plan = (exit && exit.plan) || {};
   const after = plan.afterTarget || {};
-  const extra = (mode !== 'trail' && plan.trailActivateR != null) || plan.maxBars != null || after.lockAtR != null || after.lockToTicks != null || after.ratchet;
+  const has = v => v !== undefined && v !== null;
+  const extra = (mode !== 'trail' && has(plan.trailActivateR)) || has(plan.maxBars) || has(after.lockAtR) || has(after.lockToTicks) || Boolean(after.ratchet);
   return extra ? null : `The runner's exit this run (mode ${mode}): ${EXIT_SENTENCES[mode]}.`;
 }
 
