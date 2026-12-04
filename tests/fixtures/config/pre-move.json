@@ -137,6 +137,10 @@
    "value": 4,
    "from": "train/screen.js SCREEN.minDiscordant"
   },
+  "lessonAcceptance.minHelpedRegimes": {
+   "value": 2,
+   "from": "new key (learning/lesson-acceptance.js): never in code before"
+  },
   "screen.minPairs": {
    "value": 10,
    "from": "train/screen.js SCREEN.minPairs"

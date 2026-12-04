@@ -32,7 +32,15 @@
  *                         made elsewhere: this module never reads a sealed window) passes the FROZEN promotion gate
  *                         (prop/promotion.js gateFailures; imported, never restated or relaxed here)
  *
- *   accept({ pairs, account, oos, reserved, lessonDays })   { accepted, tier, reasons, measures }
+ *   accept({ pairs, account, oos, reserved, lessonDays })   { accepted, tier, reasons, measures, byRegime, bySide, coverage }
+ *     A day may carry `regime` (the replay report's or the recognition census's label: trend-up, trend-down, range,
+ *     unclear, or the Day so far word directional, rotational, mixed; never invented here); none is the bucket `unknown`.
+ *     byRegime / bySide: per bucket { sessions, status judged|insufficient, blows, riskRaised, net, effect }. A blow or
+ *     raised risk in ANY bucket rejects, even if the total improves. A bucket under screen.minPairs sessions is
+ *     insufficient (reported, never a pass). improves needs no negative judged bucket, the gain in at least two judged
+ *     regimes and in both sides, and a positive total; a candidate that helps one regime or side is a screen, and says
+ *     which. coverage: the regimes and sides judged and insufficient, and the era (the windows and the `reserved` ranges
+ *     given; PR 3's learning/lesson-days.js reservedRanges supplies them once it merges).
  *     pairs   [{ label, window: { from, to }, base, cand, mc?, adherence?, reads? }]; an arm is
  *             { days: [{ day, net, blown }], ledger: { rows, invalid, open } (trading/r-ledger.js buildLedger),
  *               trend?: replay/trend-ride.js summarize's totals, fourOutcomes?: read-audit's class counts { misread, 'acted-wrong', 'market-turned', 'acted-right' },
@@ -148,16 +156,69 @@ function riskCheck(base, cand) {
  * trailing floor at each close), a fresh attempt after a blow, a pass or a timeout. A closing view: an intraday touch
  * is the attempts' own (pairRuns). The side's blown flags count too: the larger of the two is its blows.
  */
-function blowsOf(days, account) {
+function blownDays(days, account) {
   let s = combine.start(account);
-  let engine = 0;
+  const out = new Set(days.filter(d => d.blown).map(d => d.day));
   for (const d of days) {
     s = combine.applyClose(s, d.net);
-    if (s.status === 'blown') { engine += 1; s = combine.start(account); continue; }
+    if (s.status === 'blown') { out.add(d.day); s = combine.start(account); continue; }
     s = combine.endDay(s);
     if (s.status !== 'active') s = combine.start(account);
   }
-  return Math.max(engine, days.filter(d => d.blown).length);
+  return out;
+}
+const blowsOf = (days, account) => Math.max(blownDays(days, account).size, 0);
+
+const UNKNOWN = 'unknown';
+const SIDES = Object.freeze(['long', 'short']);
+const regimeOf = d => (typeof d.regime === 'string' && d.regime ? d.regime : UNKNOWN);
+
+/**
+ * The per-regime and per-side tables (the owner's: adapt across conditions, never on the average alone). A regime is
+ * the day's label as the replay report or the recognition census computed it (class table trend-up, trend-down, range,
+ * unclear; the Day so far word directional, rotational, mixed), an unlabelled day its own bucket `unknown`; a side is
+ * long or short. A bucket's sessions are the paired days (for a side: the days either arm traded it). Per bucket: the
+ * sessions, blows of each arm, risk raised on matched entries, net $ of each arm and the effect (candidate minus
+ * baseline). Fewer sessions than screen.minPairs is `insufficient`: reported with its count, never a pass; its blows and
+ * risk still veto.
+ */
+function tablesOf(read, account) {
+  const min = training().screen.minPairs;
+  const regimes = new Map();
+  const sides = new Map();
+  const slot = (m, k) => { if (!m.has(k)) m.set(k, { sessions: 0, blows: { base: 0, cand: 0 }, riskRaised: 0, net: { base: 0, cand: 0 }, tradeDays: new Set() }); return m.get(k); };
+  for (const r of read) {
+    const bb = blownDays(r.bd, account);
+    const cb = blownDays(r.cd, account);
+    const rowsOf = (rows, d) => rows.filter(x => x.day === d);
+    r.bd.forEach((d, i) => {
+      const c = r.cd[i];
+      const reg = slot(regimes, regimeOf(d));
+      reg.sessions += 1;
+      reg.blows.base += bb.has(d.day) ? 1 : 0;
+      reg.blows.cand += cb.has(d.day) ? 1 : 0;
+      reg.net.base += d.net; reg.net.cand += c.net;
+      for (const side of SIDES) {
+        const b = rowsOf(r.brows, d.day).filter(x => x.side === side);
+        const cr = rowsOf(r.crows, d.day).filter(x => x.side === side);
+        if (!b.length && !cr.length) continue;
+        const sd = slot(sides, side);
+        sd.sessions += 1;
+        sd.blows.base += bb.has(d.day) ? 1 : 0;
+        sd.blows.cand += cb.has(d.day) ? 1 : 0;
+        sd.net.base += sum(b.map(x => x.net)); sd.net.cand += sum(cr.map(x => x.net));
+        sd.riskRaised += riskCheck(b, cr).bad.length;
+        reg.riskRaised += riskCheck(b, cr).bad.length;
+      }
+    });
+  }
+  const finish = m => Object.fromEntries([...m.keys()].sort().map(k => {
+    const x = m.get(k);
+    const net = { base: round4(x.net.base), cand: round4(x.net.cand) };
+    const judged = x.sessions >= min;
+    return [k, { sessions: x.sessions, status: judged ? 'judged' : 'insufficient', minSessions: min, blows: x.blows, riskRaised: x.riskRaised, net, effect: round4(net.cand - net.base) }];
+  }));
+  return { byRegime: finish(regimes), bySide: finish(sides) };
 }
 
 /** The deepest fall of the running net $ from its peak, in day order. */
@@ -225,6 +286,7 @@ function readPair(p, account, reserved, lessonDays) {
   const cd = daysOf(p.cand, `${label} candidate`);
   if (bd.length !== cd.length || bd.some((d, i) => d.day !== cd[i].day)) refuse(`${label}: the two sides are not on the same days (${bd.length} and ${cd.length} session days): paired means identical day sets`);
   if (bd.some(d => !(d.day >= p.window.from && d.day < p.window.to))) refuse(`${label}: a session day outside the window ${p.window.from}..${p.window.to}`);
+  if (bd.some((d, i) => regimeOf(d) !== regimeOf(cd[i]))) refuse(`${label}: the two sides label a day with different regimes: one regime label per day`);
   const dayset = new Set(bd.map(d => d.day));
   if (Array.isArray(lessonDays)) {
     const hit = lessonDays.filter(d => dayset.has(d));
@@ -298,17 +360,49 @@ function judge(input) {
   rejected.push(...lead.harm.map(x => `(d) ${x}`));
   measures.fourOutcomes = fourOf(read.map(r => r.p));
 
+  // The per-regime and per-side tables: a blow or raised risk in any bucket rejects, whatever the total does.
+  const tables = tablesOf(read, account);
+  const buckets = [...Object.entries(tables.byRegime).map(([k, v]) => [`regime ${k}`, v]), ...Object.entries(tables.bySide).map(([k, v]) => [`side ${k}`, v])];
+  for (const [name, b] of buckets) {
+    if (b.blows.cand > b.blows.base) rejected.push(`(a) blows up in ${name} (${b.blows.cand} against ${b.blows.base}, ${b.sessions} session(s)): a bucket where blows rise rejects, even if the total improves`);
+    if (b.riskRaised) rejected.push(`(a) risk raised in ${name} (${b.riskRaised} matched entr${b.riskRaised === 1 ? 'y' : 'ies'}): a bucket where risk rises rejects`);
+  }
+  const judgedIn = t => Object.entries(t).filter(([, v]) => v.status === 'judged');
+  const coverage = {
+    regimes: { judged: judgedIn(tables.byRegime).map(([k]) => k), insufficient: Object.entries(tables.byRegime).filter(([, v]) => v.status !== 'judged').map(([k, v]) => ({ regime: k, sessions: v.sessions })) },
+    sides: { judged: judgedIn(tables.bySide).map(([k]) => k), insufficient: Object.entries(tables.bySide).filter(([, v]) => v.status !== 'judged').map(([k, v]) => ({ side: k, sessions: v.sessions })) },
+    era: { windows: measures.windows.map(w => `${w.from}..${w.to}`), reservedRanges: Array.isArray(reserved) ? reserved : null },
+  };
+  measures.byRegime = tables.byRegime;
+  measures.bySide = tables.bySide;
+  measures.coverage = coverage;
   const verdict = (tier, accepted, extra = []) => {
     if (measures.leading && measures.leading.gain && tier !== 'improves' && tier !== 'promotable-evidence') { measures.leading.leadingOnly = true; extra.push('(d) trends caught, share kept or chop avoided improved: leading only, not an improvement without the attempts or the net $'); }
-    return { accepted, tier, reasons: [...rejected, ...extra, ...reasons], measures };
+    return { accepted, tier, reasons: [...rejected, ...extra, ...reasons], measures, byRegime: tables.byRegime, bySide: tables.bySide, coverage };
   };
   if (rejected.length) return verdict('none', false);
   if (sessions < T.screenMinSessions) return verdict('none', false, [`no claim: ${sessions} paired session(s), under the screen's minimum of ${T.screenMinSessions}`]);
   let tier = 'no-harm-screen';
+  // Breadth: improves needs a non-negative effect in every judged bucket and the gain in at least two (or every one when fewer are judged), a judged long and short side.
+  const breadth = [];
+  const need = Math.min(training().lessonAcceptance.minHelpedRegimes, judgedIn(tables.byRegime).length);
+  for (const [dim, t] of [['regime', tables.byRegime], ['side', tables.bySide]]) {
+    const j = judgedIn(t);
+    const neg = j.filter(([, v]) => v.effect < 0).map(([k, v]) => `${k} ${v.effect}`);
+    if (neg.length) breadth.push(`net $ is worse in ${dim} ${neg.join(', ')}`);
+    const helped = j.filter(([, v]) => v.effect > 0).map(([k]) => k);
+    if (dim === 'regime' && j.length && helped.length < need) breadth.push(`it helps ${helped.length ? `only ${helped.join(', ')}` : 'no judged regime'} (${j.length} judged)`);
+    if (dim === 'side') {
+      if (j.length < SIDES.length) breadth.push(`a side is not judged (${SIDES.filter(k => !j.some(([n]) => n === k)).map(k => `${k} ${t[k] ? t[k].sessions : 0} session(s)`).join(', ')}): it must work long and short`);
+      else if (helped.length < SIDES.length) breadth.push(`it helps only ${helped.join(', ') || 'neither side'}: it must work long and short`);
+    }
+  }
+  if (!(net.cand > net.base)) breadth.push('the total net $ is not positive against the baseline');
   const screen = [`no harm seen on ${sessions} paired session(s) of ${read.length} window(s): blows not up, risk not raised, net $ and drawdown not worse`];
   const short = read.filter(r => r.bd.length < T.fullDaySessions);
   if (short.length) reasons.push(`(b) ${short.map(r => `${r.label} has ${r.bd.length} day(s)`).join(', ')}, under the keep rule's ${T.fullDaySessions} day window (${training().keepRule.minBlocks + 1} x the account's ${account.sessions} sessions): at most a screen`);
   else if (diagnostic) reasons.push('(b) a diagnostic score (setup-focused): never an improvement');
+  else if (kept && breadth.length) reasons.push(`(b) the attempts keep the candidate, but ${breadth.join('; ')}: at most a screen`);
   else if (kept) { tier = 'improves'; screen.push(`improves the pass rate on these windows (conditional on those days): ${kept.reasons[0]}`); }
   if (tier === 'improves' && oos !== null) {
     const fails = gateFailures(oos);

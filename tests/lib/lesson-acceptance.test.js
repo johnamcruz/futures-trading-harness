@@ -32,11 +32,11 @@ const endOf = days => new Date(Date.parse(`${days[days.length - 1]}T00:00:00Z`) 
 const rowOf = (day, i, over = {}) => ({ entryAt: `${day}T14:${String(10 + (i % 40)).padStart(2, '0')}:00.000Z`, exitAt: `${day}T15:30:00.000Z`, day, contractId: 'MNQ', side: i % 2 ? 'short' : 'long', size: 3, setup: 's', stopTicks: 40, riskPerContract: 20, risk: 60, net: 40, ...over });
 
 /** One arm: every day a +$net (or `nets[i]`), one trade each, the ledger valid. */
-function arm(n, { net = 100, nets = null, blownDays = [], rowOver = {}, from = '2021-09-01', trend = undefined, fourOutcomes = undefined } = {}) {
+function arm(n, { net = 100, nets = null, blownDays = [], rowOver = {}, from = '2021-09-01', trend = undefined, fourOutcomes = undefined, regimes = null, rowNets = null } = {}) {
   const days = daysOf(n, from);
   return {
-    days: days.map((day, i) => ({ day, net: nets ? nets[i] : net, blown: blownDays.includes(i) })),
-    ledger: { rows: days.map((day, i) => rowOf(day, i, rowOver)), invalid: [], open: [] },
+    days: days.map((day, i) => ({ day, net: nets ? nets[i] : net, blown: blownDays.includes(i), ...(regimes ? { regime: regimes[i] } : {}) })),
+    ledger: { rows: days.map((day, i) => rowOf(day, i, { net: rowNets ? rowNets[i] : nets ? nets[i] : net, ...rowOver })), invalid: [], open: [] },
     ...(trend ? { trend } : {}), ...(fourOutcomes ? { fourOutcomes } : {}),
   };
 }
@@ -56,6 +56,7 @@ function mc({ blowsA = 0, blowsB = 0, starts = startsOf(60), real = {}, runDays 
   };
 }
 const BETTER = { starts: startsOf(60, 6, 2) };
+const UP = { net: 120 };
 /** A pair over n days; the candidate's and baseline's overrides. */
 function pair(n, { base = {}, cand = {}, m, label = 'w0' } = {}) {
   const b = arm(n, base);
@@ -68,7 +69,7 @@ const GATE_OK = { attempts: 40, passed: 20, blown: 0, ess: 24, months: { '2025-0
 
 test('shape of the verdict: { accepted, tier, reasons, measures }, and the tiers are the ladder', () => {
   const v = run(pair(12));
-  assert.deepStrictEqual(Object.keys(v).sort(), ['accepted', 'measures', 'reasons', 'tier']);
+  assert.deepStrictEqual(Object.keys(v).sort(), ['accepted', 'bySide', 'byRegime', 'coverage', 'measures', 'reasons', 'tier'].sort());
   assert.deepStrictEqual([...A.TIERS], ['none', 'no-harm-screen', 'improves', 'promotable-evidence']);
   assert.ok(Array.isArray(v.reasons) && typeof v.accepted === 'boolean' && typeof v.measures === 'object');
 });
@@ -93,7 +94,7 @@ test('claims ladder: a screen with no harm seen is no-harm-screen and says so', 
 
 test('claims ladder: improves needs the keep rule\'s full-day window and a kept verdict on the attempts', () => {
   const days = (training().keepRule.minBlocks + 1) * ACCOUNT.sessions;
-  const v = run(pair(days, { m: mc({ ...BETTER, runDays: days }) }));
+  const v = run(pair(days, { cand: UP, m: mc({ ...BETTER, runDays: days }) }));
   assert.strictEqual(v.tier, 'improves', v.reasons.join('; '));
   assert.strictEqual(v.accepted, true);
   assert.strictEqual(v.measures.attempts.pooled.n, 60);
@@ -131,18 +132,18 @@ test('claims ladder: a keep-rule harm on the attempts (pass rate significantly w
 
 test('claims ladder: promotable-evidence only through the frozen promotion gate (its failures are the reasons)', () => {
   const m = mc({ ...BETTER, runDays: 90 });
-  const ok = run(pair(90, { m }), { oos: GATE_OK });
+  const ok = run(pair(90, { cand: UP, m }), { oos: GATE_OK });
   assert.strictEqual(ok.tier, 'promotable-evidence', ok.reasons.join('; '));
-  const small = run(pair(90, { m }), { oos: { ...GATE_OK, ess: PROMOTION_GATE.minAttempts - 1 } });
+  const small = run(pair(90, { cand: UP, m }), { oos: { ...GATE_OK, ess: PROMOTION_GATE.minAttempts - 1 } });
   assert.strictEqual(small.tier, 'improves');
   assert.match(small.reasons.join(' '), /promotion gate: .*too small/);
-  const blown = run(pair(90, { m }), { oos: { ...GATE_OK, blown: 1, months: { '2025-01': { blown: 1 }, '2025-02': { blown: 0 } } } });
+  const blown = run(pair(90, { cand: UP, m }), { oos: { ...GATE_OK, blown: 1, months: { '2025-01': { blown: 1 }, '2025-02': { blown: 0 } } } });
   assert.strictEqual(blown.tier, 'improves');
-  const rate = run(pair(90, { m }), { oos: { ...GATE_OK, passed: 15 } });
+  const rate = run(pair(90, { cand: UP, m }), { oos: { ...GATE_OK, passed: 15 } });
   assert.strictEqual(rate.tier, 'improves');
-  const diag = run(pair(90, { m }), { oos: { ...GATE_OK, diagnostic: true, score: 'diagnostic (x)' } });
+  const diag = run(pair(90, { cand: UP, m }), { oos: { ...GATE_OK, diagnostic: true, score: 'diagnostic (x)' } });
   assert.strictEqual(diag.tier, 'improves');
-  const malformed = run(pair(90, { m }), { oos: { attempts: 'x' } });
+  const malformed = run(pair(90, { cand: UP, m }), { oos: { attempts: 'x' } });
   assert.strictEqual(malformed.tier, 'improves');
 });
 
@@ -162,7 +163,7 @@ test('the module holds no promotion threshold: it reads the frozen gate (prop/pr
   // The result follows the gate: the gate's own failures come back verbatim.
   const { gateFailures } = require('../../scripts/lib/prop/promotion');
   const bad = { ...GATE_OK, ess: 1 };
-  const v = run(pair(90, { m: mc({ ...BETTER, runDays: 90 }) }), { oos: bad });
+  const v = run(pair(90, { cand: UP, m: mc({ ...BETTER, runDays: 90 }) }), { oos: bad });
   for (const f of gateFailures(bad)) assert.ok(v.reasons.some(r => r.includes(f)), f);
 });
 
@@ -433,11 +434,11 @@ test('a diagnostic score (setup-focused) never reaches improves', () => {
 });
 
 test('two windows pool: both full-day windows must be as long as the keep rule says; overlapping windows refuse', () => {
-  const p1 = pair(90, { m: mc({ ...BETTER, runDays: 90 }), label: 'w1' });
-  const p2 = pair(90, { m: mc({ ...BETTER, runDays: 90 }), label: 'w2' });
+  const p1 = pair(90, { cand: UP, m: mc({ ...BETTER, runDays: 90 }), label: 'w1' });
+  const p2 = pair(90, { cand: UP, m: mc({ ...BETTER, runDays: 90 }), label: 'w2' });
   const next = daysOf(200)[110];
   for (const x of [p2.base, p2.cand]) x.days = daysOf(90, next).map((day, i) => ({ ...x.days[i], day }));
-  for (const x of [p2.base, p2.cand]) x.ledger.rows = x.days.map((d, i) => rowOf(d.day, i));
+  for (const x of [p2.base, p2.cand]) x.ledger.rows = x.days.map((d, i) => rowOf(d.day, i, { net: d.net }));
   p2.window = { from: p2.base.days[0].day, to: endOf(p2.base.days.map(d => d.day)) };
   const v = run([p1, p2]);
   assert.strictEqual(v.tier, 'improves', v.reasons.join('; '));
@@ -521,4 +522,136 @@ test('verdictText lists the tier, the reasons and the figures in the order judge
   assert.match(t, /\(e\) four outcomes \(diagnostic only\)/);
   assert.match(A.verdictText(run(pair(12, { cand: { blownDays: [1] } }))), /^NOT ACCEPTED: tier none/);
   assert.match(A.verdictText(A.accept({})), /^NOT ACCEPTED: tier none\n {2}- refused/);
+});
+
+// per regime and per side (the owner: adapt across conditions, never accept on the average alone)
+
+const REG3 = n => Array.from({ length: n }, (_, i) => ['trend-up', 'range', 'unclear'][i % 3]);
+const full = (cand, over = {}) => pair(90, { base: { regimes: REG3(90) }, cand: { regimes: REG3(90), ...cand }, m: mc({ ...BETTER, runDays: 90 }), ...over });
+
+test('byRegime and bySide: the tables carry sessions, status, blows, risk, net and effect, sorted and deterministic', () => {
+  const v = run(full(UP));
+  assert.deepStrictEqual(Object.keys(v.byRegime), ['range', 'trend-up', 'unclear']);
+  assert.deepStrictEqual(Object.keys(v.bySide), ['long', 'short']);
+  assert.deepStrictEqual(v.byRegime.range, { sessions: 30, status: 'judged', minSessions: 10, blows: { base: 0, cand: 0 }, riskRaised: 0, net: { base: 3000, cand: 3600 }, effect: 600 });
+  assert.strictEqual(v.bySide.long.sessions, 45);
+  assert.deepStrictEqual(v.coverage.regimes.judged, ['range', 'trend-up', 'unclear']);
+  assert.deepStrictEqual(v.coverage.sides.insufficient, []);
+  assert.deepStrictEqual(run(full(UP)), v);
+  assert.deepStrictEqual(v.measures.byRegime, v.byRegime);
+});
+
+test('across conditions: a candidate that helps every judged regime and both sides, with a positive total, is improves', () => {
+  const v = run(full(UP));
+  assert.strictEqual(v.tier, 'improves', v.reasons.join('; '));
+});
+
+test('a candidate that improves the total but adds a blow in one regime is rejected (the blow moved, the total is level)', () => {
+  const regs = REG3(90);
+  const v = run(pair(90, { base: { regimes: regs, blownDays: [3] }, cand: { regimes: regs, blownDays: [40], net: 130 }, m: mc({ ...BETTER, runDays: 90 }) }));
+  assert.strictEqual(v.accepted, false);
+  assert.strictEqual(v.tier, 'none');
+  assert.match(v.reasons.join(' '), /blows up in regime/);
+  assert.strictEqual(v.byRegime[regs[40]].blows.cand, 1);
+});
+
+test('a blow that rises on a side rejects too; risk raised is named with its regime and side', () => {
+  const p = full(UP);
+  p.cand.ledger.rows[4] = { ...p.cand.ledger.rows[4], size: 5, risk: 100 };
+  const v = run(p);
+  assert.strictEqual(v.accepted, false);
+  assert.match(v.reasons.join(' '), /risk raised in regime/);
+  assert.match(v.reasons.join(' '), /risk raised in side/);
+  const q = full({ blownDays: [41] });
+  assert.match(run(q).reasons.join(' '), /blows up in side/);
+});
+
+test('a candidate that helps only long (short no better) is capped at no-harm-screen and says so', () => {
+  const rowNets = Array.from({ length: 90 }, (_, i) => (i % 2 ? 100 : 140)); // even days are the long rows
+  const v = run(full({ net: 120, rowNets }));
+  assert.strictEqual(v.tier, 'no-harm-screen');
+  assert.match(v.reasons.join(' '), /helps only long/);
+  assert.match(v.reasons.join(' '), /must work long and short/);
+});
+
+test('a candidate that helps only one regime is capped at no-harm-screen and names it', () => {
+  const nets = Array.from({ length: 90 }, (_, i) => (REG3(90)[i] === 'range' ? 160 : 100));
+  const v = run(full({ nets }));
+  assert.strictEqual(v.tier, 'no-harm-screen');
+  assert.match(v.reasons.join(' '), /helps only range \(3 judged\)/);
+});
+
+test('a candidate worse in one judged regime, though the total is up, is capped and says which', () => {
+  const nets = Array.from({ length: 90 }, (_, i) => (REG3(90)[i] === 'unclear' ? 90 : 150));
+  const v = run(full({ nets }));
+  assert.strictEqual(v.tier, 'no-harm-screen');
+  assert.match(v.reasons.join(' '), /net \$ is worse in regime unclear -300/);
+  assert.strictEqual(v.byRegime.unclear.effect, -300);
+});
+
+test('an insufficient bucket is reported with its count and is never a pass', () => {
+  const regs = Array.from({ length: 14 }, (_, i) => (i < 4 ? 'rotational' : 'directional'));
+  const v = run(pair(14, { base: { regimes: regs }, cand: { regimes: regs, net: 130 } }));
+  assert.strictEqual(v.byRegime.rotational.status, 'insufficient');
+  assert.strictEqual(v.byRegime.rotational.sessions, 4);
+  assert.strictEqual(v.byRegime.directional.status, 'judged');
+  assert.deepStrictEqual(v.coverage.regimes.insufficient, [{ regime: 'rotational', sessions: 4 }]);
+  // its own effect is positive, but it is not counted as helped: a 90-day pair where the only helped regime is the thin one is not improves
+  const thin = Array.from({ length: 90 }, (_, i) => (i < 5 ? 'mixed' : 'range'));
+  const nets = Array.from({ length: 90 }, (_, i) => (i < 5 ? 500 : 100));
+  const w = run(pair(90, { base: { regimes: thin }, cand: { regimes: thin, nets }, m: mc({ ...BETTER, runDays: 90 }) }));
+  assert.strictEqual(w.byRegime.mixed.status, 'insufficient');
+  assert.strictEqual(w.tier, 'no-harm-screen');
+  assert.match(w.reasons.join(' '), /helps no judged regime/);
+});
+
+test('an insufficient bucket still vetoes: a blow in a thin regime rejects', () => {
+  const regs = Array.from({ length: 30 }, (_, i) => (i === 7 ? 'mixed' : 'range'));
+  const v = run(pair(30, { base: { regimes: regs }, cand: { regimes: regs, blownDays: [7] } }));
+  assert.strictEqual(v.byRegime.mixed.status, 'insufficient');
+  assert.strictEqual(v.accepted, false);
+  assert.match(v.reasons.join(' '), /blows up in regime mixed/);
+});
+
+test('days with no label are their own bucket, unknown; a side with too few sessions caps improves', () => {
+  const v = run(pair(90, { cand: UP, m: mc({ ...BETTER, runDays: 90 }) }));
+  assert.deepStrictEqual(Object.keys(v.byRegime), ['unknown']);
+  assert.strictEqual(v.byRegime.unknown.sessions, 90);
+  const p = pair(90, { cand: UP, m: mc({ ...BETTER, runDays: 90 }) });
+  for (const x of [p.base, p.cand]) x.ledger.rows = x.ledger.rows.map(r => ({ ...r, side: 'long' }));
+  const w = run(p);
+  assert.strictEqual(w.tier, 'no-harm-screen');
+  assert.match(w.reasons.join(' '), /a side is not judged \(short/);
+  assert.deepStrictEqual(w.coverage.sides.judged, ['long']);
+});
+
+test('the minimum sessions of a bucket is the screen\'s config number; the two sides must label a day alike', () => {
+  const v = run(pair(30));
+  assert.strictEqual(v.byRegime.unknown.minSessions, training().screen.minPairs);
+  const p = pair(30, { base: { regimes: REG3(30) }, cand: { regimes: REG3(30) } });
+  p.cand.days[2].regime = 'range';
+  assert.match(run(p).reasons.join(' '), /refused.*different regimes/);
+});
+
+test('coverage states the era: the windows judged and the reserved ranges given', () => {
+  const p = full(UP);
+  const r = [{ from: '2030-01-01', to: '2030-02-01' }];
+  const v = run(p, { reserved: r });
+  assert.deepStrictEqual(v.coverage.era.reservedRanges, r);
+  assert.strictEqual(v.coverage.era.windows.length, 1);
+  assert.match(v.coverage.era.windows[0], /^2021-09-01\.\./);
+  assert.strictEqual(run(p).coverage.era.reservedRanges, null);
+});
+
+test('the breadth number is config: lessonAcceptance.minHelpedRegimes, pinned to only rise', () => {
+  const T = require('../../scripts/lib/tunables');
+  assert.strictEqual(training().lessonAcceptance.minHelpedRegimes, 2);
+  assert.strictEqual(T.PINS.training['lessonAcceptance.minHelpedRegimes'], 2);
+  assert.strictEqual(T.SPECS.training.tightenOnly['lessonAcceptance.minHelpedRegimes'], 'up');
+  const file = path.join(require('os').tmpdir(), `la-${process.pid}-training.json`);
+  const shipped = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'config', 'training.json'), 'utf8'));
+  fs.writeFileSync(file, JSON.stringify({ ...shipped, lessonAcceptance: { minHelpedRegimes: 1 } }));
+  try { assert.throws(() => T.load('training', file), /minHelpedRegimes/); } finally { fs.rmSync(file, { force: true }); }
+  fs.writeFileSync(file, JSON.stringify(shipped));
+  try { assert.strictEqual(T.load('training', file).lessonAcceptance.minHelpedRegimes, 2); } finally { fs.rmSync(file, { force: true }); }
 });

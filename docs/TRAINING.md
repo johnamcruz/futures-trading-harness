@@ -2570,6 +2570,18 @@ one:
    entries): a harm rejects; a gain alone is "leading only".
 5. **Four-outcome counts**: diagnostics, never decisive.
 
+**Across conditions, never the average alone.** The verdict carries `byRegime`
+and `bySide` tables (a day's regime label is the replay report's or the
+recognition census's, never invented; an unlabelled day is its own bucket
+`unknown`; sides are long and short) and a `coverage` note (which buckets had
+enough sessions, `screen.minPairs`, and the era: the windows judged and the
+reserved ranges given). A blow or raised risk in any bucket rejects even if
+the total improves. A bucket with too few sessions is `insufficient`, reported
+with its count, never a pass. `improves` needs no worse judged bucket, a gain
+in at least two judged regimes and in both sides, and a positive total; a
+candidate that helps one regime or one side is a screen and the reasons say
+which.
+
 The claims ladder (every number is config, `screen.minPairs` and
 `keepRule.minBlocks`; nothing is stated in code): `none` under the screen's
 minimum of paired sessions; `no-harm-screen` with no harm seen (may be shown
