@@ -157,8 +157,10 @@ test('CORE: the composed bar\'s reads the gate requires (SITUATIONAL taught in t
   // Then 87224 (feat/order-flow-skill layer H, owner-approved: improves context: trade-session's flow paragraph points to confluence-counting for the vote, +10, measured).
   // Then 87336 (fix/flow-reading-gallery, owner delegated: improves context; measured on fix/situational-fill-reading-order: trader-process's quote-as-printed sentence, +112, the only change the head prompt embeds).
   // Then 88934 (merge of #385 into feat/head-stepwise-read, owner-approved: improves context): #385's 87336 plus this branch's READ block in trade-session and the head row in trader-process (+1598); measured.
-  // Then 89084 (fix/read-lean-no-side, improves context: trade-session's READ names the Lean form by the Bias line's words and the Trend rule pointer, +150, measured on main 3e343fc7b).
-  assert.ok(Buffer.byteLength(prompt) <= 89084, `the head prompt is ${Buffer.byteLength(prompt)} bytes`);
+  // Then 89123 (fix/day-character-one-vocabulary, owner rule: raise a pin when it improves context; +189, the measured need): the READ Day slot's "opening type if printed",
+  // day-context's open-drive cue either way, "never your reading of the number" and the RTH VWAP cross gloss, net of the bytes that branch cut from day-context's other sentences (-9) and bar-briefing's (-1).
+  // Then 89273 (fix/read-lean-no-side merged on #389, owner-approved: improves context): the READ's one-line Lean form, +150 over #389's 89123; measured.
+  assert.ok(Buffer.byteLength(prompt) <= 89273, `the head prompt is ${Buffer.byteLength(prompt)} bytes`);
   // Only the head trader's prompt grows: no other role's prompt embeds trade-lifecycle (the risk manager's embeds
   // confluence-counting and invalidation as before; its prompt is pinned in trade-session-split.test.js, +83 with the six-votes line).
   for (const [name, a] of Object.entries(index.agent)) if (name !== H.HEAD_AGENT && a.prompt) assert.ok(!a.prompt.includes('<skill name="trade-lifecycle">'), name);

@@ -121,7 +121,7 @@ decision is line 8). Each line cites what the briefing prints, or
 
 ```text
 READ:
-Day: <directional up|directional down|mixed up|mixed down|rotational|too early|unknown>, <its printed numbers>; Market state class <class>, <matches|differs>
+Day: <directional up|directional down|mixed up|mixed down|rotational|too early|unknown>, <its printed numbers>, opening type if printed; Market state class <class>, <matches|differs>
 At level: <flow value, its bar, against price | unknown>
 Lean: <long|short|none> inside bias <side>, <why>
 unknown: <what the briefing does not show | none>
