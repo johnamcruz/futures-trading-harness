@@ -39,7 +39,11 @@ description: Use when deciding a cycle - the premarket plan, the news, and the d
   still read `directional`; the candles and `Trend declared?` carry the
   recent bars. The read: efficiency (net move / the
   bars' summed range) x sqrt(bars), one scale all morning:
-  - `directional up|down`: 0.75+: one-way so far.
+  - `directional up|down`: 0.75+: one-way so far: the day's character
+    now is one-sided that way. Say it from 10:15 ET and keep it while the
+    word holds; `normal variation`, `inside the initial balance` or no IB
+    yet never cancel it (`trend up|down` rarely prints before 12:00). Drop
+    it the cycle the word turns `mixed up|down` or `rotational` (two-sided now).
   - `rotational`: under 0.34: back and forth so far. RTH VWAP crosses: many
     = rotation, few = trend; corroboration, never a trigger.
   - `mixed up|down`: between: neither yet.
@@ -57,5 +61,5 @@ description: Use when deciding a cycle - the premarket plan, the news, and the d
 ```text
 trend up, 85% ADR used -> little room left: a read against
 Day so far: rotational (x sqrt(bars) 0.21), RTH VWAP crosses 12 -> Day: rotational, x sqrt(bars) 0.21
-Day so far: directional down (x sqrt(bars) 1.55) -> Day: directional down, x sqrt(bars) 1.55 (a description, not a forecast)
+Day so far: directional down (x sqrt(bars) 1.55) -> Day: directional down, x sqrt(bars) 1.55
 ```
