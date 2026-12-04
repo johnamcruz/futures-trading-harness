@@ -176,12 +176,31 @@ test('read-steps: Lean accepts "inside the bias" and a none inside a bias with n
   assert.strictEqual(lean('none; 15m down and trend declared short, but 4h and 1h range, so bias none').steps.lean.status, 'uncited', 'no inside-bias form');
 });
 
-test('read-steps: the no-side Lean form is taught once, in trade-session only', () => {
+test('read-steps: the Bias line\'s own words (no side, no side yet) are the none side; a long or short Lean must name the resolved side, never "neutral"', () => {
+  const lean = t => swap('Lean', t);
+  assert.strictEqual(lean('none inside bias no side, 4h up 1h down').steps.lean.status, 'cited');
+  assert.strictEqual(lean('none inside bias no side yet, 15m down 3').complete, true);
+  assert.strictEqual(lean('long inside bias no side, 4h up 1h down').steps.lean.status, 'against');
+  assert.strictEqual(lean('none inside the bias, 4h and 1h range 3').steps.lean.status, 'uncited', 'no side word after bias');
+  // neutral is not a side: the Bias line resolves it ("neutral -> 15m down + declared short -> short only"), so the Lean names short
+  assert.strictEqual(lean('short inside bias neutral, VWAP').steps.lean.status, 'against');
+  assert.strictEqual(lean('short inside bias short, VWAP').steps.lean.status, 'cited');
+});
+
+test('read-steps: trade-session step 3 teaches the no-side form once and the printed Bias words; no other skill, agent or rule holds it', () => {
   const fs = require('node:fs');
   const path = require('node:path');
-  const root = path.join(__dirname, '..', '..', 'skills');
+  const top = path.join(__dirname, '..', '..');
+  const step3 = fs.readFileSync(path.join(top, 'skills', 'trade-session', 'SKILL.md'), 'utf8').split('### 3.')[1].split('### 4.')[0];
   const form = 'Lean: none inside bias none, <fact>';
-  const hits = fs.readdirSync(root).filter(d => fs.existsSync(path.join(root, d, 'SKILL.md'))
-    && fs.readFileSync(path.join(root, d, 'SKILL.md'), 'utf8').includes(form));
-  assert.deepStrictEqual(hits, ['trade-session']);
+  assert.strictEqual(step3.split(form).length - 1, 1, 'in step 3, once');
+  const taught = step3.split('\n').find(l => l.includes(form));
+  for (const w of ['no side', 'no side yet', '<side> only']) assert.ok(taught.includes(w), w);
+  const files = [];
+  for (const d of ['skills', 'agents', 'rules']) {
+    const walk = dir => fs.readdirSync(dir, { withFileTypes: true }).forEach(e => (e.isDirectory() ? walk(path.join(dir, e.name)) : files.push(path.join(dir, e.name))));
+    walk(path.join(top, d));
+  }
+  const hits = files.filter(f => fs.readFileSync(f, 'utf8').includes(form)).map(f => path.relative(top, f));
+  assert.deepStrictEqual(hits, ['skills/trade-session/SKILL.md']);
 });
