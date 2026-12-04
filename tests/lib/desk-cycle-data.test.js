@@ -139,7 +139,7 @@ test('byte identity: each desk block is exactly its tool\'s output with that rol
   // clock (a later replay or the live account in the same journal: never this run's), and today's lesson.
   const yesterday = new Date(Date.parse(b.closedAt) - 86400000).toISOString();
   const later = '2099-01-02T15:00:00.000Z';
-  fs.writeFileSync(journal, `${JSON.stringify({ ts: yesterday, kind: 'lesson', text: 'Rule: no long entries until the restriction is lifted in the journal' })}\n${JSON.stringify({ ts: later, kind: 'lesson', text: 'another run: skip shorts until lifted' })}\n${JSON.stringify({ ts: b.closedAt, kind: 'review', text: 'a loss' })}\n${JSON.stringify({ ts: b.closedAt, kind: 'lesson', text: 'wait for the close' })}\n`);
+  fs.writeFileSync(journal, `${JSON.stringify({ ts: yesterday, kind: 'lesson', tags: ['setup:orb'], text: 'Rule: no long entries until the restriction is lifted in the journal' })}\n${JSON.stringify({ ts: later, kind: 'lesson', tags: ['setup:orb'], text: 'another run: skip shorts until lifted' })}\n${JSON.stringify({ ts: b.closedAt, kind: 'review', text: 'a loss' })}\n${JSON.stringify({ ts: b.closedAt, kind: 'lesson', tags: ['setup:orb'], text: 'wait for the close' })}\n`);
   fs.writeFileSync(path.join(h, 'brokers.json'), JSON.stringify({ broker: 'mock', brokers: { mock: { command: [process.execPath, SERVER], journal, allowedAccountsEnv: 'MOCK_ALLOWED_ACCOUNTS' } } }));
   exchange.initState(state, { nowMs: Date.parse(b.closedAt) });
   const base = { PATH: process.env.PATH, HOME: h, FTH_HOME: h, MOCK_STATE: state, MOCK_JOURNAL: journal, MOCK_ALLOWED_ACCOUNTS: '7', NODE_ENV: 'test', FTH_TEST_NOW: b.closedAt, FTH_GATE_LOG: path.join(h, 'gate.jsonl'), FTH_KILL_SWITCH_FILE: path.join(h, 'STOP') };
