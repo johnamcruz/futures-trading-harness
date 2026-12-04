@@ -76,9 +76,23 @@ test('gap: the example Day line quoted a net size the briefing does not print on
 test('gap: the head wrote the printed class as its day read. Step 3 asks for its own Day line, the class stays printed', () => {
   const f = flat(read(TS));
   for (const p of [
-    'Day is your own read from `Day so far`, in its printed word (`day-context`); the `Market state` line is evidence, not the answer: say when it differs. It never replaces the printed class in STATE and changes no row of the table below.',
+    'Day is your own read of the day from `Day so far`, in its printed word (`day-context`). The `Market state` line is evidence for the Day read only, not the answer; say when its class differs. A differing Day is recorded and acted on by nothing: no table row, no abstention (a printed pullback inside `trend-up` with a `rotational` Day so far is expected, and the class stays `trend-up`). It never replaces the printed class in STATE and changes no row of the table below.',
     'Write the class the `Market state` line prints after `class`; your own 4h/1h/15m reads stay in STATE.',
   ]) assert.ok(f.includes(p), p);
+});
+
+test('gap: matches/differs had no mapping. A differing Day acts on nothing, and the pullback-in-trend case is named as expected', () => {
+  const f = flat(read(TS));
+  const at = f.indexOf('A differing Day is recorded and acted on by nothing');
+  assert.ok(at > 0);
+  const sentence = f.slice(at, f.indexOf('It never replaces', at));
+  assert.match(sentence, /no table row, no abstention/);
+  assert.match(sentence, /printed pullback inside `trend-up`[^.]*`rotational`[^.]*expected/);
+  // the evidence clause is scoped to the Day read: it may not read as a source for the class or the decision
+  assert.match(f, /evidence for the Day read only, not the answer/);
+  assert.doesNotMatch(f, /differs[^.]*(?:sit out|pass on|abstain|wait)/i);
+  // no table row keys on the Day line
+  assert.doesNotMatch(read(TS).slice(read(TS).indexOf('| class printed | action |'), read(TS).indexOf('Chop ends when the line')), /Day|differs|matches/);
 });
 
 test('gap: READ\'s slot was named like the volume analyst\'s report line. The report\'s `Flow:` stays the one format; At level is the head\'s', () => {
@@ -101,7 +115,7 @@ test('gap: the analyst paragraphs told analysts to write steps they must not (a 
 
 test('gap: the head trader was not given a role. The operator instructions open with it, in every generated adapter', () => {
   const { workspaceAgentsMd } = require('../../scripts/lib/harness-sync');
-  const role = 'You are an expert flow trader: you read the market before any trade, in the steps of `trader-process`\'s read. A value the briefing does not print is `unknown`, never invented.';
+  const role = 'You are an expert flow trader: you read the market before any trade, in the READ block of `trade-session` step 3. A value the briefing does not print is `unknown`, never invented.';
   for (const catalog of [true, false]) {
     const t = flat(workspaceAgentsMd(ROOT, { catalog }));
     assert.ok(t.includes('You are the head trader of an automated futures desk'));

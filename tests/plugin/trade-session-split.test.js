@@ -476,8 +476,8 @@ const OLD_AGENTS_MD = 24466;
 // feat/gex-regime: the `gex-regime` catalog line in workspace/AGENTS.md (181 bytes with its newline; +179 is the measured
 // minimum, the worst path had 2 bytes left); the skill is read only in a cycle whose prompt prints the code's gamma line (a lookup), never embedded.
 // feat/order-flow-skill layer D (owner-approved: improves context): the `flow-reading` catalog line in workspace/AGENTS.md and trade-session's flow-in-the-decision paragraph (+636, the measured need of the worst path).
-// feat/head-stepwise-read (arc step A, owner-approved: improves context): trade-session's READ block (its template, the Day / At level / Lean lines, the example: +1319) and the head's role paragraph in workspace/AGENTS.md (+177), the measured need of the worst path (+1496; trader-process's own +22 is in the common term).
-const RAISED = 154 + 130 + 1625 + 336 + 382 + 939 + 843 + 1621 + 138 + 146 + 144 + 202 + 188 + 179 + 636 + 1496;
+// feat/head-stepwise-read (arc step A, owner-approved: improves context): trade-session's READ block (its template, the Day / At level / Lean lines, the example, what a differing Day acts on: +1555) and the head's role paragraph in workspace/AGENTS.md (+181), the measured need of the worst path (+1736; trader-process's own +22 is in the common term).
+const RAISED = 154 + 130 + 1625 + 336 + 382 + 939 + 843 + 1621 + 138 + 146 + 144 + 202 + 188 + 179 + 636 + 1736;
 const EVERY_CYCLE = ['multi-timeframe-analysis', 'strategy-library', 'strategy-scan', 'strategy-gate-checks', 'trader-process', 'htf-to-ltf', 'autonomous-trading'];
 const PATHS = {
   'full cycle, no candidate': ['role-round', 'setup-judgment', 'day-context'],

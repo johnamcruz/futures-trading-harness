@@ -15,10 +15,12 @@
  *   status   missing  no line with the step's label (a PLAN line is not one: the label starts the line)
  *            empty    the label alone, or the template's `<...>` placeholder left in
  *            unknown  opens with `unknown` (a legitimate answer: the briefing may not print it)
- *            uncited  a line that cites no fact: no number, or (Day) not opening with a printed day word, (Lean) no
- *                     long, short or none
+ *            uncited  a line that cites no fact: no number, or (Day) not opening with a printed day word as a whole word,
+ *                     (Lean) no long, short or none with its `inside bias <side>` clause and a fact
+ *            against  a Lean long or short that is not the stated bias's side (never counter); none is allowed against any bias
  *            cited    the line cites a number (a value, a time, a price) or, for Lean, a structure or level word
- *   complete every step present as unknown or cited, in order, with the unknown slot filled
+ *   complete every step present as unknown or cited (never against), in order, the Day line carrying its matches or
+ *            differs clause (an unknown Day needs none), with the unknown slot filled
  *   dayVsState  'matches' | 'differs' | null: what the Day line says of the Market state line it was told to weigh
  *
  * Only the last READ block counts (from its `READ:` header to the next `PLAN:` or `STATE:` line; lines after that are not
@@ -53,8 +55,13 @@ function statusOf(step, body) {
   const b = body.trim();
   if (!b || /^<.*>$/.test(b)) return 'empty';
   if (/^[*_`\s]*unknown\b/i.test(b)) return 'unknown';
-  if (step.key === 'day') return DAY_WORDS.some(w => b.toLowerCase().startsWith(w)) && /\d/.test(b) ? 'cited' : 'uncited';
-  if (step.key === 'lean') return /^[*_`\s]*(?:long|short|none)\b/i.test(b) && (/\d/.test(b) || LEVEL_WORDS.test(b)) ? 'cited' : 'uncited';
+  if (step.key === 'day') return DAY_WORDS.some(w => new RegExp(`^${w}\\b`, 'i').test(b)) && /\d/.test(b) ? 'cited' : 'uncited';
+  if (step.key === 'lean') {
+    const m = /^[*_`\s]*(long|short|none)\b[^;]*?\binside bias (long|short|neutral|none)\b/i.exec(b);
+    if (!m || !(/\d/.test(b) || LEVEL_WORDS.test(b))) return 'uncited';
+    const [lean, bias] = [m[1].toLowerCase(), m[2].toLowerCase()];
+    return lean !== 'none' && lean !== bias ? 'against' : 'cited';
+  }
   return /\d/.test(b) ? 'cited' : 'uncited';
 }
 
@@ -79,7 +86,8 @@ function gradeRead(text) {
   const day = steps.day.line || '';
   const dayVsState = /\bdiffers?\b/i.test(day) ? 'differs' : /\bmatches\b/i.test(day) ? 'matches' : null;
   const ok = s => steps[s.key].status === 'cited' || steps[s.key].status === 'unknown';
-  return { header: block !== null, steps, missing, inOrder, unknownSlot, dayVsState, complete: STEPS.every(ok) && inOrder && unknownSlot };
+  const dayClause = steps.day.status === 'unknown' || dayVsState !== null;
+  return { header: block !== null, steps, missing, inOrder, unknownSlot, dayVsState, complete: STEPS.every(ok) && inOrder && unknownSlot && dayClause };
 }
 
 module.exports = { STEPS, UNKNOWN_LABEL, DAY_WORDS, gradeRead };

@@ -124,3 +124,32 @@ test('read-steps: no header, empty or non-string input never throws and is not c
     assert.deepStrictEqual([g.complete, g.missing.length], [false, R.STEPS.length]);
   }
 });
+
+test('read-steps: a Lean against the stated bias is not complete; none is allowed against any bias; a Lean needs its "inside bias" clause', () => {
+  const lean = t => swap('Lean', t);
+  assert.strictEqual(lean('short inside bias long, prior VAH held 3').steps.lean.status, 'against');
+  assert.strictEqual(lean('short inside bias long, prior VAH held 3').complete, false);
+  assert.strictEqual(lean('long inside bias short, prior VAH held 3').steps.lean.status, 'against');
+  assert.strictEqual(lean('long inside bias neutral, prior VAH held 3').steps.lean.status, 'against');
+  assert.strictEqual(lean('short inside bias short, prior VAL held 3').complete, true);
+  assert.strictEqual(lean('none inside bias short, no BOS 3').complete, true);
+  assert.strictEqual(lean('none, no BOS 3').steps.lean.status, 'uncited', 'none still names the bias it is inside');
+  assert.strictEqual(lean('none, no BOS 3').complete, false);
+  assert.strictEqual(lean('long, prior VAH held 3').steps.lean.status, 'uncited');
+});
+
+test('read-steps: a Day word is a whole word; a Day with no matches/differs clause is not complete (unless it is unknown)', () => {
+  assert.strictEqual(swap('Day', 'directional upward, efficiency 0.4; Market state class chop, matches').steps.day.status, 'uncited');
+  assert.strictEqual(swap('Day', 'rotationally, efficiency 0.4; Market state class chop, matches').steps.day.status, 'uncited');
+  const bare = swap('Day', 'directional up, efficiency 0.82, RTH VWAP crosses 1');
+  assert.deepStrictEqual([bare.steps.day.status, bare.dayVsState, bare.complete], ['cited', null, false]);
+  assert.strictEqual(swap('Day', 'unknown (no 09:30 bar)').complete, true, 'an unknown Day needs no clause');
+});
+
+test('read-steps: duplicate labels in one block: the first line of each wins', () => {
+  const dup = GOOD.replace('unknown: no per-price volume', 'At level: unknown\nLean: short inside bias long, prior VAH held 3\nunknown: no per-price volume');
+  const g = R.gradeRead(dup);
+  assert.strictEqual(g.steps.level.line.startsWith('net buying 310'), true);
+  assert.strictEqual(g.steps.lean.line.startsWith('long inside bias long'), true);
+  assert.strictEqual(g.complete, true);
+});
