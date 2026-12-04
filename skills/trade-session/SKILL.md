@@ -137,7 +137,7 @@ row of the table below. At level: the broker's values at the level in
 play, against price (`flow-reading`); never a trigger or a veto. Lean is
 toward the setup, never the decision: `compose_check` and PLAN line 8
 decide, inside the 4h/1h bias; never counter.
-Bias `no side`/`no side yet`: `Lean: none inside bias none, <fact>`; `<side> only`: that side.
+Bias `<side> only`: `inside bias <side>` (Lean it or none). Prop attempt `no side`/`no side yet`, or Trend rule `no side`: `Lean: none inside bias none, <fact>`; else the Trend rule's side.
 
 Last line of the PLAN block, every PLAN, an open trade's too: the frames
 are your own read from the bars and facts, not the labels copied (a label

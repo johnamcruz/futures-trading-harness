@@ -187,6 +187,17 @@ test('read-steps: the Bias line\'s own words (no side, no side yet) are the none
   assert.strictEqual(lean('short inside bias short, VWAP').steps.lean.status, 'cited');
 });
 
+test('read-steps: Lean accepts the Bias words backticked, a colon, and a neutral resolved by its printed side; a counter-bias Lean still is against', () => {
+  const lean = t => swap('Lean', t);
+  assert.strictEqual(lean('none inside bias `no side yet`, 15m down 3').steps.lean.status, 'cited');
+  assert.strictEqual(lean('none inside bias: none, 4h and 1h range 3').steps.lean.status, 'cited');
+  assert.strictEqual(lean('short inside bias neutral → short only, VWAP').steps.lean.status, 'cited');
+  assert.strictEqual(lean('short inside bias neutral -> short only, VWAP').complete, true);
+  assert.strictEqual(lean('long inside bias neutral → short only, VWAP').steps.lean.status, 'against');
+  assert.strictEqual(lean('none inside bias neutral → short only, no BOS 3').steps.lean.status, 'cited');
+  assert.strictEqual(lean('short inside bias neutral, VWAP').steps.lean.status, 'against', 'no side named: not shown to be inside it');
+});
+
 test('read-steps: trade-session step 3 teaches the no-side form once and the printed Bias words; no other skill, agent or rule holds it', () => {
   const fs = require('node:fs');
   const path = require('node:path');
@@ -195,7 +206,7 @@ test('read-steps: trade-session step 3 teaches the no-side form once and the pri
   const form = 'Lean: none inside bias none, <fact>';
   assert.strictEqual(step3.split(form).length - 1, 1, 'in step 3, once');
   const taught = step3.split('\n').find(l => l.includes(form));
-  for (const w of ['no side', 'no side yet', '<side> only']) assert.ok(taught.includes(w), w);
+  for (const w of ['no side', 'no side yet', '<side> only', 'Prop attempt', 'Trend rule', 'Lean it or none', "else the Trend rule's side"]) assert.ok(taught.includes(w), w);
   const files = [];
   for (const d of ['skills', 'agents', 'rules']) {
     const walk = dir => fs.readdirSync(dir, { withFileTypes: true }).forEach(e => (e.isDirectory() ? walk(path.join(dir, e.name)) : files.push(path.join(dir, e.name))));
