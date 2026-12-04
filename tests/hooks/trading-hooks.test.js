@@ -1473,7 +1473,7 @@ test('session-start briefing shows no exit lesson and no verdict word from a few
   assert.match(r.stdout, /\): decision:wait$/m, 'a read or decision lesson shows as its tags and record');
   assert.doesNotMatch(r.stdout, /Wait for the ORB retest/, 'never its words');
   assert.doesNotMatch(r.stdout, /target working|journal the change/);
-  assert.match(r.stdout, /- Left out \(.*\): 1 lesson\(s\), 0 mistake tag\(s\) in the recent reviews\./, 'what was left out is counted and said');
+  assert.match(r.stdout, /- Not shown: 1 lesson\(s\), 0 mistake tag\(s\), 0 other tag\(s\)\./, 'what was left out is counted and said, with no topic');
   assert.doesNotMatch(r.stdout, /prop_portfolio in trend-down|-> avoid|-> favour/);
 });
 
@@ -1490,7 +1490,7 @@ test('session-start briefing shows no mistake instinct about the exit or the siz
   assert.doesNotMatch(r.stdout, /plan-drift|keep the target|target cancelled/i);
   assert.match(r.stdout, /mistake:chased in 2 of the last 5 reviewed trades$/m, 'a count, never the remark');
   assert.doesNotMatch(r.stdout, /chased a 3m reclaim/);
-  assert.match(r.stdout, /Left out \(.*\): 0 lesson\(s\), 3 mistake tag\(s\)/);
+  assert.match(r.stdout, /Not shown: 0 lesson\(s\), 3 mistake tag\(s\), 0 other tag\(s\)\./);
 });
 
 test('session-start briefing states each running prop attempt from its last snapshot', () => {

@@ -68,8 +68,8 @@ const scans = [
 let hour = Date.parse('2026-10-01T14:00:00Z');
 const review = (result, tags) => ({ ts: new Date((hour += 3600000)).toISOString(), kind: 'review', text: '', tags: [`result:${result}`, ...tags] });
 const journal = [
-  ...Array.from({ length: 4 }, (_, i) => review(i < 3 ? 'win' : 'loss', ['setup:orb', 'regime:trend-up', `r:${i < 3 ? 1.5 : -1}`])),
-  ...Array.from({ length: 3 }, () => review('loss', ['setup:keltner', 'regime:range', 'mistake:chased', 'r:-1'])),
+  ...Array.from({ length: 4 }, (_, i) => review(i < 3 ? 'win' : 'loss', ['setup:prop_portfolio', 'regime:trend-up', `r:${i < 3 ? 1.5 : -1}`])),
+  ...Array.from({ length: 3 }, () => review('loss', ['setup:trade_lifecycle', 'regime:range', 'mistake:chased', 'r:-1'])),
   { ts: '2026-10-07T14:04:30.000Z', kind: 'order_placed', contractId: 'MNQ', text: 'setup:orb long, stop 21480', data: { result: { success: true } } },
 ];
 

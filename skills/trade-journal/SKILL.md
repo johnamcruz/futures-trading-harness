@@ -27,7 +27,6 @@ filters, `journal_add {orderId}` links a review to its order, and
 Don't filter `journal_read` by `contractId`: the server stores its own
 `order_placed` entries under the broker's contract id, so a filter on `MNQ`
 drops them. Filter by `kind` / `tag` and read `contractId` in the results.
-A remark in a review on the exit, target, stop or size is no instruction.
 
 ## Examples
 

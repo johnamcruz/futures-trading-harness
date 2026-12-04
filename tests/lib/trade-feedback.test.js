@@ -97,8 +97,8 @@ test('the line: one compact line per reviewed trade, every unknown said as unkno
   assert.strictEqual(F.feedbackLine(unknown), '06-04 10:42 long; reads: unknown; 3 MNQ; exit trail; loss R -0.9; MAE unknown, MFE unknown');
   assert.ok(!/MAE 0|MFE \+?0\b/.test(F.feedbackLine(unknown)), 'unknown is never 0');
   // The exit unknown; the trade-reviewer's mistakes kept.
-  const t = review({ tags: ['result:win', 'r:1.2', 'mistake:read:late-read', ...F.tripTags({ side: 'short', size: 2, fill: 100, exit: 97, openedAt: T0, closedAt: '2021-06-04T14:57:30.000Z', risk: 2.5 })] });
-  assert.match(F.feedbackLine(F.feedbackItem({ review: t, bars: [], tfMs: M3 })), /^06-04 10:42 short; reads: unknown; 2 MNQ; exit unknown; win R \+1\.2; MAE unknown, MFE unknown \[mistake:read:late-read\]$/);
+  const t = review({ tags: ['result:win', 'r:1.2', 'mistake:read:pullback', ...F.tripTags({ side: 'short', size: 2, fill: 100, exit: 97, openedAt: T0, closedAt: '2021-06-04T14:57:30.000Z', risk: 2.5 })] });
+  assert.match(F.feedbackLine(F.feedbackItem({ review: t, bars: [], tfMs: M3 })), /^06-04 10:42 short; reads: unknown; 2 MNQ; exit unknown; win R \+1\.2; MAE unknown, MFE unknown \[mistake:read:pullback\]$/);
   // Nothing to tag with (no trip tags, no record): no feedback line (the caller keeps the plain one).
   assert.strictEqual(F.feedbackItem({ review: { kind: 'review', tags: ['result:loss'] } }), null);
 });
@@ -180,9 +180,9 @@ test('the prompt\'s trades: the last n reviewed with feedback lines (a plain one
   // The record's own bar's cycle, never a later cycle's read (another bar: a later STATE line).
   const later = stateRead({ bar: '2021-06-04T14:51:00.000Z', read: { frames: { '4h': 'down', '1h': 'down', '15m': 'down' }, agree: 'yes' } });
   fs.writeFileSync(path.join(home, 'logs', 'cycles-2021-06-04.jsonl'), [{ cycleAt: '2021-06-04T14:42:00.000Z', action: 'trade', stateRead: stateRead() }, { cycleAt: '2021-06-04T14:54:00.000Z', action: 'trade', stateRead: later }].map(x => JSON.stringify(x)).join('\n'));
-  const plain = { ts: '2021-06-03T15:00:00.000Z', kind: 'review', contractId: 'MNQ', text: 'orb long, R -1.1', tags: ['result:loss', 'setup:orb', 'r:-1.1'] };
+  const plain = { ts: '2021-06-03T15:00:00.000Z', kind: 'review', contractId: 'MNQ', text: 'orb long, R -1.1', tags: ['result:loss', 'setup:prop_portfolio', 'r:-1.1'] };
   const out = F.tradeFeedback({ entries: [plain, review()], home, dataDir, timeframe: 3, n: 10, window: 30, floor: 5, max: 6 });
-  assert.deepStrictEqual(out.lines, ['orb long loss -1.1R', F.feedbackLine(F.feedbackItem({ review: review(), record: F.normalizeRecord(record()), stateRead: stateRead(), bars: bars(), tfMs: M3 }))]);
+  assert.deepStrictEqual(out.lines, ['prop_portfolio long loss -1.1R', F.feedbackLine(F.feedbackItem({ review: review(), record: F.normalizeRecord(record()), stateRead: stateRead(), bars: bars(), tfMs: M3 }))]);
   assert.strictEqual(out.record, null, 'two trades: under the floor, no record');
   assert.strictEqual(out.tagged, 1, "one line with feedback (the plain one has none)");
   assert.match(out.lines[1], /reads: 1h up, at vwap rth, 3m pattern hammer, regime trend-up, state 4h up\/1h up\/15m range/);

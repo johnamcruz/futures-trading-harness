@@ -24,7 +24,7 @@
  */
 
 const { hasTag, reviewResult, entryTime, onePerOrder, orderKey } = require('./journal');
-const { scopedLessons, scopedLessonsAll, leftOutLessons, humanReason, isAllowedMistake, screenText, lessonRecord, adviceText, sidesIn } = require('./lesson-advice');
+const { scopedLessons, scopedLessonsAll, leftOutLessons, humanReason, isAllowedMistake, isKnownSetup, isKnownRegime, badValueTags, tagClass, screenText, lessonRecord, adviceText, sidesIn } = require('./lesson-advice');
 
 const MIN_SETUP_TRADES = require('../tunables').runner().prompt.instinctsMinSetupTrades; // config/runner.json
 const RECENT_REVIEWS = require('../tunables').runner().prompt.instinctsRecentReviews;
@@ -67,6 +67,9 @@ function graded(entries) {
 const isMistakeTag = x => String(x).toLowerCase().startsWith('mistake:');
 const mistakeTags = r => (r.tags || []).filter(x => isMistakeTag(x) && isAllowedMistake(x));
 
+/** An entry's `name:` tag value when `ok` accepts it, else null (a value outside its closed set reaches no surface). */
+const knownTag = (e, name, ok) => { const v = tagValue(e, name); return v !== null && ok(v) ? v : null; };
+
 const confidenceFor = n => Math.min(0.9, 0.3 + 0.05 * Math.max(0, n - 1));
 const round = (x, d = 2) => Math.round(x * 10 ** d) / 10 ** d;
 
@@ -82,9 +85,9 @@ function instincts(entries, { now = null, shadow = [], human = false } = {}) {
   // Setups by regime (and overall).
   const groups = new Map();
   for (const r of reviews) {
-    const setup = tagValue(r, 'setup');
+    const setup = knownTag(r, 'setup', isKnownSetup); // a loaded strategy's name only: a free word in a tag is prose
     if (!setup) continue;
-    for (const key of [`${setup}|${tagValue(r, 'regime') || 'any'}`, `${setup}|all`]) {
+    for (const key of [`${setup}|${knownTag(r, 'regime', isKnownRegime) || 'any'}`, `${setup}|all`]) {
       if (!groups.has(key)) groups.set(key, []);
       groups.get(key).push(r);
     }
@@ -124,7 +127,7 @@ function instincts(entries, { now = null, shadow = [], human = false } = {}) {
   for (const l of (human ? scopedLessonsAll : scopedLessons)(entries, { now }).slice(-20)) {
     const n = evidenceOf(l);
     out.push({
-      kind: 'lesson', key: (l.tags || []).join(' ') || 'lesson',
+      kind: 'lesson', key: (l.tags || []).filter(t => tagClass(t) === 'content').join(' ') || 'lesson',
       text: `${adviceText({ ...l, text: String(l.text || '').replace(/\s+/g, ' ').slice(0, 200) }, lessonRecord(l, { reviews, shadow, now }), { prose: human })}${human && humanReason(l) ? ` [not shown to the trader: ${humanReason(l)}]` : ''}`,
       confidence: round(confidenceFor(n)), evidence: n, at: new Date(entryTime(l)).toISOString(),
     });
@@ -140,17 +143,19 @@ function evidenceOf(l) {
 }
 
 /**
- * What the exit/size guard left out (lesson-advice.js): { lessons: lessons in scope dropped, mistakes: mistake tags in the
- * recent reviews dropped }. Counted, never silent: digest and lessonLines carry it as `.leftOut`, the lessons tool prints it.
+ * What the closed vocabulary left out (lesson-advice.js): { lessons: lessons in scope dropped, mistakes: mistake tags in
+ * the recent reviews dropped, tags: setup, regime and evidence tags with a free value dropped (lessons in scope, recent
+ * reviews) }. Counted, never silent: digest and lessonLines carry it as `.leftOut`, the lessons tool prints it.
  */
 function leftOut(entries, { now = null } = {}) {
   const recent = graded(entries).slice(-RECENT_REVIEWS);
-  return { lessons: leftOutLessons(entries, { now }), mistakes: recent.reduce((n, r) => n + (r.tags || []).filter(x => isMistakeTag(x) && !isAllowedMistake(x)).length, 0) };
+  const tags = [...scopedLessonsAll(entries, { now }), ...recent].reduce((n, e) => n + badValueTags(e).length, 0);
+  return { lessons: leftOutLessons(entries, { now }), mistakes: recent.reduce((n, r) => n + (r.tags || []).filter(x => isMistakeTag(x) && !isAllowedMistake(x)).length, 0), tags };
 }
 
 /** The line that says what was left out (counted, never silent), or '': for the lessons tool and the session-start briefing. */
 function leftOutText(o) {
-  return o && (o.lessons || o.mistakes) ? `Left out (not about a read or a take/wait/pass decision: the exit, target, trail, stop and size are the runner's and the rulebook's): ${o.lessons} lesson(s), ${o.mistakes} mistake tag(s) in the recent reviews.` : '';
+  return o && (o.lessons || o.mistakes || o.tags) ? `Not shown: ${o.lessons} lesson(s), ${o.mistakes} mistake tag(s), ${o.tags || 0} other tag(s).` : '';
 }
 
 /**
@@ -176,7 +181,7 @@ function tradeLine(r) {
   const dir = sidesIn(r.text)[0];
   const rr = reviewR(r);
   const mistakes = mistakeTags(r);
-  return `${tagValue(r, 'setup') || '?'}${dir ? ` ${dir}` : ''} ${reviewResult(r)}${rr === null ? '' : ` ${rr >= 0 ? '+' : ''}${rr}R`}${tagValue(r, 'regime') ? ` in ${tagValue(r, 'regime')}` : ''}${mistakes.length ? ` [${mistakes.join(', ')}]` : ''}`;
+  return `${knownTag(r, 'setup', isKnownSetup) || '?'}${dir ? ` ${dir}` : ''} ${reviewResult(r)}${rr === null ? '' : ` ${rr >= 0 ? '+' : ''}${rr}R`}${knownTag(r, 'regime', isKnownRegime) ? ` in ${tagValue(r, 'regime')}` : ''}${mistakes.length ? ` [${mistakes.join(', ')}]` : ''}`;
 }
 
 /** The form of the last `n` reviewed trades: record, expectancy, and the mistakes that repeat. */

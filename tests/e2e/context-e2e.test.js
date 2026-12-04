@@ -43,7 +43,7 @@ test('context e2e: the cycle prompt carries the day, the fired strategy\'s track
   // A long opened at 12:58:30 ET (16:58:30Z) on an fx_orb setup, stop 27390.00; the stop since trailed to 27399.00.
   const journal = writeJournal(home, [
     { ts: '2026-04-27T16:58:20.000Z', kind: 'order_placed', contractId: NQ, text: 'setup:fx_orb long, stop 27,390.00', data: { result: { success: true } } },
-    { ts: '2026-04-20T15:00:00.000Z', kind: 'review', text: 'fx_value_area short R = -1', tags: ['result:loss', 'setup:fx_value_area', 'regime:range', 'mistake:read:faded-trend'] },
+    { ts: '2026-04-20T15:00:00.000Z', kind: 'review', text: 'fx_value_area short R = -1', tags: ['result:loss', 'setup:fx_value_area', 'regime:range', 'mistake:read:pullback'] },
     { ts: '2026-04-27T13:05:00.000Z', kind: 'note', tags: ['premarket', 'MNQ'], text: 'Balance day expected inside 27246-27456 (prior value area); fade the edges.' },
     // An earlier day's restriction (advice now, with its record), another run's later lesson (never this run's) and
     // today's lesson.
@@ -123,8 +123,8 @@ test('context e2e: the cycle prompt carries the day, the fired strategy\'s track
   assert.match(p, /MNQ premarket plan \(09:05 ET\): Balance day expected inside 27246-27456 \(prior value area\); fade the edges\./);
   assert.match(p, /Next news blackout: FOMC minutes 14:00-14:15 ET, in 4[12] min/);
   // 6. Each fact once: the reviewed trades carry their record; mistakes and lessons, no setup stats, no form line.
-  assert.match(p, /Your last 1 reviewed trade\(s\) \(0W\/1L, E -1R\), oldest first: fx_value_area short loss -1R in range \[mistake:read:faded-trend\]/);
-  assert.match(p, /Your recurring mistakes and lessons \(confidence; notes from your own past, not rules\): [^]*?\(0\.\d\) mistake:read:faded-trend/);
+  assert.match(p, /Your last 1 reviewed trade\(s\) \(0W\/1L, E -1R\), oldest first: \? short loss -1R in range \[mistake:read:pullback\]/);
+  assert.match(p, /Your recurring mistakes and lessons \(confidence; notes from your own past, not rules\): [^]*?\(0\.\d\) mistake:read:pullback/);
   // Each lesson as advice with its date and record, never a rule; the later run's lesson never.
   assert.match(p, /\(0\.\d\) lesson from 2026-04-27 \(taken since n=0; all composed shorts since n=0, condition unchecked; provisional\): decision:wait/);
   assert.match(p, /lesson from 2026-04-24 \(taken since n=0; all composed plans since n=0, condition unchecked; provisional; broad: names no condition the bars can check\): read:stop-run/);

@@ -170,6 +170,13 @@ async function brokerRead(tool, args, { broker, now }) {
   const res = await broker.readText(tool, args);
   if (!res || res.isError) return { tool, args, why: `the broker answered with an error (${short(res && res.text)})` };
   if (typeof res.text !== 'string') return { tool, args, why: 'the reply is not one text' };
+  // A role's pre-read of the day's reviews carries tags only: a review's words are the reviewer's prose, and the cached
+  // phase-1 report reaches the head (trading/lesson-advice.js reviewTagView).
+  if (tool === 'journal_read' && args && args.kind === 'review') {
+    let parsed;
+    try { parsed = JSON.parse(res.text); } catch (_err) { return { tool, args, why: 'the reviews are not readable as tags (not JSON)' }; }
+    return { tool, args, asOf, text: JSON.stringify(require('./trading/lesson-advice').reviewTagView(Array.isArray(parsed) ? parsed : parsed && parsed.entries)) };
+  }
   return { tool, args, asOf, text: res.text };
 }
 

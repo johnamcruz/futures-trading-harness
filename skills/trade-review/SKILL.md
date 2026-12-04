@@ -38,12 +38,11 @@ description: Use after every closed or cancelled entry (the gate blocks the next
    setup, wasted exit; MAE near 0, MFE >= 2R = clean trend setup.
 4. **The runner's exit is the plan.** The end-of-day prompt states it ("The
    runner's exit this run ..."; the head passes it to you). What the runner
-   does to the stop and the target by that plan, and a tighten per
-   manage-position (protected swing, CHoCH against, warning giveback, a base
-   hit at market, a close on reversal), is the plan: no remark. A stop the
-   model moved looser, or a stop or target it cancelled outside the plan, is
-   a note in the review text, never a tag. With no exit line given, note no
-   exit, target or cancelled-stop move at all.
+   does to the stop and the target by that plan, or a tighten per
+   manage-position, is the plan: no remark. A stop the model moved looser, or
+   a stop or target it cancelled outside the plan, is a note in the review
+   text, never a tag. With no exit line given, note no exit, target or
+   cancelled-stop move at all.
 5. **Grade the process (A–F)** independently of the result:
    - Was the trigger real (the plan's condition actually happened)?
    - Entry at the planned price ± slippage? Stop placed at the exchange at once?
@@ -53,25 +52,28 @@ description: Use after every closed or cancelled entry (the gate blocks the next
    (on the runner's, `by:runner`: no `result:` or `r:` unless the fills contradict it):
    - text: plan vs. actual, R, grade, what to repeat or change.
    - tags: exactly one of `result:win | result:loss | result:scratch (|R| < 0.2) |
-     result:nofill`; `setup:<name>`; `regime:<primary>` (from the plan); the
+     result:nofill`; `setup:<name>` (a strategy); `regime:<primary>` (from the plan); the
      symbol; `r:<R net of fees>` (e.g. `r:-1.11`); any
-     `mistake:<kind>` (`mistake:chased`, `mistake:no-stop`,
-     `mistake:rule-break`, a read mistake `mistake:read:<name>` (e.g.
-     `mistake:read:stop-run`), or a decision mistake `mistake:decision:<x>`
-     with x one of take, wait, pass, skip, re-entry, chased, late,
-     early-entry, late-entry, fade, retest, reclaim, confirm). An exit or
-     size mistake is prose in the text, never a tag.
+     `mistake:<kind>`: `mistake:chased`, `mistake:no-stop`,
+     `mistake:rule-break`, a read mistake `mistake:read:<name>` (name one of
+     4h-trend, 1h-trend, 15m-trend, trend-rule, regime, day-type, day-so-far,
+     pullback, 1h-break, 15m-break, 3m-break, stop-run, stop-hunt) or a
+     decision mistake `mistake:decision:<x>` (x one of take, wait, pass,
+     re-entry, early-entry, late-entry, fade, retest, reclaim, confirm). An
+     entry-side process mistake (off-scan entry, no trigger, unconfirmed
+     trigger, re-entry after a loss) is a decision mistake. An exit or size
+     mistake, or any other name, is prose in the text, never a tag.
    The `lessons` tool turns these tags into instincts: without them a
    review teaches nothing.
 7. **Lessons** (end of session) with `journal_add {kind:"lesson", tags}`:
    advice about a read or a take/wait/pass decision, its sample in trades
    and days, and its condition in the briefing's own words. Tags: `setup:<name>`,
-   the symbol, `regime:<primary>`, evidence (`n:6`, `sample:8`, `E:-0.3R`) and
-   at least one of `read:<name>`, `decision:<x>` (x as above) or, after a loss
-   streak, `loss-streak-pass` / `loss-streak-stop`. The trader sees a lesson's
-   tags and record, never its words; one with no such tag is left out. Never about the
-   exit, target, trail, stop or size (the harness drops such a lesson). No
-   lesson from a single trade unless it's a rule break.
+   the symbol, `regime:<primary>`, evidence (`n:6`, `sample:8`, `E:-0.3R`:
+   numbers only) and at least one of `read:<name>` or `decision:<x>` (as above)
+   or, after a loss streak, `loss-streak-pass` / `loss-streak-stop`. The trader
+   sees a lesson's tags and record, never its words; one with no such tag is
+   left out. Never about the exit, target, trail, stop or size. No lesson from
+   a single trade unless it's a rule break.
 8. Also review blocked orders: the server's (`order_blocked` journal
    entries) and the harness gate's (`<FTH_HOME>/logs/gate-log.jsonl`, FTH_HOME defaulting to `~/.futures-trading-harness`, with the
    checks that refused each). A block means the plan or sizing was wrong

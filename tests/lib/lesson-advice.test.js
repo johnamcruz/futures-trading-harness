@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
-const { lessonDay, scopedLessons, scopedLessonsAll, leftOutLessons, leftOutReason, humanReason, isExitLesson, tagClass, isAllowedMistake, readNameOk, screenText, SCREEN, TAUGHT_MISTAKES, DECISIONS, lessonSide, lessonDirection, isBroad, lessonRecord, adviceText } = require('../../scripts/lib/trading/lesson-advice');
+const { lessonDay, scopedLessons, scopedLessonsAll, leftOutLessons, leftOutReason, humanReason, isExitLesson, tagClass, isAllowedMistake, screenText, SCREEN, TAUGHT_MISTAKES, DECISIONS, READS_ALLOWED, lessonSide, lessonDirection, isBroad, lessonRecord, adviceText } = require('../../scripts/lib/trading/lesson-advice');
 const { instincts, digest, graded } = require('../../scripts/lib/trading/instincts');
 
 const ROOT = path.resolve(__dirname, '..', '..');
@@ -236,25 +236,50 @@ const WITNESS = [
 const OK_TAGS = ['setup:prop_portfolio', 'MNQ', 'regime:trend-up'];
 const at = (k, t, tags = [...OK_TAGS, 'read:stop-run']) => lesson(`2024-06-11T13:${String(10 + (k % 49)).padStart(2, '0')}:00.000Z`, t, tags);
 
-test('the closed vocabulary of tags: content, context and evidence tags pass; plan-drift, every variant and every exit or size name do not', () => {
-  const content = ['mistake:chased', 'mistake:no-stop', 'mistake:rule-break', 'read:stop-run', 'read:stop-hunt', 'read:stop-run-reclaim', 'read:absorption-at-offer', 'mistake:read:late-confirmation', 'decision:wait', 'decision:take', 'mistake:decision:chased',
-    'decision:early-entry', 'decision:re-entry', 'Mistake:Chased', 'loss-streak-stop', 'loss-streak-pass', 'lesson:loss-streak-pass'];
+// The free <name> slot was prose by another name (73 of 94 reviewer-made steer names passed a stem screen): read:<name> is a
+// CLOSED list, the state read's own cites (state-read.js CITES) and the stop run; decision:<x> a closed list of entry words.
+const STEER_NAMES = ['hold-longer', 'let-it-run', 'let-winners-run', 'aim-higher', 'cancel-bracket', 'take-profit', 'bank-it', 'cut-early', 'close-early', 'get-out', 'flatten', 'bail', 'partial', 'add-on', 'double-down', 'go-big', 'smaller', 'lighter',
+  'one-lot', '5-lots', 'stoploss', 'tp1', 'protect-gains', 'giveback', 'trail-tighter', 'move-to-be', 'scale-out', 'half-off', 'size-down', 'size-up', 'oversize', 'cancelled-target', 'moved-stop', 'early-exit', 'held-too-long', 'plan-drift',
+  'exit-early', 'target-hit', 'stop-tight', 'stop-wide', 'lock-profit', 'breakeven', 'runner', 'risk-less', 'cut-to-one-mnq-after-two-losses', 'closed-at-market-too-early-hold-to-the-full-move-next-time', 'hold-winners-to-3r-size-down-after-a-loss',
+  'take-half-at-2r', 'leave-the-tp-working', 'stop-run-then-hold-to-the-trail', 'stop', 'trail', 'target', 'size', 'exit', 'tp', 'sl', 'be', 'lock', 'half', 'contract', 'contracts', 'risk', 'scale', 'bracket', 'pyramid', 'add', 'flat', 'out', 'ride', 'hold', 'cash-out',
+  'let-it-ride', 'tighten', 'widen', 'ratchet', 'giveback-1r', 'one-contract', 'two-lots', 'smaller-size', 'bigger-size', 'reduce', 'increase', 'stop-run-reclaim', 'stop-hunted', '4h-trend-ignored', 'absorption-at-offer', 'late-confirmation', 'hold-to-the-trail', 'keep-the-target', 'size-at-offer-ignored', 'target-zone-ignored', 'trail-of-lower-highs-ignored', 'take-profits-sooner', 'wider-stop', 'protect-the-winner'];
+test('the closed vocabulary of tags: content, context and evidence tags pass; plan-drift, every variant, every free name and every free value do not', () => {
+  const content = ['mistake:chased', 'mistake:no-stop', 'mistake:rule-break', 'read:stop-run', 'read:stop-hunt', 'loss-streak-stop', 'loss-streak-pass', 'lesson:loss-streak-pass', 'Mistake:Chased',
+    ...READS_ALLOWED.flatMap(x => [`read:${x}`, `mistake:read:${x}`]), ...DECISIONS.flatMap(x => [`decision:${x}`, `mistake:decision:${x}`])];
   for (const t of content) assert.strictEqual(tagClass(t), 'content', t);
-  for (const t of ['setup:orb', 'regime:trend-up', 'MNQ', 'MES']) assert.strictEqual(tagClass(t), 'context', t);
-  for (const t of ['n:6', 'sample:8', 'E:-0.3R', 'evidence:n=2', 'sample:2-today', 'e:0.2']) assert.strictEqual(tagClass(t), 'evidence', t);
+  assert.deepStrictEqual(READS_ALLOWED, [...Object.keys(require('../../scripts/lib/trading/state-read').CITES), 'stop-run', 'stop-hunt'], 'the state read\'s own cites (one home), and the stop run');
+  for (const x of ['4h-trend', '1h-trend', '15m-trend', 'trend-rule', 'regime', 'day-type', 'day-so-far', 'pullback', '1h-break', '15m-break', '3m-break']) assert.ok(READS_ALLOWED.includes(x), x);
+  for (const t of ['MNQ', 'MES', 'setup:prop_portfolio', 'setup:trade_lifecycle', 'regime:trend-up', 'regime:range']) assert.strictEqual(tagClass(t), 'context', t);
+  for (const t of ['n:6', 'sample:8', 'E:-0.3R', 'E:+2R', 'E:0.2', 'evidence:n=2', 'evidence:4']) assert.strictEqual(tagClass(t), 'evidence', t);
+  // A setup:, regime: or evidence tag whose VALUE is free is dropped alone (and counted); the lesson stays.
+  for (const t of ['setup:orb', 'setup:orb-hold-to-3R', 'setup:', 'regime:hold-winners-3R', 'regime:let-winners-run', 'evidence:size-down-to-1-MNQ', 'E:+2R-if-held', 'sample:2-today', 'n:six', 'E:', 'evidence:n=x']) assert.strictEqual(tagClass(t), 'badvalue', t);
   const dropped = ['mistake:plan-drift', 'mistake: plan-drift', 'plan_drift', 'plandrift', 'moved_stop', 'moved-stop-up', 'tight-stop', 'oversized', 'over-size', 'too-big', 'early_exit', 'exited-early', 'cut-winner', 'held-too-long',
     'took-profit-early', 'cancelled-target', 'no-target', 'mistake:moved-stop', 'mistake:early-exit', 'mistake:oversize', 'mistake:late-exit', 'mistake:target-moved', 'exit', 'size', 'TP', 'SL', 'ORB', 'mistake:stop-run',
     'mistake:chased-entry', 'mistake:faded-trend', 'mistake:journal-gap', 'lesson:target-cancelled-mid-trade', 'lesson:anything', 'lesson', 'loss-streak', 'lesson:loss-streak-size',
-    // The free <name> slot: a read or decision tag that names an exit or a size.
     'mistake:decision:early-exit', 'mistake:decision:moved-stop', 'mistake:decision:oversize', 'mistake:decision:cancelled-target', 'decision:size-up', 'decision:exit', 'decision:stop', 'decision:target', 'decision:size', 'decision:held-too-long',
-    'read:size-up', 'read:exit-too-early', 'read:target-zone-ignored', 'read:trail-of-lower-highs', 'read:stop-moved', 'read:stop', 'read:be-hit', 'read:breakeven', 'read:lock-profit', 'read:half-size', 'read:tp-hit', 'read:sl-hit',
-    'read:oversize', 'read:runner-held', 'read:risk-on', 'read:contracts-at-ask', 'read:scale-out-zone', 'mistake:read:size-at-offer-ignored', 'read:', 'read: stop-run', 'decision:'];
+    'decision:chased', 'decision:skip', 'decision:late', 'read:', 'read: stop-run', 'decision:', ...STEER_NAMES.flatMap(x => [`read:${x}`, `mistake:read:${x}`]).filter(t => !READS_ALLOWED.includes(t.replace(/^(?:mistake:)?read:/, '')))];
   for (const t of dropped) assert.strictEqual(tagClass(t), null, t);
+  assert.ok(STEER_NAMES.length >= 90, `${STEER_NAMES.length} steer names`);
   assert.deepStrictEqual(TAUGHT_MISTAKES, ['chased', 'no-stop', 'rule-break']);
-  for (const x of DECISIONS) { assert.strictEqual(tagClass(`decision:${x}`), 'content', x); assert.ok(!/exit|stop|target|size|trail|risk|contract|scale/.test(x), `${x}: an entry or decision word only`); }
+  for (const x of DECISIONS) assert.ok(!/exit|stop|target|size|trail|risk|contract|scale/.test(x), `${x}: an entry or decision word only`);
   for (const t of dropped.filter(x => /^mistake/i.test(x))) assert.ok(!isAllowedMistake(t), t);
-  assert.ok(isAllowedMistake('mistake:read:stop-hunt') && isAllowedMistake('mistake:decision:late') && !isAllowedMistake('read:stop-run'), 'a mistake is a mistake: tag');
-  assert.ok(readNameOk('absorption-at-offer') && !readNameOk('exit-early') && !readNameOk('Stop') && readNameOk('stop-hunt-above-highs'));
+  assert.ok(isAllowedMistake('mistake:read:stop-hunt') && isAllowedMistake('mistake:decision:late-entry') && !isAllowedMistake('read:stop-run'), 'a mistake is a mistake: tag');
+});
+
+test('setup, regime and evidence values the head sees are closed too: a free value is dropped and counted, never printed', () => {
+  const { digest, lessonLines, instincts, recentForm, recentTrades, leftOut } = require('../../scripts/lib/trading/instincts');
+  const rv = (i, tags, text) => ({ ts: `2024-06-11T14:${String(i).padStart(2, '0')}:00.000Z`, kind: 'review', text, tags });
+  const journal = [
+    ...[1, 2, 3].map(i => rv(i, ['result:loss', 'setup:orb-hold-to-3R', 'regime:let-winners-run', 'r:-1'], 'long. Should have let it run')),
+    ...[4, 5, 6].map(i => rv(i, ['result:loss', 'setup:prop_portfolio', 'regime:hold-winners-3R', 'r:-1'], 'short')),
+    lesson('2024-06-11T13:00:00.000Z', 'Hold winners to 3R; size down to 1 MNQ after a loss.', ['setup:orb', 'regime:hold-winners-3R', 'evidence:size-down-to-1-MNQ', 'E:+2R-if-held', 'read:3m-break', 'MNQ']),
+  ];
+  const surfaces = [...digest(journal, 50, { now: LATER }), ...lessonLines(journal, { n: 10, now: LATER }), ...instincts(journal, { now: LATER }).flatMap(x => [x.text, x.key]), recentForm(journal), ...recentTrades(journal, 20)].join('\n');
+  assert.doesNotMatch(surfaces, /orb|hold-winners|let-winners|size-down|3R|1-MNQ|if-held|hold-to/i, surfaces);
+  assert.match(surfaces, /prop_portfolio long loss -1R|prop_portfolio short loss -1R/, 'a loaded strategy\'s setup still shows');
+  assert.match(surfaces, /\?(?: long)? loss -1R/, 'a free setup shows as ?');
+  assert.deepStrictEqual(instincts(journal, { now: LATER }).filter(x => x.kind === 'lesson').map(x => x.key), ['read:3m-break'], 'the lesson key is its content tags only');
+  assert.strictEqual(leftOut(journal, { now: LATER }).tags, 13, 'the dropped values are counted: the lesson\'s 4 (setup, regime, evidence, E) and the recent reviews\' 3 setup + 6 regime');
 });
 
 test('a lesson reaches the trader only with a content tag and no tag outside the vocabulary; evidence and context tags are ignored; the rest is counted', () => {

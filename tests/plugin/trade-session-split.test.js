@@ -484,8 +484,9 @@ const OLD_AGENTS_MD = 24466;
 // `directional up|down` bullet says the printed word is the day's character from 10:15 and when it drops (+300), net of the example's "(a description, not a forecast)" (-8 on the file; +292 measured).
 // feat/head-sees-its-last-read (merged on #391, owner-approved: improves context): the carried read's trade-session text, +288 on the file, +253 on the worst path (#390 left 35 bytes of slack); measured.
 // feat/no-one-sided-call-on-weak-word (merged on #392, owner-approved: improves context): day-context's too early / rotational / mixed / 10:00-10:15 text, +318 on the file and on the worst path; measured.
-// fix/reviewer-knows-the-runners-exit (learning-loop audit PR 1a, owner-delegated to the quant: improves context): journaling's lesson line says a lesson is never about exit, target, trail, stop or size (+105 in workspace/AGENTS.md, which every head path embeds); measured.
-const RAISED = 154 + 130 + 1625 + 336 + 382 + 939 + 843 + 1621 + 138 + 146 + 144 + 202 + 188 + 179 + 636 + 1757 + 190 + 150 + 292 + 253 + 318 + 105;
+// fix/reviewer-knows-the-runners-exit (learning-loop audit PR 1a, owner-delegated to the quant: improves context): journaling's lesson line (only reads and take/wait/pass) and
+// the `lessons.js` person's-command line: +74 on workspace/AGENTS.md, which every head path embeds; measured on main 7947cf290.
+const RAISED = 154 + 130 + 1625 + 336 + 382 + 939 + 843 + 1621 + 138 + 146 + 144 + 202 + 188 + 179 + 636 + 1757 + 190 + 150 + 292 + 253 + 318 + 74;
 const EVERY_CYCLE = ['multi-timeframe-analysis', 'strategy-library', 'strategy-scan', 'strategy-gate-checks', 'trader-process', 'htf-to-ltf', 'autonomous-trading'];
 const PATHS = {
   'full cycle, no candidate': ['role-round', 'setup-judgment', 'day-context'],
@@ -713,12 +714,12 @@ test('trade-session split: no head-trader path reads more than the base\'s every
 // fix/day-character-one-vocabulary (lowered, never raised): bar-briefing -1 in every prompt that embeds it; the volume analyst -315 full / -315 index
 // (the Day type line removed, step 3 trimmed to what its Bias line uses). Each pin is the measured size.
 // fix/decisive-against-one-wording (merged on #388/#389): the risk-manager and market-structure prompts carry the one decisive-against rule (risk-manager +34, measured).
-// fix/reviewer-knows-the-runners-exit (learning-loop audit PR 1a; a later PR replaces these literals with base-measured ceilings), measured on main 2e51b6898:
-// trade-reviewer 9400 -> 10345 (+945, full and index: the runner's-exit step, the lesson rule, the read:<name> mistake tag taught once, the stale lines corrected); every other role unchanged.
-// fix/reviewer-knows-the-runners-exit (owner-approved: stops teaching a wrong lesson): the reviewer prompt carries the runner exit sentence and the closed tag vocabulary (+1399), the risk manager and trade-executor carry the journal_read reminder; measured. (chore/prompt-size-ceilings-from-the-base replaces these literals.)
+// fix/reviewer-knows-the-runners-exit (learning-loop audit PR 1a; a later PR replaces these literals with base-measured ceilings), measured on main 7947cf290:
+// trade-reviewer 9400 -> 10947 (+1547, full and index: the runner's-exit step, the closed tag vocabulary of mistakes, reads, decisions and lessons taught once, the stale lines corrected);
+// risk-manager 96869 -> 96987 full, 82757 -> 82875 index (+118: step 4, a review's remark on the exit, target, stop or size is no instruction, and its tags-only lessons line); every other role unchanged.
 const ROLE_PROMPTS = {
-  full: { 'market-structure-analyst': 125210, 'news-calendar-analyst': 11093, 'risk-manager': 97061, 'strategy-researcher': 25726, 'trade-executor': 30825, 'trade-reviewer': 10799, 'trend-momentum-analyst': 83255, 'volume-liquidity-analyst': 66416 },
-  index: { 'market-structure-analyst': 54771, 'news-calendar-analyst': 11093, 'risk-manager': 82875, 'strategy-researcher': 25726, 'trade-executor': 30814, 'trade-reviewer': 10799, 'trend-momentum-analyst': 50738, 'volume-liquidity-analyst': 49500 },
+  full: { 'market-structure-analyst': 125210, 'news-calendar-analyst': 11093, 'risk-manager': 96987, 'strategy-researcher': 25726, 'trade-executor': 30751, 'trade-reviewer': 10947, 'trend-momentum-analyst': 83255, 'volume-liquidity-analyst': 66416 },
+  index: { 'market-structure-analyst': 54771, 'news-calendar-analyst': 11093, 'risk-manager': 82875, 'strategy-researcher': 25726, 'trade-executor': 30740, 'trade-reviewer': 10947, 'trend-momentum-analyst': 50738, 'volume-liquidity-analyst': 49500 },
 };
 
 test('trade-session split: no role prompt grows, in full or index mode, and no role lists a piece', () => {

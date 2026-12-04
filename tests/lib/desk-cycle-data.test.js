@@ -47,7 +47,7 @@ function home({ bar = null, extra = {} } = {}) {
 /** A broker that answers every read with its name and arguments, counting them. */
 function countingBroker(over = {}) {
   const calls = [];
-  return { calls, readText: async (t, a) => { calls.push([t, a]); return over[t] ? over[t](a) : { text: `${t} ${JSON.stringify(a)}`, isError: false }; } };
+  return { calls, readText: async (t, a) => { calls.push([t, a]); return over[t] ? over[t](a) : { text: t === 'journal_read' ? '[]' : `${t} ${JSON.stringify(a)}`, isError: false }; } };
 }
 const countingTool = () => {
   const calls = [];
@@ -106,6 +106,25 @@ test('the store: one read per key per cycle, a read several roles share made onc
   assert.strictEqual(got[0], got[1]);
 });
 
+// The audit review's fourth finding: the pre-read of the day's reviews reached the risk manager (and, through its cached
+// phase-1 report, the head) with the reviewers' words. It carries tags only now.
+test('the risk manager\'s pre-read of today\'s reviews carries tags only: a review with exit prose yields no prose', async () => {
+  const w = home();
+  const review = { ts: '2026-04-27T15:00:00.000Z', kind: 'review', orderId: 7, contractId: 'MNQ', text: 'Target cancelled 3 min after the fill: keep the target working; trade smaller; let winners run.',
+    tags: ['result:loss', 'r:-1', 'by:runner', 'setup:orb-hold-to-3R', 'regime:let-winners-run', 'mistake:plan-drift', 'mistake:decision:early-exit', 'mistake:chased', 'grade:C'] };
+  const broker = countingBroker({ journal_read: () => ({ text: JSON.stringify([review]), isError: false }) });
+  const store = CD.createStore({ root: ROOT, broker, callTool: countingTool(), now: () => new Date(w.b.closedAt) });
+  const desk = await CD.collectDesk({ roles: ROLES, symbol: 'MNQ', contractId: 'MNQ', accountId: 7, env: w.env, store, since: '2026-04-26T22:00:00.000Z' });
+  const block = desk['risk-manager'].blocks.find(x => x.tool === 'journal_read');
+  assert.ok(block, 'the read is made');
+  assert.deepStrictEqual(JSON.parse(block.text), [{ ts: review.ts, kind: 'review', contractId: 'MNQ', orderId: 7, tags: ['result:loss', 'r:-1', 'by:runner', 'mistake:chased', 'grade:C'] }]);
+  assert.doesNotMatch(block.text, /Target cancelled|trade smaller|winners|plan-drift|early-exit|orb-hold|let-winners/i);
+  // Not JSON: no block (fail closed), never the raw text.
+  const bad = CD.createStore({ root: ROOT, broker: countingBroker({ journal_read: () => ({ text: 'Target cancelled; trade smaller', isError: false }) }), callTool: countingTool(), now: () => new Date(w.b.closedAt) });
+  const d2 = await CD.collectDesk({ roles: ROLES, symbol: 'MNQ', contractId: 'MNQ', accountId: 7, env: w.env, store: bad, since: '2026-04-26T22:00:00.000Z' });
+  assert.ok(!d2['risk-manager'].blocks.some(x => /Target cancelled/.test(x.text)));
+});
+
 test('a store of another cycle is never used: its fill is refused, the head trader reads its own, the desk gets no block and no credit', async () => {
   const w = home();
   const other = home();
@@ -160,10 +179,12 @@ test('byte identity: each desk block is exactly its tool\'s output with that rol
           ? await callTool(blk.tool, blk.args, { env: roleEnv, root: ROOT })
           : await gw.request('tools/call', { name: blk.tool, arguments: blk.args });
         assert.strictEqual(raw.content.length, 1, `${role} ${blk.tool}`);
-        assert.strictEqual(blk.text, raw.content[0].text, `${role} ${blk.tool} ${JSON.stringify(blk.args)}`);
+        // The day's reviews are read as tags only (the reviewers' words never reach a role's pre-read: lesson-advice.js reviewTagView).
+        const want = blk.tool === 'journal_read' && blk.args.kind === 'review' ? JSON.stringify(require('../../scripts/lib/trading/lesson-advice').reviewTagView(JSON.parse(raw.content[0].text))) : raw.content[0].text;
+        assert.strictEqual(blk.text, want, `${role} ${blk.tool} ${JSON.stringify(blk.args)}`);
         // In its request: the body between the block's header and footer is that text.
         const req = REQUESTS.desk(role, { symbol: 'MNQ', contractId: 'MNQ', at: b.closedAt, timeframe: 3, precollected: desk });
-        assert.ok(req.includes(`\n--- ${blk.tool} ${JSON.stringify(blk.args)} as of ${blk.asOf} ---\n${raw.content[0].text}\n--- end of ${blk.tool} ${JSON.stringify(blk.args)} (sha256 ${CD.sha256(raw.content[0].text)}) ---`), `${role} ${blk.tool} in its request`);
+        assert.ok(req.includes(`\n--- ${blk.tool} ${JSON.stringify(blk.args)} as of ${blk.asOf} ---\n${want}\n--- end of ${blk.tool} ${JSON.stringify(blk.args)} (sha256 ${CD.sha256(want)}) ---`), `${role} ${blk.tool} in its request`);
       }
     }
     const lessonsText = desk['risk-manager'].blocks.find(x => x.tool === 'lessons').text;

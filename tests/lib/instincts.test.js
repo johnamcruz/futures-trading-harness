@@ -13,22 +13,22 @@ const review = (result, tags, text = '') => ({ ts: new Date((t += 3600000)).toIS
 
 test('instincts: setup records by regime, recurring mistakes, and lessons, with confidence from evidence', () => {
   const journal = [
-    ...Array.from({ length: 6 }, (_, k) => review(k < 4 ? 'win' : 'loss', ['setup:orb', 'regime:trend-up', `r:${k < 4 ? 2 : -1}`])),
-    ...Array.from({ length: 4 }, () => review('loss', ['setup:keltner', 'regime:range', 'mistake:chased'], 'entered 3 bars late, R = -1.2')),
-    review('win', ['setup:orb', 'regime:range', 'paper', 'r:5']),
-    { ts: new Date((t += 3600000)).toISOString(), kind: 'lesson', text: 'Keltner in range: 0W/4L over 4 trades. Skip.', tags: ['setup:keltner', 'decision:skip'] },
+    ...Array.from({ length: 6 }, (_, k) => review(k < 4 ? 'win' : 'loss', ['setup:prop_portfolio', 'regime:trend-up', `r:${k < 4 ? 2 : -1}`])),
+    ...Array.from({ length: 4 }, () => review('loss', ['setup:trade_lifecycle', 'regime:range', 'mistake:chased'], 'entered 3 bars late, R = -1.2')),
+    review('win', ['setup:prop_portfolio', 'regime:range', 'paper', 'r:5']),
+    { ts: new Date((t += 3600000)).toISOString(), kind: 'lesson', text: 'Keltner in range: 0W/4L over 4 trades. Skip.', tags: ['setup:trade_lifecycle', 'decision:pass'] },
   ];
   const now = new Date(t + 60000); // the harness clock, after the lesson
   const list = instincts(journal, { now });
-  const orb = list.find(x => x.key === 'setup:orb regime:trend-up');
-  assert.match(orb.text, /orb in trend-up: 6 trades, win 67%, E \+1R$/);
+  const orb = list.find(x => x.key === 'setup:prop_portfolio regime:trend-up');
+  assert.match(orb.text, /prop_portfolio in trend-up: 6 trades, win 67%, E \+1R$/);
   assert.strictEqual(orb.confidence, 0.55);
-  const kel = list.find(x => x.key === 'setup:keltner regime:range');
+  const kel = list.find(x => x.key === 'setup:trade_lifecycle regime:range');
   assert.match(kel.text, /4 trades, win 0%, E -1\.2R$/);
   const mistake = list.find(x => x.kind === 'mistake');
   assert.match(mistake.text, /^mistake:chased in 4 of the last 10 reviewed trades$/, 'a count, never the reviewer\'s remark');
   assert.ok(list.some(x => x.kind === 'lesson' && x.evidence === 4));
-  assert.ok(!list.some(x => /orb in range/.test(x.text)), 'paper reviews are not evidence');
+  assert.ok(!list.some(x => /prop_portfolio in range/.test(x.text)), 'paper reviews are not evidence');
   for (let k = 1; k < list.length; k += 1) assert.ok(list[k - 1].confidence >= list[k].confidence, 'strongest first');
   assert.strictEqual(digest(journal, 2, { now }).length, 3, 'the form of the recent trades, then the top 2');
   assert.match(digest(journal, 1, { now })[1], /^\(0\.\d\) /);
@@ -37,8 +37,8 @@ test('instincts: setup records by regime, recurring mistakes, and lessons, with 
   const prompt = digest(journal, 10, { kinds: ['mistake', 'lesson'], form: false, now });
   assert.ok(prompt.length > 0 && prompt.every(x => !/\d+ trades, win \d+%/.test(x) && !/^\(form\)/.test(x)), prompt.join(' | '));
   assert.ok(prompt.some(x => /mistake:chased/.test(x)));
-  assert.ok(digest(journal, 10, { now }).some(x => /keltner/.test(x)), 'the full digest (briefings, lessons.js) keeps them all');
-  assert.ok(prompt.some(x => /^\(0\.\d\) lesson from \d{4}-\d{2}-\d{2} \(taken since n=0; [^)]*\): decision:skip$/.test(x)), 'the lesson, as its date, record and tags');
+  assert.ok(digest(journal, 10, { now }).some(x => /trade_lifecycle/.test(x)), 'the full digest (briefings, lessons.js) keeps them all');
+  assert.ok(prompt.some(x => /^\(0\.\d\) lesson from \d{4}-\d{2}-\d{2} \(taken since n=0; [^)]*\): decision:pass$/.test(x)), 'the lesson, as its date, record and tags');
   assert.match(formSummary(journal), /^\d+W\/\d+L, E [+-][0-9.]+R$/);
   assert.strictEqual(formSummary([]), null);
   assert.deepStrictEqual([reviewR({ tags: ['r:-1.11'] }), reviewR({ text: 'R = 2.5' }), reviewR({ text: 'none' })], [-1.11, 2.5, null]);
@@ -47,10 +47,10 @@ test('instincts: setup records by regime, recurring mistakes, and lessons, with 
 
 test('scripts/lessons.js prints the instincts from the journal', () => {
   const dir = tmpDir();
-  const journal = Array.from({ length: 3 }, () => review('loss', ['setup:bos', 'regime:range', 'r:-1']));
+  const journal = Array.from({ length: 3 }, () => review('loss', ['setup:momentum_continuation', 'regime:range', 'r:-1']));
   const r = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'lessons.js')], { encoding: 'utf8', env: { ...process.env, FTH_BROKERS_FILE: FAKE_BROKERS, FAKE_BROKER_JOURNAL: writeJournal(dir, journal) } });
   assert.strictEqual(r.status, 0, r.stderr);
-  assert.match(r.stdout, /\[setup\] bos in range: 3 trades, win 0%, E -1R$/m);
+  assert.match(r.stdout, /\[setup\] momentum_continuation in range: 3 trades, win 0%, E -1R$/m);
   const empty = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'lessons.js')], { encoding: 'utf8', env: { ...process.env, FTH_BROKERS_FILE: FAKE_BROKERS, FAKE_BROKER_JOURNAL: writeJournal(tmpDir(), []) } });
   assert.match(empty.stdout, /No instincts yet/);
 });
@@ -65,12 +65,12 @@ test('the trade prompt carries your mistakes and lessons as notes, not rules', (
 test('recent form and the last 10 trades: record, expectancy, and the mistakes that repeat', () => {
   const { recentTrades, recentForm } = require('../../scripts/lib/trading/instincts');
   const j = [
-    ...Array.from({ length: 12 }, (_, k) => review(k % 3 ? 'loss' : 'win', ['setup:orb', 'regime:range', `r:${k % 3 ? -1 : 2}`, ...(k >= 8 && k % 3 ? ['mistake:chased'] : [])], `orb long #${k}`)),
+    ...Array.from({ length: 12 }, (_, k) => review(k % 3 ? 'loss' : 'win', ['setup:prop_portfolio', 'regime:range', `r:${k % 3 ? -1 : 2}`, ...(k >= 8 && k % 3 ? ['mistake:chased'] : [])], `orb long #${k}`)),
   ];
   const trades = recentTrades(j);
   assert.strictEqual(trades.length, 10);
-  assert.strictEqual(trades[0], 'orb long loss -1R in range');
-  assert.match(trades.at(-1), /orb long loss -1R in range \[mistake:chased\]/);
+  assert.strictEqual(trades[0], 'prop_portfolio long loss -1R in range');
+  assert.match(trades.at(-1), /prop_portfolio long loss -1R in range \[mistake:chased\]/);
   assert.match(recentForm(j), /^last 10 trades: 3W\/7L, E -0\.1R; repeating: mistake:chased x3$/);
   assert.match(digest(j)[0], /^\(form\) last 10 trades/);
   assert.strictEqual(recentForm([]), null);
@@ -78,34 +78,34 @@ test('recent form and the last 10 trades: record, expectancy, and the mistakes t
 
 test('a grade review (no result, naming the order) adds its tags to the runner\'s factual review of that trade, never a second trade', () => {
   const { graded, recentTrades, formSummary } = require('../../scripts/lib/trading/instincts');
-  const facts = id => ({ ts: new Date((t += 3600000)).toISOString(), kind: 'review', orderId: id, text: 'runner: orb long loss', tags: ['by:runner', 'result:loss', 'setup:orb', 'MNQ', 'r:-1'] });
-  const grade = id => ({ ts: new Date((t += 3600000)).toISOString(), kind: 'review', orderId: id, text: 'chased it', tags: ['grade:C', 'setup:orb', 'regime:range', 'mistake:chased', 'result:win', 'r:3'].filter(x => !/^(result|r):/.test(x)) });
+  const facts = id => ({ ts: new Date((t += 3600000)).toISOString(), kind: 'review', orderId: id, text: 'runner: orb long loss', tags: ['by:runner', 'result:loss', 'setup:prop_portfolio', 'MNQ', 'r:-1'] });
+  const grade = id => ({ ts: new Date((t += 3600000)).toISOString(), kind: 'review', orderId: id, text: 'chased it', tags: ['grade:C', 'setup:prop_portfolio', 'regime:range', 'mistake:chased', 'result:win', 'r:3'].filter(x => !/^(result|r):/.test(x)) });
   const journal = [facts(1), grade(1), facts(2), grade(2), { ...grade(3), tags: ['mistake:other'] }];
   const list = graded(journal);
   assert.strictEqual(list.length, 2, 'two trades');
-  assert.deepStrictEqual(list[0].tags, ['by:runner', 'result:loss', 'setup:orb', 'MNQ', 'r:-1', 'grade:C', 'regime:range', 'mistake:chased']);
-  assert.match(recentTrades(journal).join('\n'), /^orb long loss -1R in range \[mistake:chased\]/);
+  assert.deepStrictEqual(list[0].tags, ['by:runner', 'result:loss', 'setup:prop_portfolio', 'MNQ', 'r:-1', 'grade:C', 'regime:range', 'mistake:chased']);
+  assert.match(recentTrades(journal).join('\n'), /^prop_portfolio long loss -1R in range \[mistake:chased\]/);
   assert.strictEqual(formSummary(journal), '0W/2L, E -1R');
   assert.ok(instincts(journal).some(x => x.key === 'mistake:chased' && x.evidence === 2));
   // A second result review of the same order (the model's despite the runner's): one trade, the worst's result and r:,
   // the other's tags joined.
   const twice = [facts(7), { ...grade(7), tags: ['result:win', 'r:3', 'mistake:late'] }];
-  assert.deepStrictEqual(graded(twice).map(r => r.tags), [['by:runner', 'result:loss', 'setup:orb', 'MNQ', 'r:-1', 'mistake:late']]);
-  const corrected = [{ ...facts(8), tags: ['by:runner', 'result:win', 'setup:orb', 'MNQ', 'r:1.5'] }, { ...grade(8), tags: ['result:loss', 'r:-1.1', 'setup:orb', 'grade:D'] }];
-  assert.deepStrictEqual(graded(corrected).map(r => r.tags), [['result:loss', 'r:-1.1', 'setup:orb', 'grade:D', 'MNQ']], 'the model\'s correcting loss counts, with the runner\'s other tags');
+  assert.deepStrictEqual(graded(twice).map(r => r.tags), [['by:runner', 'result:loss', 'setup:prop_portfolio', 'MNQ', 'r:-1', 'mistake:late']]);
+  const corrected = [{ ...facts(8), tags: ['by:runner', 'result:win', 'setup:prop_portfolio', 'MNQ', 'r:1.5'] }, { ...grade(8), tags: ['result:loss', 'r:-1.1', 'setup:prop_portfolio', 'grade:D'] }];
+  assert.deepStrictEqual(graded(corrected).map(r => r.tags), [['result:loss', 'r:-1.1', 'setup:prop_portfolio', 'grade:D', 'MNQ']], 'the model\'s correcting loss counts, with the runner\'s other tags');
   assert.strictEqual(formSummary(corrected), '0W/1L, E -1.1R');
   assert.strictEqual(formSummary(twice), '0W/1L, E -1R');
   const { liveRecord } = require('../../scripts/lib/trading/track-record');
-  assert.deepStrictEqual([liveRecord(twice, 'orb').trades, liveRecord(twice, 'orb').losses, liveRecord(twice, 'orb').wins], [1, 1, 0], 'the track record counts it once');
+  assert.deepStrictEqual([liveRecord(twice, 'prop_portfolio').trades, liveRecord(twice, 'prop_portfolio').losses, liveRecord(twice, 'prop_portfolio').wins], [1, 1, 0], 'the track record counts it once');
 });
 
 test('the lesson-only pre-read keeps every lesson however the instincts rank; "NW/ML" is a lesson\'s evidence', () => {
   const { lessons } = require('../../scripts/lib/harness-tools/lessons');
   const home = tmpDir();
-  const reviews = Array.from({ length: 16 }, (_, k) => ({ ts: `2026-09-0${1 + (k % 8)}T15:${String(k).padStart(2, '0')}:00.000Z`, kind: 'review', text: `orb long #${k}`, tags: ['result:loss', 'setup:orb', 'regime:range', 'r:-1', ...(k < 5 ? [`mistake:m${k}`] : [])] }));
+  const reviews = Array.from({ length: 16 }, (_, k) => ({ ts: `2026-09-0${1 + (k % 8)}T15:${String(k).padStart(2, '0')}:00.000Z`, kind: 'review', text: `orb long #${k}`, tags: ['result:loss', 'setup:prop_portfolio', 'regime:range', 'r:-1', ...(k < 5 ? [`mistake:m${k}`] : [])] }));
   const ls = [
-    { ts: '2026-09-09T20:00:00.000Z', kind: 'lesson', text: 'ORB on MNQ before 09:45 ET: 2W/7L', tags: ['setup:orb', 'MNQ', 'read:stop-run'] },
-    { ts: '2026-09-09T20:05:00.000Z', kind: 'lesson', text: 'Skip shorts into the 15m EMA20: 1W/3L', tags: ['setup:orb', 'decision:skip'] },
+    { ts: '2026-09-09T20:00:00.000Z', kind: 'lesson', text: 'ORB on MNQ before 09:45 ET: 2W/7L', tags: ['setup:prop_portfolio', 'MNQ', 'read:stop-run'] },
+    { ts: '2026-09-09T20:05:00.000Z', kind: 'lesson', text: 'Skip shorts into the 15m EMA20: 1W/3L', tags: ['setup:prop_portfolio', 'decision:pass'] },
     { ts: '2026-12-01T20:00:00.000Z', kind: 'lesson', text: 'a later run: skip longs', tags: [] },
   ];
   const env = { FTH_BROKERS_FILE: FAKE_BROKERS, FTH_HOME: home, FAKE_BROKER_JOURNAL: writeJournal(home, [...reviews, ...ls]) };
@@ -115,11 +115,11 @@ test('the lesson-only pre-read keeps every lesson however the instincts rank; "N
   prop.startAttempt(home, { name: 'acct', startBalance: 50000, profitTarget: 3000, maxLossLimit: 2000 }, new Date('2026-09-09T21:00:00.000Z'), { historyFrom: new Date('2026-09-09T21:00:00.000Z') });
   const all = lessons({ kind: 'lesson' }, { env, now }).text.trim().split('\n');
   // The reviews' invented mistake tags (mistake:m0..) are outside the closed vocabulary: left out and said so, counted.
-  assert.match(all.at(-1), /^Left out \(.*\): 0 lesson\(s\), \d+ mistake tag\(s\) in the recent reviews\.$/);
+  assert.match(all.at(-1), /^Not shown: 0 lesson\(s\), \d+ mistake tag\(s\), \d+ other tag\(s\)\.$/);
   const out = all.slice(0, -1);
   assert.strictEqual(out.length, 2, out.join(' | '));
   assert.match(out[0], /: read:stop-run$/);
-  assert.match(out[1], /: decision:skip$/);
+  assert.match(out[1], /: decision:pass$/);
   assert.ok(out.every(l => !/ORB on MNQ|Skip shorts/.test(l)), 'tags and a record, never the reviewer\'s words');
   assert.ok(out.every(l => !/a later run/.test(l)), 'another run\'s (future-dated) lesson is not shown');
   assert.strictEqual(lessons({ kind: 'lesson' }, { env: { ...env, FAKE_BROKER_JOURNAL: writeJournal(tmpDir(), []) }, now }).text, 'No lessons yet.\n');
@@ -133,8 +133,8 @@ test('no instinct text carries a verdict word from a handful of trades: counts, 
   const journal = [
     ...Array.from({ length: 3 }, () => review('loss', ['setup:prop_portfolio', 'regime:trend-down', 'r:-1'])),
     ...Array.from({ length: 3 }, () => review('win', ['setup:prop_portfolio', 'regime:trend-up', 'r:2'])),
-    ...Array.from({ length: 3 }, () => review('scratch', ['setup:flat', 'regime:range', 'r:0'])),
-    ...Array.from({ length: 3 }, () => review('win', ['setup:noE', 'regime:range'])),
+    ...Array.from({ length: 3 }, () => review('scratch', ['setup:trade_lifecycle', 'regime:range', 'r:0'])),
+    ...Array.from({ length: 3 }, () => review('win', ['setup:momentum_continuation', 'regime:range'])),
   ];
   const list = instincts(journal, { now: new Date(t + 60000) }).filter(x => x.kind === 'setup');
   assert.ok(list.length >= 4);
@@ -173,7 +173,7 @@ test('a mistake tag about the exit or the size is in no instinct, digest, form o
   const shown = [...digest(journal, 10, { kinds: ['mistake', 'lesson'], now }), ...instincts(journal, { now }).map(x => x.text), recentForm(journal), ...recentTrades(journal)].join(' | ');
   assert.doesNotMatch(shown, /plan-drift|oversize|moved-stop|target/i, shown);
   assert.match(shown, /mistake:chased in 3 of the last/, 'a read mistake stays, without the exit text it quoted');
-  assert.deepStrictEqual(leftOut(journal, { now }), { lessons: 0, mistakes: 5 });
-  assert.deepStrictEqual(digest(journal, 10, { now }).leftOut, { lessons: 0, mistakes: 5 });
-  assert.deepStrictEqual(require('../../scripts/lib/trading/instincts').lessonLines(journal, { n: 5, now }).leftOut, { lessons: 0, mistakes: 5 });
+  assert.deepStrictEqual(leftOut(journal, { now }), { lessons: 0, mistakes: 5, tags: 0 });
+  assert.deepStrictEqual(digest(journal, 10, { now }).leftOut, { lessons: 0, mistakes: 5, tags: 0 });
+  assert.deepStrictEqual(require('../../scripts/lib/trading/instincts').lessonLines(journal, { n: 5, now }).leftOut, { lessons: 0, mistakes: 5, tags: 0 });
 });
