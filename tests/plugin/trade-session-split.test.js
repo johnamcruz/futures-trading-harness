@@ -476,7 +476,7 @@ const OLD_AGENTS_MD = 24466;
 // feat/gex-regime: the `gex-regime` catalog line in workspace/AGENTS.md (181 bytes with its newline; +179 is the measured
 // minimum, the worst path had 2 bytes left); the skill is read only in a cycle whose prompt prints the code's gamma line (a lookup), never embedded.
 // feat/order-flow-skill layer D (owner-approved: improves context): the `flow-reading` catalog line in workspace/AGENTS.md and trade-session's flow-in-the-decision paragraph (+636, the measured need of the worst path).
-const RAISED = 154 + 130 + 1625 + 336 + 382 + 939 + 843 + 1621 + 138 + 146 + 144 + 202 + 188 + 179 + 636;
+const RAISED = 154 + 130 + 1625 + 336 + 382 + 939 + 843 + 1621 + 138 + 146 + 144 + 202 + 188 + 179 + 636 + 1757;
 const EVERY_CYCLE = ['multi-timeframe-analysis', 'strategy-library', 'strategy-scan', 'strategy-gate-checks', 'trader-process', 'htf-to-ltf', 'autonomous-trading'];
 const PATHS = {
   'full cycle, no candidate': ['role-round', 'setup-judgment', 'day-context'],
@@ -702,8 +702,8 @@ test('trade-session split: no head-trader path reads more than the base\'s every
 // feat/order-flow-skill review fixes (owner-approved: improves context): flow-reading says it never sizes a trade on its own (its vote counts in confluence-counting): volume analyst +20 (66131 -> 66151 full, 49215 -> 49235 index).
 // fix/flow-reading-gallery (owner delegated: improves context), measured on fix/situational-fill-reading-order: trader-process's quote-as-printed sentence (+112 in every prompt that embeds it), flow-reading's failed-breakout line, progress test and stacked cut (+273, the volume analyst only) and breakout-vs-fakeout's sweep-alone wording (+109, the structure role, full mode): full MS 124823 -> 125033, news 10959 -> 11071, risk 96713 -> 96814, trend 82959 -> 83071, volume 66151 -> 66536; index MS 54476 -> 54588, news 10959 -> 11071, risk 82601 -> 82702, trend 50436 -> 50548, volume 49235 -> 49620 (deltas over the base: trader-process +112, flow-reading +273, breakout-vs-fakeout +109).
 const ROLE_PROMPTS = {
-  full: { 'market-structure-analyst': 125033, 'news-calendar-analyst': 11071, 'risk-manager': 96814, 'strategy-researcher': 25726, 'trade-executor': 30768, 'trade-reviewer': 9400, 'trend-momentum-analyst': 83071, 'volume-liquidity-analyst': 66536 },
-  index: { 'market-structure-analyst': 54588, 'news-calendar-analyst': 11071, 'risk-manager': 82702, 'strategy-researcher': 25726, 'trade-executor': 30757, 'trade-reviewer': 9400, 'trend-momentum-analyst': 50548, 'volume-liquidity-analyst': 49620 },
+  full: { 'market-structure-analyst': 125217, 'news-calendar-analyst': 11093, 'risk-manager': 96836, 'strategy-researcher': 25726, 'trade-executor': 30751, 'trade-reviewer': 9400, 'trend-momentum-analyst': 83262, 'volume-liquidity-analyst': 66731 },
+  index: { 'market-structure-analyst': 54772, 'news-calendar-analyst': 11093, 'risk-manager': 82724, 'strategy-researcher': 25726, 'trade-executor': 30740, 'trade-reviewer': 9400, 'trend-momentum-analyst': 50739, 'volume-liquidity-analyst': 49815 },
 };
 
 test('trade-session split: no role prompt grows, in full or index mode, and no role lists a piece', () => {

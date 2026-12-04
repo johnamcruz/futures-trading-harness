@@ -156,7 +156,8 @@ test('CORE: the composed bar\'s reads the gate requires (SITUATIONAL taught in t
   // Then 87214 (feat/order-flow-skill layer D, owner-approved: improves context, measured on main 6a2e11acc: trade-session's flow-in-the-decision paragraph, +359; confluence-counting's row is shorter).
   // Then 87224 (feat/order-flow-skill layer H, owner-approved: improves context: trade-session's flow paragraph points to confluence-counting for the vote, +10, measured).
   // Then 87336 (fix/flow-reading-gallery, owner delegated: improves context; measured on fix/situational-fill-reading-order: trader-process's quote-as-printed sentence, +112, the only change the head prompt embeds).
-  assert.ok(Buffer.byteLength(prompt) <= 87336, `the head prompt is ${Buffer.byteLength(prompt)} bytes`);
+  // Then 88934 (merge of #385 into feat/head-stepwise-read, owner-approved: improves context): #385's 87336 plus this branch's READ block in trade-session and the head row in trader-process (+1598); measured.
+  assert.ok(Buffer.byteLength(prompt) <= 88934, `the head prompt is ${Buffer.byteLength(prompt)} bytes`);
   // Only the head trader's prompt grows: no other role's prompt embeds trade-lifecycle (the risk manager's embeds
   // confluence-counting and invalidation as before; its prompt is pinned in trade-session-split.test.js, +83 with the six-votes line).
   for (const [name, a] of Object.entries(index.agent)) if (name !== H.HEAD_AGENT && a.prompt) assert.ok(!a.prompt.includes('<skill name="trade-lifecycle">'), name);

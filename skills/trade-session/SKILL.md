@@ -114,6 +114,30 @@ location, setup, confluence, entry, risk, decision, management) and write
 its PLAN block before your result line; the checks below fill its lines.
 It orders the thinking and adds no filter.
 
+Above its PLAN, the READ block: an expert flow trader's read of what the
+PLAN lacks (structure, levels and risk are PLAN lines 1, 3 and 7; the
+decision is line 8). Each line cites what the briefing prints, or
+`unknown`; present tense, never a forecast.
+
+```text
+READ:
+Day: <directional up|directional down|mixed up|mixed down|rotational|too early|unknown>, <its printed numbers>; Market state class <class>, <matches|differs>
+At level: <flow value, its bar, against price | unknown>
+Lean: <long|short|none> inside bias <side>, <why>
+unknown: <what the briefing does not show | none>
+```
+
+Day is your own read of the day from `Day so far`, in its printed word
+(`day-context`). The `Market state` line is evidence for the Day read only,
+not the answer; say when its class differs. A differing Day is recorded and
+acted on by nothing: no table row, no abstention (a printed pullback inside
+`trend-up` or `trend-down` with a `rotational` Day so far is expected, and
+the class stays the printed one). It never replaces the printed class in STATE and changes no
+row of the table below. At level: the broker's values at the level in
+play, against price (`flow-reading`); never a trigger or a veto. Lean is
+toward the setup, never the decision: `compose_check` and PLAN line 8
+decide, inside the 4h/1h bias; never counter.
+
 Last line of the PLAN block, every PLAN, an open trade's too: the frames
 are your own read from the bars and facts, not the labels copied (a label
 its last break or candle contradicts can be a `transition`,
@@ -234,6 +258,14 @@ Decision, plan, verdict, execution result, protective stop status, and what
 to watch next. After the position closes, run trade-review.
 
 ## Examples
+
+```text
+READ:
+Day: directional up, efficiency 0.82, RTH VWAP crosses 1; Market state class trend-up, matches
+At level: net buying 310 on the 10:03 bar, price up with it
+Lean: long inside bias long, the pullback held prior VAH
+unknown: no per-price volume
+```
 
 ```text
 Cycle 10:21 ET MNQ: flat. Structure long (high), trend long (medium), volume

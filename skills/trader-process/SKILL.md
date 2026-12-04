@@ -58,7 +58,7 @@ It adds no filter and no veto:
 | volume-liquidity-analyst | 3, 5 |
 | news-calendar-analyst | 2 (news) |
 | risk-manager | 2, 5, 7, 8 (phase 2) |
-| head trader | the whole PLAN |
+| head trader | the PLAN, and READ (`trade-session`) |
 
 The three market analysts never write step 2: a cached report would carry
 a stale window. In a cached report, take this bar's 3m facts from the
