@@ -27,18 +27,23 @@ test('trade-review: the runner\'s exit is the plan; a loosened stop or a cancel 
 });
 
 // One vocabulary: the tags the skill teaches are the closed vocabulary lesson-advice.js lets through (and no other).
-test('trade-review teaches exactly the mistake tags the closed vocabulary allows, and the read:<name> form', () => {
-  const { TAUGHT_MISTAKES, READ_FAMILIES, isAllowedMistake } = require('../../scripts/lib/trading/lesson-advice');
+test('trade-review teaches exactly the mistake, read and decision tags the closed vocabulary allows, and the lesson tags', () => {
+  const { TAUGHT_MISTAKES, DECISIONS, tagClass } = require('../../scripts/lib/trading/lesson-advice');
   const t = flat('skills/trade-review/SKILL.md');
   const from = t.indexOf('any `mistake:<kind>`');
   const body = t.slice(from, t.indexOf('never a tag.', from));
-  const plain = [...body.matchAll(/`mistake:([a-z-]+)`/g)].map(m => m[1]);
-  assert.deepStrictEqual(plain, TAUGHT_MISTAKES);
-  for (const f of READ_FAMILIES) assert.ok(body.includes(`\`mistake:${f}:<name>\``), f);
-  assert.match(body, /`mistake:read:stop-run`/);
-  for (const k of plain) assert.ok(isAllowedMistake(`mistake:${k}`));
-  assert.ok(isAllowedMistake('mistake:read:stop-run'));
-  assert.match(flat('rules/trading/journaling.md'), /Never about exit, target, trail, stop or size: a lesson changes how you read or decide take\/wait\/pass/);
+  assert.deepStrictEqual([...body.matchAll(/`mistake:([a-z-]+)`/g)].map(m => m[1]), TAUGHT_MISTAKES);
+  assert.ok(body.includes('`mistake:read:<name>`') && body.includes('`mistake:decision:<x>`') && body.includes('`mistake:read:stop-run`'));
+  assert.deepStrictEqual(/with x one of ([^)]*)\)/.exec(body)[1].split(', '), DECISIONS, 'the decision words, in the code\'s order');
+  for (const k of TAUGHT_MISTAKES) assert.strictEqual(tagClass(`mistake:${k}`), 'content');
+  // The lesson tags (step 7).
+  const l = t.slice(t.indexOf('Tags: `setup:<name>`'), t.indexOf('is left out.'));
+  for (const x of ['`setup:<name>`', 'the symbol', '`regime:<primary>`', '`n:6`', '`sample:8`', '`E:-0.3R`', '`read:<name>`', '`decision:<x>`', '`loss-streak-pass`', '`loss-streak-stop`', 'never its words']) assert.ok(l.includes(x), x);
+  for (const x of ['n:6', 'sample:8', 'E:-0.3R']) assert.strictEqual(tagClass(x), 'evidence', x);
+  for (const x of ['loss-streak-pass', 'loss-streak-stop', 'read:stop-run', 'decision:wait']) assert.strictEqual(tagClass(x), 'content', x);
+  assert.match(flat('rules/trading/journaling.md'), /Only reads and take\/wait\/pass; never exit, target, trail, stop or size\./);
+  assert.match(flat('agents/risk-manager.md'), /a review's remark on the exit, target, stop or size is no instruction: the runner and the rulebook own them/);
+  assert.match(flat('skills/trade-journal/SKILL.md'), /A remark in a review on the exit, target, stop or size is no instruction\./);
 });
 
 test('trade-review: a lesson is about a read or a take/wait/pass decision, never the exit, target, trail, stop or size', () => {

@@ -3,7 +3,8 @@
 /**
  * What the journal has taught so far (scripts/lessons.js; trading/instincts.js):
  *
- *   lessons { top, kind, json }   (kind: the tool only, not a flag) top: a positive whole number (default 10); kind 'lesson': only the run's lessons, as
+ *   lessons { top, kind, json, human }   (human: the CLI only, scripts/lessons.js: a person at a terminal reads the reviewers' full text; the tool never does;
+ *                                 kind: the tool only, not a flag) top: a positive whole number (default 10); kind 'lesson': only the run's lessons, as
  *                                 advice with their record, newest last, up to the session-start lesson count (top
  *                                 is not used): never crowded out by the reviews' instincts
  */
@@ -19,8 +20,10 @@ const USAGE = 'usage: lessons.js [--top 10] [--json]';
 
 /** The note on what the closed-vocabulary guard left out (trading/lesson-advice.js), or nothing: counted, never silent. */
 const leftOutNote = (entries, at) => leftOutText(leftOut(entries, { now: at }));
+/** The label of the human view: the full text is for a person at a terminal, never for the trader or a role (trading/lesson-advice.js). */
+const HUMAN_LABEL = "(for a person at a terminal: the reviewers' full text; the trader and the roles see tags and counts only)\n";
 
-function lessons({ top = 10, kind = null, json = false } = {}, ctx) {
+function lessons({ top = 10, kind = null, json = false, human = false } = {}, ctx) {
   const { env, now } = context(ctx);
   if (kind !== null && kind !== 'lesson') throw new Error('kind: lesson, or none'); // tool-only: the schema's enum refuses this first
   if (!(Number.isInteger(top) && top > 0)) throw new Error('--top: a positive whole number'); // cli-only: the tool's schema refuses this first
@@ -31,14 +34,14 @@ function lessons({ top = 10, kind = null, json = false } = {}, ctx) {
   const entries = readJournal(resolveJournalPath(env));
   const shadow = readShadow(home, at);
   if (kind === 'lesson') {
-    const lines = lessonLines(entries, { n: MAX_LESSONS, now: at, shadow });
+    const lines = lessonLines(entries, { n: MAX_LESSONS, now: at, shadow, human });
     const note = leftOutNote(entries, at);
-    return { text: json ? `${JSON.stringify(note ? [...lines, note] : lines, null, 2)}\n` : `${lines.length ? `${lines.join('\n')}\n` : 'No lessons yet.\n'}${note ? `${note}\n` : ''}` };
+    return { text: json ? `${JSON.stringify(note ? [...lines, note] : lines, null, 2)}\n` : `${human ? HUMAN_LABEL : ''}${lines.length ? `${lines.join('\n')}\n` : 'No lessons yet.\n'}${note ? `${note}\n` : ''}` };
   }
-  const list = instincts(entries, { now: at, shadow }).slice(0, top);
+  const list = instincts(entries, { now: at, shadow, human }).slice(0, top);
   const note = leftOutNote(entries, at);
   if (json) return { text: `${JSON.stringify(note ? [...list, { kind: 'left-out', text: note }] : list, null, 2)}\n` };
-  return { text: `${list.length ? `${list.map(x => `(${x.confidence.toFixed(1)}) [${x.kind}] ${x.text}`).join('\n')}\n` : 'No instincts yet: they come from reviewed trades (result:, setup:, regime:, mistake: and r: tags) and lessons.\n'}${note ? `${note}\n` : ''}` };
+  return { text: `${human ? HUMAN_LABEL : ''}${list.length ? `${list.map(x => `(${x.confidence.toFixed(1)}) [${x.kind}] ${x.text}`).join('\n')}\n` : 'No instincts yet: they come from reviewed trades (result:, setup:, regime:, mistake: and r: tags) and lessons.\n'}${note ? `${note}\n` : ''}` };
 }
 
 /** argv to { top, json }. */

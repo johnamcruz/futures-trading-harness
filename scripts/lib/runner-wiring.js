@@ -763,8 +763,8 @@ function prepareShadowFor({ cfg, root, home, env = process.env, runPrepare = nul
   return require('./prepare-shadow').createShadow({ cfg, root, home, runPrepare, now, sectionOpts, newsAt: at => require('./trading/briefing').newsState(blackouts(), at) });
 }
 
-/** The end-of-day reviewer's exit sentence from the loaded strategies (runner-reviews.js), or null. */
-const exitTextOf = list => { const R = require('./trading/runner-reviews'); return R.exitSentence(R.exitOf(list)); };
+/** The end-of-day reviewer's exit sentence from the loaded strategies (runner-reviews.js) and the MTF entry's exit mode (config/runner.json), or null. */
+const exitTextOf = (list, mtfExitMode = null) => { const R = require('./trading/runner-reviews'); return R.exitSentence(R.exitOf(list), { mtfExitMode }); };
 
 function wireRunner({ cfg, root, home, env = process.env, client, prop = null, dataDir, now, runCycle, runRole = null, runPrepare = null, loadState, saveState, killSwitchFile, log, event, onBarClosed = () => {}, agents = null, configCritical = undefined, maxPromptBytes = null, entryOverlap = null }) {
   const strategies = () => loadStrategies(root, env).strategies;
@@ -905,7 +905,7 @@ function wireRunner({ cfg, root, home, env = process.env, client, prop = null, d
     exitPlanOf: s => composedExit(s, strategies()).plan,
     // The run's exit told to the end-of-day reviewer: the exit of the one composed strategy among the strategies on disk
     // now (runner-reviews.js exitOf), as a sentence; none when it is not one thing to state.
-    exitText: () => exitTextOf(strategies()),
+    exitText: () => exitTextOf(strategies(), require('./tunables').runner().mtfEntry.exitMode),
     // A closed bar the runner polled: a decision point of the session record (session/live.js), its bars archived.
     barClosed: record.closed,
     // A running cycle's composed limits are checked for expiry this often (runner.js watchComposed); a test may shorten it.

@@ -1441,19 +1441,20 @@ test('order gate reads the blackout file', () => {
 
 test('session-start briefing lists the run\'s lessons as advice with their date and record, never a later run\'s, and day state', () => {
   const { env } = setup([
-    { ts: minutesAgo(60 * 24 * 3, new Date(TEST_NOW)), kind: 'lesson', text: 'Rule: no orb entry until the cause is journaled', tags: ['setup:orb'] },
-    { ts: '2026-10-06T19:51:00.000Z', kind: 'lesson', text: 'Yesterday at end of day: skip longs below the 15m EMA20', tags: ['setup:orb'] },
+    { ts: minutesAgo(60 * 24 * 3, new Date(TEST_NOW)), kind: 'lesson', text: 'Rule: no orb entry until the cause is journaled', tags: ['setup:orb', 'read:stop-run'] },
+    { ts: '2026-10-06T19:51:00.000Z', kind: 'lesson', text: 'Yesterday at end of day: skip longs below the 15m EMA20', tags: ['setup:orb', 'read:stop-run'] },
     { ts: '2099-01-02T15:00:00.000Z', kind: 'lesson', text: 'another run: skip every short', tags: ['setup:orb'] },
-    { ts: minutesAgo(20, new Date(TEST_NOW)), kind: 'lesson', text: 'Wait for the ORB retest', tags: ['setup:orb'] },
+    { ts: minutesAgo(20, new Date(TEST_NOW)), kind: 'lesson', text: 'Wait for the ORB retest', tags: ['setup:orb', 'decision:wait'] },
     { ts: minutesAgo(1, new Date(TEST_NOW)), kind: 'note', text: 'n' },
   ]);
   const r = runHook('session-start:trading:briefing', 'scripts/hooks/trading-session-start.js', 'minimal,standard,strict', {}, env);
   assert.strictEqual(r.code, 0);
   assert.match(r.stdout, /Trading harness briefing/);
-  assert.match(r.stdout, /### Lessons \(advice with their record, never rules: rules\/trading\/journaling\.md\)/);
-  assert.match(r.stdout, /- lesson from 2026-10-07 \(taken since n=0; all composed plans since n=0; provisional; broad: names no condition the bars can check\): advice, weigh it: Wait for the ORB retest \[setup:orb\]/);
-  assert.match(r.stdout, /- lesson from 2026-10-04 \([^)]*broad[^)]*\): advice, weigh it: Rule: no orb entry until the cause is journaled/);
-  assert.match(r.stdout, /- lesson from 2026-10-06 \(taken since n=0; all composed longs since n=0, condition unchecked; provisional\): advice, weigh it: Yesterday at end of day: skip longs below the 15m EMA20/);
+  assert.match(r.stdout, /### Lessons \(their day, record and tags, never rules: rules\/trading\/journaling\.md\)/);
+  assert.match(r.stdout, /- lesson from 2026-10-07 \(taken since n=0; all composed plans since n=0; provisional; broad: names no condition the bars can check\): decision:wait$/m);
+  assert.match(r.stdout, /- lesson from 2026-10-04 \([^)]*broad[^)]*\): read:stop-run$/m);
+  assert.doesNotMatch(r.stdout, /no orb entry until|skip longs below|Wait for the ORB/, 'the reviewer\'s words never reach the briefing');
+  assert.match(r.stdout, /- lesson from 2026-10-06 \(taken since n=0; all composed longs since n=0, condition unchecked; provisional\): read:stop-run$/m);
   assert.doesNotMatch(r.stdout, /another run|Standing lessons/, 'a later run\'s lesson is never this run\'s');
   assert.match(r.stdout, /Harness root \(FTH_ROOT\): /);
   assert.match(r.stdout, /Know the account before every decision: get_account_snapshot/);
@@ -1465,11 +1466,12 @@ test('session-start briefing shows no exit lesson and no verdict word from a few
   const { env } = setup([
     rev(1, 'trend-down'), rev(2, 'trend-down'), rev(3, 'trend-down'),
     { ts: minutesAgo(30, new Date(TEST_NOW)), kind: 'lesson', text: 'Keep the target working or journal the change first: 0W/5L over 5 trades', tags: ['setup:prop_portfolio'] },
-    { ts: minutesAgo(20, new Date(TEST_NOW)), kind: 'lesson', text: 'Wait for the ORB retest', tags: ['setup:prop_portfolio'] },
+    { ts: minutesAgo(20, new Date(TEST_NOW)), kind: 'lesson', text: 'Wait for the ORB retest', tags: ['setup:prop_portfolio', 'decision:wait'] },
   ]);
   const r = runHook('session-start:trading:briefing', 'scripts/hooks/trading-session-start.js', 'minimal,standard,strict', {}, env);
   assert.strictEqual(r.code, 0);
-  assert.match(r.stdout, /Wait for the ORB retest/);
+  assert.match(r.stdout, /\): decision:wait$/m, 'a read or decision lesson shows as its tags and record');
+  assert.doesNotMatch(r.stdout, /Wait for the ORB retest/, 'never its words');
   assert.doesNotMatch(r.stdout, /target working|journal the change/);
   assert.match(r.stdout, /- Left out \(.*\): 1 lesson\(s\), 0 mistake tag\(s\) in the recent reviews\./, 'what was left out is counted and said');
   assert.doesNotMatch(r.stdout, /prop_portfolio in trend-down|-> avoid|-> favour/);
@@ -1486,7 +1488,8 @@ test('session-start briefing shows no mistake instinct about the exit or the siz
   const r = runHook('session-start:trading:briefing', 'scripts/hooks/trading-session-start.js', 'minimal,standard,strict', {}, env);
   assert.strictEqual(r.code, 0);
   assert.doesNotMatch(r.stdout, /plan-drift|keep the target|target cancelled/i);
-  assert.match(r.stdout, /mistake:chased in 2 of the last 5 reviewed trades; last: chased a 3m reclaim/);
+  assert.match(r.stdout, /mistake:chased in 2 of the last 5 reviewed trades$/m, 'a count, never the remark');
+  assert.doesNotMatch(r.stdout, /chased a 3m reclaim/);
   assert.match(r.stdout, /Left out \(.*\): 0 lesson\(s\), 3 mistake tag\(s\)/);
 });
 
@@ -1629,7 +1632,7 @@ test('stop hook: a prepare or a shadow confirm (FTH_PREPARE, prepare-ahead.js) i
 });
 
 test('session-start: a forked or resumed session (the shadow confirm) gets the trading day fresh and not the lessons again (they are in its history); a new one gets them', () => {
-  const { env } = setup([{ ts: minutesAgo(20, new Date(TEST_NOW)), kind: 'lesson', text: 'Wait for the ORB retest', tags: ['setup:orb'] }]);
+  const { env } = setup([{ ts: minutesAgo(20, new Date(TEST_NOW)), kind: 'lesson', text: 'Wait for the ORB retest', tags: ['setup:orb', 'decision:wait'] }]);
   const start = source => runHook('session-start:trading:briefing', 'scripts/hooks/trading-session-start.js', 'minimal,standard,strict', source ? { source, session_id: 's1', transcript_path: '/t/s1.jsonl' } : {}, env);
   for (const s of [null, 'startup', 'clear', 'compact']) {
     const r = start(s);

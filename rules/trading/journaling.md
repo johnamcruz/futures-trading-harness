@@ -14,7 +14,7 @@ formats matter.
 - **lesson** (session end, 1–3): advice: sample, bars condition, "ORB on MNQ
   before 09:45 ET: 2W/7L". Tag setup, symbol.
   Never a rule or a block (only the gate and rulebook block): shown with its
-  record. Defying one is no mistake. Never about exit, target, trail, stop or
-  size: a lesson changes how you read or decide take/wait/pass.
+  record. Defying one is no mistake. Only reads and take/wait/pass; never
+  exit, target, trail, stop or size.
 - Grade the process, not the P&L. A losing trade that followed the plan is a
   good trade; a winner that broke the plan is a mistake.

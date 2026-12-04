@@ -68,7 +68,7 @@ test('the desk\'s reads are each role\'s agent body\'s, with its arguments; the 
   // Each body names them (agents/*.md): the reads are its own, never ones it doesn't make.
   const body = n => fs.readFileSync(path.join(ROOT, 'agents', `${n}.md`), 'utf8');
   for (const r of ROLES) for (const x of CD.deskReads(r, o)) assert.ok(body(r).includes(`\`${x.tool}`), `${r}: ${x.tool}`);
-  assert.match(body('risk-manager'), /`journal_read` today's `review` entries[^]*The harness tool `lessons`: advice, with its record\./);
+  assert.match(body('risk-manager'), /`journal_read` today's `review` entries[^]*The harness tool `lessons`: its tags,\s+with their record\./);
 });
 
 test('the store: one read per key per cycle, a read several roles share made once; the head trader takes the same entry, the account read again', async () => {
@@ -139,7 +139,7 @@ test('byte identity: each desk block is exactly its tool\'s output with that rol
   // clock (a later replay or the live account in the same journal: never this run's), and today's lesson.
   const yesterday = new Date(Date.parse(b.closedAt) - 86400000).toISOString();
   const later = '2099-01-02T15:00:00.000Z';
-  fs.writeFileSync(journal, `${JSON.stringify({ ts: yesterday, kind: 'lesson', tags: ['setup:orb'], text: 'Rule: no long entries until the restriction is lifted in the journal' })}\n${JSON.stringify({ ts: later, kind: 'lesson', tags: ['setup:orb'], text: 'another run: skip shorts until lifted' })}\n${JSON.stringify({ ts: b.closedAt, kind: 'review', text: 'a loss' })}\n${JSON.stringify({ ts: b.closedAt, kind: 'lesson', tags: ['setup:orb'], text: 'wait for the close' })}\n`);
+  fs.writeFileSync(journal, `${JSON.stringify({ ts: yesterday, kind: 'lesson', tags: ['setup:orb', 'read:stop-run'], text: 'Rule: no long entries until the restriction is lifted in the journal' })}\n${JSON.stringify({ ts: later, kind: 'lesson', tags: ['setup:orb'], text: 'another run: skip shorts until lifted' })}\n${JSON.stringify({ ts: b.closedAt, kind: 'review', text: 'a loss' })}\n${JSON.stringify({ ts: b.closedAt, kind: 'lesson', tags: ['setup:orb', 'decision:wait'], text: 'wait for the close' })}\n`);
   fs.writeFileSync(path.join(h, 'brokers.json'), JSON.stringify({ broker: 'mock', brokers: { mock: { command: [process.execPath, SERVER], journal, allowedAccountsEnv: 'MOCK_ALLOWED_ACCOUNTS' } } }));
   exchange.initState(state, { nowMs: Date.parse(b.closedAt) });
   const base = { PATH: process.env.PATH, HOME: h, FTH_HOME: h, MOCK_STATE: state, MOCK_JOURNAL: journal, MOCK_ALLOWED_ACCOUNTS: '7', NODE_ENV: 'test', FTH_TEST_NOW: b.closedAt, FTH_GATE_LOG: path.join(h, 'gate.jsonl'), FTH_KILL_SWITCH_FILE: path.join(h, 'STOP') };
@@ -167,10 +167,10 @@ test('byte identity: each desk block is exactly its tool\'s output with that rol
       }
     }
     const lessonsText = desk['risk-manager'].blocks.find(x => x.tool === 'lessons').text;
-    assert.match(lessonsText, /lesson from \d{4}-\d{2}-\d{2} \([^)]*\): advice, weigh it: wait for the close/);
+    assert.match(lessonsText, /lesson from \d{4}-\d{2}-\d{2} \([^)]*\): decision:wait$/m);
     // The earlier day's restriction only as advice with its record, flagged broad; another run's later lesson in no
     // role's reads; no raw journal lesson in any.
-    assert.match(lessonsText, /lesson from \d{4}-\d{2}-\d{2} \([^)]*broad[^)]*\): advice, weigh it: Rule: no long entries until the restriction is lifted/);
+    assert.match(lessonsText, /lesson from \d{4}-\d{2}-\d{2} \([^)]*broad[^)]*\): read:stop-run$/m);
     for (const role of ROLES) assert.ok(desk[role].blocks.every(x => !/another run/.test(x.text) && !(x.tool === 'journal_read' && /restriction is lifted/.test(x.text))), role);
     assert.doesNotMatch(desk['risk-manager'].blocks.find(x => x.args.kind === 'review').text, /wait for the close/);
     // journal_read is the journal's one read: readText sends it; journal_add (a write) never.

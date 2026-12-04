@@ -56,15 +56,20 @@ description: Use after every closed or cancelled entry (the gate blocks the next
      result:nofill`; `setup:<name>`; `regime:<primary>` (from the plan); the
      symbol; `r:<R net of fees>` (e.g. `r:-1.11`); any
      `mistake:<kind>` (`mistake:chased`, `mistake:no-stop`,
-     `mistake:rule-break`, or a read or decision mistake as
-     `mistake:read:<name>` / `mistake:decision:<name>`, e.g.
-     `mistake:read:stop-run`). An exit or size mistake is prose in the text,
-     never a tag.
+     `mistake:rule-break`, a read mistake `mistake:read:<name>` (e.g.
+     `mistake:read:stop-run`), or a decision mistake `mistake:decision:<x>`
+     with x one of take, wait, pass, skip, re-entry, chased, late,
+     early-entry, late-entry, fade, retest, reclaim, confirm). An exit or
+     size mistake is prose in the text, never a tag.
    The `lessons` tool turns these tags into instincts: without them a
    review teaches nothing.
 7. **Lessons** (end of session) with `journal_add {kind:"lesson", tags}`:
    advice about a read or a take/wait/pass decision, its sample in trades
-   and days, and its condition in the briefing's own words. Never about the
+   and days, and its condition in the briefing's own words. Tags: `setup:<name>`,
+   the symbol, `regime:<primary>`, evidence (`n:6`, `sample:8`, `E:-0.3R`) and
+   at least one of `read:<name>`, `decision:<x>` (x as above) or, after a loss
+   streak, `loss-streak-pass` / `loss-streak-stop`. The trader sees a lesson's
+   tags and record, never its words; one with no such tag is left out. Never about the
    exit, target, trail, stop or size (the harness drops such a lesson). No
    lesson from a single trade unless it's a rule break.
 8. Also review blocked orders: the server's (`order_blocked` journal

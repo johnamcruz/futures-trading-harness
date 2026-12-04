@@ -90,15 +90,14 @@ function buildBriefing(entries, now, config, root = null, home = null, { lessons
     lines.push('', 'Lessons and instincts: as at this session\'s start, above (a forked or resumed session: not repeated).');
     return lines.join('\n');
   }
-  lines.push('', '### Lessons (advice with their record, never rules: rules/trading/journaling.md)');
+  lines.push('', '### Lessons (their day, record and tags, never rules: rules/trading/journaling.md)');
   const left = leftOutText(leftOut(entries, { now }));
   if (lessons.length === 0) {
     lines.push('- none yet');
   } else {
     const reviews = graded(entries);
     for (const l of lessons) {
-      const tags = Array.isArray(l.tags) && l.tags.length ? ` [${l.tags.join(', ')}]` : '';
-      lines.push(`- ${clip(adviceText(l, lessonRecord(l, { reviews, shadow, now })))}${tags}`);
+      lines.push(`- ${clip(adviceText(l, lessonRecord(l, { reviews, shadow, now })))}`); // its day, record and content tags, never its words
     }
   }
   if (left) lines.push(`- ${left}`);

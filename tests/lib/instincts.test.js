@@ -16,7 +16,7 @@ test('instincts: setup records by regime, recurring mistakes, and lessons, with 
     ...Array.from({ length: 6 }, (_, k) => review(k < 4 ? 'win' : 'loss', ['setup:orb', 'regime:trend-up', `r:${k < 4 ? 2 : -1}`])),
     ...Array.from({ length: 4 }, () => review('loss', ['setup:keltner', 'regime:range', 'mistake:chased'], 'entered 3 bars late, R = -1.2')),
     review('win', ['setup:orb', 'regime:range', 'paper', 'r:5']),
-    { ts: new Date((t += 3600000)).toISOString(), kind: 'lesson', text: 'Keltner in range: 0W/4L over 4 trades. Skip.', tags: ['setup:keltner'] },
+    { ts: new Date((t += 3600000)).toISOString(), kind: 'lesson', text: 'Keltner in range: 0W/4L over 4 trades. Skip.', tags: ['setup:keltner', 'decision:skip'] },
   ];
   const now = new Date(t + 60000); // the harness clock, after the lesson
   const list = instincts(journal, { now });
@@ -26,7 +26,7 @@ test('instincts: setup records by regime, recurring mistakes, and lessons, with 
   const kel = list.find(x => x.key === 'setup:keltner regime:range');
   assert.match(kel.text, /4 trades, win 0%, E -1\.2R$/);
   const mistake = list.find(x => x.kind === 'mistake');
-  assert.match(mistake.text, /mistake:chased in 4 of the last 10 reviewed trades; last: entered 3 bars late/);
+  assert.match(mistake.text, /^mistake:chased in 4 of the last 10 reviewed trades$/, 'a count, never the reviewer\'s remark');
   assert.ok(list.some(x => x.kind === 'lesson' && x.evidence === 4));
   assert.ok(!list.some(x => /orb in range/.test(x.text)), 'paper reviews are not evidence');
   for (let k = 1; k < list.length; k += 1) assert.ok(list[k - 1].confidence >= list[k].confidence, 'strongest first');
@@ -38,7 +38,7 @@ test('instincts: setup records by regime, recurring mistakes, and lessons, with 
   assert.ok(prompt.length > 0 && prompt.every(x => !/\d+ trades, win \d+%/.test(x) && !/^\(form\)/.test(x)), prompt.join(' | '));
   assert.ok(prompt.some(x => /mistake:chased/.test(x)));
   assert.ok(digest(journal, 10, { now }).some(x => /keltner/.test(x)), 'the full digest (briefings, lessons.js) keeps them all');
-  assert.ok(prompt.some(x => /^\(0\.\d\) lesson from \d{4}-\d{2}-\d{2} \(taken since n=0; [^)]*\): advice, weigh it: Keltner in range/.test(x)), 'the lesson, as advice with its date and record');
+  assert.ok(prompt.some(x => /^\(0\.\d\) lesson from \d{4}-\d{2}-\d{2} \(taken since n=0; [^)]*\): decision:skip$/.test(x)), 'the lesson, as its date, record and tags');
   assert.match(formSummary(journal), /^\d+W\/\d+L, E [+-][0-9.]+R$/);
   assert.strictEqual(formSummary([]), null);
   assert.deepStrictEqual([reviewR({ tags: ['r:-1.11'] }), reviewR({ text: 'R = 2.5' }), reviewR({ text: 'none' })], [-1.11, 2.5, null]);
@@ -104,8 +104,8 @@ test('the lesson-only pre-read keeps every lesson however the instincts rank; "N
   const home = tmpDir();
   const reviews = Array.from({ length: 16 }, (_, k) => ({ ts: `2026-09-0${1 + (k % 8)}T15:${String(k).padStart(2, '0')}:00.000Z`, kind: 'review', text: `orb long #${k}`, tags: ['result:loss', 'setup:orb', 'regime:range', 'r:-1', ...(k < 5 ? [`mistake:m${k}`] : [])] }));
   const ls = [
-    { ts: '2026-09-09T20:00:00.000Z', kind: 'lesson', text: 'ORB on MNQ before 09:45 ET: 2W/7L', tags: ['setup:orb', 'MNQ'] },
-    { ts: '2026-09-09T20:05:00.000Z', kind: 'lesson', text: 'Skip shorts into the 15m EMA20: 1W/3L', tags: ['setup:orb'] },
+    { ts: '2026-09-09T20:00:00.000Z', kind: 'lesson', text: 'ORB on MNQ before 09:45 ET: 2W/7L', tags: ['setup:orb', 'MNQ', 'read:stop-run'] },
+    { ts: '2026-09-09T20:05:00.000Z', kind: 'lesson', text: 'Skip shorts into the 15m EMA20: 1W/3L', tags: ['setup:orb', 'decision:skip'] },
     { ts: '2026-12-01T20:00:00.000Z', kind: 'lesson', text: 'a later run: skip longs', tags: [] },
   ];
   const env = { FTH_BROKERS_FILE: FAKE_BROKERS, FTH_HOME: home, FAKE_BROKER_JOURNAL: writeJournal(home, [...reviews, ...ls]) };
@@ -118,13 +118,14 @@ test('the lesson-only pre-read keeps every lesson however the instincts rank; "N
   assert.match(all.at(-1), /^Left out \(.*\): 0 lesson\(s\), \d+ mistake tag\(s\) in the recent reviews\.$/);
   const out = all.slice(0, -1);
   assert.strictEqual(out.length, 2, out.join(' | '));
-  assert.match(out[0], /ORB on MNQ before 09:45 ET: 2W\/7L/);
-  assert.match(out[1], /Skip shorts into the 15m EMA20/);
+  assert.match(out[0], /: read:stop-run$/);
+  assert.match(out[1], /: decision:skip$/);
+  assert.ok(out.every(l => !/ORB on MNQ|Skip shorts/.test(l)), 'tags and a record, never the reviewer\'s words');
   assert.ok(out.every(l => !/a later run/.test(l)), 'another run\'s (future-dated) lesson is not shown');
   assert.strictEqual(lessons({ kind: 'lesson' }, { env: { ...env, FAKE_BROKER_JOURNAL: writeJournal(tmpDir(), []) }, now }).text, 'No lessons yet.\n');
   assert.throws(() => lessons({ kind: 'mistake' }, { env, now }), /kind: lesson/);
   // The rank: "2W/7L" is nine trades of evidence, not one.
-  assert.strictEqual(instincts(ls, { now: now() }).find(x => /before 09:45/.test(x.text)).evidence, 9);
+  assert.deepStrictEqual(instincts(ls, { now: now() }).filter(x => x.kind === 'lesson').map(x => x.evidence).sort(), [4, 9]);
 });
 
 // The audit's defect 2 (docs: LEARNING-LOOP audit B4): a handful of trades never steers a side. Counts only, no verdict word.
@@ -143,18 +144,19 @@ test('no instinct text carries a verdict word from a handful of trades: counts, 
 
 test('an exit, target, trail, stop or size lesson is in no digest, line or instinct; a read lesson stays', () => {
   const { lessonLines } = require('../../scripts/lib/trading/instincts');
-  const at = (k, text) => ({ ts: new Date(Date.parse('2026-09-01T10:00:00Z') + k * 60000).toISOString(), kind: 'lesson', text, tags: ['setup:prop_portfolio'] });
+  const at = (k, text, tags = ['setup:prop_portfolio']) => ({ ts: new Date(Date.parse('2026-09-01T10:00:00Z') + k * 60000).toISOString(), kind: 'lesson', text, tags });
   const journal = [
     at(1, 'Keep the target working or journal the change first: 0W/5L over 5 trades'),
     at(2, 'Journal the replacement exit before cancelling a target (3 trades)'),
-    at(3, 'Wait for the 15m close above the VWAP before a long: 1W/4L over 5 trades'),
+    at(3, 'Wait for the 15m close above the VWAP before a long: 1W/4L over 5 trades', ['setup:prop_portfolio', 'decision:wait']),
   ];
   const now = new Date('2026-09-02T10:00:00Z');
   const shown = [
     ...digest(journal, 10, { now }), ...lessonLines(journal, { n: 10, now }), ...instincts(journal, { now }).map(x => x.text),
   ].join(' | ');
-  assert.match(shown, /Wait for the 15m close above the VWAP/);
-  assert.doesNotMatch(shown, /target|replacement exit/i);
+  assert.match(shown, /: decision:wait/, 'the read lesson shows as its tags and record');
+  assert.doesNotMatch(shown, /target|replacement exit|Wait for the 15m close/i, 'no reviewer prose');
+  assert.strictEqual(lessonLines(journal, { n: 10, now }).leftOut.lessons, 2, 'the two without a read or decision tag are counted');
 });
 
 // The mistake instinct is a second way an exit lesson reached the head (audit review): a tag about the exit or the size,

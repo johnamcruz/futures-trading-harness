@@ -24,7 +24,7 @@
  */
 
 const { hasTag, reviewResult, entryTime, onePerOrder, orderKey } = require('./journal');
-const { scopedLessons, leftOutLessons, isAllowedMistake, screenText, lessonRecord, adviceText, sidesIn } = require('./lesson-advice');
+const { scopedLessons, scopedLessonsAll, leftOutLessons, humanReason, isAllowedMistake, screenText, lessonRecord, adviceText, sidesIn } = require('./lesson-advice');
 
 const MIN_SETUP_TRADES = require('../tunables').runner().prompt.instinctsMinSetupTrades; // config/runner.json
 const RECENT_REVIEWS = require('../tunables').runner().prompt.instinctsRecentReviews;
@@ -72,9 +72,10 @@ const round = (x, d = 2) => Math.round(x * 10 ** d) / 10 ** d;
 
 /**
  * The instincts in `entries` (the journal, oldest first): [{ kind, key, text, confidence, evidence }], strongest first.
- * `now`, `shadow`: the lessons in scope and their record (lesson-advice.js); without a `now`, no lesson.
+ * `now`, `shadow`: the lessons in scope and their record (lesson-advice.js); without a `now`, no lesson. Reviewer prose
+ * (a review's remark, a lesson's text) is in no instinct but with `human` (the human CLI: a person at a terminal).
  */
-function instincts(entries, { now = null, shadow = [] } = {}) {
+function instincts(entries, { now = null, shadow = [], human = false } = {}) {
   const reviews = graded(entries);
   const out = [];
 
@@ -114,17 +115,17 @@ function instincts(entries, { now = null, shadow = [] } = {}) {
     const last = list[list.length - 1];
     out.push({
       kind: 'mistake', key: tag,
-      text: `${tag} in ${list.length} of the last ${recent.length} reviewed trades${screenText(last.text) ? '' : `; last: ${String(last.text || '').replace(/\s+/g, ' ').slice(0, 140)}`}`,
+      text: `${tag} in ${list.length} of the last ${recent.length} reviewed trades${human && String(last.text || '').trim() && !screenText(last.text) ? `; last: ${String(last.text || '').replace(/\s+/g, ' ').slice(0, 140)}` : ''}`,
       confidence: round(confidenceFor(list.length + 1)), evidence: list.length,
     });
   }
 
   // The run's own lessons with their record (lesson-advice.js), weighted by the trades they cite ("over 6 trades").
-  for (const l of scopedLessons(entries, { now }).slice(-20)) {
+  for (const l of (human ? scopedLessonsAll : scopedLessons)(entries, { now }).slice(-20)) {
     const n = evidenceOf(l);
     out.push({
       kind: 'lesson', key: (l.tags || []).join(' ') || 'lesson',
-      text: adviceText({ ...l, text: String(l.text || '').replace(/\s+/g, ' ').slice(0, 200) }, lessonRecord(l, { reviews, shadow, now })),
+      text: `${adviceText({ ...l, text: String(l.text || '').replace(/\s+/g, ' ').slice(0, 200) }, lessonRecord(l, { reviews, shadow, now }), { prose: human })}${human && humanReason(l) ? ` [not shown to the trader: ${humanReason(l)}]` : ''}`,
       confidence: round(confidenceFor(n)), evidence: n, at: new Date(entryTime(l)).toISOString(),
     });
   }
@@ -156,9 +157,10 @@ function leftOutText(o) {
  * The run's lessons as advice lines, newest last, the last `n` (ranked by nothing: a lesson is never crowded out by the
  * reviews' instincts). The cycle's pre-read of them (the `lessons` tool, kind lesson).
  */
-function lessonLines(entries, { n, now = null, shadow = [] } = {}) {
+function lessonLines(entries, { n, now = null, shadow = [], human = false } = {}) {
   const reviews = graded(entries);
-  return Object.assign(scopedLessons(entries, { now }).slice(-n).map(l => adviceText(l, lessonRecord(l, { reviews, shadow, now }))), { leftOut: leftOut(entries, { now }) });
+  const label = l => (human && humanReason(l) ? ` [not shown to the trader: ${humanReason(l)}]` : '');
+  return Object.assign((human ? scopedLessonsAll : scopedLessons)(entries, { now }).slice(-n).map(l => `${adviceText(l, lessonRecord(l, { reviews, shadow, now }), { prose: human })}${label(l)}`), { leftOut: leftOut(entries, { now }) });
 }
 
 /**

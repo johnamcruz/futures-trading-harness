@@ -209,11 +209,12 @@ test('the lessons tool leaves out a lesson about the exit and says so, counted',
   const env = { FTH_HOME: home, FTH_BROKERS_FILE: FAKE_BROKERS, FAKE_BROKER_JOURNAL: path.join(home, 'journal.jsonl') };
   // A lesson about the exit is left out of the tool and said so, counted (trading/lesson-advice.js).
   writeJournal(home, [
-    { ts: '2026-10-07T15:00:00.000Z', kind: 'lesson', text: 'Wait for the retest.', tags: ['setup:orb'] },
-    { ts: '2026-10-07T15:01:00.000Z', kind: 'lesson', text: 'Keep the target working or journal the change first.', tags: ['setup:orb'] },
+    { ts: '2026-10-07T15:00:00.000Z', kind: 'lesson', text: 'Wait for the retest.', tags: ['setup:orb', 'decision:wait'] },
+    { ts: '2026-10-07T15:01:00.000Z', kind: 'lesson', text: 'Keep the target working or journal the change first.', tags: ['setup:orb', 'lesson:target-cancelled-mid-trade'] },
   ]);
   const tool = lessons.lessons({ kind: 'lesson' }, { env, now: () => new Date('2026-10-08T14:00:00.000Z') }).text;
-  assert.match(tool, /Wait for the retest/);
+  assert.doesNotMatch(tool, /Wait for the retest/, 'the tool shows tags and a record, never the reviewer\'s words');
+  assert.match(tool, /decision:wait/);
   assert.doesNotMatch(tool, /Keep the target/);
   assert.match(tool, /Left out \(not about a read or a take\/wait\/pass decision: the exit, target, trail, stop and size are the runner's and the rulebook's\): 1 lesson\(s\), 0 mistake tag\(s\)/);
   // The JSON outputs carry the count too (the lesson lines, then the note; the instincts, then a left-out entry).
@@ -231,11 +232,11 @@ test('lessons and reconcile read the broker\'s journal and the day\'s decision l
   assert.deepStrictEqual(lessons.parseArgv(['--top=3', '--json']), { top: 3, json: true });
   writeJournal(home, [
     { ts: '2026-10-07T14:04:30.000Z', kind: 'order_placed', contractId: 'MNQ', text: 'setup:orb long, stop 21480', data: { result: { success: true } } },
-    { ts: '2026-10-07T15:00:00.000Z', kind: 'lesson', text: 'Wait for the retest.', tags: ['setup:orb'] },
+    { ts: '2026-10-07T15:00:00.000Z', kind: 'lesson', text: 'Wait for the retest.', tags: ['setup:orb', 'decision:wait'] },
   ]);
-  // The lesson as advice with its date and record, the next day too; never before it was written (another run's).
+  // The lesson as its day, record and tags (never its words) with its date and record, the next day too; never before it was written (another run's).
   const next = JSON.parse(lessons.lessons({ json: true, top: 1 }, { env, now: () => new Date('2026-10-08T14:00:00.000Z') }).text);
-  assert.deepStrictEqual(next.map(x => x.text), ['lesson from 2026-10-07 (taken since n=0; all composed plans since n=0; provisional; broad: names no condition the bars can check): advice, weigh it: Wait for the retest.']);
+  assert.deepStrictEqual(next.map(x => x.text), ['lesson from 2026-10-07 (taken since n=0; all composed plans since n=0; provisional; broad: names no condition the bars can check): decision:wait']);
   assert.match(lessons.lessons({}, { env, now: () => new Date('2026-10-07T14:00:00.000Z') }).text, /^No instincts yet/);
   assert.throws(() => reconcile.reconcile({ day: '2026-10-07' }, { env }), /no decision log for 2026-10-07/);
   assert.throws(() => reconcile.reconcile({ day: '10/07' }, { env }), /--day YYYY-MM-DD/);

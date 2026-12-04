@@ -84,7 +84,11 @@ const oneLine = s => `${JSON.stringify(JSON.parse(s))}\n`;
  * Where a tool's message names its arguments rather than the script's flags, and the tools' compact
  * forms (harness-tools/compact.js): the same result as the script's, made smaller.
  */
+// The CLI is a person's view (scripts/lessons.js: the full text, labelled); the tool is the trader's and the roles' (tags and counts): the same text but for that label.
+const noHumanLabel = s => s.replace(/^\(for a person at a terminal[^\n]*\n/, '');
 const TOOL_WORDING = {
+  'lessons empty': noHumanLabel,
+  lessons: noHumanLabel,
   'strategies list json': oneLine,
   'strategies scan summary': s => scanSummary(JSON.parse(s), { symbol: 'MNQ', bar: lastBar(path.join(PARITY, 'NQ-3m.csv')) }),
   'strategies scan one': s => `${JSON.stringify(JSON.parse(s).find(r => r.name === 'fx_orb'), null, 2)}\n`,

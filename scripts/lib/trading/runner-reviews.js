@@ -247,16 +247,18 @@ function unreviewedFor(env, symbol) {
  * The runner's exit this run, told to the reviewer (agents/trade-reviewer.md): what the runner does to the stop and the
  * target by its own plan, so a leg it cancelled by that plan is read as the plan, not as the model's drift. From the
  * exit's mode AND its plan: a plan with a piece the sentence would leave out (a trail activation, a bar limit, an early
- * lock, a ratchet) says nothing (null), as does a mode this does not know. No number. The keys are the rulebook's
+ * lock, a ratchet) says nothing (null), as does a mode this does not know and a run whose MTF entry closes at its
+ * previous high (`mtfExitMode` prev_high_or_trail). No number. The keys are the rulebook's
  * EXIT_MODES and 'brackets' (a test keeps them equal).
  */
 const EXIT_SENTENCES = Object.freeze({
-  target_then_trail: 'right after the fill the runner cancels the resting target order, by design, and keeps its price; from that price it trails the stop instead of closing',
+  target_then_trail: 'right after the fill the runner cancels the resting target order, by design, and keeps its price; from that price it trails the stop instead of closing (an entry with no usable target price is not trailed)',
   trail: 'the runner trails the stop from its own activation and places no target order',
   target: 'the stop and the target stay as the entry\'s own bracket legs, which the runner leaves',
   brackets: 'the stop and the target stay as the entry\'s own bracket legs, which the runner leaves',
 });
-function exitSentence(exit) {
+function exitSentence(exit, { mtfExitMode = null } = {}) {
+  if (mtfExitMode === 'prev_high_or_trail') return null; // an MTF entry closes at its previous high: not this plan's sentence
   const mode = exit && typeof exit.mode === 'string' ? exit.mode : null;
   if (!mode || !Object.prototype.hasOwnProperty.call(EXIT_SENTENCES, mode)) return null;
   const plan = (exit && exit.plan) || {};

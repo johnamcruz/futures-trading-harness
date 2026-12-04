@@ -4,14 +4,14 @@ const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
-const { lessonDay, scopedLessons, leftOutLessons, leftOutReason, isExitLesson, isAllowedMistake, isAllowedLessonTag, screenText, SCREEN, TAUGHT_MISTAKES, lessonSide, lessonDirection, isBroad, lessonRecord, adviceText } = require('../../scripts/lib/trading/lesson-advice');
+const { lessonDay, scopedLessons, scopedLessonsAll, leftOutLessons, leftOutReason, humanReason, isExitLesson, tagClass, isAllowedMistake, readNameOk, screenText, SCREEN, TAUGHT_MISTAKES, DECISIONS, lessonSide, lessonDirection, isBroad, lessonRecord, adviceText } = require('../../scripts/lib/trading/lesson-advice');
 const { instincts, digest, graded } = require('../../scripts/lib/trading/instincts');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const MIN = require('../../scripts/lib/tunables').runner().prompt.lessonMinPlans;
 const LATER = new Date('2024-07-01T14:00:00.000Z');
 const NOW = new Date('2024-06-11T14:00:00.000Z');
-const lesson = (ts, text, tags = ['setup:prop_portfolio', 'MNQ']) => ({ ts, kind: 'lesson', text, tags });
+const lesson = (ts, text, tags = ['setup:prop_portfolio', 'MNQ', 'read:stop-run']) => ({ ts, kind: 'lesson', text, tags });
 const review = (ts, result, r, text) => ({ ts, kind: 'review', text, tags: [`result:${result}`, 'setup:prop_portfolio', `r:${r}`] });
 // A composed plan's shadow outcome: filled at `at` + 3 min, out 30 min later.
 const plan = (at, side, R, root = 'MNQ') => ({ id: at + root, root, side, at, bar: at, entryTime: new Date(Date.parse(at) + 180000).toISOString(), exitTime: new Date(Date.parse(at) + 1980000).toISOString(), exitReason: R > 0 ? 'target' : 'stop', R });
@@ -100,8 +100,8 @@ test('a lesson\'s record: the trades taken since and the composed plans walked f
   // Unsettled or unfilled plans are no outcome.
   assert.strictEqual(lessonRecord(l, { shadow: [{ ...plan(day(0), 'short', 2), R: null }], now: LATER }).shadow.n, 0);
   const text = adviceText(l, lessonRecord(l, { reviews, shadow: winners, now: LATER }));
-  assert.match(text, /^lesson from 2024-06-04 \(taken since n=1, 1W\/0L, \+2\.1R; all composed shorts since n=\d+, \d+W\/\d+L, \+[\d.]+R; contradicted by n=\d+ since 2024-06-04; broad[^)]*\): advice, weigh it: prop_portfolio shorts/);
-  assert.match(adviceText(lesson('2024-06-04T19:51:00.000Z', 'skip entries with no scan signal')), /taken since n=0; all composed plans since n=0, condition unchecked; provisional; broad: names no condition the bars can check\): advice, weigh it: /);
+  assert.match(text, /^lesson from 2024-06-04 \(taken since n=1, 1W\/0L, \+2\.1R; all composed shorts since n=\d+, \d+W\/\d+L, \+[\d.]+R; contradicted by n=\d+ since 2024-06-04; broad[^)]*\): read:stop-run$/);
+  assert.match(adviceText(lesson('2024-06-04T19:51:00.000Z', 'skip entries with no scan signal')), /taken since n=0; all composed plans since n=0, condition unchecked; provisional; broad: names no condition the bars can check\): read:stop-run$/);
 });
 
 test('instincts and the digest show the run\'s lessons with their record; no clock, no lesson; the reviews\' evidence stays', () => {
@@ -113,11 +113,11 @@ test('instincts and the digest show the run\'s lessons with their record; no clo
   const list = instincts(journal, { now: NOW, shadow: [plan('2024-06-05T14:00:00.000Z', 'long', 2)] });
   const ls = list.filter(x => x.kind === 'lesson');
   assert.strictEqual(ls.length, 1, 'the later run\'s lesson is not this run\'s');
-  assert.match(ls[0].text, /^lesson from 2024-06-04 \(taken since n=2, 0W\/2L, -2R; all composed plans since n=1, 1W\/0L, \+2R, condition unchecked; provisional; broad[^)]*\): advice, weigh it: Rule: a risk-manager restriction stands/);
+  assert.match(ls[0].text, /^lesson from 2024-06-04 \(taken since n=2, 0W\/2L, -2R; all composed plans since n=1, 1W\/0L, \+2R, condition unchecked; provisional; broad[^)]*\): read:stop-run$/);
   assert.ok(list.some(x => x.kind === 'mistake') && list.some(x => x.kind === 'setup'));
   assert.ok(!instincts(journal).some(x => x.kind === 'lesson'), 'no clock, no lesson');
   const prompt = digest(journal, 10, { kinds: ['mistake', 'lesson'], form: false, now: NOW });
-  assert.ok(prompt.some(x => /advice, weigh it: Rule: a risk-manager restriction/.test(x)), prompt.join(' | '));
+  assert.ok(prompt.some(x => /^\(0\.\d\) lesson from 2024-06-04 .*: read:stop-run$/.test(x) && !/restriction/.test(x)), prompt.join(' | '));
   assert.ok(!prompt.some(x => /another run/.test(x)), prompt.join(' | '));
 });
 
@@ -138,9 +138,8 @@ test('a session time window is a checkable condition, so a lesson naming one is 
   assert.strictEqual(isBroad(lesson('t', 'No trading in the first 15m of the trend day')), true);
 });
 
-// A lesson speaks about reads and decisions (take, wait, pass), never about the exit, target, trail, stop or size: the
-// runner owns the exit, the rulebook the size. A CLOSED vocabulary of tags decides first (anything else is dropped and
-// counted), then a small high-precision text screen for the clearest exit or size steers.
+// Reviewer PROSE never reaches the trader or a role: the closed vocabulary of tags decides what shows, as tags and counts.
+// The text SCREEN (a small, high-precision list) and the full text are for a person at the CLI only (scripts/lessons.js).
 const READS = [
   'Stop-run sweep above the equal highs reversed: wait for the reclaim', 'Large print size at the offer absorbed the push: pass on longs', 'Price tagged the target zone of the prior value area and rejected: wait',
   'Did not respect the 15m swing stop level: the break was real, take the pullback long', 'Setup stops working after 11:00 on chop days: pass', 'The move stops at the prior day high: wait for a 15m close above',
@@ -233,46 +232,89 @@ const WITNESS = [
   ["the lock_at_r key", 'lockkey'],
   ["the stop_ticks key", 'stopkey'],
 ];
-const OK_TAGS = ['setup:prop_portfolio', 'MNQ'];
-const at = (k, t, tags = OK_TAGS) => lesson(`2024-06-11T13:${String(10 + (k % 49)).padStart(2, '0')}:00.000Z`, t, tags);
 
-test('the closed vocabulary: a lesson shows only with tags from it; plan-drift and every variant, and any invented tag, are dropped', () => {
-  for (const t of ['setup:orb', 'regime:trend-up', 'read:stop-run', 'decision:wait', 'MNQ', 'MES', 'mistake:chased', 'mistake:no-stop', 'mistake:rule-break', 'mistake:read:stop-run', 'mistake:decision:chased-the-break', 'Mistake:Chased']) assert.ok(isAllowedLessonTag(t), t);
+const OK_TAGS = ['setup:prop_portfolio', 'MNQ', 'regime:trend-up'];
+const at = (k, t, tags = [...OK_TAGS, 'read:stop-run']) => lesson(`2024-06-11T13:${String(10 + (k % 49)).padStart(2, '0')}:00.000Z`, t, tags);
+
+test('the closed vocabulary of tags: content, context and evidence tags pass; plan-drift, every variant and every exit or size name do not', () => {
+  const content = ['mistake:chased', 'mistake:no-stop', 'mistake:rule-break', 'read:stop-run', 'read:stop-hunt', 'read:stop-run-reclaim', 'read:absorption-at-offer', 'mistake:read:late-confirmation', 'decision:wait', 'decision:take', 'mistake:decision:chased',
+    'decision:early-entry', 'decision:re-entry', 'Mistake:Chased', 'loss-streak-stop', 'loss-streak-pass', 'lesson:loss-streak-pass'];
+  for (const t of content) assert.strictEqual(tagClass(t), 'content', t);
+  for (const t of ['setup:orb', 'regime:trend-up', 'MNQ', 'MES']) assert.strictEqual(tagClass(t), 'context', t);
+  for (const t of ['n:6', 'sample:8', 'E:-0.3R', 'evidence:n=2', 'sample:2-today', 'e:0.2']) assert.strictEqual(tagClass(t), 'evidence', t);
   const dropped = ['mistake:plan-drift', 'mistake: plan-drift', 'plan_drift', 'plandrift', 'moved_stop', 'moved-stop-up', 'tight-stop', 'oversized', 'over-size', 'too-big', 'early_exit', 'exited-early', 'cut-winner', 'held-too-long',
-    'took-profit-early', 'cancelled-target', 'no-target', 'mistake:moved-stop', 'mistake:early-exit', 'mistake:oversize', 'mistake:late-exit', 'mistake:target-moved', 'exit', 'size', 'TP', 'SL', 'ORB', 'mistake:stop-run', 'mistake:size-at-offer-ignored', 'mistake:chased-entry', 'mistake:faded-trend'];
-  for (const t of dropped) assert.ok(!isAllowedLessonTag(t), t);
+    'took-profit-early', 'cancelled-target', 'no-target', 'mistake:moved-stop', 'mistake:early-exit', 'mistake:oversize', 'mistake:late-exit', 'mistake:target-moved', 'exit', 'size', 'TP', 'SL', 'ORB', 'mistake:stop-run',
+    'mistake:chased-entry', 'mistake:faded-trend', 'mistake:journal-gap', 'lesson:target-cancelled-mid-trade', 'lesson:anything', 'lesson', 'loss-streak', 'lesson:loss-streak-size',
+    // The free <name> slot: a read or decision tag that names an exit or a size.
+    'mistake:decision:early-exit', 'mistake:decision:moved-stop', 'mistake:decision:oversize', 'mistake:decision:cancelled-target', 'decision:size-up', 'decision:exit', 'decision:stop', 'decision:target', 'decision:size', 'decision:held-too-long',
+    'read:size-up', 'read:exit-too-early', 'read:target-zone-ignored', 'read:trail-of-lower-highs', 'read:stop-moved', 'read:stop', 'read:be-hit', 'read:breakeven', 'read:lock-profit', 'read:half-size', 'read:tp-hit', 'read:sl-hit',
+    'read:oversize', 'read:runner-held', 'read:risk-on', 'read:contracts-at-ask', 'read:scale-out-zone', 'mistake:read:size-at-offer-ignored', 'read:', 'read: stop-run', 'decision:'];
+  for (const t of dropped) assert.strictEqual(tagClass(t), null, t);
   assert.deepStrictEqual(TAUGHT_MISTAKES, ['chased', 'no-stop', 'rule-break']);
-  for (const t of dropped.filter(x => /mistake/i.test(x))) assert.ok(!isAllowedMistake(t), t);
-  for (const t of dropped) assert.ok(isExitLesson(lesson('2024-06-11T13:00:00.000Z', 'Wait for the retest', ['setup:orb', t])), `a lesson with ${t} is dropped, whatever its text`);
-  assert.ok(isExitLesson(lesson('2024-06-11T13:00:00.000Z', 'Wait for the retest', [])), 'no tag at all');
-  assert.strictEqual(leftOutReason(lesson('2024-06-11T13:00:00.000Z', 'Wait for the retest', ['setup:orb', 'plandrift'])), 'tag plandrift');
-  assert.strictEqual(leftOutReason(lesson('2024-06-11T13:00:00.000Z', 'Keep the TP', ['setup:orb'])), 'text tp');
+  for (const x of DECISIONS) { assert.strictEqual(tagClass(`decision:${x}`), 'content', x); assert.ok(!/exit|stop|target|size|trail|risk|contract|scale/.test(x), `${x}: an entry or decision word only`); }
+  for (const t of dropped.filter(x => /^mistake/i.test(x))) assert.ok(!isAllowedMistake(t), t);
+  assert.ok(isAllowedMistake('mistake:read:stop-hunt') && isAllowedMistake('mistake:decision:late') && !isAllowedMistake('read:stop-run'), 'a mistake is a mistake: tag');
+  assert.ok(readNameOk('absorption-at-offer') && !readNameOk('exit-early') && !readNameOk('Stop') && readNameOk('stop-hunt-above-highs'));
 });
 
-test('precision and recall on 40 read sentences (all kept) and 40 exit or size steers (dropped by tag, and the clearest by text even when tagged)', () => {
-  assert.ok(READS.length >= 40 && STEERS.length >= 40);
-  const kept = READS.filter(t => !isExitLesson(at(0, t)));
-  assert.deepStrictEqual(READS.filter(t => !kept.includes(t)), [], 'every read sentence tagged with an allowed tag is kept');
-  // Steers that carry no allowed tag: all dropped. Steers tagged like a read (the reviewer's usual tags): the text screen's recall.
-  assert.ok(STEERS.every(t => isExitLesson(at(0, t, ['exit-mgmt']))), 'invented tag: all dropped');
-  assert.ok(STEERS.every(t => isExitLesson(at(0, t, []))), 'no tag: all dropped');
-  const screened = STEERS.filter(t => isExitLesson(at(0, t)));
-  assert.ok(screened.length >= 38, `the text screen alone drops ${screened.length} of ${STEERS.length} tagged steers`);
-  // Every screen pattern: one phrase (no alternation), with a witness, and it hits no read sentence.
-  for (const [k, re] of Object.entries(SCREEN)) {
-    assert.ok(!re.source.includes('|'), `${k}: one phrase per pattern`);
-    assert.ok(WITNESS.some(([, id]) => id === k), `${k} has a witness`);
-    assert.deepStrictEqual(READS.filter(t => re.test(t)), [], `${k} hits a read sentence`);
-  }
-  for (const [t, id] of WITNESS) assert.strictEqual(screenText(t), id, t);
-  assert.ok(screenText('Price reached the target level') === null);
-});
-
-test('scope: a lesson outside the vocabulary or screened by text is dropped, counted, never silent; read lessons stay', () => {
-  const all = [...READS.slice(0, 6).map((t, k) => at(k, t)), ...STEERS.slice(0, 5).map((t, k) => at(10 + k, t)), at(20, 'Wait for the retest', ['setup:orb', 'plan_drift'])];
-  const kept = scopedLessons(all, { now: NOW });
-  assert.deepStrictEqual(kept.map(e => e.text), READS.slice(0, 6));
-  assert.strictEqual(leftOutLessons(all, { now: NOW }), 6);
+test('a lesson reaches the trader only with a content tag and no tag outside the vocabulary; evidence and context tags are ignored; the rest is counted', () => {
+  const t = (tags) => lesson('2024-06-11T13:00:00.000Z', 'Wait for the retest', tags);
+  assert.strictEqual(leftOutReason(t(['setup:orb', 'MNQ', 'read:stop-run', 'n:6', 'sample:8', 'E:-0.3R'])), null, 'evidence tags are not a reason to drop');
+  assert.strictEqual(leftOutReason(t(['setup:orb', 'loss-streak-stop'])), null);
+  assert.strictEqual(leftOutReason(t(['setup:orb', 'MNQ'])), 'no read, decision or mistake tag', 'a real lesson with only context tags');
+  assert.strictEqual(leftOutReason(t([])), 'no read, decision or mistake tag');
+  assert.strictEqual(leftOutReason(t(['setup:orb', 'read:stop-run', 'lesson:target-cancelled-mid-trade'])), 'tag lesson:target-cancelled-mid-trade');
+  assert.strictEqual(leftOutReason(t(['setup:orb', 'mistake:decision:early-exit'])), 'tag mistake:decision:early-exit');
+  const all = [at(0, 'Wait for the retest'), at(1, 'Pass on shorts', ['setup:orb', 'decision:pass', 'n:4']), at(2, 'Keep the TP', ['setup:orb']), at(3, 'Wait', ['setup:orb', 'decision:early-exit']), at(4, 'x', ['plan_drift', 'read:stop-run'])];
+  assert.deepStrictEqual(scopedLessons(all, { now: NOW }).map(e => e.text), ['Wait for the retest', 'Pass on shorts']);
+  assert.strictEqual(leftOutLessons(all, { now: NOW }), 3);
   assert.strictEqual(leftOutLessons(all, { now: null }), 0);
-  assert.ok(!isExitLesson(null) === false, 'a null entry carries no tag: left out');
+  assert.strictEqual(scopedLessonsAll(all, { now: NOW }).length, 5, 'the human CLI reads every lesson in scope');
+  assert.ok(isExitLesson(null));
+});
+
+test('no reviewer prose reaches a head or role surface: 40 exit or size steers and 41 read sentences as lessons, whatever their tags; read lessons show as tags and a record', () => {
+  const { digest, lessonLines, instincts, recentForm, recentTrades } = require('../../scripts/lib/trading/instincts');
+  const { adviceText } = require('../../scripts/lib/trading/lesson-advice');
+  const tagSets = [['setup:prop_portfolio', 'MNQ', 'regime:trend-up'], [...OK_TAGS, 'read:stop-run'], [...OK_TAGS, 'decision:wait'], [...OK_TAGS, 'mistake:chased'], [...OK_TAGS, 'mistake:read:stop-hunt', 'n:6', 'sample:8'], [...OK_TAGS, 'loss-streak-stop']];
+  const texts = [...STEERS, ...READS];
+  const journal = texts.flatMap((tx, k) => tagSets.map((tags, j) => at(k * tagSets.length + j, tx, tags)));
+  const reviews = texts.map((tx, k) => ({ ts: `2024-06-11T14:${String(k % 59).padStart(2, '0')}:00.000Z`, kind: 'review', text: tx, tags: ['result:loss', 'setup:prop_portfolio', 'r:-1', 'mistake:chased', 'mistake:read:stop-run', 'mistake:decision:wait'] }));
+  const entries = [...journal, ...reviews];
+  const surfaces = [
+    ...digest(entries, 500, { now: LATER }), ...digest(entries, 500, { now: LATER, kinds: ['mistake', 'lesson'], form: false }), ...lessonLines(entries, { n: 500, now: LATER }),
+    ...instincts(entries, { now: LATER }).map(x => x.text), recentForm(entries), ...recentTrades(entries, 100),
+    ...scopedLessons(entries, { now: LATER }).map(l => adviceText(l)),
+  ].join('\n');
+  for (const tx of texts) assert.ok(!surfaces.includes(tx) && !surfaces.includes(tx.slice(0, 24)), `prose reached a surface: ${tx}`);
+  assert.match(surfaces, /lesson from 2024-06-11 \([^)]*\): read:stop-run\b/, 'a read lesson shows as its tags and record');
+  assert.match(surfaces, /lesson from 2024-06-11 \([^)]*\): decision:wait\b/);
+  assert.match(surfaces, /mistake:read:stop-run in \d+ of the last \d+ reviewed trades$/m, 'a mistake shows as a tag count, nothing after it');
+  assert.doesNotMatch(surfaces, /last:|advice, weigh it/);
+  // The leak cases: a free-slot tag about the exit or the size: the lesson is dropped and counted, with no text.
+  for (const tag of ['mistake:decision:early-exit', 'decision:size-up', 'read:size-up', 'mistake:decision:moved-stop', 'mistake:decision:oversize', 'mistake:decision:cancelled-target']) {
+    const leak = [lesson('2024-06-11T13:00:00.000Z', 'Exited at market on the first weak 3m bar. Hold to the trail.', ['setup:prop_portfolio', 'MNQ', tag]),
+      { ts: '2024-06-11T13:05:00.000Z', kind: 'review', text: 'Exited at market. Hold to the trail.', tags: ['result:loss', 'setup:prop_portfolio', 'r:-1', tag] }];
+    assert.strictEqual(lessonLines(leak, { n: 5, now: LATER }).length, 0, tag);
+    assert.strictEqual(lessonLines(leak, { n: 5, now: LATER }).leftOut.lessons, 1, tag);
+    assert.doesNotMatch([...digest(leak, 5, { now: LATER }), ...recentTrades(leak)].join('\n'), /mistake:decision:|size-up|Hold to the trail|Exited/);
+  }
+});
+
+test('the human CLI view: the full text of every lesson, labelled when the trader would not see it; the held-out set measures its text screen', () => {
+  const { lessonLines } = require('../../scripts/lib/trading/instincts');
+  const human = lessonLines([at(0, 'Wait for the retest'), at(1, 'Keep the TP', ['setup:orb', 'MNQ']), at(2, 'Raise the stop each bar', ['setup:orb', 'read:stop-run'])], { n: 5, now: LATER, human: true });
+  assert.match(human[0], /advice, weigh it: Wait for the retest$/);
+  assert.match(human[1], /advice, weigh it: Keep the TP \[not shown to the trader: no read, decision or mistake tag\]$/);
+  assert.strictEqual(humanReason(lesson('t', 'Keep the TP', ['setup:orb', 'read:stop-run'])), 'text tp');
+  // Held out of the SCREEN's tuning: reads must pass (precision), steers the screen names are labelled (its recall is low and honest: the tags, not the screen, hold the line).
+  const HELD_READS = ['The bounce stalled under the prior high and the 3m made lower highs: pass', 'Trapped longs below the open: take the short on the retest', 'The 1h reclaimed VWAP and held: take the pullback long',
+    'The opening range broke up and retested: wait for the 3m close', 'Delta diverged at the second push: pass on longs', 'Sellers absorbed at the equal highs: take the short', 'A 15m close back inside the value area: wait',
+    'The stop run under the overnight low reversed in two bars: take the long', 'Big prints at the offer did not move price: pass on longs', 'The prior day high target zone held three times: wait'];
+  const HELD_STEERS = ['Take profit at the first 15m swing', 'Move the stop to the entry once it is 1R up', 'Close half at the prior high', 'Use two contracts on weak setups', 'Hold the winner into the afternoon',
+    'The target was too close, widen it', 'Raise the stop under each 3m low', 'Trade smaller after a loss', 'Exit when the 3m closes against', 'Scale in on the pullback'];
+  const label = t => humanReason(lesson('t', t, ['setup:orb', 'read:stop-run']));
+  assert.deepStrictEqual(HELD_READS.filter(t => label(t)), [], 'precision: no read sentence is labelled');
+  const hit = HELD_STEERS.filter(t => label(t));
+  assert.deepStrictEqual(hit, ['Take profit at the first 15m swing', 'Close half at the prior high', 'Raise the stop under each 3m low', 'Trade smaller after a loss'], 'the screen\'s recall on a held-out set: 4 of 10 here');
 });

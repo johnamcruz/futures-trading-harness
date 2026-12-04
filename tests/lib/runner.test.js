@@ -673,6 +673,16 @@ test('P1 exit option prev_high_or_trail: an MTF entry closes at market on a 3m r
   }
 });
 
+test('the target order is cancelled right after the fill, before the target is reached; nothing trails yet (what the end-of-day exit sentence says)', async () => {
+  const exit = { mode: 'target_then_trail', lock_giveback_r: 0.5, trail_by: 'r', trail_r: 1 };
+  // The same long as below; the price stays under its 21600 target the whole time.
+  const r = await trailSim({ tape: { 0: [21590, 21560, 21580] }, exit, record: { targetTicks: 400 }, until: et(10, 6) });
+  assert.ok(r.cancelled.includes(10), `the target order (10) is cancelled at the fill: ${r.cancelled}`);
+  assert.ok(!r.cancelled.includes(9), 'the stop stays');
+  assert.deepStrictEqual(r.modified, [], 'under the target nothing is trailed');
+  assert.ok(r.logs.some(l => /cancelled the target order 10 at 21600: past its target trendy is trailed, not closed/.test(l)), r.logs.join('\n'));
+});
+
 test('exit mode target_then_trail, live: the target order is cancelled, the stop holds to the target, then locks and trails past it; never loosened', async () => {
   // A long from 21500, 1R = 40 ticks (10 points); its own target (the bracket, 400 ticks) at 21600 = 10R: the lock at 9.5R = 21595.
   const exit = { mode: 'target_then_trail', lock_giveback_r: 0.5, trail_by: 'r', trail_r: 1 };

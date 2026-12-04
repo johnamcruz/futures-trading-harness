@@ -14,12 +14,15 @@
  * plans, provisional; past it, only a lesson with a side and a direction and NO condition (its claim is the population
  * counted) is judged: the plans' summed R supports or contradicts it ("contradicted by n=... since <date>"). A
  * conditional lesson shows the numbers labelled "condition unchecked", no verdict; so does one of no clear direction.
- * A lesson speaks about reads and decisions (take, wait, pass), never about the exit, the target, the trail, the stop's
- * placement or the size: the runner owns the exit and the rulebook the size (docs/LEARNED-RULEBOOK.md). A CLOSED
- * vocabulary decides what reaches the trader or the reviewer: a lesson or a mistake tag shows only with tags from
- * ALLOWED_TAGS (the trade-review skill teaches them: a test keeps the two equal) and, for a lesson, a text the small
- * screen (SCREEN) does not read as an exit or size steer; anything else is dropped and counted (leftOutLessons,
- * instincts.js leftOut). A text denylist alone cannot hold (free text has too many ways to say it); the tags do.
+ * Reviewer PROSE never reaches the head or a role: a lesson's text and a review's remark can say anything (22 of the
+ * 28 lessons of a real replay were exit, target or stop steers), and no text filter holds. What reaches the trader is
+ * the closed vocabulary only, as tags and counts: a lesson shows its day, its record and its allowed content tags
+ * (adviceText without `prose`), a mistake shows as "<tag> in N of the last M reviewed trades". The allowed tags are
+ * chased, no-stop, rule-break, read:<name> (the name screened against exit and size stems), decision:<x> (x from DECISIONS)
+ * and the loss-streak tags, each also as mistake:<form>; setup, regime, a contract root and the evidence tags (n:,
+ * sample:, E:, evidence:) are context. Any other tag drops the lesson, a lesson with no content tag is dropped, and
+ * what is dropped is counted (leftOutLessons, instincts.js leftOut). The full text (adviceText with `prose`) and the
+ * text SCREEN below are for a person at a terminal only (scripts/lessons.js), labelled so.
  * Direction reads only explicit words (against: skip, avoid, stand aside, pass on, don't take, no longs/shorts, never
  * long/short; for: favour, prefer, take); "stop", "failed", "lost" are facts, not directions. A lesson that names no
  * condition the bars can check (a timeframe with a briefing fact: "15m EMA20", "3m trend up"; a session time window:
@@ -27,8 +30,11 @@
  *
  *   lessonDay(entry)                          the calendar date (YYYY-MM-DD, ET) it was written on, or null (undated)
  *   scopedLessons(entries, { now })           the lessons in scope, oldest first, none about the exit (isExitLesson)
- *   isAllowedMistake(tag)                     a mistake tag the closed vocabulary allows (TAUGHT_MISTAKES, mistake:read:<name>, mistake:decision:<name>)
- *   leftOutReason(entry), screenText(text)    why a lesson is dropped (a tag, no allowed tag, or a text SCREEN pattern's name), else null
+ *   tagClass(tag)                             'content' | 'context' | 'evidence' | null (outside the closed vocabulary)
+ *   isAllowedMistake(tag)                     a mistake tag the closed vocabulary allows
+ *   leftOutReason(entry)                      why a lesson does not reach the trader (a tag, or no content tag), else null
+ *   screenText(text), humanReason(entry)      the human CLI's text screen (a SCREEN pattern's name) and the full reason
+ *   scopedLessonsAll(entries, { now })        every lesson in scope (the human CLI)
  *   leftOutLessons(entries, { now })          how many lessons in scope scopedLessons drops
  *   sidesIn(text)                             the sides ('long'/'short') a text names, in order of first mention
  *   lessonSide(entry)                         'long' | 'short' | null (both or neither named)
@@ -61,15 +67,39 @@ function lessonDay(entry) {
   return `${p.year}-${String(p.month).padStart(2, '0')}-${String(p.day).padStart(2, '0')}`;
 }
 
-// The closed vocabulary (the trade-review skill teaches it; tests/plugin/reviewer-knows-the-exit.test.js keeps them equal):
-// the mistakes named there, and a read or a decision mistake as `mistake:read:<name>` / `mistake:decision:<name>`.
+// The closed vocabulary (the trade-review skill teaches it; tests/plugin/reviewer-knows-the-exit.test.js keeps them equal).
 const TAUGHT_MISTAKES = Object.freeze(['chased', 'no-stop', 'rule-break']);
-const READ_FAMILIES = Object.freeze(['read', 'decision']);
-const MISTAKE_TAG = new RegExp(`^mistake:(?:${TAUGHT_MISTAKES.join('|')}|(?:${READ_FAMILIES.join('|')}):[a-z0-9][a-z0-9_-]*)$`, 'i');
-const isAllowedMistake = t => MISTAKE_TAG.test(String(t));
-/** A tag a lesson may carry: its setup, regime, a read or decision, an allowed mistake, or a contract root. */
-const FAMILY_TAG = new RegExp(`^(?:setup|regime|${READ_FAMILIES.join('|')}):\\S+$`, 'i');
-const isAllowedLessonTag = t => FAMILY_TAG.test(String(t)) || isAllowedMistake(t) || Boolean(specFor(String(t)));
+/** The decisions a decision:<x> tag may name: entry and decision words only, none about an exit or a size. */
+const DECISIONS = Object.freeze(['take', 'wait', 'pass', 'skip', 're-entry', 'chased', 'late', 'early-entry', 'late-entry', 'fade', 'retest', 'reclaim', 'confirm']);
+/** A read:<name> must not be about an exit or a size: these stems in any word of the name refuse it. */
+const NAME_STEMS = Object.freeze(['exit', 'target', 'trail', 'size', 'contract', 'risk', 'scale', 'breakeven', 'runner', 'half']);
+const NAME_WORDS = Object.freeze(['tp', 'sl', 'be', 'lock']);
+function readNameOk(name) {
+  const n = String(name || '').toLowerCase();
+  if (!/^[a-z0-9][a-z0-9_-]*$/.test(n)) return false;
+  const words = n.split(/[-_]/);
+  return words.every((w, i) => {
+    if (w === 'stop') return (words[i + 1] === 'run' || words[i + 1] === 'hunt');
+    return !NAME_STEMS.some(x => w.includes(x)) && !NAME_WORDS.some(x => w === x || (x === 'lock' && w.startsWith('lock')));
+  });
+}
+const EVIDENCE_TAG = /^(?:n|sample|E|evidence):\S*$/i;
+const CONTEXT_TAG = /^(?:setup|regime):\S+$/i;
+/** 'content' (a read, a decision, a taught mistake, a loss-streak lesson), 'context', 'evidence' (ignored), or null: outside the vocabulary. */
+function tagClass(t) {
+  const s = String(t);
+  if (EVIDENCE_TAG.test(s)) return 'evidence';
+  if (CONTEXT_TAG.test(s) || specFor(s)) return 'context';
+  if (TAUGHT_MISTAKES.some(k => s.toLowerCase() === `mistake:${k}`)) return 'content';
+  if (/^(?:lesson:)?loss-streak-(?:pass|stop)$/i.test(s)) return 'content';
+  const r = /^(?:mistake:)?read:(.+)$/i.exec(s);
+  if (r) return readNameOk(r[1]) ? 'content' : null;
+  const d = /^(?:mistake:)?decision:(.+)$/i.exec(s);
+  if (d) return DECISIONS.includes(d[1].toLowerCase()) ? 'content' : null;
+  return null;
+}
+const isAllowedMistake = t => /^mistake:/i.test(String(t)) && tagClass(t) === 'content';
+const isAllowedLessonTag = t => tagClass(t) !== null;
 
 // The small, high-precision screen for a text that states an exit or size steer (one phrase per pattern, none of
 // them read language: "large print size at the offer", "the move stops at the high", "a trail of lower highs").
@@ -94,16 +124,16 @@ const SCREEN = Object.freeze({
 });
 const screenText = t => { const s = String(t || ''); return Object.keys(SCREEN).find(k => SCREEN[k].test(s)) || null; };
 const tagsOf = e => (Array.isArray(e && e.tags) ? e.tags : []).map(String);
-/** Why a lesson is dropped: a tag outside the vocabulary, no allowed tag at all, or the text screen's pattern; else null. */
+/** Why a lesson does not reach the trader: a tag outside the vocabulary, or no content tag at all; else null. */
 function leftOutReason(e) {
   const tags = tagsOf(e);
-  const bad = tags.find(t => !isAllowedLessonTag(t));
+  const bad = tags.find(t => tagClass(t) === null);
   if (bad) return `tag ${bad}`;
-  if (!tags.length) return 'no tag';
-  const why = screenText(text(e));
-  return why ? `text ${why}` : null;
+  return tags.some(t => tagClass(t) === 'content') ? null : 'no read, decision or mistake tag';
 }
 const isExitLesson = e => leftOutReason(e) !== null;
+/** The human CLI's label: the vocabulary's reason, else the text screen's pattern (a lesson that states an exit or size steer). */
+const humanReason = e => leftOutReason(e) || (screenText(text(e)) ? `text ${screenText(text(e))}` : null);
 
 const inScope = (entries, now) => {
   const at = timeOf(now);
@@ -112,6 +142,8 @@ const inScope = (entries, now) => {
 function scopedLessons(entries, { now = null } = {}) {
   return inScope(entries, now).filter(e => !isExitLesson(e));
 }
+/** Every lesson in scope, whatever its tags (the human CLI: a person reads them all, labelled). */
+const scopedLessonsAll = (entries, { now = null } = {}) => inScope(entries, now);
 /** How many lessons in scope were left out for speaking about the exit or the size: counted, never silent. */
 const leftOutLessons = (entries, { now = null } = {}) => inScope(entries, now).filter(isExitLesson).length;
 
@@ -189,11 +221,16 @@ function lessonRecord(entry, { reviews = [], shadow = [], now = null } = {}) {
 
 const recText = (label, t) => `${label} n=${t.n}${t.n ? `, ${t.wins}W/${t.losses}L, ${t.R >= 0 ? '+' : ''}${t.R}R` : ''}`;
 
-function adviceText(entry, record = null) {
+/**
+ * A lesson as the trader or a role reads it: its day, its record, and its content tags, never its words. With `prose` (the
+ * human CLI only) the reviewer's text follows, "advice, weigh it: <text>".
+ */
+function adviceText(entry, record = null, { prose = false } = {}) {
   const rec = record || lessonRecord(entry);
   const broad = isBroad(entry) ? '; broad: names no condition the bars can check' : '';
   const plans = `all composed ${rec.side ? `${rec.side}s` : 'plans'} since`;
-  return `lesson from ${lessonDay(entry) || 'an unknown day'} (${recText('taken since', rec.taken)}; ${recText(plans, rec.shadow)}${isUnconditional(entry) ? '' : ', condition unchecked'}; ${rec.status}${broad}): advice, weigh it: ${text(entry)}`;
+  const head = `lesson from ${lessonDay(entry) || 'an unknown day'} (${recText('taken since', rec.taken)}; ${recText(plans, rec.shadow)}${isUnconditional(entry) ? '' : ', condition unchecked'}; ${rec.status}${broad})`;
+  return prose ? `${head}: advice, weigh it: ${text(entry)}` : `${head}: ${tagsOf(entry).filter(t => tagClass(t) === 'content').join(', ')}`;
 }
 
-module.exports = { lessonDay, scopedLessons, leftOutLessons, leftOutReason, isExitLesson, isAllowedMistake, isAllowedLessonTag, screenText, SCREEN, TAUGHT_MISTAKES, READ_FAMILIES, sidesIn, lessonSide, lessonDirection, isBroad, lessonRecord, adviceText };
+module.exports = { lessonDay, scopedLessons, scopedLessonsAll, leftOutLessons, leftOutReason, humanReason, isExitLesson, tagClass, isAllowedMistake, isAllowedLessonTag, readNameOk, screenText, SCREEN, TAUGHT_MISTAKES, DECISIONS, NAME_STEMS, NAME_WORDS, sidesIn, lessonSide, lessonDirection, isBroad, lessonRecord, adviceText };
