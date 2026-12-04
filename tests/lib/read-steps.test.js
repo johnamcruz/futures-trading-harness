@@ -217,3 +217,42 @@ test('read-steps: trade-session step 3 teaches the no-side form once and the pri
   const hits = files.filter(f => fs.readFileSync(f, 'utf8').includes(form)).map(f => path.relative(top, f));
   assert.deepStrictEqual(hits, ['skills/trade-session/SKILL.md']);
 });
+
+// readOf: the head's own READ block as the carried read (the day's printed word, the lean's side); never invented.
+const claudeSay = (text, extra = {}) => JSON.stringify({ type: 'assistant', ...extra, message: { content: [{ type: 'text', text }] } });
+
+test('readOf: the printed Day word with its direction and the Lean side, from the last READ block only', () => {
+  assert.deepStrictEqual(R.readOf(GOOD), { day: 'directional up', lean: 'long' });
+  assert.deepStrictEqual(R.readOf(GOOD.replace('directional up', 'mixed down').replace('Lean: long', 'Lean: short')), { day: 'mixed down', lean: 'short' });
+  assert.deepStrictEqual(R.readOf(GOOD.replace('directional up', 'rotational').replace('Lean: long', 'Lean: none')), { day: 'rotational', lean: 'none' });
+  assert.deepStrictEqual(R.readOf(GOOD.replace('directional up', 'too early')).day, 'too early');
+  // The last block counts, not an earlier one; bold marks and case are tolerated like gradeRead's.
+  assert.deepStrictEqual(R.readOf(`${GOOD}\n\n${GOOD.replace('directional up', 'rotational').replace('Lean: long', 'Lean: none')}`), { day: 'rotational', lean: 'none' });
+  assert.deepStrictEqual(R.readOf('**READ:**\n**Day:** Directional down, x 1\n**Lean:** Short inside bias short, y 2'), { day: 'directional down', lean: 'short' });
+});
+
+test('readOf: unknown when absent, a placeholder, a made-up word or an unknown line; a word is a whole word', () => {
+  const U = { day: 'unknown', lean: 'unknown' };
+  assert.deepStrictEqual(R.readOf(''), U);
+  assert.deepStrictEqual(R.readOf(null), U);
+  assert.deepStrictEqual(R.readOf('PLAN:\n1 HTF: 4h up'), U);
+  assert.deepStrictEqual(R.readOf('Day: directional up, 3\nLean: long inside bias long, 4'), U, 'lines with no READ header are not a block');
+  assert.deepStrictEqual(R.readOf('READ:\nDay: <directional up|rotational|unknown>, x\nLean: <long|short|none> inside bias <side>'), U);
+  assert.deepStrictEqual(R.readOf('READ:\nDay: unknown (no bars)\nLean: unknown'), U);
+  assert.deepStrictEqual(R.readOf('READ:\nDay: trending hard, 3\nLean: maybe long inside bias long'), U);
+  assert.deepStrictEqual(R.readOf('READ:\nDay: directional upward, 3\nLean: longish inside bias long, 4'), U);
+  // A line after the block's PLAN is not the block's.
+  assert.deepStrictEqual(R.readOf('READ:\nDay: unknown\nPLAN:\nDay: rotational, 2\nLean: long inside bias long'), U);
+  // One known, one not.
+  assert.deepStrictEqual(R.readOf('READ:\nDay: mixed up, 3\nLean: unknown'), { day: 'mixed up', lean: 'unknown' });
+});
+
+test('readOf: the head\'s own text only; a subagent\'s READ-looking line is not the head\'s read', () => {
+  const sub = 'READ:\nDay: directional up, 3\nLean: long inside bias long, 4';
+  const out = [claudeSay(sub, { parent_tool_use_id: 't1' }), claudeSay(sub, { isSidechain: true }), claudeSay('PLAN:\nCYCLE RESULT: no-trade - x')].join('\n');
+  assert.deepStrictEqual(require('../../scripts/lib/cycle-log').headRead(out), { day: 'unknown', lean: 'unknown' });
+  const own = [claudeSay(sub.replace('directional up', 'rotational').replace('Lean: long', 'Lean: none')), claudeSay(sub, { parent_tool_use_id: 't1' })].join('\n');
+  assert.deepStrictEqual(require('../../scripts/lib/cycle-log').headRead(own), { day: 'rotational', lean: 'none' });
+  // A plain-text transcript is the model's text itself.
+  assert.deepStrictEqual(require('../../scripts/lib/cycle-log').headRead(sub), { day: 'directional up', lean: 'long' });
+});

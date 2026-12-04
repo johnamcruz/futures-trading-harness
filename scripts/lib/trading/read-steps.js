@@ -23,6 +23,8 @@
  *            differs clause (an unknown Day needs none), with the unknown slot filled
  *   dayVsState  'matches' | 'differs' | null: what the Day line says of the Market state line it was told to weigh
  *
+ *   readOf(text)   { day: <a DAY_WORDS word | 'unknown'>, lean: <long|short|none|'unknown'> } (the carried read; cycle-log.js headRead runs it over the head's own text only)
+ *
  * Only the last READ block counts (from its `READ:` header to the next `PLAN:` or `STATE:` line; lines after that are not
  * the block's); without a header every step is missing. The checker holds no flow vocabulary (flow-reading's): the At level
  * line cites by a number alone, a value on a bar.
@@ -90,4 +92,17 @@ function gradeRead(text) {
   return { header: block !== null, steps, missing, inOrder, unknownSlot, dayVsState, complete: STEPS.every(ok) && inOrder && unknownSlot && dayClause };
 }
 
-module.exports = { STEPS, UNKNOWN_LABEL, DAY_WORDS, gradeRead };
+/**
+ * The read the head carries to its next cycles (decision-history.js): from the last READ block's Day line the printed
+ * word with its direction (one of DAY_WORDS, opening the line as a whole word), from its Lean line the side (long, short
+ * or none); `unknown` for either when there is no block, the line is absent, a placeholder, `unknown` or opens with
+ * anything else. Never inferred from other text, never from a number: only what the block printed.
+ */
+function readOf(text) {
+  const { steps } = gradeRead(text);
+  const day = steps.day.line === null ? null : DAY_WORDS.find(w => new RegExp(`^[*_\`\\s]*${w}\\b`, 'i').test(steps.day.line));
+  const lean = steps.lean.line === null ? null : /^[*_`\s]*(long|short|none)\b/i.exec(steps.lean.line);
+  return { day: day || 'unknown', lean: lean ? lean[1].toLowerCase() : 'unknown' };
+}
+
+module.exports = { STEPS, UNKNOWN_LABEL, DAY_WORDS, gradeRead, readOf };

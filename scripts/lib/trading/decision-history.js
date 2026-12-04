@@ -3,7 +3,8 @@
 /**
  * The model's own recent decisions, as the cycle prompt shows them (autotrader.js historyText): one compact line
  * per decision, with what happened since, so the next cycle can see a run of misses or stops, not only what it
- * said. The runner records an entry after each trade cycle (runner.js state.history, kept across restarts):
+ * said. The head's own READ (Day word, Lean side; read-steps.js headRead) rides on the entry as `read` and the line shows it
+ * as `(day <word>, lean <side>)`: that cycle's own past conclusion, none when it printed none. The runner records an entry after each trade cycle (runner.js state.history, kept across restarts):
  *
  *   decisionEntry({ at, symbols, result, items, entries, lanes, output, cycle, cached, runs })   the state.history entry: its
  *       result line plus the facts at the decision: the symbol and lane, the bar and its close (the price), the
@@ -142,7 +143,9 @@ function vetoedIn(output, { cycle = 'full', cached = [], setup, symbol, setups =
 
 /** The state.history entry for a cycle (see the module comment). */
 function decisionEntry({ at, symbols = [], result = null, items = [], entries = [], lanes = null, journalFailed = false, positions = null, output = '', cycle = 'full', cached = [], runs = [] }) {
-  const base = { at, symbols, result, ...(Array.isArray(lanes) && lanes.length ? { lanes } : {}) };
+  // The head's own READ (cycle-log.js headRead), carried to its next cycles; none when it printed nothing known.
+  const read = (() => { try { const r = require('../cycle-log').headRead(output); return r.day !== 'unknown' || r.lean !== 'unknown' ? r : null; } catch (_err) { return null; } })();
+  const base = { at, symbols, result, ...(Array.isArray(lanes) && lanes.length ? { lanes } : {}), ...(read ? { read } : {}) };
   const list = (items || []).filter(x => x && x.bar && x.bar.t);
   if (!list.length) return base;
   const { word, reason } = parseResult(result);
@@ -465,6 +468,14 @@ const marketFor = (e, market) => {
   return own.find(m => m.minutes === e.tf) || own[0] || null;
 };
 
+/** An entry's carried read as the line shows it ("day directional up, lean long"); '' for none or a malformed one. */
+function readText(read) {
+  if (!read || typeof read !== 'object') return '';
+  const part = v => (typeof v === 'string' && /^[a-z ]{1,20}$/.test(v) ? v : 'unknown');
+  const [day, lean] = [part(read.day), part(read.lean)];
+  return day === 'unknown' && lean === 'unknown' ? '' : `day ${day}, lean ${lean}`;
+}
+
 /** One line per decision, oldest first (see the module comment). */
 function historyLines(history, market = []) {
   const list = (history || []).filter(h => h && typeof h === 'object');
@@ -478,14 +489,14 @@ function historyLines(history, market = []) {
     // An entered trade: the ticks since the decision, then its real position (never R from the decision's price).
     const since = [outcome(h, marketFor(h, market)), h.action === 'entered' && h.bar ? tradeText(h) : ''].filter(Boolean).join(', ');
     const what = [action, h.setup, h.side, h.details === 'unavailable' ? '(details unavailable)' : ''].filter(Boolean).join(' ');
-    return { h, action, sym, why, what, since };
+    return { h, action, sym, why, what, since, read: readText(h.read) };
   });
   // Consecutive identical no-trades (same symbol, lane and reason): one line, the first one's price and outcome.
   const runs = [];
   for (const r of rows) {
     const last = runs[runs.length - 1];
     const dayOf = x => { const ms = Date.parse(x); return Number.isFinite(ms) ? tradingDayKey(new Date(ms)) : null; };
-    if (last && r.action === 'no-trade' && last.first.action === 'no-trade' && last.first.sym === r.sym && last.first.why === r.why && dayOf(last.to) === dayOf(r.h.at)) { last.n += 1; last.to = r.h.at; } else runs.push({ first: r, n: 1, to: r.h.at });
+    if (last && r.action === 'no-trade' && last.first.action === 'no-trade' && last.first.sym === r.sym && last.first.why === r.why && last.first.read === r.read && dayOf(last.to) === dayOf(r.h.at)) { last.n += 1; last.to = r.h.at; } else runs.push({ first: r, n: 1, to: r.h.at });
   }
   // A decision from an earlier trading day than this cycle's carries its date ("10-12 15:48").
   const asOfs = (market || []).map(m => m && m.asOf).filter(Number.isFinite);
@@ -499,7 +510,7 @@ function historyLines(history, market = []) {
   return runs.map(({ first: r, n, to }) => {
     const when = n > 1 ? `${stamp(r.h.at)}-${hhmm(to)}` : stamp(r.h.at);
     const px = Number.isFinite(r.h.price) ? ` @${num(r.h.price)}` : '';
-    return `${when} ${r.sym}${r.what ? ` ${r.what}` : ''}${n > 1 ? ` ×${n}` : ''}${px}${r.why ? `: ${r.why}` : ''}${r.since ? `; ${r.since}` : ''}`;
+    return `${when} ${r.sym}${r.what ? ` ${r.what}` : ''}${n > 1 ? ` ×${n}` : ''}${px}${r.read ? ` (${r.read})` : ''}${r.why ? `: ${r.why}` : ''}${r.since ? `; ${r.since}` : ''}`;
   });
 }
 

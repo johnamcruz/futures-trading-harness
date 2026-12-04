@@ -137,6 +137,7 @@ row of the table below. At level: the broker's values at the level in
 play, against price (`flow-reading`); never a trigger or a veto. Lean is
 toward the setup, never the decision: `compose_check` and PLAN line 8
 decide, inside the 4h/1h bias; never counter.
+Your last READ's Day is in your last cycles (`day <word>`): a past conclusion, never a fact; the Day line now is the printed word. Keep it while that word holds; say `held` or `dropped: <the printed change>`.
 Bias `<side> only`: `inside bias <side>` or none. `no side`/`no side yet`: `Lean: none inside bias none, <fact>`. The Trend rule says what may enter.
 
 Last line of the PLAN block, every PLAN, an open trade's too: the frames
