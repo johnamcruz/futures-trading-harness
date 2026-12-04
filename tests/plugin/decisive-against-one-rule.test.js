@@ -50,3 +50,35 @@ test('decision.md and the risk manager point to confluence-counting; the risk ma
   assert.ok(rm.includes('VETO only on a decisive against (`confluence-counting`) or a failed hard step.'));
   assert.doesNotMatch(rm, /decisive 1h CHoCH against/);
 });
+
+// Structural: every paragraph anywhere in skills, agents, rules and docs that speaks of a decisive against (or a decisive
+// 1h CHoCH) either sits in confluence-counting or points to it, and states no qualifier of its own.
+const walk = d => fs.readdirSync(path.join(ROOT, d), { withFileTypes: true }).flatMap(e => (e.isDirectory() ? walk(path.join(d, e.name)) : e.name.endsWith('.md') ? [path.join(d, e.name)] : []));
+const DECISIVE_PARA = /(?<!not a )decisive against|decisive 1h|CHoCH[^.]*\bdecisive\b|\bdecisive\b[^.]*CHoCH/i;
+const OWN_QUALIFIER = /\bunless\b|while the 1h ranges|\bonly (?:when|if|while)\b|\bwhile the 4h\b/i;
+const OWNER = 'skills/confluence-counting/SKILL.md';
+/** The files' paragraphs that break the one rule: a decisive against stated apart from its owner, or with a qualifier of its own. */
+function breaches(files, read = f => fs.readFileSync(path.join(ROOT, f), 'utf8')) {
+  const out = [];
+  for (const f of files) {
+    if (f.startsWith('docs/research')) continue;
+    for (const p of read(f).split(/\n\s*\n/).map(x => x.replace(/\s+/g, ' '))) {
+      if (!DECISIVE_PARA.test(p)) continue;
+      if (f !== OWNER && !p.includes('confluence-counting')) out.push(`${f}: no pointer: ${p.slice(0, 80)}`);
+      if (f !== OWNER && OWN_QUALIFIER.test(p.slice(Math.max(0, p.search(DECISIVE_PARA) - 40)))) out.push(`${f}: own qualifier: ${p.slice(0, 80)}`);
+    }
+  }
+  return out;
+}
+const ALL = ['skills', 'agents', 'rules', 'docs'].flatMap(walk);
+
+test('no document states "decisive against" apart from confluence-counting or with a qualifier of its own', () => {
+  assert.deepStrictEqual(breaches(ALL), []);
+});
+
+test('the structural check catches a qualifier added to the risk manager or to pullback-vs-reversal', () => {
+  for (const f of ['agents/risk-manager.md', 'skills/pullback-vs-reversal/SKILL.md']) {
+    const mutated = g => (g === f ? fs.readFileSync(path.join(ROOT, g), 'utf8').replace(/(decisive[^.]*?\(`confluence-counting`\))/, '$1 unless the 4h ranges') : fs.readFileSync(path.join(ROOT, g), 'utf8'));
+    assert.ok(breaches([f], mutated).length > 0, f);
+  }
+});

@@ -71,7 +71,7 @@ const PINS = {
     'a 15m setup the HTF way inside an HTF trend is the pullback ending (`pullback-vs-reversal`), not a range;',
   ],
   'pullback-vs-reversal': [
-    'a 1h CHoCH against the trend weighs most: a reversal attempt, context only (never counter).',
+    'a 1h CHoCH against the trend weighs most: a reversal attempt.',
     'The pullback ends with the setup (15m) the bias\'s way at a level',
     'up to about 50-62% of the leg (hypothesis)',
     'depth alone is no edge; buying a 50% or 62% retrace with the 4h trend lost after costs (F5).',
