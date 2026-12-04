@@ -38,7 +38,7 @@ const task = (role, report, [s, e]) => JSON.stringify({ type: 'tool_use', part: 
 // `agents`: the runner config's per-role timeframes; `analyst(role, run)`: an analyst's report (default: two build on the
 // briefing file, the third reads the bars); `fresh`: one fresh runner per decision point, the state kept between
 // them, under the replay clock (as replay runs passes), instead of the live loop; `restart`: the live loop, a new runner every pass from its saved state.
-async function replay(bars, { end = END, state = null, lanes = null, timeframe = 3, bars1 = null, inspect = null, extraEnv = {}, agents = null, analyst = null, fresh = false, start = START, restart = false, history = 700 } = {}) {
+async function replay(bars, { end = END, state = null, lanes = null, timeframe = 3, bars1 = null, inspect = null, extraEnv = {}, agents = null, analyst = null, fresh = false, start = START, restart = false, history = 700, head = null } = {}) {
   const home = tmpDir();
   // The prompt names the harness home from the process's environment (autotrader.js prompts): this run's home.
   const savedHome = process.env.FTH_HOME;
@@ -90,6 +90,8 @@ async function replay(bars, { end = END, state = null, lanes = null, timeframe =
       ...ran.map((r, k) => task(r, analyst ? analyst(r, { ctx, cfg, env: runEnv, now }) : k === 2 || r === ANALYSTS[2] ? 'Data: get_bars, market_snapshot\nBias: neutral' : `Data: bar_briefing ${versions}\nBias: long`, [at + 10, at + 20 + k])),
       ...(served.includes('risk-manager') ? [] : [task('risk-manager', 'Phase 1: flat, budget 2 trades', [at + 10, at + 15])]),
       task('risk-manager', 'Phase 2: VETO - no plan', [at + 30, at + 40]),
+      // `head(k)`: the head trader's own turn (Claude Code's stream) for the k-th cycle, e.g. its READ block.
+      ...(head ? [JSON.stringify({ type: 'assistant', message: { content: [{ type: 'text', text: head(cycles.length) }] } })] : []),
     ].join('\n');
     const cache = RC.readCache(home);
     // `lanes`: several lanes, the lanes this cycle covers (the context the cycle log records).
@@ -337,6 +339,28 @@ test('the decision history: a runner restarted every pass (as a replay runs, one
   assert.ok(live.cycles.slice(1).every(c => c.history.length && c.history.every(l => /@[\d.]+: .*; since [+-]?\d+t/.test(l))), live.cycles.map(c => c.history.join(' | ')).join('\n'));
   // The recorded lines are exactly the prompt's: all of them, in order, and nothing else.
   for (const c of live.cycles) if (c.history.length) assert.ok(c.prompt.includes(`): ${c.history.join(' | ')}. Don't flip-flop`), `${c.at}: the prompt shows ${c.history.join(' | ')}`);
+});
+
+test('the head\'s own READ is carried: its Day word shows on a later cycle\'s history line, in the prompt, the same live and across a state restart (a new runner per pass from the saved JSON); a role\'s READ is not the head\'s', async () => {
+  const readOf = (day, lean) => `READ:\nDay: ${day}, efficiency 0.8 2; Market state class trend-up, matches\nAt level: net 310 on the 10:03 bar\nLean: ${lean} inside bias long, held VAH 5\nunknown: none\nPLAN:\nCYCLE RESULT: no-trade - golden replay`;
+  const head = k => (k < 4 ? readOf('directional up', 'long') : k < 7 ? readOf('rotational', 'none; dropped: the open drive failed') : 'CYCLE RESULT: no-trade - golden replay');
+  // Two lanes, as the history test above: a restarted runner keeps each lane's clock in its state (laneClocks).
+  const bars1 = MNQ.flatMap(b => [0, 1, 2].map(k => ({ t: new Date(Date.parse(b.t) + k * 60000).toISOString(), o: k ? b.c : b.o, h: b.h, l: b.l, c: b.c, v: Math.round(b.v / 3) })));
+  const opts = { head, lanes: [{ timeframe: 3, trigger: 'bar' }, { timeframe: 1, trigger: 'bar' }], bars1, end: Date.parse('2026-04-27T14:50:30Z') };
+  const live = await replay(MNQ, opts);
+  const replayed = await replay(MNQ, { ...opts, restart: true });
+  assert.ok(live.cycles.length >= 10, `cycles: ${live.cycles.length}`);
+  assert.deepStrictEqual(replayed.cycles.map(c => c.history), live.cycles.map(c => c.history));
+  assert.deepStrictEqual(replayed.cycles.map(c => c.prompt), live.cycles.map(c => c.prompt));
+  const shown = live.cycles.map(c => c.history.join(' | '));
+  assert.strictEqual(shown[0], '', 'the first cycle has no past');
+  assert.match(shown[1], /\(day directional up\)/, 'a later cycle shows the earlier read');
+  assert.ok(shown.some(h => /\(day rotational\)/.test(h)), 'the changed read shows');
+  assert.ok(shown.slice(1).every(h => /\(day (directional up|rotational)\)/.test(h)), 'every later line carries a read');
+  assert.ok(!shown.some(h => /lean/.test(h)), 'the Lean is recorded, never shown');
+  // The recorded lines are the prompt's, framed as not facts.
+  for (const c of live.cycles) if (c.history.length) assert.ok(c.prompt.includes(`not facts; "since" is from bars closed by now): ${c.history.join(' | ')}. Don't flip-flop`), c.at);
+  assertGolden('runner-replay-read-history.txt', live.cycles.map(c => `=== ${c.at} ===\n${c.history.join('\n')}`).join('\n'));
 });
 
 // Per-agent timeframes (lanes.js analystFrames): an analyst reads bar_briefing as a role would, through the cycle's

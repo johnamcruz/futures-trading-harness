@@ -23,6 +23,8 @@
  *            differs clause (an unknown Day needs none), with the unknown slot filled
  *   dayVsState  'matches' | 'differs' | null: what the Day line says of the Market state line it was told to weigh
  *
+ *   readOf(text)   { day: <a DAY_WORDS word | 'unknown'>, lean: <long|short|none|'unknown'> } (the carried read; cycle-log.js headRead runs it over the head's own text only)
+ *
  * Only the last READ block counts (from its `READ:` header to the next `PLAN:` or `STATE:` line; lines after that are not
  * the block's); without a header every step is missing. The checker holds no flow vocabulary (flow-reading's): the At level
  * line cites by a number alone, a value on a bar.
@@ -51,11 +53,24 @@ function blockOf(text) {
   return end < 0 ? rest : rest.slice(0, end);
 }
 
+// The Day line's `held` may lead the word (`held, directional up`): the word that follows is the Day. A leading `dropped`
+// is no lead (the line then opens with no Day word): the word after it is the call just dropped, so it is no Day (the new word comes after `dropped:`, as the
+// line's own clause, never as its Day). An arrow right after the word (`directional up -> mixed up`) is a change, no Day.
+const HOLD_LEAD = /^[*_`\s]*held\b[\s,:;*_`-]*/i;
+const ARROW = /^[*_`\s]*(?:->|→|=>)/;
+
+/** The printed Day word that opens a Day line (after a leading `held`), else null: see the marks above. */
+function dayWordOf(body) {
+  const b = body.replace(HOLD_LEAD, '');
+  const w = DAY_WORDS.find(x => new RegExp(`^[*_\`\\s]*${x}\\b`, 'i').test(b));
+  return w && !ARROW.test(b.replace(new RegExp(`^[*_\`\\s]*${w}`, 'i'), '')) ? w : null;
+}
+
 function statusOf(step, body) {
-  const b = body.trim();
+  const b = (step.key === 'day' ? body.replace(HOLD_LEAD, '') : body).trim();
   if (!b || /^<.*>$/.test(b)) return 'empty';
   if (step.key !== 'lean' && /^[*_`\s]*unknown\b/i.test(b)) return 'unknown';
-  if (step.key === 'day') return DAY_WORDS.some(w => new RegExp(`^${w}\\b`, 'i').test(b)) && /\d/.test(b) ? 'cited' : 'uncited';
+  if (step.key === 'day') return dayWordOf(b) && /\d/.test(b) ? 'cited' : 'uncited';
   if (step.key === 'lean') {
     const m = /^[*_`\s]*(long|short|none)\b[^;]*?\binside (?:the )?bias:?[\s`*_]*(long|short|neutral|none|no side(?: yet)?)\b(?:[^;,]*?(?:→|->)\s*(long|short) only)?/i.exec(b);
     if (!m || !(/\d/.test(b) || LEVEL_WORDS.test(b))) return 'uncited';
@@ -90,4 +105,18 @@ function gradeRead(text) {
   return { header: block !== null, steps, missing, inOrder, unknownSlot, dayVsState, complete: STEPS.every(ok) && inOrder && unknownSlot && dayClause };
 }
 
-module.exports = { STEPS, UNKNOWN_LABEL, DAY_WORDS, gradeRead };
+/**
+ * The read the head carries to its next cycles (decision-history.js): from the last READ block's Day line the printed
+ * word with its direction (one of DAY_WORDS, opening the line as a whole word), from its Lean line the side (long, short
+ * or none); `unknown` for either when there is no block, the line is absent, a placeholder, `unknown` or opens with
+ * anything else; a leading `held` is skipped (`held, directional up`: the word after it is the Day), one after the word
+ * (`..., held`, `..., dropped: <change>`) is the line's own; a leading `dropped`, or an arrow after the word, is no Day. Never inferred from other text, never from a number: only what the block printed.
+ */
+function readOf(text) {
+  const { steps } = gradeRead(text);
+  const day = steps.day.line === null ? null : dayWordOf(steps.day.line);
+  const lean = steps.lean.line === null ? null : /^[*_`\s]*(long|short|none)\b/i.exec(steps.lean.line);
+  return { day: day || 'unknown', lean: lean ? lean[1].toLowerCase() : 'unknown' };
+}
+
+module.exports = { STEPS, UNKNOWN_LABEL, DAY_WORDS, gradeRead, readOf };
