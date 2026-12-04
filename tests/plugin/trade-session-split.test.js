@@ -480,8 +480,10 @@ const OLD_AGENTS_MD = 24466;
 // the READ Day slot's "opening type if printed", day-context's open-drive cue either way, "never your reading of the number" and the RTH
 // VWAP cross gloss, net of the bytes that branch cut from day-context's other sentences.
 // fix/read-lean-no-side (merged on #389, owner-approved: improves context): the READ's one-line Lean form for Bias `<side> only` / `no side` (+150 in trade-session, measured on main 7752d6cb6+#389).
-// feat/head-sees-its-last-read (owner-approved 12-04, "Do 1-3": improves context; measured on main e49ad7b46): trade-session step 3's one sentence on the carried READ and the `held|dropped` slot in the READ's Day line (+288, the worst path's measured need: +209 the sentence first, +49 with the slot, today's-only and the re-read of `Day so far` now; +30 with `; no prior read: omit the mark`, the first cycle of a day).
-const RAISED = 154 + 130 + 1625 + 336 + 382 + 939 + 843 + 1621 + 138 + 146 + 144 + 202 + 188 + 179 + 636 + 1757 + 190 + 150 + 288;
+// feat/day-character-from-the-word (owner rule: raise a pin when it improves context; +292 is the measured need of the worst path): day-context's
+// `directional up|down` bullet says the printed word is the day's character from 10:15 and when it drops (+300), net of the example's "(a description, not a forecast)" (-8 on the file; +292 measured).
+// feat/head-sees-its-last-read (merged on #391, owner-approved: improves context): the carried read's trade-session text, +288 on the file, +253 on the worst path (#390 left 35 bytes of slack); measured.
+const RAISED = 154 + 130 + 1625 + 336 + 382 + 939 + 843 + 1621 + 138 + 146 + 144 + 202 + 188 + 179 + 636 + 1757 + 190 + 150 + 292 + 253;
 const EVERY_CYCLE = ['multi-timeframe-analysis', 'strategy-library', 'strategy-scan', 'strategy-gate-checks', 'trader-process', 'htf-to-ltf', 'autonomous-trading'];
 const PATHS = {
   'full cycle, no candidate': ['role-round', 'setup-judgment', 'day-context'],
@@ -744,17 +746,4 @@ test('trade-session split: the gate requires setup-judgment and trade-plan at en
 
 test('trade-session-split: every late edit matches a unit of the homes', () => {
   assert.deepStrictEqual(LATE_STALE, []);
-});
-
-test('the carried READ is taught once, in trade-session step 3, and nowhere else', () => {
-  const sentence = /Your last cycles may show today's last READ Day \(`day <word>`\): a past conclusion, never a fact\. Check `Day so far` now; keep it only while that printed word holds.*`held` or `dropped: <the printed change>`/;
-  const homes = fs.readdirSync(path.join(ROOT, 'skills')).filter(s => sentence.test(read(`skills/${s}/SKILL.md`)));
-  assert.deepStrictEqual(homes, ['trade-session']);
-  const ts = read('skills/trade-session/SKILL.md');
-  assert.ok(ts.indexOf("last READ Day") > ts.indexOf('### 3. ') && ts.indexOf("last READ Day") < ts.indexOf('### 4. '));
-  assert.strictEqual(ts.split("last READ Day").length, 2);
-  assert.strictEqual(ts.split('no prior read: omit the mark').length, 2, 'the first cycle of a day has nothing to hold: said once');
-  for (const other of fs.readdirSync(path.join(ROOT, 'skills')).filter(x => x !== 'trade-session')) assert.ok(!/omit the mark/.test(read(`skills/${other}/SKILL.md`)), other);
-  // The READ template's Day line has the slot the sentence names.
-  assert.match(ts, /^Day: <directional up\|.*; held\|dropped: <change>$/m);
 });

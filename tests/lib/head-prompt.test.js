@@ -161,8 +161,9 @@ test('CORE: the composed bar\'s reads the gate requires (SITUATIONAL taught in t
   // day-context's open-drive cue either way, "never your reading of the number" and the RTH VWAP cross gloss, net of the bytes that branch cut from day-context's other sentences (-9) and bar-briefing's (-1).
   // Then 89273 (fix/read-lean-no-side merged on #389, owner-approved: improves context): the READ's one-line Lean form, +150 over #389's 89123; measured.
   // Then 89292 (fix/decisive-against-one-wording merged on #388/#389, owner-approved: improves context): the one decisive-against rule, +19 over 89273; measured.
-  // Then 89580 (feat/head-sees-its-last-read merged on #390, owner-approved: improves context): the carried read's trade-session sentence, the Day slot's held|dropped mark and the first-cycle clause, +288 over #390's 89292; measured.
-  assert.ok(Buffer.byteLength(prompt) <= 89580, `the head prompt is ${Buffer.byteLength(prompt)} bytes`);
+  // Then 89584 (feat/day-character-from-the-word merged on #390, owner-approved: improves context): the printed directional word is the day's character, +292 over #390's 89292; measured.
+  // Then 89872 (feat/head-sees-its-last-read merged on #391, owner-approved: improves context): the carried read's trade-session text, +288 over #391's 89584; measured.
+  assert.ok(Buffer.byteLength(prompt) <= 89872, `the head prompt is ${Buffer.byteLength(prompt)} bytes`);
   // Only the head trader's prompt grows: no other role's prompt embeds trade-lifecycle (the risk manager's embeds
   // confluence-counting and invalidation as before; its prompt is pinned in trade-session-split.test.js, +83 with the six-votes line).
   for (const [name, a] of Object.entries(index.agent)) if (name !== H.HEAD_AGENT && a.prompt) assert.ok(!a.prompt.includes('<skill name="trade-lifecycle">'), name);
