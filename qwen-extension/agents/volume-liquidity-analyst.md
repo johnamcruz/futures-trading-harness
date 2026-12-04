@@ -79,9 +79,7 @@ never paste a long `get_bars` reply into a file.
    `market_snapshot` on each.
    Always, once: `get_quote` for the live bid/ask/last.
 3. VWAP (the briefing's `m3` `vwap`): which applies (`rth` 09:30-16:00 ET,
-   else `session`), the distance in ATR(14), and the closes crossing each
-   VWAP in the last 30 bars (`rthCrossesLast30`, `sessionCrossesLast30`:
-   read the one `applies` names; many = rotation, few = trend). The
+   else `session`) and its distance in ATR(14), for the Bias line. The
    session count is the regime's own (`regime.metrics.sessionVwapCrosses`).
 4. Participation (the briefing's `m3` `participation`): the last bar and the
    last 3 bars' average vs the opening-range average bar

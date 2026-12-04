@@ -20,15 +20,17 @@ description: Use when deciding a cycle - the premarket plan, the news, and the d
   the open against the prior day, the opening type, the initial balance
   (IB) and how far the day has extended past it, the day type, and how much
   of the average daily range (ADR) is used. Read it before choosing a setup:
-  `trend up|down` (one side extended 2 IBs, or 1 IB from a narrow IB) is
-  traded with it (never faded: never counter); `normal variation up|down`
-  (one side extended, under 2 IBs) is the label so far and becomes `trend`
-  at 2 IBs; an open inside the prior value area that stays
-  inside the IB is balance (the edges are its levels; the middle
-  is a read against); a neutral day (both sides extended) is two-sided. With 80% or
+  `open-drive up|down` after an open `above|below the prior range` is
+  one-sided so far; `trend up|down` (one side
+  extended 2 IBs, or 1 IB from an IB under 0.35 ADR) is traded with it
+  (never faded: never counter); `normal variation up|down` (one side
+  extended, less) is the label so far: `trend` once past that, `neutral`
+  once the other side extends; `inside the initial balance` after an open
+  `inside the prior value area` has the edges as its levels (the middle is
+  a read against); `neutral` is two-sided. With 80% or
   more of the ADR used, the room left is small: say so (a read against).
 - **Day so far line** (code, RTH, SO FAR): write its printed word in your read (`directional up|down`,
-  `rotational`, `mixed up|down`, `too early`), never a paraphrase. It describes the RTH morning so far (its
+  `rotational`, `mixed up|down`, `too early`, `unknown`), never a paraphrase. It describes the RTH morning so far (its
   bars since 09:30), never the rest: on 56 recorded days it matched the
   09:30-12:00 day, but its read of the rest of the morning was a coin flip
   (AUC 0.56/0.48/0.52/0.48 at 09:45/10:15/10:45/11:15 on 736 days out of
@@ -38,13 +40,12 @@ description: Use when deciding a cycle - the premarket plan, the news, and the d
   recent bars. The read: efficiency (net move / the
   bars' summed range) x sqrt(bars), one scale all morning:
   - `directional up|down`: 0.75+: one-way so far.
-  - `rotational`: under 0.34: back and forth so far (many RTH VWAP
-    crosses agree).
+  - `rotational`: under 0.34: back and forth so far.
   - `mixed up|down`: between: neither yet.
   - `too early (a read from 10 bars)`: no read. Reads on few bars are
     mostly noise: trust the word from about 10:15 ET.
   The day's move is the `Trend declared?` line's; range in ADR
-  `today.rangeVsAdr`; the IB day type above.
+  `today.rangeVsAdr`.
 - **RTH volatility** (beside the regime's word): the last 30 min's bar
   range vs the same minutes on prior sessions (`high` 1.33x+, `low`
   0.75x-). The regime's word compares ATR(14) with its last 100 bars,
@@ -53,7 +54,7 @@ description: Use when deciding a cycle - the premarket plan, the news, and the d
 ## Examples
 
 ```text
-trend day up, 85% ADR used -> little room left: a read against
+trend up, 85% ADR used -> little room left: a read against
 Day so far: rotational (x sqrt(bars) 0.21), RTH VWAP crosses 12 -> Day: rotational, x sqrt(bars) 0.21
 Day so far: directional down (x sqrt(bars) 1.55) -> Day: directional down, x sqrt(bars) 1.55 (a description, not a forecast)
 ```
