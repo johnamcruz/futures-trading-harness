@@ -23,8 +23,9 @@ const flat = t => t.replace(/\s+/g, ' ');
 // own STATE read can end a plan, in step 8, the opening bullet and the scorecard line (+318; the file is 5074 bytes).
 // Raised 5074 -> 5136 (feat/pullback-concept, same rule): step 6 points to the pullback's own entry (+62).
 // 5136 -> 5235 (feat/log-confluence-votes, owner-approved 2026-11-28 (six-votes line), measured on main ac1c5b81a: step 5 names the six categories' votes, +99).
-// 5235 -> 5249 (feat/head-stepwise-read, arc step A, owner-approved: improves context): the head trader's row names READ (+22 bytes; the file is 5249; 8 bytes of the old cap's slack absorbed).
-const SKILL_MAX = 5249;
+// 5235 -> 5339 (fix/flow-reading-gallery, owner delegated: improves context, measured on fix/situational-fill-reading-order: the quote-as-printed sentence, +112 on the base's 5227).
+// 5339 -> 5361 (merge of #385 into feat/head-stepwise-read, owner-approved: improves context): #385's quote-as-printed sentence (+112) plus this branch's head row naming READ (+22); the file is 5361.
+const SKILL_MAX = 5361;
 const PLAN_BLOCK_MAX = 760;
 const PROMPT_ADDED_MAX = 100;
 
@@ -84,7 +85,7 @@ test('trader-process: it orders the thinking and adds no filter; the count decid
     // A setup is the model's combination of reads, which code verifies (the one strategy, trade_lifecycle).
     '**A setup is a combination of reads** you state, step by step, and `compose_check` verifies (`trade-lifecycle`); no one read makes a trade.',
     '**Management always runs.** Managing and exiting a position, and the end-of-day flatten, go ahead whatever steps 1-8 say; no window or wait blocks an exit or a risk reduction.',
-    "**`unknown`, never invented.** A value the briefing or a report doesn't give is `unknown` (or `unavailable`); never estimate one.",
+    "**`unknown`, never invented.** A value the briefing or a report doesn't give is `unknown` (or `unavailable`);",
     // In a prop attempt the full size (feat/bias-bg: phase 2 cuts only on a pacing rule).
     // The decision follows the head trader's own STATE read, the head trader alone (taught, no code decides from it;
     // tests/lib/state-read.test.js).

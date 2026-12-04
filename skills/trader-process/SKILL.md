@@ -22,7 +22,7 @@ It adds no filter and no veto:
   end-of-day flatten, go ahead whatever steps 1-8 say; no window or wait
   blocks an exit or a risk reduction.
 - **`unknown`, never invented.** A value the briefing or a report doesn't
-  give is `unknown` (or `unavailable`); never estimate one.
+  give is `unknown` (or `unavailable`); quote it as printed, never invent or estimate one (an R, a slope, a tag); arithmetic the skills prescribe on printed numbers stays.
 
 ### The steps
 
