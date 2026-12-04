@@ -11,6 +11,7 @@ const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const B = require('../../scripts/lib/prompt-budget');
+const { LISTS } = require('../../scripts/lib/prompt-budget-items');
 const HS = require('../../scripts/lib/harness-sync');
 const { parseFrontmatter } = require('../../scripts/lib/frontmatter');
 const { REQUIRED_FOR_ENTRY } = require('../../scripts/lib/trading/skills-loaded');
@@ -51,6 +52,14 @@ test('measure: each watched skill by its kind (a body, or the whole file), and t
   const SS = require('../../scripts/lib/situational-skills');
   for (const [name, key] of Object.entries(B.SECTIONS)) assert.strictEqual(m[`section/${name}`], Buffer.byteLength(SS.sectionOf(ROOT, SS.SECTIONS[key]).replace(/\s+/g, ' ')), name);
   assert.deepStrictEqual(Object.keys(B.SECTIONS), ['flow-reading']);
+});
+
+test('prompt-measure: run on a tree it prints the items as JSON; the items file is the lists B exports', () => {
+  const r = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'lib', 'prompt-measure.js'), ROOT], { encoding: 'utf8', maxBuffer: Infinity });
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.deepStrictEqual(JSON.parse(r.stdout), B.measure(ROOT));
+  assert.strictEqual(B.PATHS, LISTS.PATHS);
+  assert.strictEqual(B.HEAD, LISTS.HEAD);
 });
 
 test('the lists: the every-cycle skills are the gate\'s plus the three the head trader always reads', () => {

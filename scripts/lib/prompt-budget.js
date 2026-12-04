@@ -34,7 +34,7 @@ const PROBE = path.join(__dirname, 'prompt-measure.js');
  */
 function measure(root) {
   const r = spawnSync(process.execPath, [PROBE, root], { cwd: root, encoding: 'utf8', maxBuffer: Infinity });
-  if (r.status !== 0) throw new Error(`the prompts of ${root} can't be measured: ${(r.stderr || r.error || r.status).toString().trim().split('\n').slice(-3).join(' | ')}`);
+  if (r.status !== 0) throw new Error(`the prompts of ${root} can't be measured: ${(r.stderr || r.error || r.status).toString().trim().replace(/\s*\n\s*/g, ' | ')}`);
   return JSON.parse(r.stdout);
 }
 
@@ -96,7 +96,7 @@ function baseSizes(repo, ref = 'origin/main', { tmp = os.tmpdir() } = {}) {
     if (tar.status !== 0) throw new Error(`the base ${base} can't be unpacked: ${String(tar.stderr || '').trim()}`);
     return measure(dir);
   } finally {
-    try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 }); } catch { /* a leftover temp dir never hides the real error */ }
+    try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* a leftover temp dir never hides the real error */ }
   }
 }
 
