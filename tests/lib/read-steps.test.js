@@ -206,7 +206,9 @@ test('read-steps: trade-session step 3 teaches the no-side form once and the pri
   const form = 'Lean: none inside bias none, <fact>';
   assert.strictEqual(step3.split(form).length - 1, 1, 'in step 3, once');
   const taught = step3.split('\n').find(l => l.includes(form));
-  for (const w of ['no side', 'no side yet', '<side> only', 'Prop attempt', 'Trend rule', 'Lean it or none', "else the Trend rule's side"]) assert.ok(taught.includes(w), w);
+  for (const w of ['no side', 'no side yet', '<side> only', '`inside bias <side>` or none', 'The Trend rule says what may enter']) assert.ok(taught.includes(w), w);
+  assert.ok(!/prop attempt/i.test(taught), 'no prop condition: the card never prints it');
+  assert.ok(taught.length < 150, 'short');
   const files = [];
   for (const d of ['skills', 'agents', 'rules']) {
     const walk = dir => fs.readdirSync(dir, { withFileTypes: true }).forEach(e => (e.isDirectory() ? walk(path.join(dir, e.name)) : files.push(path.join(dir, e.name))));
