@@ -161,3 +161,27 @@ test('read-steps: a Lean that opens with unknown does not get past the bias chec
   assert.strictEqual(swap('Lean', 'unknown').complete, false);
   assert.strictEqual(swap('At level', 'unknown (no values)').complete, true, 'unknown stays legitimate where the template allows it');
 });
+
+test('read-steps: Lean accepts "inside the bias" and a none inside a bias with no side; a lean without the form or a fact stays uncited', () => {
+  const lean = t => swap('Lean', t);
+  assert.strictEqual(lean('none inside bias none, 4h and 1h range, no 15m setup').steps.lean.status, 'cited');
+  assert.strictEqual(lean('none inside bias none, 4h and 1h range, no 15m setup').complete, true);
+  assert.strictEqual(lean('long inside the bias long, reclaim held 3').steps.lean.status, 'cited');
+  assert.strictEqual(lean('long inside the bias long, reclaim held 3').complete, true);
+  assert.strictEqual(lean('none inside the bias neutral, no BOS 3').steps.lean.status, 'cited');
+  assert.strictEqual(lean('short inside the bias long, prior VAH held 3').steps.lean.status, 'against');
+  assert.strictEqual(lean('short inside bias long, VWAP').steps.lean.status, 'against');
+  assert.strictEqual(lean('none inside bias none').steps.lean.status, 'uncited', 'no fact');
+  assert.strictEqual(lean('none').steps.lean.status, 'uncited');
+  assert.strictEqual(lean('none; 15m down and trend declared short, but 4h and 1h range, so bias none').steps.lean.status, 'uncited', 'no inside-bias form');
+});
+
+test('read-steps: the no-side Lean form is taught once, in trade-session only', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const root = path.join(__dirname, '..', '..', 'skills');
+  const form = 'Lean: none inside bias none, <fact>';
+  const hits = fs.readdirSync(root).filter(d => fs.existsSync(path.join(root, d, 'SKILL.md'))
+    && fs.readFileSync(path.join(root, d, 'SKILL.md'), 'utf8').includes(form));
+  assert.deepStrictEqual(hits, ['trade-session']);
+});

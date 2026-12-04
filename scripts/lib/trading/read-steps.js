@@ -16,7 +16,7 @@
  *            empty    the label alone, or the template's `<...>` placeholder left in
  *            unknown  opens with `unknown` (a legitimate answer: the briefing may not print it)
  *            uncited  a line that cites no fact: no number, or (Day) not opening with a printed day word as a whole word,
- *                     (Lean) no long, short or none with its `inside bias <side>` clause and a fact
+ *                     (Lean) no long, short or none with its `inside bias <side>` (or `inside the bias`) clause and a fact
  *            against  a Lean long or short that is not the stated bias's side (never counter); none is allowed against any bias
  *            cited    the line cites a number (a value, a time, a price) or, for Lean, a structure or level word
  *   complete every step present as unknown or cited (never against), in order, the Day line carrying its matches or
@@ -57,7 +57,7 @@ function statusOf(step, body) {
   if (step.key !== 'lean' && /^[*_`\s]*unknown\b/i.test(b)) return 'unknown';
   if (step.key === 'day') return DAY_WORDS.some(w => new RegExp(`^${w}\\b`, 'i').test(b)) && /\d/.test(b) ? 'cited' : 'uncited';
   if (step.key === 'lean') {
-    const m = /^[*_`\s]*(long|short|none)\b[^;]*?\binside bias (long|short|neutral|none)\b/i.exec(b);
+    const m = /^[*_`\s]*(long|short|none)\b[^;]*?\binside (?:the )?bias (long|short|neutral|none)\b/i.exec(b);
     if (!m || !(/\d/.test(b) || LEVEL_WORDS.test(b))) return 'uncited';
     const [lean, bias] = [m[1].toLowerCase(), m[2].toLowerCase()];
     return lean !== 'none' && lean !== bias ? 'against' : 'cited';
