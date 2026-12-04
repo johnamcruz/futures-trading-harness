@@ -715,9 +715,10 @@ test('trade-session split: no head-trader path reads more than the base\'s every
 // fix/decisive-against-one-wording (merged on #388/#389): the risk-manager and market-structure prompts carry the one decisive-against rule (risk-manager +34, measured).
 // fix/reviewer-knows-the-runners-exit (learning-loop audit PR 1a; a later PR replaces these literals with base-measured ceilings), measured on main 2e51b6898:
 // trade-reviewer 9400 -> 10345 (+945, full and index: the runner's-exit step, the lesson rule, the read:<name> mistake tag taught once, the stale lines corrected); every other role unchanged.
+// fix/reviewer-knows-the-runners-exit (owner-approved: stops teaching a wrong lesson): the reviewer prompt carries the runner exit sentence and the closed tag vocabulary (+1399), the risk manager and trade-executor carry the journal_read reminder; measured. (chore/prompt-size-ceilings-from-the-base replaces these literals.)
 const ROLE_PROMPTS = {
-  full: { 'market-structure-analyst': 125210, 'news-calendar-analyst': 11093, 'risk-manager': 96869, 'strategy-researcher': 25726, 'trade-executor': 30751, 'trade-reviewer': 10345, 'trend-momentum-analyst': 83255, 'volume-liquidity-analyst': 66416 },
-  index: { 'market-structure-analyst': 54771, 'news-calendar-analyst': 11093, 'risk-manager': 82757, 'strategy-researcher': 25726, 'trade-executor': 30740, 'trade-reviewer': 10345, 'trend-momentum-analyst': 50738, 'volume-liquidity-analyst': 49500 },
+  full: { 'market-structure-analyst': 125210, 'news-calendar-analyst': 11093, 'risk-manager': 97061, 'strategy-researcher': 25726, 'trade-executor': 30825, 'trade-reviewer': 10799, 'trend-momentum-analyst': 83255, 'volume-liquidity-analyst': 66416 },
+  index: { 'market-structure-analyst': 54771, 'news-calendar-analyst': 11093, 'risk-manager': 82875, 'strategy-researcher': 25726, 'trade-executor': 30814, 'trade-reviewer': 10799, 'trend-momentum-analyst': 50738, 'volume-liquidity-analyst': 49500 },
 };
 
 test('trade-session split: no role prompt grows, in full or index mode, and no role lists a piece', () => {
