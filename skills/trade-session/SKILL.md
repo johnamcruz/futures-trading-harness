@@ -121,7 +121,7 @@ decision is line 8). Each line cites what the briefing prints, or
 
 ```text
 READ:
-Day: <directional up|directional down|mixed up|mixed down|rotational|too early|unknown>, <its printed numbers>; Market state class <class>, <matches|differs>
+Day: <directional up|directional down|mixed up|mixed down|rotational|too early|unknown>, <its printed numbers>, opening type if printed; Market state class <class>, <matches|differs>
 At level: <flow value, its bar, against price | unknown>
 Lean: <long|short|none> inside bias <side>, <why>
 unknown: <what the briefing does not show | none>
@@ -137,6 +137,7 @@ row of the table below. At level: the broker's values at the level in
 play, against price (`flow-reading`); never a trigger or a veto. Lean is
 toward the setup, never the decision: `compose_check` and PLAN line 8
 decide, inside the 4h/1h bias; never counter.
+Bias `<side> only`: `inside bias <side>` or none. `no side`/`no side yet`: `Lean: none inside bias none, <fact>`. The Trend rule says what may enter.
 
 Last line of the PLAN block, every PLAN, an open trade's too: the frames
 are your own read from the bars and facts, not the labels copied (a label
