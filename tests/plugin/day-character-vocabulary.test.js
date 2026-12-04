@@ -168,3 +168,30 @@ test('gap: the volume analyst\'s step 3 named the regime\'s session count with n
   const body = parseFrontmatter(read('agents/volume-liquidity-analyst.md')).body;
   assert.doesNotMatch(body, /sessionVwapCrosses|session count/);
 });
+
+// Step B (curriculum step 3): the printed `directional` word is the day's character now; the IB label never vetoes it.
+const dirBullet = () => { const t = flat(read(DC)); const i = t.indexOf('- `directional up|down`'); return t.slice(i, t.indexOf('- `rotational`', i)); };
+
+test('gap: the `directional up|down` bullet never said the word is the day\'s character; it says so from 10:15 and keeps it while the word holds', () => {
+  const b = dirBullet();
+  assert.match(b, /the day's character now is one-sided that way/);
+  assert.match(b, /from 10:15 ET and keep it while the word holds/);
+});
+
+test('gap: the IB label vetoed the printed word (121 of 245 missed checkpoints); the labels the code prints never cancel it', () => {
+  const b = dirBullet();
+  assert.ok(dayType(110, 100, 112, 100).startsWith('normal variation') && dayType(110, 100, 109, 101) === 'inside the initial balance');
+  assert.match(b, /`normal variation`, `inside the initial balance` or no IB yet never cancel it/);
+});
+
+test('gap: the character has an end; it drops when the word turns a word the code prints for a two-sided morning', () => {
+  const b = dirBullet();
+  assert.ok(printedWords().has('mixed up') && printedWords().has('rotational'));
+  assert.match(b, /Drop it the cycle the word turns `mixed up\|down` or `rotational`/);
+});
+
+test('gap: the example carried "(a description, not a forecast)", which the model quoted as its veto; it is gone', () => {
+  const ex = read(DC).slice(read(DC).indexOf('## Examples'));
+  assert.doesNotMatch(flat(ex), /a description, not a forecast/);
+  assert.match(ex, /-> Day: directional down, x sqrt\(bars\) 1\.55\n/);
+});
