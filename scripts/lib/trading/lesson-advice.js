@@ -18,7 +18,7 @@
  * 28 lessons of a real replay were exit, target or stop steers), and no text filter holds. What reaches the trader is
  * the closed vocabulary only, as tags and counts: a lesson shows its day, its record and its allowed content tags
  * (adviceText without `prose`), a mistake shows as "<tag> in N of the last M reviewed trades". The allowed tags are
- * chased, no-stop, rule-break, read:<name> (name from READS_ALLOWED: the state read's cites and the stop run),
+ * chased, no-stop, rule-break, read:<name> (name from READS_ALLOWED: the STATE read's cites and the stop run),
  * decision:<x> (x from DECISIONS) and the loss-streak tags, each also as mistake:<form>; context is a loaded strategy's
  * setup:, a regime: word, a contract root and number-form evidence tags (n:, sample:, E:, evidence:). Any other tag
  * drops the lesson, a lesson with no content tag is dropped, a setup/regime/evidence tag with a free value is dropped
@@ -48,7 +48,7 @@
 const { zonedParts, MARKET_TZ } = require('./clock');
 const { entryTime, reviewResult } = require('./journal');
 const { specFor } = require('./contracts');
-const { CITES } = require('./state-read');
+const { READ_CITES } = require('./read-cites');
 
 const MIN_PLANS = require('../tunables').runner().prompt.lessonMinPlans; // config/runner.json
 
@@ -74,8 +74,8 @@ function lessonDay(entry) {
 const TAUGHT_MISTAKES = Object.freeze(['chased', 'no-stop', 'rule-break']);
 /** The decisions a decision:<x> tag may name: entry and decision words only, none about an exit or a size. */
 const DECISIONS = Object.freeze(['take', 'wait', 'pass', 're-entry', 'early-entry', 'late-entry', 'fade', 'retest', 'reclaim', 'confirm']);
-/** The reads a read:<name> tag may name: the state read's own cites (state-read.js CITES, their one home) and the stop run. */
-const READS_ALLOWED = Object.freeze([...Object.keys(CITES), 'stop-run', 'stop-hunt']);
+/** The reads a read:<name> tag may name: the state read's own cites (read-cites.js READ_CITES, their one home) and the stop run. */
+const READS_ALLOWED = Object.freeze([...Object.keys(READ_CITES), 'stop-run', 'stop-hunt']);
 const EVIDENCE_TAG = /^(?:(?:n|sample):\d+|E:[+-]?\d+(?:\.\d+)?R?|evidence:(?:n=)?\d+)$/i;
 const EVIDENCE_PREFIX = /^(?:n|sample|E|evidence):/i;
 let strategyNames = null;
