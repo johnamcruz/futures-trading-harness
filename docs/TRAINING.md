@@ -2548,6 +2548,42 @@ is blocked. The policy's sizing, exit and multipliers (the account's
 branch and a PR body draft with the keep rule's table. Nothing is pushed or
 merged, and no document is edited outside the candidate's own tree.
 
+### Judging a lesson on the combine first
+
+`node scripts/lesson-accept.js --input <pairs.json> --account <name> [--json]`
+(`scripts/lib/learning/lesson-acceptance.js`) is the acceptance function of a
+candidate change (a lesson set, a skill edit, a policy variant) against its
+baseline on the same full days. It is a report for the loop and a person: no
+gate that trades reads it. The objective is passing a combine by a profitable
+read, so it reads in this order, and a later measure never rescues an earlier
+one:
+
+1. **Vetoes.** A blow added on the candidate's side, or risk raised (on a
+   matched entry a larger size or initial risk, from the R ledger above; an
+   entry the baseline did not take larger than the baseline's largest), rejects.
+2. **Combine attempts** (pass rate, days to pass): the keep rule itself
+   (`model-verifier.js` `decide`, with `decisions: false`), over `pairRuns`
+   of the two runs, with the attempt count.
+3. **Net $ and the deepest drawdown** against the account's max loss (read
+   from `ACCOUNT.md`).
+4. **Leading read measures** (trends caught, share of their R kept, chop
+   entries): a harm rejects; a gain alone is "leading only".
+5. **Four-outcome counts**: diagnostics, never decisive.
+
+The claims ladder (every number is config, `screen.minPairs` and
+`keepRule.minBlocks`; nothing is stated in code): `none` under the screen's
+minimum of paired sessions; `no-harm-screen` with no harm seen (may be shown
+in practice-train runs marked `screened`, never in a judging run or live);
+`improves` only on full-day windows of at least `(minBlocks + 1)` x the
+account's sessions (90 for 30) kept by the keep rule; `promotable-evidence`
+only when the candidate's out-of-sample result (a recorded held-out look made
+elsewhere) also passes the frozen promotion gate, which the module imports and
+never restates. Fail closed: unpaired or differing days, a trade with no
+recorded initial risk, an unfinished round trip, a sealed day, a reserved day
+(`learning.reserved`, once the schedule names any), a lesson's own source day
+or an unreadable field refuses the whole comparison with reasons; nothing is
+estimated.
+
 ## 7. Sealed test and final
 
 - **The budgets.** Test (2025) has 3 judging looks and final (2026) has 1.
