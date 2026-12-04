@@ -2688,17 +2688,32 @@ How it's enforced:
 
 No prompt or skill size is written in a test. `scripts/lib/prompt-budget.js`
 measures the head trader's prompt (opencode's index mode), each role's prompt in
-full and index mode, the head trader's reading paths and per-cycle load, and the
-watched skills, on the working tree and on the base branch's tree (`git archive`
-of `git merge-base HEAD origin/main`; an unreadable base fails closed, so CI
-fetches full history). `tests/plugin/prompt-budget.test.js` fails when an item
-grows past `max(base * (1 + prompt.maxGrowthPct / 100), base + prompt.growthFloorBytes)`
-or passes an absolute ceiling (`prompt.headMaxBytes` for the head prompt,
-`prompt.rolesMaxBytes` for each role, whose larger mode must fit), all in
-`config/runner.json`. Growth is deliberate: a change that needs more raises the
-one key in its diff, with its reason in the pull request. The ceilings are the
-measured sizes plus about 5% (a ceiling is a context budget, not a record of
-history). A role with no ceiling fails.
+full and index mode, the head trader's reading paths and per-cycle load, the
+watched skills and the quoted flow section, on the working tree and on the base
+branch's tree: `git archive` of `git merge-base HEAD origin/main`, each measured
+in a child process by that tree's own code and data (`scripts/lib/prompt-measure.js`),
+so a change to the code that builds a prompt (the head's `CORE` list, a
+generator) is seen too. An unreadable or unmeasurable base fails closed, so CI
+fetches full history. `tests/plugin/prompt-budget.test.js` fails when:
+
+- **An item grows over the base without approval.** There is no tolerance.
+  Growth is a deliberate entry in `config/runner.json`
+  `prompt.approvedGrowth`: `"<item>": { "base": <the base's size>, "max": <the
+  new size>, "why": "<one line>" }`. It is honoured only while the base's size
+  is exactly `base`, so it expires once the change merges (the next base
+  differs); a test notes a stale entry, to delete. An entry naming an item that
+  is not measured fails. The map starts empty.
+- **An item passes its ceiling**, or has none: `prompt.headMaxBytes`,
+  `prompt.rolesMaxBytes` (`full` and `index`, by role) and
+  `prompt.itemsMaxBytes` (paths, the per-cycle load, skills, sections). Each is
+  the measured size plus 2%, rounded up to 100 bytes (about 1.8 KB on the head
+  prompt, up to 2.6 KB on the rest): a context budget, not a history. A change
+  that needs more than its headroom raises that ceiling in its diff, with its
+  approval entry.
+
+The budget keys are test-only but live in the runner's config, so a mistyped one
+is a runtime config error and every change to them changes the runner's config
+fingerprint (accepted).
 
 ## Tuning plan (stages 1 and 2)
 

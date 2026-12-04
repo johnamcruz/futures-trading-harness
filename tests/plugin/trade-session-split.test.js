@@ -433,6 +433,8 @@ const PATHS = require('../../scripts/lib/prompt-budget').PATHS;
 test('trade-session split: the worst head-trader path is the entry path, and AGENTS.md lists every piece', () => {
   const B = require('../../scripts/lib/prompt-budget');
   const m = B.measure(ROOT);
+  // The paths' pieces are the split's pieces, no more and no fewer.
+  assert.deepStrictEqual([...new Set(Object.values(PATHS).flat())].sort(), [...PIECES].sort());
   const table = Object.keys(PATHS).map(name => ({ name, now: m[`path/${name}`] }));
   // The worst path is the largest: every piece but the lean cycle's and an open position's.
   assert.strictEqual(table.reduce((a, b) => (b.now > a.now ? b : a)).name, 'worst entry');

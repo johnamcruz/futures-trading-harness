@@ -213,9 +213,12 @@ const RUNNER = {
     sessionStartLessons: int(0), sessionStartLessonChars: int(1), reportMaxText: int(1), trackRecordMinSlice: int(1), lessonMinPlans: int(1),
     trackRecordLiveSlice: int(1), instinctsMinSetupTrades: int(1), instinctsRecentReviews: int(1), reviewedTrades: int(1), feedbackMinTrades: int(4), feedbackRecordGroups: int(1), valuesPerStrategy: int(1), brokerFieldsKept: int(1),
     brokerFieldsBytes: int(1), brokerFieldChars: int(1), brokerFieldsShown: int(1), cycleDataMaxBytes: int(1), situationalSkillBytes: int(0), maxPromptBytes: int(1),
-    // The prompt size budget (prompt-budget.js, tests/plugin/prompt-budget.test.js): growth over the base branch's size, a floor for small
-    // items, and the absolute ceilings (the head prompt, each role's prompt in its larger mode). Raised on purpose, in the diff.
-    maxGrowthPct: pos(100), growthFloorBytes: int(0), headMaxBytes: int(1), rolesMaxBytes: record(int(1)),
+    // The prompt size budget (prompt-budget.js, tests/plugin/prompt-budget.test.js): the absolute ceilings (the head prompt; each role's
+    // prompt by mode; every other measured item), and approvedGrowth: item -> { base, max, why }, an entry that lets an item grow past
+    // the BASE branch's size up to max, honoured only while the base's size is exactly `base` (it expires once the base moves).
+    headMaxBytes: int(1), rolesMaxBytes: { full: record(int(1)), index: record(int(1)) }, itemsMaxBytes: record(int(1)),
+    approvedGrowth: record(shapes.custom(v => ((v && typeof v === 'object' && !Array.isArray(v) && Number.isInteger(v.base) && v.base >= 0 && Number.isInteger(v.max) && v.max >= v.base
+      && typeof v.why === 'string' && v.why.trim() && Object.keys(v).length === 3) ? null : 'an object { base: whole number, max: whole number >= base, why: a line saying why }'), 'a growth approval { base, max >= base, why }')),
     // The prompt-cache lifetimes a harness run may ask for, each value's minutes (prompt-cache-ttl.js).
     cacheTtlMinutes: record(int(1)),
   },
@@ -409,8 +412,10 @@ const BUILT_IN = deepFreeze({
       sessionStartLessons: 10, sessionStartLessonChars: 300, reportMaxText: 8000, trackRecordMinSlice: 10, lessonMinPlans: 10,
       trackRecordLiveSlice: 5, instinctsMinSetupTrades: 3, instinctsRecentReviews: 30, reviewedTrades: 10, feedbackMinTrades: 5, feedbackRecordGroups: 6, valuesPerStrategy: 6, brokerFieldsKept: 3,
       brokerFieldsBytes: 1200, brokerFieldChars: 250, brokerFieldsShown: 11, cycleDataMaxBytes: 48000, situationalSkillBytes: 93514, maxPromptBytes: 126976,
-      maxGrowthPct: 3, growthFloorBytes: 200, headMaxBytes: 94000,
-      rolesMaxBytes: { 'market-structure-analyst': 132000, 'news-calendar-analyst': 12000, 'risk-manager': 102000, 'strategy-researcher': 27000, 'trade-executor': 33000, 'trade-reviewer': 10000, 'trend-momentum-analyst': 88000, 'volume-liquidity-analyst': 70000 },
+      headMaxBytes: 92000,
+      rolesMaxBytes: {full:{'market-structure-analyst':127800,'news-calendar-analyst':11400,'risk-manager':98900,'strategy-researcher':26300,'trade-executor':31400,'trade-reviewer':9600,'trend-momentum-analyst':85000,'volume-liquidity-analyst':67800},index:{'market-structure-analyst':55900,'news-calendar-analyst':11400,'risk-manager':84500,'strategy-researcher':26300,'trade-executor':31400,'trade-reviewer':9600,'trend-momentum-analyst':51800,'volume-liquidity-analyst':50500}},
+      itemsMaxBytes: {'path/full cycle, no candidate':94900,'path/lean cycle':82600,'path/managing a position':89000,'path/worst entry':103900,'head-cycle-load':42300,'skill/trader-process':5500,'skill/flow-reading':11600,'skill/take-profit':3500,'skill/gex-regime':4100,'skill/broker-bar-fields':1600,'skill/displacement':7800,'section/flow-reading':2100},
+      approvedGrowth: {},
       cacheTtlMinutes: { '5m': 5, '1h': 60 },
     },
     session: {

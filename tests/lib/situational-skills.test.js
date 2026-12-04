@@ -299,7 +299,8 @@ test('the Pullback line embeds pullback-vs-reversal, flat with entries allowed o
 
 test('the flow reading-order section sits in its stage, after the day\'s bias and location and before the structure skills: a tight budget keeps it and names the structure skills', () => {
   const bytes = Buffer.byteLength(SS.sectionOf(ROOT, SS.SECTIONS.flow));
-  assert.ok(bytes > 1000 && bytes < 3000, `the section is the reading order only: ${bytes} bytes`);
+  const whole = fs.statSync(path.join(ROOT, 'skills', SS.SECTIONS.flow.skill, 'SKILL.md')).size;
+  assert.ok(bytes > 0 && bytes < whole / 2, `the section is the reading order only, not the skill: ${bytes} of ${whole} bytes`); // its own size: tests/plugin/prompt-budget.test.js
   const facts = [
     { id: 'structure', stage: 'structure', skills: ['bos-vs-choch', 'pullback-vs-reversal'], why: 'structure' },
     { id: 'flow', stage: 'flow', section: 'flow', why: 'flow' },

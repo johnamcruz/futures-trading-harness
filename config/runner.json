@@ -110,19 +110,44 @@
     "cycleDataMaxBytes": 48000,
     "situationalSkillBytes": 93514,
     "maxPromptBytes": 126976,
-    "maxGrowthPct": 3,
-    "growthFloorBytes": 200,
-    "headMaxBytes": 94000,
+    "headMaxBytes": 92000,
     "rolesMaxBytes": {
-      "market-structure-analyst": 132000,
-      "news-calendar-analyst": 12000,
-      "risk-manager": 102000,
-      "strategy-researcher": 27000,
-      "trade-executor": 33000,
-      "trade-reviewer": 10000,
-      "trend-momentum-analyst": 88000,
-      "volume-liquidity-analyst": 70000
+      "full": {
+        "market-structure-analyst": 127800,
+        "news-calendar-analyst": 11400,
+        "risk-manager": 98900,
+        "strategy-researcher": 26300,
+        "trade-executor": 31400,
+        "trade-reviewer": 9600,
+        "trend-momentum-analyst": 85000,
+        "volume-liquidity-analyst": 67800
+      },
+      "index": {
+        "market-structure-analyst": 55900,
+        "news-calendar-analyst": 11400,
+        "risk-manager": 84500,
+        "strategy-researcher": 26300,
+        "trade-executor": 31400,
+        "trade-reviewer": 9600,
+        "trend-momentum-analyst": 51800,
+        "volume-liquidity-analyst": 50500
+      }
     },
+    "itemsMaxBytes": {
+      "path/full cycle, no candidate": 94900,
+      "path/lean cycle": 82600,
+      "path/managing a position": 89000,
+      "path/worst entry": 103900,
+      "head-cycle-load": 42300,
+      "skill/trader-process": 5500,
+      "skill/flow-reading": 11600,
+      "skill/take-profit": 3500,
+      "skill/gex-regime": 4100,
+      "skill/broker-bar-fields": 1600,
+      "skill/displacement": 7800,
+      "section/flow-reading": 2100
+    },
+    "approvedGrowth": {},
     "cacheTtlMinutes": { "5m": 5, "1h": 60 }
   },
   "session": {

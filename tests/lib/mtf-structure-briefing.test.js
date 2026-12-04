@@ -107,7 +107,7 @@ const DISPLACEMENT_TESTS = {
   'tests/lib/displacement-real.test.js': '150f21a67e5ece411e16788eaae3056277bfa63e51fa044738d715316bc6b91a',
   'tests/lib/displacement.test.js': '4fc542ca93e70e39b3bbddbc78d848c2e721ee6e08bd675898f4780fba8388b0',
   'tests/plugin/displacement-readers.test.js': '69d2e23f6a90aed05af99d3a6c29399aca37f00299ef04f8e04d2e79ccd7ec2e',
-  'tests/plugin/displacement-skill.test.js': 'a1288c53dfec34b2e6bf819e2c7e5319817ae6d0d6fe08acf13d5d0c68eafb93',
+  'tests/plugin/displacement-skill.test.js': '46dbea4192a54933aa632197272b46e4a3c4161da01516bf023b99f120efa9a0',
 };
 
 test('B1: the runner holds more 3m bars than the read needs (4,400, the 4h level\'s depth), so the read gets its depth from the bars every reader already gets; the 4h level is warm on the runner\'s window', () => {
