@@ -482,7 +482,8 @@ const OLD_AGENTS_MD = 24466;
 // fix/read-lean-no-side (merged on #389, owner-approved: improves context): the READ's one-line Lean form for Bias `<side> only` / `no side` (+150 in trade-session, measured on main 7752d6cb6+#389).
 // feat/day-character-from-the-word (owner rule: raise a pin when it improves context; +292 is the measured need of the worst path): day-context's
 // `directional up|down` bullet says the printed word is the day's character from 10:15 and when it drops (+300), net of the example's "(a description, not a forecast)" (-8 on the file; +292 measured).
-const RAISED = 154 + 130 + 1625 + 336 + 382 + 939 + 843 + 1621 + 138 + 146 + 144 + 202 + 188 + 179 + 636 + 1757 + 190 + 150 + 292;
+// feat/no-one-sided-call-on-weak-word (same rule; +194 is the measured need of the worst path): day-context's `rotational`, `mixed up|down` and `too early` bullets say what each allows: no one-sided call.
+const RAISED = 154 + 130 + 1625 + 336 + 382 + 939 + 843 + 1621 + 138 + 146 + 144 + 202 + 188 + 179 + 636 + 1757 + 190 + 150 + 292 + 194;
 const EVERY_CYCLE = ['multi-timeframe-analysis', 'strategy-library', 'strategy-scan', 'strategy-gate-checks', 'trader-process', 'htf-to-ltf', 'autonomous-trading'];
 const PATHS = {
   'full cycle, no candidate': ['role-round', 'setup-judgment', 'day-context'],

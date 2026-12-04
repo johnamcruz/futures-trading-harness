@@ -43,12 +43,13 @@ description: Use when deciding a cycle - the premarket plan, the news, and the d
     now is one-sided that way. Say it from 10:15 ET and keep it while the
     word holds; `normal variation`, `inside the initial balance` or no IB
     yet never cancel it (`trend up|down` rarely prints before 12:00). Drop
-    it the cycle the word turns `mixed up|down` or `rotational` (two-sided now).
-  - `rotational`: under 0.34: back and forth so far. RTH VWAP crosses: many
+    it the cycle the word turns `mixed up|down` or `rotational` (no one-sided call then).
+  - `rotational`: under 0.34: two-sided so far: back and forth. RTH VWAP crosses: many
     = rotation, few = trend; corroboration, never a trigger.
-  - `mixed up|down`: between: neither yet.
-  - `too early (a read from 10 bars)`: no read. Reads on few bars are
-    mostly noise: trust the word from about 10:15 ET.
+  - `mixed up|down`: between: no one-sided call yet; a lean that way needs a printed fact
+    (the extension past the IB, closes outside prior value) and is not the day's character.
+  - `too early (a read from 10 bars)`: no one-sided day call yet: say `too early`.
+    Reads on few bars are mostly noise: trust the word from about 10:15 ET.
   The day's move is the `Trend declared?` line's; range in ADR
   `today.rangeVsAdr`.
 - **RTH volatility** (beside the regime's word): the last 30 min's bar

@@ -195,3 +195,40 @@ test('gap: the example carried "(a description, not a forecast)", which the mode
   assert.doesNotMatch(flat(ex), /a description, not a forecast/);
   assert.match(ex, /-> Day: directional down, x sqrt\(bars\) 1\.55\n/);
 });
+
+// Step B2: on chop mornings the branch arm's one-sided calls on a non-`directional` printed word (11 of 60 replicates) read the IB extension,
+// where price sits or the net move over the word. The weaker words say what they allow: no one-sided call.
+const bullet = (from, to) => { const t = flat(read(DC)); const i = t.indexOf(from); return t.slice(i, t.indexOf(to, i + 1)); };
+const rotBullet = () => bullet('- `rotational`', '- `mixed up|down`');
+const mixedBullet = () => bullet('- `mixed up|down`', '- `too early');
+const earlyBullet = () => bullet('- `too early', 'The day\'s move is');
+
+test('gap: `rotational` did not say it is two-sided; it is two-sided so far', () => {
+  assert.match(rotBullet(), /under 0\.34: two-sided so far: back and forth/);
+});
+
+test('gap: `mixed up|down` was "neither yet" (read as a lean to call); it is no call yet, a lean only on a printed fact', () => {
+  const b = mixedBullet();
+  assert.match(b, /between: no one-sided call yet/);
+  assert.match(b, /a lean that way needs a printed fact \(the extension past the IB, closes outside prior value\) and is not the day's character/);
+  assert.doesNotMatch(b, /neither yet/);
+});
+
+test('gap: `too early` was "no read"; it means no one-sided day call yet, and the read says `too early`', () => {
+  const b = earlyBullet();
+  assert.match(b, /no one-sided day call yet: say `too early`/);
+  assert.match(b, /trust the word from about 10:15 ET/);
+});
+
+test('gap: the directional bullet called `mixed` two-sided now; mixed is no call, only `rotational` is two-sided', () => {
+  const b = dirBullet();
+  assert.doesNotMatch(b, /two-sided now/);
+  assert.match(b, /Drop it the cycle the word turns `mixed up\|down` or `rotational` \(no one-sided call then\)/);
+});
+
+test('gap: the weaker-word bullets are present tense and add no forecast word or threshold the code does not print', () => {
+  for (const b of [rotBullet(), mixedBullet(), earlyBullet()]) {
+    assert.doesNotMatch(b, /\b(will|likely|expect\w*|often|forecast\w*|later|next|probably|soon|turns? into)\b/i);
+  }
+  assert.ok(rotBullet().includes('0.34') && /0\.75/.test(dirBullet()));
+});

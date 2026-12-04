@@ -1103,7 +1103,7 @@
       "prompt": "head",
       "text": "Briefing lines (synthetic, 09:48 ET):\n- Day so far (6 3m bars; `day-context`): too early (a read from 10 bars), RTH VWAP crosses 0.\nDo these lines show chop evidence, trend evidence, conflicting, or no read yet?",
       "rule": "no read yet (class A): too early is no read; no chop or trend sign is shown",
-      "anchor": "`too early (a read from 10 bars)`: no read.",
+      "anchor": "`too early (a read from 10 bars)`: no one-sided day call yet",
       "choices": ["chop evidence","trend evidence","conflicting","no read yet"],
       "answer": "no read yet"
     },
@@ -1126,7 +1126,7 @@
       ],
       "text": "Briefing lines (synthetic, 11:45 ET):\nF1 - Bias: long only (4h up, 1h up; short refused).\nF2 - Trend declared? (in 3m ATR(14), + = the side's way; `trend-vs-range`): long RTH VWAP +1, EMA20 +0.6, overnight range middle third, day's move +1.2, regime with; short RTH VWAP -1, EMA20 -0.6, overnight range middle third, day's move -1.2, regime against.\nF3 - Pullback (15m, long leg 20000 -> 20160): depth 38% of the leg; 6 bars since the extreme, volume 0.5x the leg's per bar (falling), range 0.7x; swings since the extreme: 15m 20000 holds, 1h 19950 holds; 15m break against: none, 1h: none.\nF4 - Day so far (45 3m bars; `day-context`): rotational: efficiency 0.03 (x sqrt(bars) 0.2), RTH VWAP crosses 10, range 4.2 x 3m ATR(14), net up (its size: Trend declared? day's move); IB day type: today.dayType.\nWhich ONE of F1-F4 is chop evidence?",
       "rule": "F4: the Day so far reads rotational (back and forth so far); the Bias, the declared long and an unfinished pullback are not chop",
-      "anchor": "`rotational`: under 0.34: back and forth so far",
+      "anchor": "`rotational`: under 0.34: two-sided so far",
       "choices": ["F1","F2","F3","F4"],
       "answer": "F4"
     },

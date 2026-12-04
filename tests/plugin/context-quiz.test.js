@@ -172,9 +172,9 @@ test('context quiz: the chop questions (q79-q82) are asked against the prompt ho
   // [id, prompt, lookup, the sentence it anchors to, deleted from every prompt]: day-context and confluence-counting
   // (embedded in the head prompt), trend-vs-range (looked up).
   const want = [
-    ['q79', 'head', undefined, /`too early \(a read from 10 bars\)`: no read\./g],
+    ['q79', 'head', undefined, /`too early \(a read from 10 bars\)`: no one-sided day call yet/g],
     ['q80', 'head', undefined, /mixed, none or `unknown` → neutral/g],
-    ['q81', 'lookup', ['trend-vs-range'], /`rotational`: under 0\.34: back and forth so far/g],
+    ['q81', 'lookup', ['trend-vs-range'], /`rotational`: under 0\.34: two-sided so far/g],
     ['q82', 'lookup', ['trend-vs-range'], /Declared \(any one\): regime `with`/g],
   ];
   assert.deepStrictEqual(Q.anchorsMissing(QUIZ, prompts).filter(x => want.some(w => w[0] === x)), []);
