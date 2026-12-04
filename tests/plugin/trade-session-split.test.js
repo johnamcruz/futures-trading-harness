@@ -480,8 +480,8 @@ const OLD_AGENTS_MD = 24466;
 // the READ Day slot's "opening type if printed", day-context's open-drive cue either way, "never your reading of the number" and the RTH
 // VWAP cross gloss, net of the bytes that branch cut from day-context's other sentences.
 // fix/read-lean-no-side (merged on #389, owner-approved: improves context): the READ's one-line Lean form for Bias `<side> only` / `no side` (+150 in trade-session, measured on main 7752d6cb6+#389).
-// feat/head-sees-its-last-read (owner-approved 12-04, "Do 1-3": improves context; measured on main e49ad7b46): trade-session step 3's one sentence on the carried READ and the `held|dropped` slot in the READ's Day line (+258, the worst path's measured need: +209 the sentence first, +49 with the slot, today's-only and the re-read of `Day so far` now).
-const RAISED = 154 + 130 + 1625 + 336 + 382 + 939 + 843 + 1621 + 138 + 146 + 144 + 202 + 188 + 179 + 636 + 1757 + 190 + 150 + 258;
+// feat/head-sees-its-last-read (owner-approved 12-04, "Do 1-3": improves context; measured on main e49ad7b46): trade-session step 3's one sentence on the carried READ and the `held|dropped` slot in the READ's Day line (+288, the worst path's measured need: +209 the sentence first, +49 with the slot, today's-only and the re-read of `Day so far` now; +30 with `; no prior read: omit the mark`, the first cycle of a day).
+const RAISED = 154 + 130 + 1625 + 336 + 382 + 939 + 843 + 1621 + 138 + 146 + 144 + 202 + 188 + 179 + 636 + 1757 + 190 + 150 + 288;
 const EVERY_CYCLE = ['multi-timeframe-analysis', 'strategy-library', 'strategy-scan', 'strategy-gate-checks', 'trader-process', 'htf-to-ltf', 'autonomous-trading'];
 const PATHS = {
   'full cycle, no candidate': ['role-round', 'setup-judgment', 'day-context'],
@@ -752,6 +752,8 @@ test('the carried READ is taught once, in trade-session step 3, and nowhere else
   const ts = read('skills/trade-session/SKILL.md');
   assert.ok(ts.indexOf("last READ Day") > ts.indexOf('### 3. ') && ts.indexOf("last READ Day") < ts.indexOf('### 4. '));
   assert.strictEqual(ts.split("last READ Day").length, 2);
+  assert.strictEqual(ts.split('no prior read: omit the mark').length, 2, 'the first cycle of a day has nothing to hold: said once');
+  for (const other of fs.readdirSync(path.join(ROOT, 'skills')).filter(x => x !== 'trade-session')) assert.ok(!/omit the mark/.test(read(`skills/${other}/SKILL.md`)), other);
   // The READ template's Day line has the slot the sentence names.
   assert.match(ts, /^Day: <directional up\|.*; held\|dropped: <change>$/m);
 });

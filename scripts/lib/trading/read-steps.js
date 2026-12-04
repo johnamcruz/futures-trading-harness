@@ -53,14 +53,24 @@ function blockOf(text) {
   return end < 0 ? rest : rest.slice(0, end);
 }
 
-// The Day line's hold mark may lead the word (`held, directional up`, `dropped: rotational`): the word that follows is the Day.
-const HOLD_LEAD = /^[*_`\s]*(?:held|dropped)\b[\s,:;*_`-]*/i;
+// The Day line's `held` may lead the word (`held, directional up`): the word that follows is the Day. A leading `dropped`
+// is no lead (the line then opens with no Day word): the word after it is the call just dropped, so it is no Day (the new word comes after `dropped:`, as the
+// line's own clause, never as its Day). An arrow right after the word (`directional up -> mixed up`) is a change, no Day.
+const HOLD_LEAD = /^[*_`\s]*held\b[\s,:;*_`-]*/i;
+const ARROW = /^[*_`\s]*(?:->|→|=>)/;
+
+/** The printed Day word that opens a Day line (after a leading `held`), else null: see the marks above. */
+function dayWordOf(body) {
+  const b = body.replace(HOLD_LEAD, '');
+  const w = DAY_WORDS.find(x => new RegExp(`^[*_\`\\s]*${x}\\b`, 'i').test(b));
+  return w && !ARROW.test(b.replace(new RegExp(`^[*_\`\\s]*${w}`, 'i'), '')) ? w : null;
+}
 
 function statusOf(step, body) {
   const b = (step.key === 'day' ? body.replace(HOLD_LEAD, '') : body).trim();
   if (!b || /^<.*>$/.test(b)) return 'empty';
   if (step.key !== 'lean' && /^[*_`\s]*unknown\b/i.test(b)) return 'unknown';
-  if (step.key === 'day') return DAY_WORDS.some(w => new RegExp(`^${w}\\b`, 'i').test(b)) && /\d/.test(b) ? 'cited' : 'uncited';
+  if (step.key === 'day') return dayWordOf(b) && /\d/.test(b) ? 'cited' : 'uncited';
   if (step.key === 'lean') {
     const m = /^[*_`\s]*(long|short|none)\b[^;]*?\binside (?:the )?bias:?[\s`*_]*(long|short|neutral|none|no side(?: yet)?)\b(?:[^;,]*?(?:→|->)\s*(long|short) only)?/i.exec(b);
     if (!m || !(/\d/.test(b) || LEVEL_WORDS.test(b))) return 'uncited';
@@ -99,13 +109,12 @@ function gradeRead(text) {
  * The read the head carries to its next cycles (decision-history.js): from the last READ block's Day line the printed
  * word with its direction (one of DAY_WORDS, opening the line as a whole word), from its Lean line the side (long, short
  * or none); `unknown` for either when there is no block, the line is absent, a placeholder, `unknown` or opens with
- * anything else; a leading `held` or `dropped` mark is skipped (`held, directional up`, `dropped: rotational`: the word after it
- * is the Day), one after the word (`..., held`, `..., dropped: <change>`) is the line's own. Never inferred from other text, never from a number: only what the block printed.
+ * anything else; a leading `held` is skipped (`held, directional up`: the word after it is the Day), one after the word
+ * (`..., held`, `..., dropped: <change>`) is the line's own; a leading `dropped`, or an arrow after the word, is no Day. Never inferred from other text, never from a number: only what the block printed.
  */
 function readOf(text) {
   const { steps } = gradeRead(text);
-  const dayLine = steps.day.line === null ? null : steps.day.line.replace(HOLD_LEAD, '');
-  const day = dayLine === null ? null : DAY_WORDS.find(w => new RegExp(`^[*_\`\\s]*${w}\\b`, 'i').test(dayLine));
+  const day = steps.day.line === null ? null : dayWordOf(steps.day.line);
   const lean = steps.lean.line === null ? null : /^[*_`\s]*(long|short|none)\b/i.exec(steps.lean.line);
   return { day: day || 'unknown', lean: lean ? lean[1].toLowerCase() : 'unknown' };
 }
