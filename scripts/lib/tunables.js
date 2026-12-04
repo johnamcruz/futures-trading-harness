@@ -213,6 +213,9 @@ const RUNNER = {
     sessionStartLessons: int(0), sessionStartLessonChars: int(1), reportMaxText: int(1), trackRecordMinSlice: int(1), lessonMinPlans: int(1),
     trackRecordLiveSlice: int(1), instinctsMinSetupTrades: int(1), instinctsRecentReviews: int(1), reviewedTrades: int(1), feedbackMinTrades: int(4), feedbackRecordGroups: int(1), valuesPerStrategy: int(1), brokerFieldsKept: int(1),
     brokerFieldsBytes: int(1), brokerFieldChars: int(1), brokerFieldsShown: int(1), cycleDataMaxBytes: int(1), situationalSkillBytes: int(0), maxPromptBytes: int(1),
+    // The prompt size budget (prompt-budget.js, tests/plugin/prompt-budget.test.js): growth over the base branch's size, a floor for small
+    // items, and the absolute ceilings (the head prompt, each role's prompt in its larger mode). Raised on purpose, in the diff.
+    maxGrowthPct: pos(100), growthFloorBytes: int(0), headMaxBytes: int(1), rolesMaxBytes: record(int(1)),
     // The prompt-cache lifetimes a harness run may ask for, each value's minutes (prompt-cache-ttl.js).
     cacheTtlMinutes: record(int(1)),
   },
@@ -406,6 +409,8 @@ const BUILT_IN = deepFreeze({
       sessionStartLessons: 10, sessionStartLessonChars: 300, reportMaxText: 8000, trackRecordMinSlice: 10, lessonMinPlans: 10,
       trackRecordLiveSlice: 5, instinctsMinSetupTrades: 3, instinctsRecentReviews: 30, reviewedTrades: 10, feedbackMinTrades: 5, feedbackRecordGroups: 6, valuesPerStrategy: 6, brokerFieldsKept: 3,
       brokerFieldsBytes: 1200, brokerFieldChars: 250, brokerFieldsShown: 11, cycleDataMaxBytes: 48000, situationalSkillBytes: 93514, maxPromptBytes: 126976,
+      maxGrowthPct: 3, growthFloorBytes: 200, headMaxBytes: 94000,
+      rolesMaxBytes: { 'market-structure-analyst': 132000, 'news-calendar-analyst': 12000, 'risk-manager': 102000, 'strategy-researcher': 27000, 'trade-executor': 33000, 'trade-reviewer': 10000, 'trend-momentum-analyst': 88000, 'volume-liquidity-analyst': 70000 },
       cacheTtlMinutes: { '5m': 5, '1h': 60 },
     },
     session: {

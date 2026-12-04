@@ -2684,6 +2684,22 @@ How it's enforced:
   manifest records each config file's version and hash (`configFiles`),
   beside the schedule's.
 
+### The prompt size budget
+
+No prompt or skill size is written in a test. `scripts/lib/prompt-budget.js`
+measures the head trader's prompt (opencode's index mode), each role's prompt in
+full and index mode, the head trader's reading paths and per-cycle load, and the
+watched skills, on the working tree and on the base branch's tree (`git archive`
+of `git merge-base HEAD origin/main`; an unreadable base fails closed, so CI
+fetches full history). `tests/plugin/prompt-budget.test.js` fails when an item
+grows past `max(base * (1 + prompt.maxGrowthPct / 100), base + prompt.growthFloorBytes)`
+or passes an absolute ceiling (`prompt.headMaxBytes` for the head prompt,
+`prompt.rolesMaxBytes` for each role, whose larger mode must fit), all in
+`config/runner.json`. Growth is deliberate: a change that needs more raises the
+one key in its diff, with its reason in the pull request. The ceilings are the
+measured sizes plus about 5% (a ceiling is a context budget, not a record of
+history). A role with no ceiling fails.
+
 ## Tuning plan (stages 1 and 2)
 
 Stage 1 tunes setup decisions. Stage 2 tunes risk decisions by account

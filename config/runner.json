@@ -110,6 +110,19 @@
     "cycleDataMaxBytes": 48000,
     "situationalSkillBytes": 93514,
     "maxPromptBytes": 126976,
+    "maxGrowthPct": 3,
+    "growthFloorBytes": 200,
+    "headMaxBytes": 94000,
+    "rolesMaxBytes": {
+      "market-structure-analyst": 132000,
+      "news-calendar-analyst": 12000,
+      "risk-manager": 102000,
+      "strategy-researcher": 27000,
+      "trade-executor": 33000,
+      "trade-reviewer": 10000,
+      "trend-momentum-analyst": 88000,
+      "volume-liquidity-analyst": 70000
+    },
     "cacheTtlMinutes": { "5m": 5, "1h": 60 }
   },
   "session": {
