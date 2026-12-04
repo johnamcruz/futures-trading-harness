@@ -14,7 +14,7 @@ const review = (result, tags, text = '') => ({ ts: new Date((t += 3600000)).toIS
 test('instincts: setup records by regime, recurring mistakes, and lessons, with confidence from evidence', () => {
   const journal = [
     ...Array.from({ length: 6 }, (_, k) => review(k < 4 ? 'win' : 'loss', ['setup:orb', 'regime:trend-up', `r:${k < 4 ? 2 : -1}`])),
-    ...Array.from({ length: 4 }, () => review('loss', ['setup:keltner', 'regime:range', 'mistake:chased-entry'], 'entered 3 bars late, R = -1.2')),
+    ...Array.from({ length: 4 }, () => review('loss', ['setup:keltner', 'regime:range', 'mistake:chased'], 'entered 3 bars late, R = -1.2')),
     review('win', ['setup:orb', 'regime:range', 'paper', 'r:5']),
     { ts: new Date((t += 3600000)).toISOString(), kind: 'lesson', text: 'Keltner in range: 0W/4L over 4 trades. Skip.', tags: ['setup:keltner'] },
   ];
@@ -26,7 +26,7 @@ test('instincts: setup records by regime, recurring mistakes, and lessons, with 
   const kel = list.find(x => x.key === 'setup:keltner regime:range');
   assert.match(kel.text, /4 trades, win 0%, E -1\.2R$/);
   const mistake = list.find(x => x.kind === 'mistake');
-  assert.match(mistake.text, /mistake:chased-entry in 4 of the last 10 reviewed trades; last: entered 3 bars late/);
+  assert.match(mistake.text, /mistake:chased in 4 of the last 10 reviewed trades; last: entered 3 bars late/);
   assert.ok(list.some(x => x.kind === 'lesson' && x.evidence === 4));
   assert.ok(!list.some(x => /orb in range/.test(x.text)), 'paper reviews are not evidence');
   for (let k = 1; k < list.length; k += 1) assert.ok(list[k - 1].confidence >= list[k].confidence, 'strongest first');
@@ -36,7 +36,7 @@ test('instincts: setup records by regime, recurring mistakes, and lessons, with 
   const { formSummary } = require('../../scripts/lib/trading/instincts');
   const prompt = digest(journal, 10, { kinds: ['mistake', 'lesson'], form: false, now });
   assert.ok(prompt.length > 0 && prompt.every(x => !/\d+ trades, win \d+%/.test(x) && !/^\(form\)/.test(x)), prompt.join(' | '));
-  assert.ok(prompt.some(x => /mistake:chased-entry/.test(x)));
+  assert.ok(prompt.some(x => /mistake:chased/.test(x)));
   assert.ok(digest(journal, 10, { now }).some(x => /keltner/.test(x)), 'the full digest (briefings, lessons.js) keeps them all');
   assert.ok(prompt.some(x => /^\(0\.\d\) lesson from \d{4}-\d{2}-\d{2} \(taken since n=0; [^)]*\): advice, weigh it: Keltner in range/.test(x)), 'the lesson, as advice with its date and record');
   assert.match(formSummary(journal), /^\d+W\/\d+L, E [+-][0-9.]+R$/);
@@ -113,7 +113,10 @@ test('the lesson-only pre-read keeps every lesson however the instincts rank; "N
   // A continuous combine's second attempt (historyFrom after both lessons): the lessons are still shown.
   const prop = require('../../scripts/lib/trading/prop-state');
   prop.startAttempt(home, { name: 'acct', startBalance: 50000, profitTarget: 3000, maxLossLimit: 2000 }, new Date('2026-09-09T21:00:00.000Z'), { historyFrom: new Date('2026-09-09T21:00:00.000Z') });
-  const out = lessons({ kind: 'lesson' }, { env, now }).text.trim().split('\n');
+  const all = lessons({ kind: 'lesson' }, { env, now }).text.trim().split('\n');
+  // The reviews' invented mistake tags (mistake:m0..) are outside the closed vocabulary: left out and said so, counted.
+  assert.match(all.at(-1), /^Left out \(.*\): 0 lesson\(s\), \d+ mistake tag\(s\) in the recent reviews\.$/);
+  const out = all.slice(0, -1);
   assert.strictEqual(out.length, 2, out.join(' | '));
   assert.match(out[0], /ORB on MNQ before 09:45 ET: 2W\/7L/);
   assert.match(out[1], /Skip shorts into the 15m EMA20/);

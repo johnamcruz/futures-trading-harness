@@ -97,8 +97,8 @@ test('the line: one compact line per reviewed trade, every unknown said as unkno
   assert.strictEqual(F.feedbackLine(unknown), '06-04 10:42 long; reads: unknown; 3 MNQ; exit trail; loss R -0.9; MAE unknown, MFE unknown');
   assert.ok(!/MAE 0|MFE \+?0\b/.test(F.feedbackLine(unknown)), 'unknown is never 0');
   // The exit unknown; the trade-reviewer's mistakes kept.
-  const t = review({ tags: ['result:win', 'r:1.2', 'mistake:late-exit', ...F.tripTags({ side: 'short', size: 2, fill: 100, exit: 97, openedAt: T0, closedAt: '2021-06-04T14:57:30.000Z', risk: 2.5 })] });
-  assert.match(F.feedbackLine(F.feedbackItem({ review: t, bars: [], tfMs: M3 })), /^06-04 10:42 short; reads: unknown; 2 MNQ; exit unknown; win R \+1\.2; MAE unknown, MFE unknown \[mistake:late-exit\]$/);
+  const t = review({ tags: ['result:win', 'r:1.2', 'mistake:read:late-read', ...F.tripTags({ side: 'short', size: 2, fill: 100, exit: 97, openedAt: T0, closedAt: '2021-06-04T14:57:30.000Z', risk: 2.5 })] });
+  assert.match(F.feedbackLine(F.feedbackItem({ review: t, bars: [], tfMs: M3 })), /^06-04 10:42 short; reads: unknown; 2 MNQ; exit unknown; win R \+1\.2; MAE unknown, MFE unknown \[mistake:read:late-read\]$/);
   // Nothing to tag with (no trip tags, no record): no feedback line (the caller keeps the plain one).
   assert.strictEqual(F.feedbackItem({ review: { kind: 'review', tags: ['result:loss'] } }), null);
 });
@@ -242,4 +242,17 @@ test('kept share: the price R over the MFE (like for like): a clean target exit 
   const it = F.feedbackItem({ review: review({ tags }), bars: flat, tfMs: M3 });
   assert.deepStrictEqual([it.behaviour.R, it.behaviour.grossR, it.behaviour.mfeR, it.behaviour.efficiency], [0.95, 1, 1, 1]);
   assert.match(F.feedbackLine(it), /win R \+0\.95; MAE -0\.2, MFE \+1 at bar \d+, kept 1 of it \(reached \+1R\)/);
+});
+
+// The audit review's second high finding: the cycle prompt shows these lines (not the instincts' trade lines) once a trade is
+// tagged, so a mistake tag about the exit must be gated here too (the closed vocabulary, lesson-advice.js).
+test('tradeFeedback: a grade review tagged mistake:plan-drift (its text keeping the target working) prints neither tag nor text; an allowed mistake prints', () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'fth-feedback-'));
+  const grade = (tags, text) => ({ ts: '2021-06-04T15:20:00.000Z', kind: 'review', contractId: 'MNQ', orderId: 501, text, tags: ['grade:C', 'setup:trade_lifecycle', ...tags] });
+  const drift = grade(['mistake:plan-drift', 'mistake:oversize', 'mistake:moved-stop'], 'target cancelled 3 min after the fill with no journal reason; keep the target working');
+  const out = F.tradeFeedback({ entries: [review(), drift], home, dataDir: null, timeframe: 3, n: 10, window: 30, floor: 5, max: 6 });
+  assert.strictEqual(out.lines.length, 1);
+  assert.doesNotMatch(out.lines.join('|'), /mistake|plan-drift|oversize|moved-stop|target/i, out.lines.join('|'));
+  const read = F.tradeFeedback({ entries: [review(), grade(['mistake:chased', 'mistake:read:stop-run', 'mistake:plan-drift'], 'chased the 3m reclaim')], home, dataDir: null, timeframe: 3, n: 10, window: 30, floor: 5, max: 6 });
+  assert.match(read.lines[0], /\[mistake:chased, mistake:read:stop-run\]$/);
 });

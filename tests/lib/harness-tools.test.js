@@ -215,7 +215,12 @@ test('the lessons tool leaves out a lesson about the exit and says so, counted',
   const tool = lessons.lessons({ kind: 'lesson' }, { env, now: () => new Date('2026-10-08T14:00:00.000Z') }).text;
   assert.match(tool, /Wait for the retest/);
   assert.doesNotMatch(tool, /Keep the target/);
-  assert.match(tool, /Left out, about the exit, target, trail, stop or size \(the runner and the rulebook own those\): 1 lesson\(s\), 0 mistake tag\(s\)/);
+  assert.match(tool, /Left out \(not about a read or a take\/wait\/pass decision: the exit, target, trail, stop and size are the runner's and the rulebook's\): 1 lesson\(s\), 0 mistake tag\(s\)/);
+  // The JSON outputs carry the count too (the lesson lines, then the note; the instincts, then a left-out entry).
+  const json = JSON.parse(lessons.lessons({ kind: 'lesson', json: true }, { env, now: () => new Date('2026-10-08T14:00:00.000Z') }).text);
+  assert.match(json.at(-1), /^Left out .*: 1 lesson\(s\), 0 mistake tag\(s\)/);
+  const all = JSON.parse(lessons.lessons({ json: true }, { env, now: () => new Date('2026-10-08T14:00:00.000Z') }).text);
+  assert.strictEqual(all.at(-1).kind, 'left-out');
 });
 
 test('lessons and reconcile read the broker\'s journal and the day\'s decision log', () => {

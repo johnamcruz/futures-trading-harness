@@ -24,7 +24,7 @@
  */
 
 const { hasTag, reviewResult, entryTime, onePerOrder, orderKey } = require('./journal');
-const { scopedLessons, leftOutLessons, isExitTag, isExitText, lessonRecord, adviceText, sidesIn } = require('./lesson-advice');
+const { scopedLessons, leftOutLessons, isAllowedMistake, screenText, lessonRecord, adviceText, sidesIn } = require('./lesson-advice');
 
 const MIN_SETUP_TRADES = require('../tunables').runner().prompt.instinctsMinSetupTrades; // config/runner.json
 const RECENT_REVIEWS = require('../tunables').runner().prompt.instinctsRecentReviews;
@@ -63,8 +63,9 @@ function graded(entries) {
   });
 }
 
-/** A review's mistake: tags, none about the exit or the size (lesson-advice.js EXIT_TAG: the runner owns the exit, the rulebook the size). */
-const mistakeTags = r => (r.tags || []).filter(x => String(x).toLowerCase().startsWith('mistake:') && !isExitTag(x));
+/** A review's mistake tags the closed vocabulary allows (lesson-advice.js: the runner owns the exit, the rulebook the size). */
+const isMistakeTag = x => String(x).toLowerCase().startsWith('mistake:');
+const mistakeTags = r => (r.tags || []).filter(x => isMistakeTag(x) && isAllowedMistake(x));
 
 const confidenceFor = n => Math.min(0.9, 0.3 + 0.05 * Math.max(0, n - 1));
 const round = (x, d = 2) => Math.round(x * 10 ** d) / 10 ** d;
@@ -113,7 +114,7 @@ function instincts(entries, { now = null, shadow = [] } = {}) {
     const last = list[list.length - 1];
     out.push({
       kind: 'mistake', key: tag,
-      text: `${tag} in ${list.length} of the last ${recent.length} reviewed trades${isExitText(last.text) ? '' : `; last: ${String(last.text || '').replace(/\s+/g, ' ').slice(0, 140)}`}`,
+      text: `${tag} in ${list.length} of the last ${recent.length} reviewed trades${screenText(last.text) ? '' : `; last: ${String(last.text || '').replace(/\s+/g, ' ').slice(0, 140)}`}`,
       confidence: round(confidenceFor(list.length + 1)), evidence: list.length,
     });
   }
@@ -143,7 +144,12 @@ function evidenceOf(l) {
  */
 function leftOut(entries, { now = null } = {}) {
   const recent = graded(entries).slice(-RECENT_REVIEWS);
-  return { lessons: leftOutLessons(entries, { now }), mistakes: recent.reduce((n, r) => n + (r.tags || []).filter(x => String(x).toLowerCase().startsWith('mistake:') && isExitTag(x)).length, 0) };
+  return { lessons: leftOutLessons(entries, { now }), mistakes: recent.reduce((n, r) => n + (r.tags || []).filter(x => isMistakeTag(x) && !isAllowedMistake(x)).length, 0) };
+}
+
+/** The line that says what was left out (counted, never silent), or '': for the lessons tool and the session-start briefing. */
+function leftOutText(o) {
+  return o && (o.lessons || o.mistakes) ? `Left out (not about a read or a take/wait/pass decision: the exit, target, trail, stop and size are the runner's and the rulebook's): ${o.lessons} lesson(s), ${o.mistakes} mistake tag(s) in the recent reviews.` : '';
 }
 
 /**
@@ -207,4 +213,4 @@ function formSummary(entries, n = 10) {
   return `${list.filter(r => reviewResult(r) === 'win').length}W/${list.filter(r => reviewResult(r) === 'loss').length}L${e === null ? '' : `, E ${e >= 0 ? '+' : ''}${e}R`}`;
 }
 
-module.exports = { instincts, lessonLines, leftOut, digest, formSummary, recentTrades, tradeLine, recentForm, reviewR, confidenceFor, graded };
+module.exports = { mistakeTags, instincts, lessonLines, leftOut, leftOutText, digest, formSummary, recentTrades, tradeLine, recentForm, reviewR, confidenceFor, graded };

@@ -19,7 +19,7 @@ const { resolveJournalPath, readJournal, entriesSince } = require('../lib/tradin
 const { lossState, liveReviews } = require('../lib/trading/order-gate');
 const { runningAttempts, readAttempt, combineBlock } = require('../lib/trading/prop-state');
 const { sessionsText } = require('../lib/trading/combine');
-const { digest, graded } = require('../lib/trading/instincts');
+const { digest, graded, leftOut, leftOutText } = require('../lib/trading/instincts');
 const { scopedLessons, lessonRecord, adviceText } = require('../lib/trading/lesson-advice');
 const { readShadow } = require('../lib/trading/lesson-shadow');
 const { harnessNow } = require('../lib/trading/harness-now');
@@ -91,6 +91,7 @@ function buildBriefing(entries, now, config, root = null, home = null, { lessons
     return lines.join('\n');
   }
   lines.push('', '### Lessons (advice with their record, never rules: rules/trading/journaling.md)');
+  const left = leftOutText(leftOut(entries, { now }));
   if (lessons.length === 0) {
     lines.push('- none yet');
   } else {
@@ -100,6 +101,7 @@ function buildBriefing(entries, now, config, root = null, home = null, { lessons
       lines.push(`- ${clip(adviceText(l, lessonRecord(l, { reviews, shadow, now })))}${tags}`);
     }
   }
+  if (left) lines.push(`- ${left}`);
   // The reviews' instincts; the lessons are above, each once.
   const learned = digest(entries, undefined, { kinds: ['mistake'] }); // its default count; the setup counts are in the track records
   lines.push('', '### Instincts from your reviews (confidence 0.3-0.9; notes, not rules)');

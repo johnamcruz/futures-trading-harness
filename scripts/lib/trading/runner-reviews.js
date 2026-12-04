@@ -251,8 +251,8 @@ function unreviewedFor(env, symbol) {
  * EXIT_MODES and 'brackets' (a test keeps them equal).
  */
 const EXIT_SENTENCES = Object.freeze({
-  target_then_trail: 'the stop holds until the trade\'s own target is reached; then the runner cancels the target order and trails the stop',
-  trail: 'the runner trails the stop and places no target order',
+  target_then_trail: 'right after the fill the runner cancels the resting target order, by design, and keeps its price; from that price it trails the stop instead of closing',
+  trail: 'the runner trails the stop from its own activation and places no target order',
   target: 'the stop and the target stay as the entry\'s own bracket legs, which the runner leaves',
   brackets: 'the stop and the target stay as the entry\'s own bracket legs, which the runner leaves',
 });

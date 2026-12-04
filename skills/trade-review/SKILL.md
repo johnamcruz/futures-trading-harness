@@ -40,23 +40,26 @@ description: Use after every closed or cancelled entry (the gate blocks the next
    runner's exit this run ..."; the head passes it to you). What the runner
    does to the stop and the target by that plan, and a tighten per
    manage-position (protected swing, CHoCH against, warning giveback, a base
-   hit at market, a close on reversal), is the plan: no `mistake:` tag.
-   `mistake:plan-drift` is for a stop the model moved looser, or a stop or
-   target it cancelled, outside the plan. With no exit line given, tag no exit, target or stop-cancel
-   move as a mistake.
+   hit at market, a close on reversal), is the plan: no remark. A stop the
+   model moved looser, or a stop or target it cancelled outside the plan, is
+   a note in the review text, never a tag. With no exit line given, note no
+   exit, target or cancelled-stop move at all.
 5. **Grade the process (A–F)** independently of the result:
    - Was the trigger real (the plan's condition actually happened)?
    - Entry at the planned price ± slippage? Stop placed at the exchange at once?
-   - Managed per the plan (no widened stop, no early panic exit, no moved target)?
+   - Managed per the plan?
    - Size per the position-sizing rules?
 6. **Write the review** with `journal_add {kind:"review", contractId, orderId, text, tags}`
    (on the runner's, `by:runner`: no `result:` or `r:` unless the fills contradict it):
    - text: plan vs. actual, R, grade, what to repeat or change.
    - tags: exactly one of `result:win | result:loss | result:scratch (|R| < 0.2) |
      result:nofill`; `setup:<name>`; `regime:<primary>` (from the plan); the
-     symbol; `r:<R net of fees>` (e.g. `r:-1.11`); any `mistake:<kind>`
-     (`mistake:chased`, `mistake:no-stop`, `mistake:moved-stop`,
-     `mistake:early-exit`, `mistake:oversize`, `mistake:rule-break`).
+     symbol; `r:<R net of fees>` (e.g. `r:-1.11`); any
+     `mistake:<kind>` (`mistake:chased`, `mistake:no-stop`,
+     `mistake:rule-break`, or a read or decision mistake as
+     `mistake:read:<name>` / `mistake:decision:<name>`, e.g.
+     `mistake:read:stop-run`). An exit or size mistake is prose in the text,
+     never a tag.
    The `lessons` tool turns these tags into instincts: without them a
    review teaches nothing.
 7. **Lessons** (end of session) with `journal_add {kind:"lesson", tags}`:

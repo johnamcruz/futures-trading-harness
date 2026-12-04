@@ -1471,6 +1471,7 @@ test('session-start briefing shows no exit lesson and no verdict word from a few
   assert.strictEqual(r.code, 0);
   assert.match(r.stdout, /Wait for the ORB retest/);
   assert.doesNotMatch(r.stdout, /target working|journal the change/);
+  assert.match(r.stdout, /- Left out \(.*\): 1 lesson\(s\), 0 mistake tag\(s\) in the recent reviews\./, 'what was left out is counted and said');
   assert.doesNotMatch(r.stdout, /prop_portfolio in trend-down|-> avoid|-> favour/);
 });
 
@@ -1486,6 +1487,7 @@ test('session-start briefing shows no mistake instinct about the exit or the siz
   assert.strictEqual(r.code, 0);
   assert.doesNotMatch(r.stdout, /plan-drift|keep the target|target cancelled/i);
   assert.match(r.stdout, /mistake:chased in 2 of the last 5 reviewed trades; last: chased a 3m reclaim/);
+  assert.match(r.stdout, /Left out \(.*\): 0 lesson\(s\), 3 mistake tag\(s\)/);
 });
 
 test('session-start briefing states each running prop attempt from its last snapshot', () => {

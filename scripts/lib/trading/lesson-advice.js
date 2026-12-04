@@ -15,9 +15,11 @@
  * counted) is judged: the plans' summed R supports or contradicts it ("contradicted by n=... since <date>"). A
  * conditional lesson shows the numbers labelled "condition unchecked", no verdict; so does one of no clear direction.
  * A lesson speaks about reads and decisions (take, wait, pass), never about the exit, the target, the trail, the stop's
- * placement or the size: the runner owns the exit and the rulebook the size (docs/LEARNED-RULEBOOK.md). EXIT_TAG and
- * EXIT_PHRASES are the one list; scopedLessons drops such a lesson and instincts.js drops such a mistake tag, so the
- * session-start briefing, the cycle lines and the tool show none; leftOutLessons counts what was dropped.
+ * placement or the size: the runner owns the exit and the rulebook the size (docs/LEARNED-RULEBOOK.md). A CLOSED
+ * vocabulary decides what reaches the trader or the reviewer: a lesson or a mistake tag shows only with tags from
+ * ALLOWED_TAGS (the trade-review skill teaches them: a test keeps the two equal) and, for a lesson, a text the small
+ * screen (SCREEN) does not read as an exit or size steer; anything else is dropped and counted (leftOutLessons,
+ * instincts.js leftOut). A text denylist alone cannot hold (free text has too many ways to say it); the tags do.
  * Direction reads only explicit words (against: skip, avoid, stand aside, pass on, don't take, no longs/shorts, never
  * long/short; for: favour, prefer, take); "stop", "failed", "lost" are facts, not directions. A lesson that names no
  * condition the bars can check (a timeframe with a briefing fact: "15m EMA20", "3m trend up"; a session time window:
@@ -25,7 +27,8 @@
  *
  *   lessonDay(entry)                          the calendar date (YYYY-MM-DD, ET) it was written on, or null (undated)
  *   scopedLessons(entries, { now })           the lessons in scope, oldest first, none about the exit (isExitLesson)
- *   isExitLesson(entry), isExitTag(tag), isExitText(text), whyExitText(text)   about the exit, target, trail, stop placement or size (whyExitText: the first phrase's name)
+ *   isAllowedMistake(tag)                     a mistake tag the closed vocabulary allows (TAUGHT_MISTAKES, mistake:read:<name>, mistake:decision:<name>)
+ *   leftOutReason(entry), screenText(text)    why a lesson is dropped (a tag, no allowed tag, or a text SCREEN pattern's name), else null
  *   leftOutLessons(entries, { now })          how many lessons in scope scopedLessons drops
  *   sidesIn(text)                             the sides ('long'/'short') a text names, in order of first mention
  *   lessonSide(entry)                         'long' | 'short' | null (both or neither named)
@@ -58,162 +61,49 @@ function lessonDay(entry) {
   return `${p.year}-${String(p.month).padStart(2, '0')}-${String(p.day).padStart(2, '0')}`;
 }
 
-// What a lesson may never speak about: the exit, the target, the trail or lock, the stop's placement, the size. The one
-// list, two parts: a TAG family (a mistake or topic tag about the exit or the size) and TEXT phrases (named, in order:
-// whyExit reports the first). Phrases, never bare words: "target", "exit", "trail", "size" and "partial" are read
-// language too ("large size on the offer", "price exited the balance area", "a 15m bar trails the VWAP").
-const EXIT_TAG = /^(?:mistake:)?(?:plan-drift|moved-stop|widened-stop|early-exit|late-exit|premature-exit|oversize|undersize|(?:exit|target|trail|size|sizing|stop|tp|sl|lock|breakeven)(?:[:_-].*)?)$/i;
-const EXIT_PHRASES = Object.freeze({
-  beupper: /\bto\s+BE\b/,
-  breakeven: /\bto\s+break[- ]?even\b(?!\s+level)/i,
-  runit: /\blet\w*\s+it\s+run\b/i,
-  letwinner: /\blet\w*\s+the\s+winners?\s+run\b/i,
-  lettrade: /\blet\w*\s+the\s+trade\s+run\b/i,
-  runpast: /\brun\w*\s+(?:it\s+)?past\s+\+?\d/i,
-  holdwinner: /\bhold\w*\s+(?:\w+\s+)?winners?\b/i,
-  holdrunner: /\bhold\w*\s+(?:\w+\s+)?runner\b/i,
-  closehalf: /\bclos[ei]\w*\s+(?:out\s+)?half\b/i,
-  closepct: /\bclos[ei]\w*\s+\d+\s*%/i,
-  bookgain: /\bbook\w*\s+(?:\w+\s+)?gains?\b/i,
-  bookprofit: /\bbook\w*\s+(?:\w+\s+)?profits?\b/i,
-  bankgain: /\bbank\w*\s+(?:\w+\s+)?gains?\b/i,
-  bankprofit: /\bbank\w*\s+(?:\w+\s+)?profits?\b/i,
-  takeprofit: /\btak[ei]\w*\s+(?:\w+\s+)?profits?\b/i,
-  takegain: /\btak[ei]\w*\s+(?:\w+\s+)?gains?\b/i,
-  protectprofit: /\bprotect\w*\s+(?:\w+\s+)?profits?\b/i,
-  protectgain: /\bprotect\w*\s+(?:\w+\s+)?gains?\b/i,
-  protectwinner: /\bprotect\w*\s+(?:\w+\s+)?winners?\b/i,
-  tp: /\bTP\b/,
-  sl: /\bSL\b/,
-  profittarget: /\bprofit[- ]targets?\b/i,
-  takeprofithyphen: /\btake[- ]profit\b/i,
-  targetorder: /\btarget\s+orders?\b/i,
-  targetleg: /\btarget\s+legs?\b/i,
-  targetworking: /\btarget\s+working\b/i,
-  targetcancel: /\btarget\s+(?:was\s+)?cancel/i,
-  targetreplace: /\btarget\s+(?:was\s+)?replac/i,
-  targetmoved: /\btarget\s+(?:was\s+)?moved?\b/i,
-  keeptarget: /\bkeep\w*\s+(?:\w+\s+)?target\b/i,
-  leavetarget: /\bleav\w*\s+(?:\w+\s+)?target\b/i,
-  canceltarget: /\bcancel\w*\s+(?:\w+\s+)?target\b/i,
-  removetarget: /\bremov\w*\s+(?:\w+\s+)?target\b/i,
-  replacetarget: /\breplac\w*\s+(?:\w+\s+)?target\b/i,
-  movetarget: /\bmov\w*\s+(?:\w+\s+)?target\b/i,
-  journalexit: /\bjournal\w*\s+the\s+replacement\s+exit\b/i,
-  replacementexit: /\breplacement\s+exits?\b/i,
-  earlyexit: /\bearly\s+exits?\b/i,
-  lateexit: /\blate\s+exits?\b/i,
-  prematureexit: /\bpremature\s+exits?\b/i,
-  exitplan: /\bexit\s+plan\b/i,
-  exitrule: /\bexit\s+rules?\b/i,
-  exitmode: /\bexit\s+mode\b/i,
-  exitearly: /\bexit(?:ing)?\s+early\b/i,
-  exitthetrade: /\bexit(?:ing)?\s+the\s+trade\b/i,
-  exitatprior: /\bexit(?:ing)?\s+at\s+(?:the\s+)?prior\b/i,
-  exitattarget: /\bexit(?:ing)?\s+at\s+(?:the\s+)?target\b/i,
-  aim: /\baim\w*\s+for\s+\+?\d+(?:\.\d+)?\s*R\b/i,
-  afterr: /\bafter\s+\+?\d+(?:\.\d+)?\s*R\b/i,
-  pastr: /\bpast\s+\+?\d+(?:\.\d+)?\s*R\b/i,
-  untilr: /\buntil\s+\+?\d+(?:\.\d+)?\s*R\b/i,
-  oncer: /\bonce\s+\+?\d+(?:\.\d+)?\s*R\b/i,
-  atplusr: /\bat\s+\+\d+(?:\.\d+)?\s*R\b/i,
-  raisestop: /\brais\w*\s+(?:up\s+)?(?:\w+\s+)?stops?\b/i,
-  movestop: /\bmov\w*\s+(?:up\s+)?(?:\w+\s+)?stops?\b/i,
-  lowerstop: /\blower\w*\s+(?:\w+\s+)?stops?\b/i,
-  tightenstop: /\btighten\w*\s+(?:\w+\s+)?stops?\b/i,
-  widenstop: /\bwiden\w*\s+(?:\w+\s+)?stops?\b/i,
-  slidestop: /\bslid\w*\s+(?:\w+\s+)?stops?\b/i,
-  placestop: /\bplac\w*\s+(?:\w+\s+)?stops?\b/i,
-  putstop: /\bput\w*\s+(?:\w+\s+)?stops?\b/i,
-  setstop: /\bset\w*\s+(?:\w+\s+)?stops?\b/i,
-  cancelstop: /\bcancel\w*\s+(?:\w+\s+)?stops?\b/i,
-  stoploss: /\bstop[- ]?loss\b/i,
-  stopplacement: /\bstop\s+placement\b/i,
-  stopdistance: /\bstop\s+distance\b/i,
-  stopwidth: /\bstop\s+width\b/i,
-  widerstop: /\bwider\s+stops?\b/i,
-  tighterstop: /\btighter\s+stops?\b/i,
-  widestop: /\bwide\s+stops?\b/i,
-  tightstop: /\btight\s+stops?\b/i,
-  tightenup: /\btighten\w*\s+up\b/i,
-  trailstop: /\btrail\w*\s+(?:\w+\s+)?stops?\b/i,
-  trailwinner: /\btrail\w*\s+(?:\w+\s+)?winners?\b/i,
-  trailtrade: /\btrail\w*\s+(?:\w+\s+)?trade\b/i,
-  thetrail: /\bthe\s+trail\b/i,
-  itstrail: /\bits\s+trail\b/i,
-  atrail: /\ba\s+trail\b/i,
-  trailingexit: /\btrailing\s+exit\b/i,
-  trailtighter: /\btrail\s+tighter\b/i,
-  trailwider: /\btrail\s+wider\b/i,
-  ratchet: /\bratchet/i,
-  scaleout: /\bscal\w+[- ]out\b/i,
-  partialat: /\bpartials?\s+at\b/i,
-  partialclose: /\bpartial\s+clos/i,
-  partialexit: /\bpartial\s+exit/i,
-  takepartial: /\btake\s+(?:a\s+)?partial/i,
-  lockprofit: /\block\w*\s+(?:in\s+)?profits?\b/i,
-  lockgain: /\block\w*\s+(?:in\s+)?gains?\b/i,
-  lockhalf: /\block\w*\s+half\b/i,
-  lockr: /\block\w*\s+\+?\d/i,
-  bracketleg: /\bbrackets?\s+legs?\b/i,
-  bracketorder: /\bbrackets?\s+orders?\b/i,
-  sizeposition: /\bposition\s+siz/i,
-  sizetrade: /\btrade\s+siz/i,
-  sizingdown: /\bsizing\s+down\b/i,
-  sizedown: /\bsize\s+down\b/i,
-  sizingup: /\bsizing\s+up\b/i,
-  sizeup: /\bsize\s+up\b/i,
-  sizerule: /\bsiz\w*\s+rules?\b/i,
-  sizefloor: /\bsize\s+floor\b/i,
-  sizecap: /\bsize\s+cap\b/i,
-  sizeddown: /\bsized\s+down\b/i,
-  sizedup: /\bsized\s+up\b/i,
-  oversizeshort: /\bover[- ]?siz\w*\s+(?:the\s+)?short\b/i,
-  oversizelong: /\bover[- ]?siz\w*\s+(?:the\s+)?long\b/i,
-  oversizetrade: /\bover[- ]?siz\w*\s+(?:the\s+)?trade\b/i,
-  oversizeposition: /\bover[- ]?siz\w*\s+(?:the\s+)?position\b/i,
-  wasoversized: /\bwas\s+over[- ]?sized\b/i,
-  sizing: /\bsizing\b/i,
-  fewercontracts: /\bfewer\s+contracts?\b/i,
-  morecontracts: /\bmore\s+contracts?\b/i,
-  lesscontracts: /\bless\s+contracts?\b/i,
-  trademnq: /\btrad\w*\s+\d+\s+MNQ\b/i,
-  tradeMES: /\btrad\w*\s+\d+\s+MES\b/i,
-  tradecontracts: /\btrad\w*\s+\d+\s+contracts?\b/i,
-  contractcount: /\bcontract\s+count\b/i,
-  contractsize: /\bcontract\s+size\b/i,
-  lessrisk: /\brisk\w*\s+less\b/i,
-  morerisk: /\brisk\w*\s+more\b/i,
-  riskdollar: /\brisk\w*\s+\$\d/i,
-  halverisk: /\bhalv\w*\s+(?:\w+\s+)?risk\b/i,
-  cutrisk: /\bcut\w*\s+(?:\w+\s+)?risk\b/i,
-  reducerisk: /\breduc\w*\s+(?:\w+\s+)?risk\b/i,
-  doublerisk: /\bdoubl\w*\s+(?:\w+\s+)?risk\b/i,
-  raiserisk: /\brais\w*\s+(?:\w+\s+)?risk\b/i,
-  lowerrisk: /\blower\w*\s+(?:\w+\s+)?risk\b/i,
-  reducesize: /\breduc\w*\s+(?:\w+\s+)?size\b/i,
-  cutsize: /\bcut\w*\s+(?:\w+\s+)?size\b/i,
-  riskreward: /\brisk[- ]to[- ]reward\b/i,
-  riskpertrade: /\brisk[- ]per[- ]trade\b/i,
-  riskbudget: /\brisk\s+budget\b/i,
-  riskamount: /\brisk\s+amount\b/i,
-  trademgmt: /\btrade\s+management\b/i,
-  positionmgmt: /\bposition\s+management\b/i,
-  managewinner: /\bmanag\w*\s+(?:\w+\s+)?winners?\b/i,
-  managetrade: /\bmanag\w*\s+(?:\w+\s+)?trades?\b/i,
-  planshift: /\bplan[- ]drift\b/i,
-  thenunderscore: /\b\w+_then_\w+\b/i,
-  targetunderscore: /\btarget_\w+/i,
-  trailunderscore: /\btrail_\w+/i,
-  exitunderscore: /\bexit_\w+/i,
-  lockunderscore: /\block_\w+/i,
-  stopunderscore: /\bstop_\w+/i,
+// The closed vocabulary (the trade-review skill teaches it; tests/plugin/reviewer-knows-the-exit.test.js keeps them equal):
+// the mistakes named there, and a read or a decision mistake as `mistake:read:<name>` / `mistake:decision:<name>`.
+const TAUGHT_MISTAKES = Object.freeze(['chased', 'no-stop', 'rule-break']);
+const READ_FAMILIES = Object.freeze(['read', 'decision']);
+const MISTAKE_TAG = new RegExp(`^mistake:(?:${TAUGHT_MISTAKES.join('|')}|(?:${READ_FAMILIES.join('|')}):[a-z0-9][a-z0-9_-]*)$`, 'i');
+const isAllowedMistake = t => MISTAKE_TAG.test(String(t));
+/** A tag a lesson may carry: its setup, regime, a read or decision, an allowed mistake, or a contract root. */
+const FAMILY_TAG = new RegExp(`^(?:setup|regime|${READ_FAMILIES.join('|')}):\\S+$`, 'i');
+const isAllowedLessonTag = t => FAMILY_TAG.test(String(t)) || isAllowedMistake(t) || Boolean(specFor(String(t)));
+
+// The small, high-precision screen for a text that states an exit or size steer (one phrase per pattern, none of
+// them read language: "large print size at the offer", "the move stops at the high", "a trail of lower highs").
+const SCREEN = Object.freeze({
+  tp: /\bTP\b/, sl: /\bSL\b/, profittarget: /\bprofit[- ]targets?\b/i, takeprofit: /\btake[- ]profit\b/i,
+  targetorder: /\btarget\s+orders?\b/i, targetleg: /\btarget\s+legs?\b/i, targetworking: /\btarget\s+working\b/i, targetcancel: /\btarget\s+(?:was\s+)?cancel/i,
+  keeptarget: /\bkeep\w*\s+(?:\w+\s+)?target\b/i, canceltarget: /\bcancel\w*\s+(?:\w+\s+)?target\b/i, replacetarget: /\breplac\w*\s+(?:\w+\s+)?target\b/i,
+  heldtarget: /\bh[eo]ld\w*\s+to\s+the\s+target\b/i, journalexit: /\bjournal\w*\s+the\s+replacement\s+exit\b/i, replacementexit: /\breplacement\s+exits?\b/i,
+  beupper: /\bto\s+BE\b/, breakeven: /\bto\s+break[- ]?even\b(?!\s+level)/i, stoploss: /\bstop[- ]?loss\b/i, stopplacement: /\bstop\s+placement\b/i,
+  stoproom: /\bstop\s+(?:more\s+)?room\b/i, stoptight: /\bstop\s+\w+\s+too\s+tight\b/i, stopwide: /\bstop\s+\w+\s+too\s+wide\b/i, widerstop: /\bwider\s+stops?\b/i, tighterstop: /\btighter\s+stops?\b/i,
+  raisestop: /\brais\w*\s+the\s+stop\b/i, tightenstop: /\btighten\w*\s+the\s+stop\b/i, widenstop: /\bwiden\w*\s+the\s+stop\b/i, trailstop: /\btrail\w*\s+the\s+stop\b/i,
+  trailbehind: /\btrail\w*\s+behind\b/i, aimhigher: /\baim\s+higher\b/i, rtarget: /\b\d(?:\.\d)?R\s+targets?\b/i,
+  closehalf: /\bclos[ei]\w*\s+(?:out\s+)?half\b/i, takehalf: /\btake\s+half\b/i, halfoff: /\bhalf\s+off\b/i, halfsize: /\bhalf\s+size\b/i,
+  letwinner: /\blet\w*\s+(?:the\s+)?winners?\b/i, letitrun: /\blet\w*\s+it\s+run\b/i, winnersride: /\bwinners?\s+ride\b/i,
+  addwinners: /\badd\w*\s+to\s+(?:the\s+)?winners?\b/i, pyramid: /\bpyramid/i, doubleup: /\bdouble\s+up\b/i,
+  exitmarket: /\bexit\s+at\s+market\b/i, closetrade: /\bclos[ei]\w*\s+the\s+trade\b/i, getout: /\bget\s+out\s+at\b/i, bail: /\bbail\w*\s+at\b/i, cashout: /\bcash\w*\s+out\b/i,
+  fewercontracts: /\bfewer\s+contracts?\b/i, downcontracts: /\bdown\s+to\s+\d+\s+contracts?\b/i, trademnq: /\btrad\w*\s+\d+\s+MNQ\b/i, tradecontracts: /\btrad\w*\s+\d+\s+contracts?\b/i,
+  contractcount: /\bcontract\s+count\b/i, contractsize: /\bcontract\s+size\b/i, usesize: /\buse\s+\w+\s+size\b/i,
+  tradesmaller: /\btrade\s+smaller\b/i, tradebigger: /\btrade\s+bigger\b/i, positionsize: /\bposition\s+siz/i, sizedown: /\bsiz\w*\s+down\b/i, oversized: /\bwas\s+over[- ]?sized\b/i,
+  halverisk: /\bhalv\w*\s+(?:\w+\s+)?risk\b/i, lessrisk: /\brisk\w*\s+less\b/i, riskpertrade: /\brisk[- ]per[- ]trade\b/i,
+  planshift: /\bplan[- ]drift\b/i, thenunderscore: /\b\w+_then_\w+\b/, targetkey: /\btarget_\w+/, trailkey: /\btrail_\w+/, exitkey: /\bexit_\w+/, lockkey: /\block_\w+/, stopkey: /\bstop_\w+/,
 });
-const whyExitText = t => { const s = String(t || ''); return Object.keys(EXIT_PHRASES).find(k => EXIT_PHRASES[k].test(s)) || null; };
+const screenText = t => { const s = String(t || ''); return Object.keys(SCREEN).find(k => SCREEN[k].test(s)) || null; };
 const tagsOf = e => (Array.isArray(e && e.tags) ? e.tags : []).map(String);
-const isExitTag = t => EXIT_TAG.test(String(t));
-const isExitText = t => whyExitText(t) !== null;
-const isExitLesson = e => isExitText(text(e)) || tagsOf(e).some(isExitTag);
+/** Why a lesson is dropped: a tag outside the vocabulary, no allowed tag at all, or the text screen's pattern; else null. */
+function leftOutReason(e) {
+  const tags = tagsOf(e);
+  const bad = tags.find(t => !isAllowedLessonTag(t));
+  if (bad) return `tag ${bad}`;
+  if (!tags.length) return 'no tag';
+  const why = screenText(text(e));
+  return why ? `text ${why}` : null;
+}
+const isExitLesson = e => leftOutReason(e) !== null;
 
 const inScope = (entries, now) => {
   const at = timeOf(now);
@@ -306,4 +196,4 @@ function adviceText(entry, record = null) {
   return `lesson from ${lessonDay(entry) || 'an unknown day'} (${recText('taken since', rec.taken)}; ${recText(plans, rec.shadow)}${isUnconditional(entry) ? '' : ', condition unchecked'}; ${rec.status}${broad}): advice, weigh it: ${text(entry)}`;
 }
 
-module.exports = { lessonDay, scopedLessons, leftOutLessons, isExitLesson, isExitTag, isExitText, whyExitText, EXIT_PHRASES, sidesIn, lessonSide, lessonDirection, isBroad, lessonRecord, adviceText };
+module.exports = { lessonDay, scopedLessons, leftOutLessons, leftOutReason, isExitLesson, isAllowedMistake, isAllowedLessonTag, screenText, SCREEN, TAUGHT_MISTAKES, READ_FAMILIES, sidesIn, lessonSide, lessonDirection, isBroad, lessonRecord, adviceText };

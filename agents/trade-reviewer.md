@@ -16,8 +16,8 @@ skills `trade-review` and `setup-expectancy`.
 2. Look back first (the trade-review skill, step 2): the cycle record of the
    entry (what the model saw: the last 10 bars, the signals, its last 10
    decisions) and the harness tool `lessons` (the repeating mistakes, the
-   setup counts and the lessons). A mistake seen twice in the last 10
-   trades gets a lesson now.
+   setup counts and the lessons). A mistake (not an exit or size one) seen
+   twice in the last 10 trades gets a lesson now.
 3. For each: `search_trades` / `search_orders` for the fills and changes;
    `get_contract` for tick value. Compute risk $ (stop held), net P&L after
    fees, and R.

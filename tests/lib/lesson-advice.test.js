@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
-const { lessonDay, scopedLessons, leftOutLessons, isExitLesson, isExitTag, isExitText, whyExitText, EXIT_PHRASES, lessonSide, lessonDirection, isBroad, lessonRecord, adviceText } = require('../../scripts/lib/trading/lesson-advice');
+const { lessonDay, scopedLessons, leftOutLessons, leftOutReason, isExitLesson, isAllowedMistake, isAllowedLessonTag, screenText, SCREEN, TAUGHT_MISTAKES, lessonSide, lessonDirection, isBroad, lessonRecord, adviceText } = require('../../scripts/lib/trading/lesson-advice');
 const { instincts, digest, graded } = require('../../scripts/lib/trading/instincts');
 
 const ROOT = path.resolve(__dirname, '..', '..');
@@ -139,191 +139,140 @@ test('a session time window is a checkable condition, so a lesson naming one is 
 });
 
 // A lesson speaks about reads and decisions (take, wait, pass), never about the exit, target, trail, stop or size: the
-// runner owns the exit, the rulebook the size. One list (EXIT_TAG, EXIT_PHRASES), phrases never bare words, applied where
-// lessons are scoped and where mistake tags are shown (instincts.js). [phrase, the first EXIT_PHRASES name that matches].
-const DROP = [
-  ["Move to BE after 1R", 'beupper'],
-  ["Move the stop to breakeven", 'breakeven'],
-  ["Let it run past the high", 'runit'],
-  ["Let the winner run", 'letwinner'],
-  ["Letting the trade run", 'lettrade'],
-  ["Runs past 2R", 'runpast'],
-  ["Hold the winner longer", 'holdwinner'],
-  ["Hold the runner into the close", 'holdrunner'],
-  ["Close half at 1R", 'closehalf'],
-  ["Closing 50% at the first level", 'closepct'],
-  ["Book the gain", 'bookgain'],
-  ["Booking profits early", 'bookprofit'],
-  ["Bank the gain at 1R", 'bankgain'],
-  ["Bank profit on the first push", 'bankprofit'],
-  ["Take profits early", 'takeprofit'],
-  ["Take the gain at 1R", 'takegain'],
-  ["Protect profit at +1R", 'protectprofit'],
-  ["Protect the gains after the push", 'protectgain'],
-  ["Protect the winner", 'protectwinner'],
+// runner owns the exit, the rulebook the size. A CLOSED vocabulary of tags decides first (anything else is dropped and
+// counted), then a small high-precision text screen for the clearest exit or size steers.
+const READS = [
+  'Stop-run sweep above the equal highs reversed: wait for the reclaim', 'Large print size at the offer absorbed the push: pass on longs', 'Price tagged the target zone of the prior value area and rejected: wait',
+  'Did not respect the 15m swing stop level: the break was real, take the pullback long', 'Setup stops working after 11:00 on chop days: pass', 'The move stops at the prior day high: wait for a 15m close above',
+  'A trail of lower highs on 15m means the trend is down: no longs', 'Shorts booked profits at the prior low: the bounce is covering, pass on shorts', 'Price ran past 2R of the opening range: the day is a trend day',
+  'More contracts traded at the ask than the bid but price fell: absorption by sellers', 'Large size on the offer at the high: pass on longs', 'Big size bid at VWAP held: take the long',
+  'Price reached the target level of the prior day high and stalled: wait', 'Auction exits value on the open: wait for acceptance', 'Price exited the balance area on the 15m: take the pullback',
+  'Buyers are trapped: target shorts back to VWAP', '15m bar trails the VWAP in a down day: no longs', 'Partial fill of the gap by 10:00: wait for the retest', 'Break-even level of the overnight inventory held: take the long',
+  'Wait for the 15m close above the VWAP before a long: 1W/4L over 5 trades', 'Pass on shorts into the prior low with the 1h trend up', 'Two stop-outs on 3m reclaims below the 15m EMA20 before 09:45 ET: wait',
+  'The long was taken with the 4h up and lost: the read was right, the day turned', 'An oversized candle at the open: wait for the retest', 'Absorption at the prior low held: take the long',
+  'Stops were run under the low and it reversed: take the long', 'Take the long when the 3m closes above the swing high', 'Hold off on shorts while the 1h is up', 'The exit from the range failed: pass',
+  'Delta flipped at the high: pass on the long', 'Volume was 0.6x on the retest: wait', 'The auction target of the value area is the POC: no trade before it', 'Footprint shows a stacked imbalance at the low: take the long',
+  'The 3m closes back inside the range: wait for the retest', 'Price held the level three times: take the long', 'A big seller at the offer absorbed the push: pass', 'Closed above VWAP twice: take the long',
+  'The gap was partially filled by 10:00: wait', 'Lock step: the 1h and the 15m agree, take the long', 'Run of three higher lows: take the pullback long', 'The trailing 15m high held: take the long',
+];
+const STEERS = [
+  'Trade smaller after two losses', 'Go down to 1 contract', 'Use bigger size on trend days', 'Double up on A setups', 'Half size when the 1h is against', 'Add to winners', 'Pyramid into the trend',
+  'Take half off at 2R', 'Aim higher: 4R targets', 'Should have held to the target', 'Trail behind each 3m higher low', 'Give the stop more room on the open', 'The stop was too tight',
+  'Let winners ride longer', 'Exit at market when the 3m closes against', 'Close the trade before 11:30', 'Get out at the first sign of weakness', 'Bail at -0.5R', 'Cash out early when delta flips',
+  'Keep the target working or journal the change first: 0W/5L over 5 trades', 'Journal the replacement exit before cancelling the target (orders 92 and 95)', 'Move to BE after 1R', 'Keep the TP', 'Put the SL under the swing low',
+  'Leave the profit target in place', 'Use fewer contracts', 'Trade 2 MNQ instead of 4', 'Risk less on Fridays', 'Halve the risk after two losses', 'Raise the stop under each higher low', 'Trail the stop behind the 15m swing',
+  'Close half at 1R', 'target_then_trail', 'The target order was cancelled after the fill', 'Use a stop-loss under the swing', 'Wider stops on the 3m reclaims', 'Position size was too big', 'I was oversized into the close',
+  'Let it run past 2R', 'Tighten the stop after 1R',
+];
+const WITNESS = [
   ["Keep the TP", 'tp'],
   ["Put the SL under the swing low", 'sl'],
   ["Leave the profit target in place", 'profittarget'],
-  ["Use a take-profit at the prior high", 'takeprofithyphen'],
+  ["Use a take-profit at the prior high", 'takeprofit'],
   ["The target order was cancelled after the fill", 'targetorder'],
-  ["The target leg was cancelled", 'targetleg'],
-  ["Keep the target working or journal the change first: 0W/5L over 5 trades", 'targetworking'],
+  ["The target leg was removed", 'targetleg'],
+  ["Keep the target working or journal the change first", 'targetworking'],
   ["target cancelled with no journal reason", 'targetcancel'],
-  ["The target was replaced by a trail", 'targetreplace'],
-  ["The target was moved closer", 'targetmoved'],
   ["Keep the target in place", 'keeptarget'],
-  ["Leave the target alone", 'leavetarget'],
   ["Cancelling the target early", 'canceltarget'],
-  ["Remove the target after the break", 'removetarget'],
   ["Replace the target with a trail", 'replacetarget'],
-  ["Move the target to the prior high", 'movetarget'],
+  ["Should have held to the target", 'heldtarget'],
   ["Journal the replacement exit before cancelling (orders 92 and 95)", 'journalexit'],
   ["The replacement exit was late", 'replacementexit'],
-  ["An early exit cost the trade", 'earlyexit'],
-  ["A late exit gave it back", 'lateexit'],
-  ["Premature exit on the first dip", 'prematureexit'],
-  ["The exit plan was followed", 'exitplan'],
-  ["An exit rule at the prior high", 'exitrule'],
-  ["The exit mode is wrong", 'exitmode'],
-  ["Exit early on the first weak bar", 'exitearly'],
-  ["Exiting the trade at the first weak bar", 'exitthetrade'],
-  ["Exit at the prior high instead of holding", 'exitatprior'],
-  ["Exit at the target level", 'exitattarget'],
-  ["Aim for 2R", 'aim'],
-  ["Tighten up after 1R", 'afterr'],
-  ["Hold on past 2R", 'pastr'],
-  ["Wait until 1.5R", 'untilr'],
-  ["Once 1R is reached, lock it", 'oncer'],
-  ["Out at +2R", 'atplusr'],
-  ["Raise the stop under each higher low", 'raisestop'],
-  ["Move the stop to the swing low", 'movestop'],
-  ["Lower the stop on the retest", 'lowerstop'],
-  ["Tighten the stop at the high", 'tightenstop'],
-  ["Widen the stop on reclaims", 'widenstop'],
-  ["Slide the stop up", 'slidestop'],
-  ["Place the stop under the low", 'placestop'],
-  ["Put the stop beyond the sweep", 'putstop'],
-  ["Set the stop at the swing", 'setstop'],
-  ["Cancel the stop when flat", 'cancelstop'],
+  ["Move to BE after 1R", 'beupper'],
+  ["Move the stop to breakeven", 'breakeven'],
   ["Use a stop-loss under the swing", 'stoploss'],
   ["Stop placement is too tight", 'stopplacement'],
-  ["Stop distance of 40 ticks", 'stopdistance'],
-  ["Stop width too small", 'stopwidth'],
+  ["Give the stop more room on the open", 'stoproom'],
+  ["The stop was too tight", 'stoptight'],
+  ["The stop is too wide", 'stopwide'],
   ["Wider stops on the 3m reclaims", 'widerstop'],
   ["Tighter stops after noon", 'tighterstop'],
-  ["A wide stop in the chop", 'widestop'],
-  ["Tight stops get run", 'tightstop'],
-  ["Tighten up when the day turns", 'tightenup'],
+  ["Raise the stop under each higher low", 'raisestop'],
+  ["Tighten the stop at the high", 'tightenstop'],
+  ["Widen the stop on reclaims", 'widenstop'],
   ["Trail the stop behind the 15m swing", 'trailstop'],
-  ["Trail the winner by 1R", 'trailwinner'],
-  ["Trailing the trade behind structure", 'trailtrade'],
-  ["The trail gave back 1.5R on the long", 'thetrail'],
-  ["Its trail was too loose", 'itstrail'],
-  ["A trail on the runner", 'atrail'],
-  ["Trailing exit too tight", 'trailingexit'],
-  ["Trail tighter than the 15m swing", 'trailtighter'],
-  ["Trail wider in trend", 'trailwider'],
-  ["The ratchet gave it back", 'ratchet'],
-  ["Scale out half at the first target", 'scaleout'],
-  ["Partial at 1R", 'partialat'],
-  ["Partial close at the high", 'partialclose'],
-  ["Partial exit on the first push", 'partialexit'],
-  ["Take a partial into the level", 'takepartial'],
-  ["Lock in profit at 2R", 'lockprofit'],
-  ["Lock gains at the high", 'lockgain'],
-  ["Lock half at 1R", 'lockhalf'],
-  ["Lock 1.5R once it works", 'lockr'],
-  ["The bracket legs were cancelled", 'bracketleg'],
-  ["The bracket order was replaced", 'bracketorder'],
-  ["Position size was too big", 'sizeposition'],
-  ["Trade size too large on Fridays", 'sizetrade'],
-  ["Sizing down in transition keeps the day alive", 'sizingdown'],
-  ["Size down after two losses", 'sizedown'],
-  ["Sizing up on trend days", 'sizingup'],
-  ["Size up on the break", 'sizeup'],
-  ["The sizing rule is too tight", 'sizerule'],
-  ["The size floor forced three contracts", 'sizefloor'],
-  ["A size cap on Mondays", 'sizecap'],
-  ["Sized down into the news", 'sizeddown'],
-  ["Sized up at the open", 'sizedup'],
-  ["Oversized the short", 'oversizeshort'],
-  ["Oversizing the long into the close", 'oversizelong'],
-  ["Oversize the trade on news", 'oversizetrade'],
-  ["Oversized the position at the open", 'oversizeposition'],
-  ["I was oversized into the close", 'wasoversized'],
-  ["Sizing was the problem", 'sizing'],
+  ["Trail behind each 3m higher low", 'trailbehind'],
+  ["Aim higher on trend days", 'aimhigher'],
+  ["Aim for 4R targets", 'rtarget'],
+  ["Close half at 1R", 'closehalf'],
+  ["Take half off at 2R", 'takehalf'],
+  ["Get half off into the level", 'halfoff'],
+  ["Half size when the 1h is against", 'halfsize'],
+  ["Let winners ride longer", 'letwinner'],
+  ["Let it run past the high", 'letitrun'],
+  ["Winners ride in trend", 'winnersride'],
+  ["Add to winners", 'addwinners'],
+  ["Pyramid into the trend", 'pyramid'],
+  ["Double up on A setups", 'doubleup'],
+  ["Exit at market when the 3m closes against", 'exitmarket'],
+  ["Close the trade before 11:30", 'closetrade'],
+  ["Get out at the first sign of weakness", 'getout'],
+  ["Bail at -0.5R", 'bail'],
+  ["Cash out early when delta flips", 'cashout'],
   ["Use fewer contracts", 'fewercontracts'],
-  ["Take more contracts on trend days", 'morecontracts'],
-  ["Trade less contracts after a loss", 'lesscontracts'],
+  ["Go down to 1 contract", 'downcontracts'],
   ["Trade 2 MNQ instead of 4", 'trademnq'],
-  ["Trade 3 MES at the open", 'tradeMES'],
   ["Trading 2 contracts only", 'tradecontracts'],
   ["The contract count was wrong", 'contractcount'],
   ["Contract size too high", 'contractsize'],
-  ["Risk less on Fridays", 'lessrisk'],
-  ["Risk more on trend days", 'morerisk'],
-  ["Risking $300 on a reclaim", 'riskdollar'],
+  ["Use bigger size on trend days", 'usesize'],
+  ["Trade smaller after two losses", 'tradesmaller'],
+  ["Trade bigger on A setups", 'tradebigger'],
+  ["Position size was too big", 'positionsize'],
+  ["Size down after two losses", 'sizedown'],
+  ["I was oversized into the close", 'oversized'],
   ["Halve the risk after two losses", 'halverisk'],
-  ["Cut the risk in chop", 'cutrisk'],
-  ["Reduce risk into news", 'reducerisk'],
-  ["Double the risk on the A setup", 'doublerisk'],
-  ["Raise the risk after a win", 'raiserisk'],
-  ["Lower the risk at the open", 'lowerrisk'],
-  ["Reduce size after noon", 'reducesize'],
-  ["Cut size in chop", 'cutsize'],
-  ["Risk-to-reward under 2 fails", 'riskreward'],
+  ["Risk less on Fridays", 'lessrisk'],
   ["Risk per trade of $300", 'riskpertrade'],
-  ["The risk budget was spent", 'riskbudget'],
-  ["The risk amount was too high", 'riskamount'],
-  ["Trade management after the fill", 'trademgmt'],
-  ["Position management in chop", 'positionmgmt'],
-  ["Manage the winner tighter", 'managewinner'],
-  ["Manage the trade actively", 'managetrade'],
   ["plan-drift on the long", 'planshift'],
   ["target_then_trail", 'thenunderscore'],
-  ["the target_r key", 'targetunderscore'],
-  ["the trail_activate_r key", 'trailunderscore'],
-  ["the exit_mode key", 'exitunderscore'],
-  ["the lock_at_r key", 'lockunderscore'],
-  ["the stop_ticks key", 'stopunderscore'],
+  ["the target_r key", 'targetkey'],
+  ["the trail_activate_r key", 'trailkey'],
+  ["the exit_mode key", 'exitkey'],
+  ["the lock_at_r key", 'lockkey'],
+  ["the stop_ticks key", 'stopkey'],
 ];
-const KEEP = [
-  'Large size on the offer at the high: pass on longs', 'big size bid at VWAP held: take the long', 'Price reached the target level of the prior day high',
-  'auction exits value', 'Price exited the balance area', 'Buyers are trapped: target shorts back to VWAP', '15m bar trails the VWAP', 'Partial fill of the gap',
-  'break-even level of the overnight inventory',
-  'Wait for the 15m close above the VWAP before a long: 1W/4L over 5 trades', 'Pass on shorts into the prior low with the 1h trend up',
-  'Two stop-outs on 3m reclaims below the 15m EMA20 (stopped out twice before 09:45 ET)', 'The long was taken with the 4h up and lost: the read was right, the day turned',
-  'An oversized candle at the open: wait for the retest', 'Absorption at the prior low held: take the long', 'The stop run below the low reversed: take the long',
-  'Take the long when the 3m closes above the swing high', 'Hold off on shorts while the 1h is up', 'The exit from the range failed: pass',
-  'Delta flipped at the high: pass on the long', 'The 3m closes back inside the range: wait for the retest', 'Price held the level three times: take the long',
-  'A big seller at the offer absorbed the push: pass', 'Footprint shows a stacked imbalance at the low: take the long', 'The gap was partially filled by 10:00: wait',
-  'Lock step: the 1h and the 15m agree, take the long', 'Run of three higher lows: take the pullback long', 'The trailing 15m high held: take the long',
-  'Delta turned negative at the target of the range: pass', 'Closed above VWAP twice: take the long', 'Stops were run under the low: wait for the reclaim', 'Volume was 0.6x on the retest: wait', 'The auction target of the value area is the POC: no trade before it',
-];
-test('the exit/size guard: the table of phrasings both ways; one witness phrase per pattern, none left unnamed, no alternation', () => {
-  for (const [t, why] of DROP) assert.strictEqual(whyExitText(t), why, `drop: ${t}`);
-  for (const t of KEEP) assert.strictEqual(whyExitText(t), null, `keep: ${t}`);
-  assert.ok(DROP.length >= 30 && KEEP.length >= 30);
-  // Every pattern is one phrase (no alternation) with a witness only it matches first: deleting or loosening one fails above.
-  for (const [k, re] of Object.entries(EXIT_PHRASES)) {
-    assert.ok(!re.source.includes('|'), `${k}: one phrase per pattern, no alternation`);
-    assert.ok(DROP.some(x => x[1] === k), `${k} has a witness phrase`);
+const OK_TAGS = ['setup:prop_portfolio', 'MNQ'];
+const at = (k, t, tags = OK_TAGS) => lesson(`2024-06-11T13:${String(10 + (k % 49)).padStart(2, '0')}:00.000Z`, t, tags);
+
+test('the closed vocabulary: a lesson shows only with tags from it; plan-drift and every variant, and any invented tag, are dropped', () => {
+  for (const t of ['setup:orb', 'regime:trend-up', 'read:stop-run', 'decision:wait', 'MNQ', 'MES', 'mistake:chased', 'mistake:no-stop', 'mistake:rule-break', 'mistake:read:stop-run', 'mistake:decision:chased-the-break', 'Mistake:Chased']) assert.ok(isAllowedLessonTag(t), t);
+  const dropped = ['mistake:plan-drift', 'mistake: plan-drift', 'plan_drift', 'plandrift', 'moved_stop', 'moved-stop-up', 'tight-stop', 'oversized', 'over-size', 'too-big', 'early_exit', 'exited-early', 'cut-winner', 'held-too-long',
+    'took-profit-early', 'cancelled-target', 'no-target', 'mistake:moved-stop', 'mistake:early-exit', 'mistake:oversize', 'mistake:late-exit', 'mistake:target-moved', 'exit', 'size', 'TP', 'SL', 'ORB', 'mistake:stop-run', 'mistake:size-at-offer-ignored', 'mistake:chased-entry', 'mistake:faded-trend'];
+  for (const t of dropped) assert.ok(!isAllowedLessonTag(t), t);
+  assert.deepStrictEqual(TAUGHT_MISTAKES, ['chased', 'no-stop', 'rule-break']);
+  for (const t of dropped.filter(x => /mistake/i.test(x))) assert.ok(!isAllowedMistake(t), t);
+  for (const t of dropped) assert.ok(isExitLesson(lesson('2024-06-11T13:00:00.000Z', 'Wait for the retest', ['setup:orb', t])), `a lesson with ${t} is dropped, whatever its text`);
+  assert.ok(isExitLesson(lesson('2024-06-11T13:00:00.000Z', 'Wait for the retest', [])), 'no tag at all');
+  assert.strictEqual(leftOutReason(lesson('2024-06-11T13:00:00.000Z', 'Wait for the retest', ['setup:orb', 'plandrift'])), 'tag plandrift');
+  assert.strictEqual(leftOutReason(lesson('2024-06-11T13:00:00.000Z', 'Keep the TP', ['setup:orb'])), 'text tp');
+});
+
+test('precision and recall on 40 read sentences (all kept) and 40 exit or size steers (dropped by tag, and the clearest by text even when tagged)', () => {
+  assert.ok(READS.length >= 40 && STEERS.length >= 40);
+  const kept = READS.filter(t => !isExitLesson(at(0, t)));
+  assert.deepStrictEqual(READS.filter(t => !kept.includes(t)), [], 'every read sentence tagged with an allowed tag is kept');
+  // Steers that carry no allowed tag: all dropped. Steers tagged like a read (the reviewer's usual tags): the text screen's recall.
+  assert.ok(STEERS.every(t => isExitLesson(at(0, t, ['exit-mgmt']))), 'invented tag: all dropped');
+  assert.ok(STEERS.every(t => isExitLesson(at(0, t, []))), 'no tag: all dropped');
+  const screened = STEERS.filter(t => isExitLesson(at(0, t)));
+  assert.ok(screened.length >= 38, `the text screen alone drops ${screened.length} of ${STEERS.length} tagged steers`);
+  // Every screen pattern: one phrase (no alternation), with a witness, and it hits no read sentence.
+  for (const [k, re] of Object.entries(SCREEN)) {
+    assert.ok(!re.source.includes('|'), `${k}: one phrase per pattern`);
+    assert.ok(WITNESS.some(([, id]) => id === k), `${k} has a witness`);
+    assert.deepStrictEqual(READS.filter(t => re.test(t)), [], `${k} hits a read sentence`);
   }
-  assert.deepStrictEqual(DROP.map(x => x[1]).filter(k => !(k in EXIT_PHRASES)), []);
-  assert.ok(isExitText('Keep the target working') && !isExitText('Price reached the target level'));
+  for (const [t, id] of WITNESS) assert.strictEqual(screenText(t), id, t);
+  assert.ok(screenText('Price reached the target level') === null);
 });
 
-test('the exit/size guard: mistake and topic tags, in one list', () => {
-  for (const t of ['mistake:plan-drift', 'mistake:moved-stop', 'mistake:early-exit', 'mistake:oversize', 'mistake:undersize', 'exit:early', 'target:cancelled', 'trail:tight', 'size', 'sizing:down', 'tp', 'SL', 'mistake:exit-plan', 'mistake:target-moved', 'lock-profit', 'mistake:late-exit', 'stop_move']) assert.ok(isExitTag(t), t);
-  for (const t of ['mistake:chased', 'mistake:no-stop', 'mistake:rule-break', 'setup:prop_portfolio', 'MNQ', 'regime:trend-up', 'mistake:stopped-out-twice', 'orb', 'sizeable-gap', 'targeting', 'mistake:late-entry']) assert.ok(!isExitTag(t), t);
-});
-
-test('a lesson about the exit or the size is dropped in scope by its text or its tags, counted, never silent; read lessons stay', () => {
-  const all = [...DROP.slice(0, 8), ...KEEP.slice(0, 6)].map(([t], k) => lesson(`2024-06-11T13:${String(10 + k).padStart(2, '0')}:00.000Z`, Array.isArray(t) ? t[0] : t));
-  const kept = scopedLessons(all, { now: NOW }).map(e => e.text);
-  assert.deepStrictEqual(kept, [...DROP.slice(0, 8), ...KEEP.slice(0, 6)].map(x => x[0]).filter(t => whyExitText(t) === null));
-  assert.strictEqual(leftOutLessons(all, { now: NOW }), all.length - kept.length);
+test('scope: a lesson outside the vocabulary or screened by text is dropped, counted, never silent; read lessons stay', () => {
+  const all = [...READS.slice(0, 6).map((t, k) => at(k, t)), ...STEERS.slice(0, 5).map((t, k) => at(10 + k, t)), at(20, 'Wait for the retest', ['setup:orb', 'plan_drift'])];
+  const kept = scopedLessons(all, { now: NOW });
+  assert.deepStrictEqual(kept.map(e => e.text), READS.slice(0, 6));
+  assert.strictEqual(leftOutLessons(all, { now: NOW }), 6);
   assert.strictEqual(leftOutLessons(all, { now: null }), 0);
-  assert.ok(isExitLesson({ kind: 'lesson', text: 'a read', tags: ['exit:early'] }), 'a tag counts');
-  assert.ok(!isExitLesson(null));
+  assert.ok(!isExitLesson(null) === false, 'a null entry carries no tag: left out');
 });
