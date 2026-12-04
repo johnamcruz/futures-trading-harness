@@ -20,8 +20,8 @@ description: Use when deciding a cycle - the premarket plan, the news, and the d
   the open against the prior day, the opening type, the initial balance
   (IB) and how far the day has extended past it, the day type, and how much
   of the average daily range (ADR) is used. Read it before choosing a setup:
-  `open-drive up|down` after an open `above|below the prior range` is
-  one-sided so far; `trend up|down` (one side
+  `open-drive up|down`, after any open against the prior range (`above|below
+  the prior range`, `inside the prior value area`), is one-sided so far; `trend up|down` (one side
   extended 2 IBs, or 1 IB from an IB under 0.35 ADR) is traded with it
   (never faded: never counter); `normal variation up|down` (one side
   extended, less) is the label so far: `trend` once past that, `neutral`
@@ -30,7 +30,7 @@ description: Use when deciding a cycle - the premarket plan, the news, and the d
   a read against); `neutral` is two-sided. With 80% or
   more of the ADR used, the room left is small: say so (a read against).
 - **Day so far line** (code, RTH, SO FAR): write its printed word in your read (`directional up|down`,
-  `rotational`, `mixed up|down`, `too early`, `unknown`), never a paraphrase. It describes the RTH morning so far (its
+  `rotational`, `mixed up|down`, `too early`, `unknown`), never a paraphrase or your reading of the number. It describes the RTH morning so far (its
   bars since 09:30), never the rest: on 56 recorded days it matched the
   09:30-12:00 day, but its read of the rest of the morning was a coin flip
   (AUC 0.56/0.48/0.52/0.48 at 09:45/10:15/10:45/11:15 on 736 days out of
@@ -40,7 +40,8 @@ description: Use when deciding a cycle - the premarket plan, the news, and the d
   recent bars. The read: efficiency (net move / the
   bars' summed range) x sqrt(bars), one scale all morning:
   - `directional up|down`: 0.75+: one-way so far.
-  - `rotational`: under 0.34: back and forth so far.
+  - `rotational`: under 0.34: back and forth so far. RTH VWAP crosses: many
+    = rotation, few = trend; corroboration, never a trigger.
   - `mixed up|down`: between: neither yet.
   - `too early (a read from 10 bars)`: no read. Reads on few bars are
     mostly noise: trust the word from about 10:15 ET.

@@ -203,7 +203,7 @@ const ALLOWED = {
     { old: 'No strategy\'s skip rule reads it; the strategies whose rules compare volume with an average compute it in their own rules (`vol_sma`), and the scan reports the result.',
       home: [[S('market-snapshot'), 'No strategy\'s skip rule reads `volVsAvg60`; the strategies whose rules compare volume with an average compute it in their own rules (`vol_sma`), and the scan reports the result.']], reason: '"it" named' },
     { old: '`regime`: primary (trend-up, trend-down, range, transition), volatility (high, normal, low), tags, and the metrics behind them (ADX, EMA(20) slope in ATRs, `sessionVwapCrosses`: closes crossing the session VWAP in the last 30 bars, the same count as `vwap.sessionCrossesLast30`; ATR vs its average).',
-      home: [[S('trend-momentum-indicators'), '**The regime\'s metrics** (`m3.regime.metrics`): ADX, EMA(20) slope in ATRs, `sessionVwapCrosses`, ATR vs its average (`atrRatio`).', REGIME], [S('trend-vs-range'), '**The computed regime** (`m3.regime.primary`;', REGIME], [A('volume-liquidity-analyst'), 'session count is the regime\'s own (`regime.metrics.sessionVwapCrosses`)', REGIME]], reason: 'moved to trend-momentum-indicators; the primary regime is trend-vs-range\'s, the volatility the Volatility bullet\'s, the VWAP count vwap-volume-profile\'s (fix/skills-concept-owners)' },
+      home: [[S('trend-momentum-indicators'), '**The regime\'s metrics** (`m3.regime.metrics`): ADX, EMA(20) slope in ATRs, `sessionVwapCrosses`, ATR vs its average (`atrRatio`).', REGIME], [S('trend-vs-range'), '**The computed regime** (`m3.regime.primary`;', REGIME]], reason: 'moved to trend-momentum-indicators; the primary regime is trend-vs-range\'s, the volatility the Volatility bullet\'s, the VWAP count vwap-volume-profile\'s (fix/skills-concept-owners)' },
     { old: 'Fractal swings need strictly higher/lower neighbours (2 bars each side), so a flat top or bottom (bars side by side at the same high or low) is no swing.',
       home: [[S('levels-and-reactions'), 'A flat top or bottom (bars side by side at the same high or low) is no swing, so it is in neither.', LIQ], [S('levels-and-reactions'), '(a frame\'s own swings from the 15m up, 2 bars', LIQ]], reason: 'moved to levels-and-reactions, next to the equal highs and lows' },
     { old: '`liquidity.equalHighs`/`equalLows` are pairs of separate confirmed swings within 0.1 x ATR(14) of each other (see levels-and-reactions); a flat top shows up in neither.',
@@ -332,11 +332,12 @@ test('skill retire: no role loses knowledge in full mode: each role that loaded 
   // A field the body reads binds it: the structure analyst reads none of these.
   const reads = bodyFields(agentBody('market-structure-analyst'));
   assert.ok(!reads.has('regime') && !reads.has('participation') && !reads.has('vwap') && !reads.has('context'), 'the structure analyst reads none of them');
-  // A dotted path binds its root: the volume analyst's `regime.metrics.sessionVwapCrosses` reads `regime`, met by its
-  // own body's definition; without it, it would need trend-momentum-indicators.
-  assert.ok(bodyFields(agentBody('volume-liquidity-analyst')).has('regime'));
-  const noOwnRegime = r => (r === 'volume-liquidity-analyst' ? agentBody(r).replace('session count is the regime\'s own', 'session count is the') : agentBody(r));
-  assert.deepStrictEqual(roleGaps(texts, loads, noOwnRegime), ['volume-liquidity-analyst: loaded market-snapshot, but not trend-momentum-indicators']);
+  // A dotted path binds its root: the volume analyst's own sentence on `regime.metrics.sessionVwapCrosses` (its home for the
+  // regime's VWAP count) was a dangling input with no Output line (fix/day-character-one-vocabulary); it reads no `regime`
+  // field now, and a body that reads one again, un-defined, would need trend-momentum-indicators.
+  assert.ok(!bodyFields(agentBody('volume-liquidity-analyst')).has('regime'));
+  const readsRegime = r => (r === 'volume-liquidity-analyst' ? `${agentBody(r)}\nThe session count is \`regime.metrics.sessionVwapCrosses\`.` : agentBody(r));
+  assert.deepStrictEqual(roleGaps(texts, loads, readsRegime), ['volume-liquidity-analyst: loaded market-snapshot, but not trend-momentum-indicators']);
   // Backticks don't matter: the trend body with `participation` un-backticked still binds momentum-and-volume.
   const plain = r => (r === 'trend-momentum-analyst' ? agentBody(r).replace(/`participation`/g, 'participation') : agentBody(r));
   assert.deepStrictEqual(roleGaps(texts, without('trend-momentum-analyst', 'momentum-and-volume'), plain), ['trend-momentum-analyst: loaded market-snapshot, but not momentum-and-volume']);

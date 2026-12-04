@@ -118,7 +118,8 @@ test('gap: the earliest day-character cue (the open) had no present-tense teachi
   const drive = openingType({ o: 100, h: 110, l: 100, c: 108, th: 5, tl: 0 });
   assert.strictEqual(drive, 'open-drive up');
   const p = dayTypePara();
-  assert.ok(p.includes('`open-drive up|down` after an open `above|below the prior range` is one-sided so far'));
+  assert.ok(p.includes('`open-drive up|down`, after any open against the prior range (`above|below the prior range`, `inside the prior value area`), is one-sided so far'));
+  assert.doesNotMatch(p, /after an open `above\|below the prior range` is/);
   const src = read('scripts/lib/trading/day-context.js');
   for (const w of ['above the prior range', 'below the prior range', 'inside the prior value area', 'open-drive']) assert.ok(src.includes(w), w);
   assert.doesNotMatch(p, /\boften\b|rotates back|made its move/);
@@ -141,4 +142,29 @@ test('gap: the volume analyst\'s step 3 asked for VWAP crosses and the read, wit
   assert.doesNotMatch(step3, /the closes crossing|many = rotation|few = trend|rthCrossesLast30/);
   assert.match(step3, /for the Bias line/);
   assert.doesNotMatch(out, /^VWAP/m);
+});
+
+test('gap: the READ Day slot had no place for the opening type; the template names it and the grader accepts such a Day line', () => {
+  const ts = read('skills/trade-session/SKILL.md');
+  const tpl = /```text\nREAD:\n([^`]*)```/.exec(ts)[1].split('\n');
+  assert.match(tpl[0], /^Day: <[^>]+>, <its printed numbers>, opening type if printed; Market state class/);
+  const day = 'directional down, efficiency 0.8, RTH VWAP crosses 1, opening type open-drive down; Market state class trend-down, matches';
+  assert.strictEqual(R.gradeRead(`READ:\nDay: ${day}\nAt level: unknown\nLean: none inside bias none 100.00\nunknown: x\nPLAN:\n`).steps.day.status, 'cited');
+  assert.ok(openingType({ o: 100, h: 100, l: 90, c: 92, th: 0, tl: 5 }) === 'open-drive down');
+});
+
+test('gap: the branch argued the number against the printed word; day-context says never a paraphrase or your reading of the number', () => {
+  assert.ok(flat(read(DC)).includes('never a paraphrase or your reading of the number'));
+});
+
+test('gap: the RTH VWAP cross count had no gloss; the briefing prints it and day-context (the one home) says what it corroborates', () => {
+  const line = daySoFarLine({ status: 'read', bars: 20, read: 'rotational', direction: 'up', efficiency: 0.2, score: 0.9, vwapCrosses: 7, rangeAtr: 6 });
+  assert.match(line, /RTH VWAP crosses 7/);
+  assert.ok(flat(read(DC)).includes('RTH VWAP crosses: many = rotation, few = trend; corroboration, never a trigger'));
+  for (const f of ['skills/vwap-volume-profile/SKILL.md', 'skills/bar-briefing/SKILL.md', 'skills/trade-session/SKILL.md']) assert.doesNotMatch(flat(read(f)), /VWAP crosses: many = rotation/, f);
+});
+
+test('gap: the volume analyst\'s step 3 named the regime\'s session count with no output to carry it; it reads no regime field', () => {
+  const body = parseFrontmatter(read('agents/volume-liquidity-analyst.md')).body;
+  assert.doesNotMatch(body, /sessionVwapCrosses|session count/);
 });
