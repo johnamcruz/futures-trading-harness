@@ -438,6 +438,11 @@ function headOwnText(output) {
   return fm.final || (fm.structured ? '' : String(output || ''));
 }
 
+/** The carried read (trading/read-steps.js readOf) of a cycle's transcript, from the head trader's own text only, never a role's. */
+function headRead(output) {
+  return require('./trading/read-steps').readOf(headOwnText(output));
+}
+
 /**
  * The STOP-led strings of the head trader's own text (headOwnText; trading/stop-line.js stopLines), one per line: all a
  * managed cycle's STOP line needs, so the runner never receives the rest of that text (its STATE line among it). One
@@ -483,4 +488,4 @@ function cycleExperienceLookups(transcript) {
   }
 }
 
-module.exports = { PROMPT_FORMAT, promptFormatOf, toolCalls, summarize, writeCycleLog, amendCycleLog, cycleLookups, cycleExperienceLookups, headOwnText, stopLineText, cycleClock, gateOrders, RISK_REDUCING };
+module.exports = { PROMPT_FORMAT, headRead, promptFormatOf, toolCalls, summarize, writeCycleLog, amendCycleLog, cycleLookups, cycleExperienceLookups, headOwnText, stopLineText, cycleClock, gateOrders, RISK_REDUCING };
