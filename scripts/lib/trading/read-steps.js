@@ -53,8 +53,11 @@ function blockOf(text) {
   return end < 0 ? rest : rest.slice(0, end);
 }
 
+// The Day line's hold mark may lead the word (`held, directional up`, `dropped: rotational`): the word that follows is the Day.
+const HOLD_LEAD = /^[*_`\s]*(?:held|dropped)\b[\s,:;*_`-]*/i;
+
 function statusOf(step, body) {
-  const b = body.trim();
+  const b = (step.key === 'day' ? body.replace(HOLD_LEAD, '') : body).trim();
   if (!b || /^<.*>$/.test(b)) return 'empty';
   if (step.key !== 'lean' && /^[*_`\s]*unknown\b/i.test(b)) return 'unknown';
   if (step.key === 'day') return DAY_WORDS.some(w => new RegExp(`^${w}\\b`, 'i').test(b)) && /\d/.test(b) ? 'cited' : 'uncited';
@@ -96,11 +99,13 @@ function gradeRead(text) {
  * The read the head carries to its next cycles (decision-history.js): from the last READ block's Day line the printed
  * word with its direction (one of DAY_WORDS, opening the line as a whole word), from its Lean line the side (long, short
  * or none); `unknown` for either when there is no block, the line is absent, a placeholder, `unknown` or opens with
- * anything else. Never inferred from other text, never from a number: only what the block printed.
+ * anything else; a leading `held` or `dropped` mark is skipped (`held, directional up`, `dropped: rotational`: the word after it
+ * is the Day), one after the word (`..., held`, `..., dropped: <change>`) is the line's own. Never inferred from other text, never from a number: only what the block printed.
  */
 function readOf(text) {
   const { steps } = gradeRead(text);
-  const day = steps.day.line === null ? null : DAY_WORDS.find(w => new RegExp(`^[*_\`\\s]*${w}\\b`, 'i').test(steps.day.line));
+  const dayLine = steps.day.line === null ? null : steps.day.line.replace(HOLD_LEAD, '');
+  const day = dayLine === null ? null : DAY_WORDS.find(w => new RegExp(`^[*_\`\\s]*${w}\\b`, 'i').test(dayLine));
   const lean = steps.lean.line === null ? null : /^[*_`\s]*(long|short|none)\b/i.exec(steps.lean.line);
   return { day: day || 'unknown', lean: lean ? lean[1].toLowerCase() : 'unknown' };
 }

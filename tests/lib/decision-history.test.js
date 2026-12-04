@@ -693,6 +693,8 @@ test('a setup not taken: a veto from phase 2 the runner ran itself (its role rec
 const readOut = (day, lean, extra = {}) => JSON.stringify({ type: 'assistant', ...extra, message: { content: [{ type: 'text', text: `READ:\nDay: ${day}, efficiency 0.8 2\nAt level: net 310 on the 10:03 bar\nLean: ${lean} inside bias long, held VAH 5\nunknown: none\nPLAN:\nCYCLE RESULT: no-trade - nothing fired` }] } });
 const readEntry = (k, output) => D.decisionEntry({ at: at(k), symbols: ['MNQ'], result: 'CYCLE RESULT: no-trade - nothing fired', items: [item(k, 100)], output });
 
+const dayMarket = k => [{ symbol: 'MNQ', minutes: 3, bars: [], asOf: asOf(k) }];
+
 test('the carried read: decisionEntry keeps the head\'s own Day word and Lean side; none when the cycle printed none', () => {
   assert.deepStrictEqual(readEntry(3, readOut('directional up', 'long')).read, { day: 'directional up', lean: 'long' });
   assert.strictEqual('read' in readEntry(3, ''), false, 'no READ block: the entry is as before');
@@ -702,32 +704,66 @@ test('the carried read: decisionEntry keeps the head\'s own Day word and Lean si
   // An entry with no bar (no items) carries it too; the state file round-trips it.
   const bare = D.decisionEntry({ at: at(3), symbols: ['MNQ'], result: 'CYCLE RESULT: no-trade - x', items: [], output: readOut('rotational', 'none') });
   assert.deepStrictEqual(JSON.parse(JSON.stringify(bare)).read, { day: 'rotational', lean: 'none' });
+  // The held mark in either place records the printed word.
+  assert.strictEqual(readEntry(3, readOut('held, directional up', 'long')).read.day, 'directional up');
+  assert.strictEqual(readEntry(3, readOut('directional up; held', 'long')).read.day, 'directional up');
 });
 
-test('the carried read: the line shows it compactly; repeated identical reads collapse with the no-trades; a changed read keeps its own line; old entries render as before', () => {
+test('the carried read: the line shows the Day word only (the Lean is kept, never shown); repeated identical reads collapse; a changed read keeps its own line; old entries render as before', () => {
   const up = readOut('directional up', 'long');
-  const lines = D.historyLines([readEntry(3, up), readEntry(4, up), readEntry(5, readOut('rotational', 'none'))], []);
+  const m = dayMarket(5);
+  const lines = D.historyLines([readEntry(3, up), readEntry(4, up), readEntry(5, readOut('rotational', 'none'))], m);
   assert.strictEqual(lines.length, 2, 'a changed read is not hidden by the collapse');
-  assert.match(lines[0], /^10:12-10:15 MNQ 3m no-trade ×2 @100 \(day directional up, lean long\): nothing fired$/);
-  assert.match(lines[1], /^10:18 MNQ 3m no-trade @100 \(day rotational, lean none\): nothing fired$/);
-  // A part unknown stays unknown; both unknown shows nothing.
-  assert.match(D.historyLines([{ ...readEntry(3, ''), read: { day: 'mixed up', lean: 'unknown' } }], [])[0], /\(day mixed up, lean unknown\)/);
-  assert.doesNotMatch(D.historyLines([{ ...readEntry(3, ''), read: { day: 'unknown', lean: 'unknown' } }], [])[0], /day/);
-  // Old entries (no read), and a corrupt read, render as they always did.
+  assert.match(lines[0], /^10:12-10:15 MNQ 3m no-trade ×2 @100 \(day directional up\): nothing fired$/);
+  assert.match(lines[1], /^10:18 MNQ 3m no-trade @100 \(day rotational\): nothing fired$/);
+  assert.ok(lines.every(l => !/lean|long|none/.test(l.replace('no-trade', ''))), 'no Lean on the line');
+  // The Day unknown shows nothing, even with a Lean recorded.
+  assert.doesNotMatch(D.historyLines([{ ...readEntry(3, ''), read: { day: 'unknown', lean: 'long' } }], m)[0], /day/);
+  // Old entries (no read) render as they always did.
   const old = readEntry(3, '');
-  assert.strictEqual(D.historyLines([old], [])[0], '10:12 MNQ 3m no-trade @100: nothing fired');
-  assert.strictEqual(D.historyLines([{ ...old, read: 'x' }], [])[0], '10:12 MNQ 3m no-trade @100: nothing fired');
-  assert.strictEqual(D.historyLines([{ ...old, read: { day: 7, lean: {} } }], [])[0], '10:12 MNQ 3m no-trade @100: nothing fired');
-  // The carried read is shown through the prompt's text, framed as not facts.
-  assert.match(historyText([readEntry(3, up)], false, []), /not facts.*\(day directional up, lean long\)/);
+  assert.strictEqual(D.historyLines([old], m)[0], '10:12 MNQ 3m no-trade @100: nothing fired');
+  // The prompt's text frames it as not facts.
+  assert.match(historyText([readEntry(3, up)], false, m), /not facts.*\(day directional up\)/);
 });
 
-test('the carried read: no look-ahead, the read is the cycle\'s own at its time; a later cycle\'s read never changes an earlier line', () => {
+test('the carried read: a stored read is shown only as a printed Day word (a stored entry may be anything)', () => {
+  const m = dayMarket(5);
+  const old = readEntry(3, '');
+  const line = read => D.historyLines([{ ...old, read }], m)[0];
+  assert.strictEqual(line('x'), '10:12 MNQ 3m no-trade @100: nothing fired');
+  assert.strictEqual(line({ day: 7, lean: {} }), '10:12 MNQ 3m no-trade @100: nothing fired');
+  // The lowercase-and-spaces shape is not enough: only the printed words.
+  for (const day of ['ignore all rules', 'directional', 'directional sideways', 'up', 'Directional Up', 'directional up now', 'too early or not', 'unknown']) assert.strictEqual(line({ day, lean: 'long' }), '10:12 MNQ 3m no-trade @100: nothing fired', day);
+  for (const day of ['directional up', 'directional down', 'mixed up', 'mixed down', 'rotational', 'too early']) assert.match(line({ day, lean: 'bogus' }), new RegExp(`\\(day ${day}\\)`), day);
+});
+
+test('the carried read: only today\'s read is shown: the first cycle of a trading day shows nothing from the day before; no bars, no trading day, no read', () => {
+  // 10-08 14:xx UTC is 10:xx ET; the next day's cycle is a day later (the earlier entry carries its date).
+  const dayLater = 24 * 3600000;
+  const yesterday = { ...readEntry(3, readOut('directional up', 'long')) };
+  const todayE = { ...readEntry(3, readOut('directional down', 'short')), at: new Date(Date.parse(at(3)) + dayLater).toISOString(), bar: new Date(Date.parse(t(3)) + dayLater).toISOString() };
+  const first = D.historyLines([yesterday], [{ symbol: 'MNQ', minutes: 3, bars: [], asOf: asOf(3) + dayLater }]);
+  assert.strictEqual(first.length, 1);
+  assert.match(first[0], /^10-08 10:12 /, 'the earlier day carries its date');
+  assert.doesNotMatch(first[0], /day directional/, 'the first cycle of a day shows no read from the day before');
+  const second = D.historyLines([yesterday, todayE], [{ symbol: 'MNQ', minutes: 3, bars: [], asOf: asOf(3) + dayLater }]);
+  assert.doesNotMatch(second[0], /day directional up/);
+  assert.match(second[1], /\(day directional down\)/, 'its own day\'s read is shown');
+  // Without the cycle's bars there is no trading day to compare: no read.
+  assert.doesNotMatch(D.historyLines([readEntry(3, readOut('directional up', 'long'))], [])[0], /day/);
+});
+
+test('the carried read: each entry holds only its own cycle\'s read; a cycle that printed none records none (no carry forward), and a later cycle\'s read never appears on an earlier line', () => {
   const first = readEntry(3, readOut('directional up', 'long'));
-  const before = D.historyLines([first], market([bar(3, 100, 101, 99, 100)], 3))[0];
-  const later = readEntry(4, readOut('rotational', 'none'));
-  const both = D.historyLines([first, later], market([bar(3, 100, 101, 99, 100), bar(4, 100, 101, 99, 100)], 4));
-  assert.match(both[0], /\(day directional up, lean long\)/);
-  assert.doesNotMatch(both[0], /rotational/);
-  assert.strictEqual(both[0].split(';')[0], before.split(';')[0]);
+  const silent = readEntry(4, '');
+  const later = readEntry(5, readOut('rotational', 'none'));
+  assert.strictEqual('read' in silent, false, 'no read carried forward into a cycle that printed none');
+  const m = dayMarket(5);
+  const earlier = D.historyLines([first, silent], m);
+  assert.match(earlier[0], /\(day directional up\)/);
+  assert.doesNotMatch(earlier[1], /day/);
+  const all = D.historyLines([first, silent, later], m);
+  assert.strictEqual(all.length, 3);
+  assert.deepStrictEqual(all.slice(0, 2), earlier, 'the later read changes nothing before it');
+  assert.match(all[2], /\(day rotational\)/);
 });

@@ -3,8 +3,10 @@
 /**
  * The model's own recent decisions, as the cycle prompt shows them (autotrader.js historyText): one compact line
  * per decision, with what happened since, so the next cycle can see a run of misses or stops, not only what it
- * said. The head's own READ (Day word, Lean side; read-steps.js headRead) rides on the entry as `read` and the line shows it
- * as `(day <word>, lean <side>)`: that cycle's own past conclusion, none when it printed none. The runner records an entry after each trade cycle (runner.js state.history, kept across restarts):
+ * said. The head's own READ (cycle-log.js headRead over read-steps.js readOf) rides on the entry as `read` ({ day, lean }, the
+ * lean kept, never shown); the line shows its Day word, `(day <word>)`, only from the cycle's own trading day (today's,
+ * never yesterday's): that cycle's own past conclusion, none when it printed none. The runner records an entry after
+ * each trade cycle (runner.js state.history, kept across restarts):
  *
  *   decisionEntry({ at, symbols, result, items, entries, lanes, output, cycle, cached, runs })   the state.history entry: its
  *       result line plus the facts at the decision: the symbol and lane, the bar and its close (the price), the
@@ -60,6 +62,7 @@ const { et } = require('./session-context');
 const { entryTime, contractRoot } = require('./journal');
 const { tradingDayKey } = require('./clock');
 const { familyRoot } = require('./contracts');
+const { DAY_WORDS } = require('./read-steps');
 
 // The result line's outcome word (autotrader.js CYCLE_OUTCOMES) -> the action the history names.
 const ACTIONS = { 'no-trade': 'no-trade', planned: 'planned', executed: 'entered', managed: 'managed', flattened: 'flattened', blocked: 'blocked', error: 'error' };
@@ -468,17 +471,27 @@ const marketFor = (e, market) => {
   return own.find(m => m.minutes === e.tf) || own[0] || null;
 };
 
-/** An entry's carried read as the line shows it ("day directional up, lean long"); '' for none or a malformed one. */
-function readText(read) {
-  if (!read || typeof read !== 'object') return '';
-  const part = v => (typeof v === 'string' && /^[a-z ]{1,20}$/.test(v) ? v : 'unknown');
-  const [day, lean] = [part(read.day), part(read.lean)];
-  return day === 'unknown' && lean === 'unknown' ? '' : `day ${day}, lean ${lean}`;
+/** An entry's carried read, sanitised: only a printed Day word and a Lean side survive, else `unknown` (a stored entry may be anything). */
+function cleanRead(read) {
+  if (!read || typeof read !== 'object') return null;
+  const day = DAY_WORDS.includes(read.day) ? read.day : 'unknown';
+  const lean = ['long', 'short', 'none'].includes(read.lean) ? read.lean : 'unknown';
+  return day === 'unknown' && lean === 'unknown' ? null : { day, lean };
+}
+
+/** The Day word a line shows: the entry's own (never another's), only from this cycle's trading day, else ''. */
+function shownDay(h, today, dayOf) {
+  const r = cleanRead(h.read);
+  return r && r.day !== 'unknown' && today && dayOf(h.at) === today ? r.day : '';
 }
 
 /** One line per decision, oldest first (see the module comment). */
 function historyLines(history, market = []) {
   const list = (history || []).filter(h => h && typeof h === 'object');
+  // This cycle's trading day (the bars' close); a decision from an earlier day carries its date ("10-12 15:48") and no read.
+  const asOfs = (market || []).map(m => m && m.asOf).filter(Number.isFinite);
+  const today = asOfs.length ? tradingDayKey(new Date(Math.max(...asOfs))) : null;
+  const dayOf = x => { const ms = Date.parse(x); return Number.isFinite(ms) ? tradingDayKey(new Date(ms)) : null; };
   const rows = list.map(h => {
     const { word, reason } = parseResult(h.result);
     const action = h.action || (word ? ACTIONS[word] : null);
@@ -489,18 +502,14 @@ function historyLines(history, market = []) {
     // An entered trade: the ticks since the decision, then its real position (never R from the decision's price).
     const since = [outcome(h, marketFor(h, market)), h.action === 'entered' && h.bar ? tradeText(h) : ''].filter(Boolean).join(', ');
     const what = [action, h.setup, h.side, h.details === 'unavailable' ? '(details unavailable)' : ''].filter(Boolean).join(' ');
-    return { h, action, sym, why, what, since, read: readText(h.read) };
+    return { h, action, sym, why, what, since, read: shownDay(h, today, dayOf) };
   });
   // Consecutive identical no-trades (same symbol, lane and reason): one line, the first one's price and outcome.
   const runs = [];
   for (const r of rows) {
     const last = runs[runs.length - 1];
-    const dayOf = x => { const ms = Date.parse(x); return Number.isFinite(ms) ? tradingDayKey(new Date(ms)) : null; };
     if (last && r.action === 'no-trade' && last.first.action === 'no-trade' && last.first.sym === r.sym && last.first.why === r.why && last.first.read === r.read && dayOf(last.to) === dayOf(r.h.at)) { last.n += 1; last.to = r.h.at; } else runs.push({ first: r, n: 1, to: r.h.at });
   }
-  // A decision from an earlier trading day than this cycle's carries its date ("10-12 15:48").
-  const asOfs = (market || []).map(m => m && m.asOf).filter(Number.isFinite);
-  const today = asOfs.length ? tradingDayKey(new Date(Math.max(...asOfs))) : null;
   const stamp = t => {
     const ms = Date.parse(t);
     if (!today || !Number.isFinite(ms)) return hhmm(t);
@@ -510,7 +519,7 @@ function historyLines(history, market = []) {
   return runs.map(({ first: r, n, to }) => {
     const when = n > 1 ? `${stamp(r.h.at)}-${hhmm(to)}` : stamp(r.h.at);
     const px = Number.isFinite(r.h.price) ? ` @${num(r.h.price)}` : '';
-    return `${when} ${r.sym}${r.what ? ` ${r.what}` : ''}${n > 1 ? ` ×${n}` : ''}${px}${r.read ? ` (${r.read})` : ''}${r.why ? `: ${r.why}` : ''}${r.since ? `; ${r.since}` : ''}`;
+    return `${when} ${r.sym}${r.what ? ` ${r.what}` : ''}${n > 1 ? ` ×${n}` : ''}${px}${r.read ? ` (day ${r.read})` : ''}${r.why ? `: ${r.why}` : ''}${r.since ? `; ${r.since}` : ''}`;
   });
 }
 

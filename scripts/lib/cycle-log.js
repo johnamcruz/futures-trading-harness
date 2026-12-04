@@ -488,5 +488,4 @@ function cycleExperienceLookups(transcript) {
   }
 }
 
-module.exports = {
-  headRead, PROMPT_FORMAT, promptFormatOf, toolCalls, summarize, writeCycleLog, amendCycleLog, cycleLookups, cycleExperienceLookups, headOwnText, stopLineText, cycleClock, gateOrders, RISK_REDUCING };
+module.exports = { PROMPT_FORMAT, headRead, promptFormatOf, toolCalls, summarize, writeCycleLog, amendCycleLog, cycleLookups, cycleExperienceLookups, headOwnText, stopLineText, cycleClock, gateOrders, RISK_REDUCING };

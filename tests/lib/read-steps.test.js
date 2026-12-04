@@ -256,3 +256,28 @@ test('readOf: the head\'s own text only; a subagent\'s READ-looking line is not 
   // A plain-text transcript is the model's text itself.
   assert.deepStrictEqual(require('../../scripts/lib/cycle-log').headRead(sub), { day: 'directional up', lean: 'long' });
 });
+
+test('the held mark: after the word, before it, or alone is the Day line\'s own; the printed word is recorded and the line stays graded', () => {
+  const base = GOOD.replace('Day: directional up, efficiency 0.82, RTH VWAP crosses 1; Market state class trend-up, matches', '<DAY>');
+  const day = text => base.replace('<DAY>', `Day: ${text}`);
+  const forms = {
+    'directional up, efficiency 0.82, RTH VWAP crosses 1; Market state class trend-up, matches; held': 'directional up',
+    'directional up, efficiency 0.82; Market state class trend-up, matches; dropped: the 10:30 bar closed below VWAP': 'directional up',
+    'held, directional up, efficiency 0.82; Market state class trend-up, matches': 'directional up',
+    'Held: directional up, efficiency 0.82; Market state class trend-up, matches': 'directional up',
+    'dropped: rotational, efficiency 0.2; Market state class chop, matches': 'rotational',
+    '**dropped** - mixed down, efficiency 0.3; Market state class chop, differs': 'mixed down',
+  };
+  for (const [line, word] of Object.entries(forms)) {
+    assert.strictEqual(R.readOf(day(line)).day, word, line);
+    const g = R.gradeRead(day(line));
+    assert.strictEqual(g.steps.day.status, 'cited', line);
+    assert.strictEqual(g.complete, true, line);
+  }
+  // The mark alone, or on an unknown, is no Day.
+  assert.strictEqual(R.readOf(day('held, efficiency 0.8')).day, 'unknown');
+  assert.strictEqual(R.readOf(day('held')).day, 'unknown');
+  assert.strictEqual(R.readOf(day('unknown (no bars); held')).day, 'unknown');
+  // A word that merely starts with held is not the mark.
+  assert.strictEqual(R.readOf(day('heldover directional up, 3')).day, 'unknown');
+});

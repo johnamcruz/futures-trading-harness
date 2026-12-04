@@ -147,7 +147,7 @@ test('trader-process holds only the pointer: the head\'s row names READ and trad
 
 test('the READ template does not trip the read scorer: conflictWords is false on it and on a filled Day line that differs', () => {
   assert.strictEqual(conflictWords(`READ:\n${TEMPLATE().join('\n')}`), false);
-  assert.match(TEMPLATE()[0], /Market state class <class>, <matches\|differs>$/, 'the words the scorer does not read as a conflict');
+  assert.match(TEMPLATE()[0], /Market state class <class>, <matches\|differs>; held\|dropped: <change>$/, 'the words the scorer does not read as a conflict (the hold slot included)');
   const filled = 'READ:\nDay: rotational, efficiency 0.2; Market state class trend-up, differs\nAt level: unknown\nLean: none inside bias long, no BOS 3\nunknown: none';
   assert.strictEqual(conflictWords(filled), false);
   assert.strictEqual(readOf(filled, {}).conflictWords, false);
