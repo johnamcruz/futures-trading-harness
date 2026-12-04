@@ -301,6 +301,16 @@ test('no reviewer prose reaches a head or role surface: 40 exit or size steers a
   }
 });
 
+test('the human CLI text screen: one phrase per pattern (no alternation), each with a witness, none hitting a read sentence', () => {
+  for (const [k, re] of Object.entries(SCREEN)) {
+    assert.ok(!re.source.includes('|'), `${k}: one phrase per pattern`);
+    assert.ok(WITNESS.some(([, id]) => id === k), `${k} has a witness`);
+    assert.deepStrictEqual(READS.filter(t => re.test(t)), [], `${k} hits a read sentence`);
+  }
+  for (const [t, id] of WITNESS) assert.strictEqual(screenText(t), id, t);
+  assert.strictEqual(screenText('Price reached the target level'), null);
+});
+
 test('the human CLI view: the full text of every lesson, labelled when the trader would not see it; the held-out set measures its text screen', () => {
   const { lessonLines } = require('../../scripts/lib/trading/instincts');
   const human = lessonLines([at(0, 'Wait for the retest'), at(1, 'Keep the TP', ['setup:orb', 'MNQ']), at(2, 'Raise the stop each bar', ['setup:orb', 'read:stop-run'])], { n: 5, now: LATER, human: true });
