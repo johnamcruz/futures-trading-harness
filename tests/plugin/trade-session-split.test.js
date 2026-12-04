@@ -483,7 +483,8 @@ const OLD_AGENTS_MD = 24466;
 // feat/day-character-from-the-word (owner rule: raise a pin when it improves context; +292 is the measured need of the worst path): day-context's
 // `directional up|down` bullet says the printed word is the day's character from 10:15 and when it drops (+300), net of the example's "(a description, not a forecast)" (-8 on the file; +292 measured).
 // feat/head-sees-its-last-read (merged on #391, owner-approved: improves context): the carried read's trade-session text, +288 on the file, +253 on the worst path (#390 left 35 bytes of slack); measured.
-const RAISED = 154 + 130 + 1625 + 336 + 382 + 939 + 843 + 1621 + 138 + 146 + 144 + 202 + 188 + 179 + 636 + 1757 + 190 + 150 + 292 + 253;
+// feat/no-one-sided-call-on-weak-word (merged on #392, owner-approved: improves context): day-context's too early / rotational / mixed / 10:00-10:15 text, +318 on the file and on the worst path; measured.
+const RAISED = 154 + 130 + 1625 + 336 + 382 + 939 + 843 + 1621 + 138 + 146 + 144 + 202 + 188 + 179 + 636 + 1757 + 190 + 150 + 292 + 253 + 318;
 const EVERY_CYCLE = ['multi-timeframe-analysis', 'strategy-library', 'strategy-scan', 'strategy-gate-checks', 'trader-process', 'htf-to-ltf', 'autonomous-trading'];
 const PATHS = {
   'full cycle, no candidate': ['role-round', 'setup-judgment', 'day-context'],
