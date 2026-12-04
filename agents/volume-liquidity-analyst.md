@@ -80,7 +80,7 @@ never paste a long `get_bars` reply into a file.
    the 20 bars before (`relVolLast3VsPrior20`), and the last bar vs the one
    bar at the same ET time the previous trading day
    (`relVolVsSameTimePriorDay`: one bar, not an average over sessions).
-   Flag climax bars (relative volume 3+ with a wide range).
+   Flag climax bars (`absorption`).
 5. Liquidity (the briefing's `m3` `liquidity`, `overnight` and `day`
    `priorRth`): untaken pools above and below (prior-day/overnight
    highs/lows, `equalHighs` / `equalLows` not `taken`, round
@@ -117,7 +117,6 @@ never paste a long `get_bars` reply into a file.
 Data: bar_briefing m3@<...>, m15@<...>, h1@<...>, day@<...> (the versions you used)
 3 Location: / 5 Confluence: <the PLAN lines, trader-process skill>
 Bias: long | short | neutral (confidence: low | medium | high)
-Day type so far: trend | rotation | undecided, with VWAP evidence
 Participation: <rel-vol numbers>, climax: yes/no
 Liquidity above: <price - type>, nearest first
 Liquidity below: <price - type>, nearest first
