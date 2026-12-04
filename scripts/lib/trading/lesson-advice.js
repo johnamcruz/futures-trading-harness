@@ -15,8 +15,9 @@
  * counted) is judged: the plans' summed R supports or contradicts it ("contradicted by n=... since <date>"). A
  * conditional lesson shows the numbers labelled "condition unchecked", no verdict; so does one of no clear direction.
  * A lesson speaks about reads and decisions (take, wait, pass), never about the exit, the target, the trail, the stop's
- * placement or the size: the runner owns the exit and the rulebook the size (docs/LEARNED-RULEBOOK.md), so such a lesson
- * is never kept (EXIT_TOPICS, the one list: scopedLessons drops it, so the briefing, the cycle lines and the tool show none).
+ * placement or the size: the runner owns the exit and the rulebook the size (docs/LEARNED-RULEBOOK.md). EXIT_TAG and
+ * EXIT_PHRASES are the one list; scopedLessons drops such a lesson and instincts.js drops such a mistake tag, so the
+ * session-start briefing, the cycle lines and the tool show none; leftOutLessons counts what was dropped.
  * Direction reads only explicit words (against: skip, avoid, stand aside, pass on, don't take, no longs/shorts, never
  * long/short; for: favour, prefer, take); "stop", "failed", "lost" are facts, not directions. A lesson that names no
  * condition the bars can check (a timeframe with a briefing fact: "15m EMA20", "3m trend up"; a session time window:
@@ -24,7 +25,8 @@
  *
  *   lessonDay(entry)                          the calendar date (YYYY-MM-DD, ET) it was written on, or null (undated)
  *   scopedLessons(entries, { now })           the lessons in scope, oldest first, none about the exit (isExitLesson)
- *   isExitLesson(entry)                       true when its text or tags speak about the exit, target, trail, stop placement or size
+ *   isExitLesson(entry), isExitTag(tag), isExitText(text), whyExitText(text)   about the exit, target, trail, stop placement or size (whyExitText: the first phrase's name)
+ *   leftOutLessons(entries, { now })          how many lessons in scope scopedLessons drops
  *   sidesIn(text)                             the sides ('long'/'short') a text names, in order of first mention
  *   lessonSide(entry)                         'long' | 'short' | null (both or neither named)
  *   isBroad(entry)                            true when it names no condition the bars can check
@@ -57,22 +59,171 @@ function lessonDay(entry) {
 }
 
 // What a lesson may never speak about: the exit, the target, the trail or lock, the stop's placement, the size. The one
-// list (words, one regex): a lesson is kept or dropped by it and by nothing else. A stop named as a fact ("stopped out")
-// is not a topic; moving, widening, placing or sizing one is.
-const EXIT_TOPICS = new RegExp([
-  '\\bexit(?:s|ed|ing)?\\b', '\\btargets?\\b', '\\btake[- ]profit\\b', '\\btrail(?:s|ed|ing)?\\b', '\\bbreak[- ]?even\\b', '\\bratchet\\w*',
-  '\\bbrackets?\\b', '\\bscal(?:e|ed|ing)[- ]out\\b', '\\bpartials?\\b', '\\block(?:s|ed|ing)?\\s+(?:in\\b|profit|gain|half|\\+?\\d)',
-  '\\b(?:size|sizes|sized|sizing|oversiz\\w*|undersiz\\w*)\\b', '\\bcontracts?\\s+(?:count|size)\\b', '\\b(?:risk|reward)[- ](?:to|per)[- ](?:reward|risk|trade)\\b',
-  '\\bstop[- ]?loss\\b', '\\bstop\\s+(?:placement|distance|width|size)\\b', '\\b(?:wider|tighter|wide|tight|widen\\w*|tighten\\w*)\\s+(?:the\\s+|your\\s+)?stops?\\b',
-  '\\b(?:mov(?:e|ed|es|ing)|plac(?:e|ed|es|ing)|rais(?:e|ed|es|ing)|lower(?:ed|s|ing)?|cancel(?:s|led|ed|ling)?)\\s+(?:the\\s+|your\\s+|its\\s+)?stops?\\b',
-].join('|'), 'i');
-const isExitLesson = e => EXIT_TOPICS.test(`${text(e)} ${(Array.isArray(e && e.tags) ? e.tags : []).join(' ')}`);
+// list, two parts: a TAG family (a mistake or topic tag about the exit or the size) and TEXT phrases (named, in order:
+// whyExit reports the first). Phrases, never bare words: "target", "exit", "trail", "size" and "partial" are read
+// language too ("large size on the offer", "price exited the balance area", "a 15m bar trails the VWAP").
+const EXIT_TAG = /^(?:mistake:)?(?:plan-drift|moved-stop|widened-stop|early-exit|late-exit|premature-exit|oversize|undersize|(?:exit|target|trail|size|sizing|stop|tp|sl|lock|breakeven)(?:[:_-].*)?)$/i;
+const EXIT_PHRASES = Object.freeze({
+  beupper: /\bto\s+BE\b/,
+  breakeven: /\bto\s+break[- ]?even\b(?!\s+level)/i,
+  runit: /\blet\w*\s+it\s+run\b/i,
+  letwinner: /\blet\w*\s+the\s+winners?\s+run\b/i,
+  lettrade: /\blet\w*\s+the\s+trade\s+run\b/i,
+  runpast: /\brun\w*\s+(?:it\s+)?past\s+\+?\d/i,
+  holdwinner: /\bhold\w*\s+(?:\w+\s+)?winners?\b/i,
+  holdrunner: /\bhold\w*\s+(?:\w+\s+)?runner\b/i,
+  closehalf: /\bclos[ei]\w*\s+(?:out\s+)?half\b/i,
+  closepct: /\bclos[ei]\w*\s+\d+\s*%/i,
+  bookgain: /\bbook\w*\s+(?:\w+\s+)?gains?\b/i,
+  bookprofit: /\bbook\w*\s+(?:\w+\s+)?profits?\b/i,
+  bankgain: /\bbank\w*\s+(?:\w+\s+)?gains?\b/i,
+  bankprofit: /\bbank\w*\s+(?:\w+\s+)?profits?\b/i,
+  takeprofit: /\btak[ei]\w*\s+(?:\w+\s+)?profits?\b/i,
+  takegain: /\btak[ei]\w*\s+(?:\w+\s+)?gains?\b/i,
+  protectprofit: /\bprotect\w*\s+(?:\w+\s+)?profits?\b/i,
+  protectgain: /\bprotect\w*\s+(?:\w+\s+)?gains?\b/i,
+  protectwinner: /\bprotect\w*\s+(?:\w+\s+)?winners?\b/i,
+  tp: /\bTP\b/,
+  sl: /\bSL\b/,
+  profittarget: /\bprofit[- ]targets?\b/i,
+  takeprofithyphen: /\btake[- ]profit\b/i,
+  targetorder: /\btarget\s+orders?\b/i,
+  targetleg: /\btarget\s+legs?\b/i,
+  targetworking: /\btarget\s+working\b/i,
+  targetcancel: /\btarget\s+(?:was\s+)?cancel/i,
+  targetreplace: /\btarget\s+(?:was\s+)?replac/i,
+  targetmoved: /\btarget\s+(?:was\s+)?moved?\b/i,
+  keeptarget: /\bkeep\w*\s+(?:\w+\s+)?target\b/i,
+  leavetarget: /\bleav\w*\s+(?:\w+\s+)?target\b/i,
+  canceltarget: /\bcancel\w*\s+(?:\w+\s+)?target\b/i,
+  removetarget: /\bremov\w*\s+(?:\w+\s+)?target\b/i,
+  replacetarget: /\breplac\w*\s+(?:\w+\s+)?target\b/i,
+  movetarget: /\bmov\w*\s+(?:\w+\s+)?target\b/i,
+  journalexit: /\bjournal\w*\s+the\s+replacement\s+exit\b/i,
+  replacementexit: /\breplacement\s+exits?\b/i,
+  earlyexit: /\bearly\s+exits?\b/i,
+  lateexit: /\blate\s+exits?\b/i,
+  prematureexit: /\bpremature\s+exits?\b/i,
+  exitplan: /\bexit\s+plan\b/i,
+  exitrule: /\bexit\s+rules?\b/i,
+  exitmode: /\bexit\s+mode\b/i,
+  exitearly: /\bexit(?:ing)?\s+early\b/i,
+  exitthetrade: /\bexit(?:ing)?\s+the\s+trade\b/i,
+  exitatprior: /\bexit(?:ing)?\s+at\s+(?:the\s+)?prior\b/i,
+  exitattarget: /\bexit(?:ing)?\s+at\s+(?:the\s+)?target\b/i,
+  aim: /\baim\w*\s+for\s+\+?\d+(?:\.\d+)?\s*R\b/i,
+  afterr: /\bafter\s+\+?\d+(?:\.\d+)?\s*R\b/i,
+  pastr: /\bpast\s+\+?\d+(?:\.\d+)?\s*R\b/i,
+  untilr: /\buntil\s+\+?\d+(?:\.\d+)?\s*R\b/i,
+  oncer: /\bonce\s+\+?\d+(?:\.\d+)?\s*R\b/i,
+  atplusr: /\bat\s+\+\d+(?:\.\d+)?\s*R\b/i,
+  raisestop: /\brais\w*\s+(?:up\s+)?(?:\w+\s+)?stops?\b/i,
+  movestop: /\bmov\w*\s+(?:up\s+)?(?:\w+\s+)?stops?\b/i,
+  lowerstop: /\blower\w*\s+(?:\w+\s+)?stops?\b/i,
+  tightenstop: /\btighten\w*\s+(?:\w+\s+)?stops?\b/i,
+  widenstop: /\bwiden\w*\s+(?:\w+\s+)?stops?\b/i,
+  slidestop: /\bslid\w*\s+(?:\w+\s+)?stops?\b/i,
+  placestop: /\bplac\w*\s+(?:\w+\s+)?stops?\b/i,
+  putstop: /\bput\w*\s+(?:\w+\s+)?stops?\b/i,
+  setstop: /\bset\w*\s+(?:\w+\s+)?stops?\b/i,
+  cancelstop: /\bcancel\w*\s+(?:\w+\s+)?stops?\b/i,
+  stoploss: /\bstop[- ]?loss\b/i,
+  stopplacement: /\bstop\s+placement\b/i,
+  stopdistance: /\bstop\s+distance\b/i,
+  stopwidth: /\bstop\s+width\b/i,
+  widerstop: /\bwider\s+stops?\b/i,
+  tighterstop: /\btighter\s+stops?\b/i,
+  widestop: /\bwide\s+stops?\b/i,
+  tightstop: /\btight\s+stops?\b/i,
+  tightenup: /\btighten\w*\s+up\b/i,
+  trailstop: /\btrail\w*\s+(?:\w+\s+)?stops?\b/i,
+  trailwinner: /\btrail\w*\s+(?:\w+\s+)?winners?\b/i,
+  trailtrade: /\btrail\w*\s+(?:\w+\s+)?trade\b/i,
+  thetrail: /\bthe\s+trail\b/i,
+  itstrail: /\bits\s+trail\b/i,
+  atrail: /\ba\s+trail\b/i,
+  trailingexit: /\btrailing\s+exit\b/i,
+  trailtighter: /\btrail\s+tighter\b/i,
+  trailwider: /\btrail\s+wider\b/i,
+  ratchet: /\bratchet/i,
+  scaleout: /\bscal\w+[- ]out\b/i,
+  partialat: /\bpartials?\s+at\b/i,
+  partialclose: /\bpartial\s+clos/i,
+  partialexit: /\bpartial\s+exit/i,
+  takepartial: /\btake\s+(?:a\s+)?partial/i,
+  lockprofit: /\block\w*\s+(?:in\s+)?profits?\b/i,
+  lockgain: /\block\w*\s+(?:in\s+)?gains?\b/i,
+  lockhalf: /\block\w*\s+half\b/i,
+  lockr: /\block\w*\s+\+?\d/i,
+  bracketleg: /\bbrackets?\s+legs?\b/i,
+  bracketorder: /\bbrackets?\s+orders?\b/i,
+  sizeposition: /\bposition\s+siz/i,
+  sizetrade: /\btrade\s+siz/i,
+  sizingdown: /\bsizing\s+down\b/i,
+  sizedown: /\bsize\s+down\b/i,
+  sizingup: /\bsizing\s+up\b/i,
+  sizeup: /\bsize\s+up\b/i,
+  sizerule: /\bsiz\w*\s+rules?\b/i,
+  sizefloor: /\bsize\s+floor\b/i,
+  sizecap: /\bsize\s+cap\b/i,
+  sizeddown: /\bsized\s+down\b/i,
+  sizedup: /\bsized\s+up\b/i,
+  oversizeshort: /\bover[- ]?siz\w*\s+(?:the\s+)?short\b/i,
+  oversizelong: /\bover[- ]?siz\w*\s+(?:the\s+)?long\b/i,
+  oversizetrade: /\bover[- ]?siz\w*\s+(?:the\s+)?trade\b/i,
+  oversizeposition: /\bover[- ]?siz\w*\s+(?:the\s+)?position\b/i,
+  wasoversized: /\bwas\s+over[- ]?sized\b/i,
+  sizing: /\bsizing\b/i,
+  fewercontracts: /\bfewer\s+contracts?\b/i,
+  morecontracts: /\bmore\s+contracts?\b/i,
+  lesscontracts: /\bless\s+contracts?\b/i,
+  trademnq: /\btrad\w*\s+\d+\s+MNQ\b/i,
+  tradeMES: /\btrad\w*\s+\d+\s+MES\b/i,
+  tradecontracts: /\btrad\w*\s+\d+\s+contracts?\b/i,
+  contractcount: /\bcontract\s+count\b/i,
+  contractsize: /\bcontract\s+size\b/i,
+  lessrisk: /\brisk\w*\s+less\b/i,
+  morerisk: /\brisk\w*\s+more\b/i,
+  riskdollar: /\brisk\w*\s+\$\d/i,
+  halverisk: /\bhalv\w*\s+(?:\w+\s+)?risk\b/i,
+  cutrisk: /\bcut\w*\s+(?:\w+\s+)?risk\b/i,
+  reducerisk: /\breduc\w*\s+(?:\w+\s+)?risk\b/i,
+  doublerisk: /\bdoubl\w*\s+(?:\w+\s+)?risk\b/i,
+  raiserisk: /\brais\w*\s+(?:\w+\s+)?risk\b/i,
+  lowerrisk: /\blower\w*\s+(?:\w+\s+)?risk\b/i,
+  reducesize: /\breduc\w*\s+(?:\w+\s+)?size\b/i,
+  cutsize: /\bcut\w*\s+(?:\w+\s+)?size\b/i,
+  riskreward: /\brisk[- ]to[- ]reward\b/i,
+  riskpertrade: /\brisk[- ]per[- ]trade\b/i,
+  riskbudget: /\brisk\s+budget\b/i,
+  riskamount: /\brisk\s+amount\b/i,
+  trademgmt: /\btrade\s+management\b/i,
+  positionmgmt: /\bposition\s+management\b/i,
+  managewinner: /\bmanag\w*\s+(?:\w+\s+)?winners?\b/i,
+  managetrade: /\bmanag\w*\s+(?:\w+\s+)?trades?\b/i,
+  planshift: /\bplan[- ]drift\b/i,
+  thenunderscore: /\b\w+_then_\w+\b/i,
+  targetunderscore: /\btarget_\w+/i,
+  trailunderscore: /\btrail_\w+/i,
+  exitunderscore: /\bexit_\w+/i,
+  lockunderscore: /\block_\w+/i,
+  stopunderscore: /\bstop_\w+/i,
+});
+const whyExitText = t => { const s = String(t || ''); return Object.keys(EXIT_PHRASES).find(k => EXIT_PHRASES[k].test(s)) || null; };
+const tagsOf = e => (Array.isArray(e && e.tags) ? e.tags : []).map(String);
+const isExitTag = t => EXIT_TAG.test(String(t));
+const isExitText = t => whyExitText(t) !== null;
+const isExitLesson = e => isExitText(text(e)) || tagsOf(e).some(isExitTag);
 
-function scopedLessons(entries, { now = null } = {}) {
+const inScope = (entries, now) => {
   const at = timeOf(now);
-  if (!Array.isArray(entries) || !Number.isFinite(at)) return [];
-  return entries.filter(e => isLesson(e) && Number.isFinite(entryTime(e)) && entryTime(e) <= at && !isExitLesson(e));
+  return !Array.isArray(entries) || !Number.isFinite(at) ? [] : entries.filter(e => isLesson(e) && Number.isFinite(entryTime(e)) && entryTime(e) <= at);
+};
+function scopedLessons(entries, { now = null } = {}) {
+  return inScope(entries, now).filter(e => !isExitLesson(e));
 }
+/** How many lessons in scope were left out for speaking about the exit or the size: counted, never silent. */
+const leftOutLessons = (entries, { now = null } = {}) => inScope(entries, now).filter(isExitLesson).length;
 
 /** The sides a text names, in order of first mention (the one side regex: recentTrades reads the first, a lesson both). */
 const sidesIn = s => [...new Set([...String(s || '').matchAll(/\b(long|short)s?\b/gi)].map(m => m[1].toLowerCase()))];
@@ -155,4 +306,4 @@ function adviceText(entry, record = null) {
   return `lesson from ${lessonDay(entry) || 'an unknown day'} (${recText('taken since', rec.taken)}; ${recText(plans, rec.shadow)}${isUnconditional(entry) ? '' : ', condition unchecked'}; ${rec.status}${broad}): advice, weigh it: ${text(entry)}`;
 }
 
-module.exports = { lessonDay, scopedLessons, isExitLesson, sidesIn, lessonSide, lessonDirection, isBroad, lessonRecord, adviceText };
+module.exports = { lessonDay, scopedLessons, leftOutLessons, isExitLesson, isExitTag, isExitText, whyExitText, EXIT_PHRASES, sidesIn, lessonSide, lessonDirection, isBroad, lessonRecord, adviceText };

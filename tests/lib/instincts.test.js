@@ -153,3 +153,22 @@ test('an exit, target, trail, stop or size lesson is in no digest, line or insti
   assert.match(shown, /Wait for the 15m close above the VWAP/);
   assert.doesNotMatch(shown, /target|replacement exit/i);
 });
+
+// The mistake instinct is a second way an exit lesson reached the head (audit review): a tag about the exit or the size,
+// and the review text it quotes, are filtered by lesson-advice.js's one list; what is dropped is counted.
+test('a mistake tag about the exit or the size is in no instinct, digest, form or trade line; its count is left out, not silent', () => {
+  const { leftOut, recentForm, recentTrades } = require('../../scripts/lib/trading/instincts');
+  const journal = [
+    ...Array.from({ length: 3 }, () => review('loss', ['setup:prop_portfolio', 'mistake:plan-drift', 'r:-1'], 'target cancelled 3 min after the fill with no journal reason; keep the target working')),
+    review('loss', ['setup:prop_portfolio', 'mistake:oversize', 'r:-1'], 'long loss, four contracts'),
+    review('loss', ['setup:prop_portfolio', 'mistake:moved-stop', 'r:-1'], 'moved the stop'),
+    ...Array.from({ length: 3 }, () => review('loss', ['setup:prop_portfolio', 'mistake:chased', 'r:-1'], 'keep the target working; chased the 3m reclaim')),
+  ];
+  const now = new Date(t + 60000);
+  const shown = [...digest(journal, 10, { kinds: ['mistake', 'lesson'], now }), ...instincts(journal, { now }).map(x => x.text), recentForm(journal), ...recentTrades(journal)].join(' | ');
+  assert.doesNotMatch(shown, /plan-drift|oversize|moved-stop|target/i, shown);
+  assert.match(shown, /mistake:chased in 3 of the last/, 'a read mistake stays, without the exit text it quoted');
+  assert.deepStrictEqual(leftOut(journal, { now }), { lessons: 0, mistakes: 5 });
+  assert.deepStrictEqual(digest(journal, 10, { now }).leftOut, { lessons: 0, mistakes: 5 });
+  assert.deepStrictEqual(require('../../scripts/lib/trading/instincts').lessonLines(journal, { n: 5, now }).leftOut, { lessons: 0, mistakes: 5 });
+});

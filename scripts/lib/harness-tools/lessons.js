@@ -8,7 +8,7 @@
  *                                 is not used): never crowded out by the reviews' instincts
  */
 
-const { instincts, lessonLines } = require('../trading/instincts');
+const { instincts, lessonLines, leftOut } = require('../trading/instincts');
 const { resolveJournalPath, readJournal } = require('../trading/journal');
 const { context } = require('./cli');
 const { harnessHome } = require('../paths');
@@ -16,6 +16,12 @@ const { readShadow } = require('../trading/lesson-shadow');
 const MAX_LESSONS = require('../tunables').runner().prompt.sessionStartLessons; // config/runner.json
 
 const USAGE = 'usage: lessons.js [--top 10] [--json]';
+
+/** A line saying what the exit/size guard left out (trading/lesson-advice.js), or nothing: a dropped lesson is counted, never silent. */
+function leftOutNote(entries, at) {
+  const o = leftOut(entries, { now: at });
+  return o.lessons || o.mistakes ? `Left out, about the exit, target, trail, stop or size (the runner and the rulebook own those): ${o.lessons} lesson(s), ${o.mistakes} mistake tag(s) in the recent reviews.\n` : '';
+}
 
 function lessons({ top = 10, kind = null, json = false } = {}, ctx) {
   const { env, now } = context(ctx);
@@ -29,11 +35,11 @@ function lessons({ top = 10, kind = null, json = false } = {}, ctx) {
   const shadow = readShadow(home, at);
   if (kind === 'lesson') {
     const lines = lessonLines(entries, { n: MAX_LESSONS, now: at, shadow });
-    return { text: json ? `${JSON.stringify(lines, null, 2)}\n` : lines.length ? `${lines.join('\n')}\n` : 'No lessons yet.\n' };
+    return { text: json ? `${JSON.stringify(lines, null, 2)}\n` : `${lines.length ? `${lines.join('\n')}\n` : 'No lessons yet.\n'}${leftOutNote(entries, at)}` };
   }
   const list = instincts(entries, { now: at, shadow }).slice(0, top);
   if (json) return { text: `${JSON.stringify(list, null, 2)}\n` };
-  return { text: list.length ? `${list.map(x => `(${x.confidence.toFixed(1)}) [${x.kind}] ${x.text}`).join('\n')}\n` : 'No instincts yet: they come from reviewed trades (result:, setup:, regime:, mistake: and r: tags) and lessons.\n' };
+  return { text: `${list.length ? `${list.map(x => `(${x.confidence.toFixed(1)}) [${x.kind}] ${x.text}`).join('\n')}\n` : 'No instincts yet: they come from reviewed trades (result:, setup:, regime:, mistake: and r: tags) and lessons.\n'}${leftOutNote(entries, at)}` };
 }
 
 /** argv to { top, json }. */

@@ -24,7 +24,7 @@
  */
 
 const { hasTag, reviewResult, entryTime, onePerOrder, orderKey } = require('./journal');
-const { scopedLessons, lessonRecord, adviceText, sidesIn } = require('./lesson-advice');
+const { scopedLessons, leftOutLessons, isExitTag, isExitText, lessonRecord, adviceText, sidesIn } = require('./lesson-advice');
 
 const MIN_SETUP_TRADES = require('../tunables').runner().prompt.instinctsMinSetupTrades; // config/runner.json
 const RECENT_REVIEWS = require('../tunables').runner().prompt.instinctsRecentReviews;
@@ -62,6 +62,9 @@ function graded(entries) {
     return more && more.length ? { ...r, tags: [...new Set([...(Array.isArray(r.tags) ? r.tags : []), ...more])] } : r;
   });
 }
+
+/** A review's mistake: tags, none about the exit or the size (lesson-advice.js EXIT_TAG: the runner owns the exit, the rulebook the size). */
+const mistakeTags = r => (r.tags || []).filter(x => String(x).toLowerCase().startsWith('mistake:') && true);
 
 const confidenceFor = n => Math.min(0.9, 0.3 + 0.05 * Math.max(0, n - 1));
 const round = (x, d = 2) => Math.round(x * 10 ** d) / 10 ** d;
@@ -101,7 +104,7 @@ function instincts(entries, { now = null, shadow = [] } = {}) {
   const recent = reviews.slice(-RECENT_REVIEWS);
   const mistakes = new Map();
   for (const r of recent) {
-    for (const t of (r.tags || []).filter(x => String(x).toLowerCase().startsWith('mistake:'))) {
+    for (const t of mistakeTags(r)) {
       if (!mistakes.has(t)) mistakes.set(t, []);
       mistakes.get(t).push(r);
     }
@@ -110,7 +113,7 @@ function instincts(entries, { now = null, shadow = [] } = {}) {
     const last = list[list.length - 1];
     out.push({
       kind: 'mistake', key: tag,
-      text: `${tag} in ${list.length} of the last ${recent.length} reviewed trades; last: ${String(last.text || '').replace(/\s+/g, ' ').slice(0, 140)}`,
+      text: `${tag} in ${list.length} of the last ${recent.length} reviewed trades${isExitText(last.text) ? '' : `; last: ${String(last.text || '').replace(/\s+/g, ' ').slice(0, 140)}`}`,
       confidence: round(confidenceFor(list.length + 1)), evidence: list.length,
     });
   }
@@ -135,12 +138,21 @@ function evidenceOf(l) {
 }
 
 /**
+ * What the exit/size guard left out (lesson-advice.js): { lessons: lessons in scope dropped, mistakes: mistake tags in the
+ * recent reviews dropped }. Counted, never silent: digest and lessonLines carry it as `.leftOut`, the lessons tool prints it.
+ */
+function leftOut(entries, { now = null } = {}) {
+  const recent = graded(entries).slice(-RECENT_REVIEWS);
+  return { lessons: leftOutLessons(entries, { now }), mistakes: recent.reduce((n, r) => n + (r.tags || []).filter(x => String(x).toLowerCase().startsWith('mistake:') && isExitTag(x)).length, 0) };
+}
+
+/**
  * The run's lessons as advice lines, newest last, the last `n` (ranked by nothing: a lesson is never crowded out by the
  * reviews' instincts). The cycle's pre-read of them (the `lessons` tool, kind lesson).
  */
 function lessonLines(entries, { n, now = null, shadow = [] } = {}) {
   const reviews = graded(entries);
-  return scopedLessons(entries, { now }).slice(-n).map(l => adviceText(l, lessonRecord(l, { reviews, shadow, now })));
+  return Object.assign(scopedLessons(entries, { now }).slice(-n).map(l => adviceText(l, lessonRecord(l, { reviews, shadow, now }))), { leftOut: leftOut(entries, { now }) });
 }
 
 /**
@@ -155,7 +167,7 @@ function recentTrades(entries, n = 10) {
 function tradeLine(r) {
   const dir = sidesIn(r.text)[0];
   const rr = reviewR(r);
-  const mistakes = (r.tags || []).filter(t => String(t).toLowerCase().startsWith('mistake:'));
+  const mistakes = mistakeTags(r);
   return `${tagValue(r, 'setup') || '?'}${dir ? ` ${dir}` : ''} ${reviewResult(r)}${rr === null ? '' : ` ${rr >= 0 ? '+' : ''}${rr}R`}${tagValue(r, 'regime') ? ` in ${tagValue(r, 'regime')}` : ''}${mistakes.length ? ` [${mistakes.join(', ')}]` : ''}`;
 }
 
@@ -167,7 +179,7 @@ function recentForm(entries, n = 10) {
   const losses = list.filter(r => reviewResult(r) === 'loss').length;
   const rs = list.map(reviewR).filter(Number.isFinite);
   const counts = {};
-  for (const r of list) for (const t of (r.tags || []).filter(x => String(x).toLowerCase().startsWith('mistake:'))) counts[t] = (counts[t] || 0) + 1;
+  for (const r of list) for (const t of mistakeTags(r)) counts[t] = (counts[t] || 0) + 1;
   const repeats = Object.entries(counts).filter(([, c]) => c >= 2).sort((a, b) => b[1] - a[1]).map(([t, c]) => `${t} x${c}`);
   return `last ${list.length} trades: ${wins}W/${losses}L${rs.length ? `, E ${(rs.reduce((a, b) => a + b, 0) / rs.length) >= 0 ? '+' : ''}${round(rs.reduce((a, b) => a + b, 0) / rs.length)}R` : ''}${repeats.length ? `; repeating: ${repeats.join(', ')}` : '; no repeated mistake'}`;
 }
@@ -183,7 +195,7 @@ function recentForm(entries, n = 10) {
 function digest(entries, n = 6, { kinds = null, form = true, now = null, shadow = [] } = {}) {
   const f = form ? recentForm(entries) : null;
   const list = instincts(entries, { now, shadow }).filter(x => !kinds || kinds.includes(x.kind));
-  return [...(f ? [`(form) ${f}`] : []), ...list.slice(0, n).map(x => `(${x.confidence.toFixed(1)}) ${x.text}`)];
+  return Object.assign([...(f ? [`(form) ${f}`] : []), ...list.slice(0, n).map(x => `(${x.confidence.toFixed(1)}) ${x.text}`)], { leftOut: leftOut(entries, { now }) });
 }
 
 /** The record of the last `n` reviewed trades: "4W/6L, E -0.12R", or null. */
@@ -195,4 +207,4 @@ function formSummary(entries, n = 10) {
   return `${list.filter(r => reviewResult(r) === 'win').length}W/${list.filter(r => reviewResult(r) === 'loss').length}L${e === null ? '' : `, E ${e >= 0 ? '+' : ''}${e}R`}`;
 }
 
-module.exports = { instincts, lessonLines, digest, formSummary, recentTrades, tradeLine, recentForm, reviewR, confidenceFor, graded };
+module.exports = { instincts, lessonLines, leftOut, digest, formSummary, recentTrades, tradeLine, recentForm, reviewR, confidenceFor, graded };

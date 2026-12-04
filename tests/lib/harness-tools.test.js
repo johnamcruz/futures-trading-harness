@@ -204,6 +204,20 @@ test('combine: status only (start, stop, record-day stay the user\'s, in scripts
   assert.match(combine.status({}, ctx).text, /prop_portfolio: short setup from cisd_ote: full, at most 2 MNQ with a 40-tick stop \(stopLossBracket \{ticks: 40, type: "stop"\}, rationale/);
 });
 
+test('the lessons tool leaves out a lesson about the exit and says so, counted', () => {
+  const home = tmpDir();
+  const env = { FTH_HOME: home, FTH_BROKERS_FILE: FAKE_BROKERS, FAKE_BROKER_JOURNAL: path.join(home, 'journal.jsonl') };
+  // A lesson about the exit is left out of the tool and said so, counted (trading/lesson-advice.js).
+  writeJournal(home, [
+    { ts: '2026-10-07T15:00:00.000Z', kind: 'lesson', text: 'Wait for the retest.', tags: ['setup:orb'] },
+    { ts: '2026-10-07T15:01:00.000Z', kind: 'lesson', text: 'Keep the target working or journal the change first.', tags: ['setup:orb'] },
+  ]);
+  const tool = lessons.lessons({ kind: 'lesson' }, { env, now: () => new Date('2026-10-08T14:00:00.000Z') }).text;
+  assert.match(tool, /Wait for the retest/);
+  assert.doesNotMatch(tool, /Keep the target/);
+  assert.match(tool, /Left out, about the exit, target, trail, stop or size \(the runner and the rulebook own those\): 1 lesson\(s\), 0 mistake tag\(s\)/);
+});
+
 test('lessons and reconcile read the broker\'s journal and the day\'s decision log', () => {
   const home = tmpDir();
   const env = { FTH_HOME: home, FTH_BROKERS_FILE: FAKE_BROKERS, FAKE_BROKER_JOURNAL: path.join(home, 'journal.jsonl') };

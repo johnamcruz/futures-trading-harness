@@ -1474,6 +1474,20 @@ test('session-start briefing shows no exit lesson and no verdict word from a few
   assert.doesNotMatch(r.stdout, /prop_portfolio in trend-down|-> avoid|-> favour/);
 });
 
+test('session-start briefing shows no mistake instinct about the exit or the size, nor the exit text a read mistake quotes (the audit review\'s high finding)', () => {
+  const rev = (k, tags, text) => ({ ts: minutesAgo(200 - k, new Date(TEST_NOW)), kind: 'review', text, tags: ['result:loss', 'setup:prop_portfolio', 'r:-1', ...tags] });
+  const { env } = setup([
+    rev(1, ['mistake:plan-drift'], 'target cancelled 3 min after the fill with no journal reason; keep the target working'),
+    rev(2, ['mistake:plan-drift'], 'target cancelled 3 min after the fill with no journal reason; keep the target working'),
+    rev(3, ['mistake:plan-drift'], 'target cancelled 3 min after the fill with no journal reason; keep the target working'),
+    rev(4, ['mistake:chased'], 'keep the target working; chased the 3m reclaim'), rev(5, ['mistake:chased'], 'chased a 3m reclaim'),
+  ]);
+  const r = runHook('session-start:trading:briefing', 'scripts/hooks/trading-session-start.js', 'minimal,standard,strict', {}, env);
+  assert.strictEqual(r.code, 0);
+  assert.doesNotMatch(r.stdout, /plan-drift|keep the target|target cancelled/i);
+  assert.match(r.stdout, /mistake:chased in 2 of the last 5 reviewed trades; last: chased a 3m reclaim/);
+});
+
 test('session-start briefing states each running prop attempt from its last snapshot', () => {
   const prop = require('../../scripts/lib/trading/prop-state');
   const { accountNamed } = require('../../scripts/lib/trading/accounts');

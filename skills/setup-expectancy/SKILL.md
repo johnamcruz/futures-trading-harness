@@ -50,11 +50,10 @@ description: Use weekly (/setup-scorecard), before raising size or adding a setu
    backtest of the same days trades every signal). If passing signals doesn't
    improve E, the filter costs trades without adding edge: say so.
 8. Report the numbers in the journal note (`kind:"note"`) tagged with the
-   setup and regime, not as a `lesson`: a lesson is advice about a read or a
-   take/wait/pass decision, and a per-regime expectancy from a few trades is
-   no advice. The `lessons` tool shows the reviews as setup counts and
-   recurring mistakes (confidence 0.3 to 0.9 by trade count); a lasting
-   change is the user's edit (step 5).
+   setup and regime, not as a `lesson` (a few trades are no advice). The
+   `lessons` tool shows the reviews as setup counts and recurring mistakes
+   (confidence 0.3 to 0.9 by trade count); a lasting change is the user's
+   edit (step 5).
 
 ## Examples
 

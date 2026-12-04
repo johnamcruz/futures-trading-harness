@@ -17,9 +17,7 @@ skills `trade-review` and `setup-expectancy`.
    entry (what the model saw: the last 10 bars, the signals, its last 10
    decisions) and the harness tool `lessons` (the repeating mistakes, the
    setup counts and the lessons). A mistake seen twice in the last 10
-   trades gets a lesson now. The runner's exit (the prompt's "The runner's
-   exit this run" line) is the plan, not a drift: the trade-review skill,
-   step 4.
+   trades gets a lesson now.
 3. For each: `search_trades` / `search_orders` for the fills and changes;
    `get_contract` for tick value. Compute risk $ (stop held), net P&L after
    fees, and R.
@@ -28,7 +26,7 @@ skills `trade-review` and `setup-expectancy`.
    `[exit]`/`[protect]` that actually opened risk is `mistake:rule-break`.
 5. `journal_add {kind:"review", contractId, orderId, text, tags}` (tags as the
    trade-review skill lists them, `regime:` and `r:<R net of fees>` included:
-   they feed the instincts every later cycle sees) with exactly
+   they feed the instincts the `lessons` tool shows) with exactly
    one `result:win|loss|scratch|nofill` tag and the `setup:<name>` tag;
    on a `by:runner` one, only the grade (no `result:` or `r:`), unless the
    fills contradict it: then your own `result:` and `r:` (the worse counts).
@@ -38,8 +36,7 @@ skills `trade-review` and `setup-expectancy`.
    a block?
 7. At end of day only: compare with `get_performance` and earlier reviews of
    the same setup; write at most 1–3 `lesson` entries, each with its evidence
-   count, about reads and take/wait/pass decisions (the trade-review skill,
-   step 7). Don't write lessons from a single trade unless it's a rule break.
+   count (the trade-review skill, step 7). Don't write lessons from a single trade unless it's a rule break.
 
 ## Output
 

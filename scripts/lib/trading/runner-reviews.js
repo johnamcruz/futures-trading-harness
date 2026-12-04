@@ -32,8 +32,9 @@
  *                                      one pass: the reviews due, each through client.journalAdd; returns the
  *                                      written ids (a failed write is logged and tried again next pass)
  *   unreviewedFor(env, symbol)         unreviewedOn for the local journal now (the compose_check rule; local only)
- *   exitSentence(exit)                 the runner's exit this run as one sentence for the reviewer's prompt, from the run's
- *                                      exit record ({ mode, plan }: learning/run-experience.js runExit), or null
+ *   exitSentence(exit)                 the runner's exit this run as one sentence for the reviewer's prompt, from an exit
+ *                                      record ({ mode, plan }), or null when the plan has more than the sentence says
+ *   exitOf(strategies)                 the exit record of the one composed strategy, null with none or several
  *   tickValueFor(root, contracts)      the tick value of the root's own contract, never its family's
  */
 
@@ -244,8 +245,10 @@ function unreviewedFor(env, symbol) {
 
 /**
  * The runner's exit this run, told to the reviewer (agents/trade-reviewer.md): what the runner does to the stop and the
- * target by its own plan, so a leg it cancelled or moved by that plan is read as the plan, not as the model's drift.
- * Read from the exit record's mode; no number, no mode this does not know (null: nothing is claimed).
+ * target by its own plan, so a leg it cancelled by that plan is read as the plan, not as the model's drift. From the
+ * exit's mode AND its plan: a plan with a piece the sentence would leave out (a trail activation, a bar limit, an early
+ * lock, a ratchet) says nothing (null), as does a mode this does not know. No number. The keys are the rulebook's
+ * EXIT_MODES and 'brackets' (a test keeps them equal).
  */
 const EXIT_SENTENCES = Object.freeze({
   target_then_trail: 'the stop holds until the trade\'s own target is reached; then the runner cancels the target order and trails the stop',
@@ -255,7 +258,20 @@ const EXIT_SENTENCES = Object.freeze({
 });
 function exitSentence(exit) {
   const mode = exit && typeof exit.mode === 'string' ? exit.mode : null;
-  return mode && Object.prototype.hasOwnProperty.call(EXIT_SENTENCES, mode) ? `The runner's exit this run (mode ${mode}): ${EXIT_SENTENCES[mode]}.` : null;
+  if (!mode || !Object.prototype.hasOwnProperty.call(EXIT_SENTENCES, mode)) return null;
+  const plan = (exit && exit.plan) || {};
+  const after = plan.afterTarget || {};
+  const extra = (mode !== 'trail' && plan.trailActivateR != null) || plan.maxBars != null || after.lockAtR != null || after.lockToTicks != null || after.ratchet;
+  return extra ? null : `The runner's exit this run (mode ${mode}): ${EXIT_SENTENCES[mode]}.`;
 }
 
-module.exports = { BY_RUNNER, exitSentence, coverage, unreviewedOn, reviewFor, writeReviews, unreviewedFor, tickValueFor, isRunnerReview: e => hasTag(e, BY_RUNNER) };
+/**
+ * The run's exit from its loaded strategies: the one composed strategy's (evaluator.js composedExit), or null when there is
+ * none or more than one (which exit its trades get is then not one thing to state).
+ */
+function exitOf(strategies) {
+  const composed = (strategies || []).filter(s => s && s.valid && s.signal === 'composed');
+  return composed.length === 1 ? require('./evaluator').composedExit(composed[0], strategies) : null;
+}
+
+module.exports = { BY_RUNNER, exitSentence, exitOf, EXIT_SENTENCES, coverage, unreviewedOn, reviewFor, writeReviews, unreviewedFor, tickValueFor, isRunnerReview: e => hasTag(e, BY_RUNNER) };
