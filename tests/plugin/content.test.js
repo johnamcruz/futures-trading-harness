@@ -476,7 +476,7 @@ test('a phase-1 stand-down rests only on the account\'s facts and the stops on t
   const rm = flat(read('agents/risk-manager.md'));
   assert.ok(rm.includes('Stand-down conditions: <any that apply now, never a lesson>'));
   assert.ok(rm.includes('8. Analysts\' reads against, lessons: in the count.'));
-  assert.ok(rm.includes('VETO only on a decisive 1h CHoCH against or a failed hard step.'));
+  assert.ok(rm.includes('VETO only on a decisive against (`confluence-counting`) or a failed hard step.'));
   assert.ok(flat(read('rules/trading/journaling.md')).includes('Never a rule or a block (only the gate and rulebook block): shown with its record. Defying one is no mistake.'));
   // Every role that loads strategy-library has it; opencode's risk manager carries it in its prompt.
   const oc = JSON.parse(read('workspace/opencode.json'));
@@ -588,7 +588,7 @@ test('the count is of independent categories, never labels, and every restatemen
   for (const rule of ['**Compose first.**', 'closed (it is the entry: a limit at the last close when you compose (the setup\'s own close when you compose on its bar), filled within `valid_bars`) → call `compose_check`.', 'Never estimate room or R:R: the briefing\'s "Standard plan" line states it',
     'refused → pass, naming it.', 'OK → **a valid setup is the trade**. In a prop attempt nothing halves: a serious factor against doesn\'t cut the size; the code sets the full size. The against:',
     'never a reason not to compose', 'no pullback yet',
-    '**Decisive** → pass: a 1h CHoCH against while the 1h ranges (with the 4h and 1h your way: context), or a hard step fails.', 'Serious (2+ categories against, the setup into the other side\'s level',
+    '**Decisive** → pass: a 1h CHoCH against, unless the 4h and 1h both trend your way (context; the 4h ranging: decisive), or a hard step fails.', 'Serious (2+ categories against, the setup into the other side\'s level',
     'or a 3m close beyond the leg\'s 15m swing, `m3.htfLevels` `brokenAt`): in a prop attempt no cut, the full size; outside one, half. Closed back inside, it is a sweep (`breakout-vs-fakeout`): liquidity for.',
     '**Minor** → full size, never a reason not to compose: thin volume, the first level ahead, VWAP distance or "chasing"', 'A missing read is no reason to pass.',
     'reads of one price move are one piece of evidence.', 'mixed, none or `unknown` → neutral',
@@ -613,7 +613,7 @@ test('the count is of independent categories, never labels, and every restatemen
   assert.ok(!/\b1\.5R\b/.test(read('rules/trading/risk-management.md')), 'no hand-applied R:R number in the always-on rule');
   assert.ok(flat(read('skills/htf-to-ltf/SKILL.md')).includes('The 15m is pulling back: neutral in the count.'));
   assert.ok(flat(read('skills/trader-process/SKILL.md')).includes('The six categories of `confluence-counting`.'));
-  assert.ok(flat(read('agents/risk-manager.md')).includes('then (`confluence-counting`): compose OK (its R:R the record\'s, never an estimate) → APPROVE. In a prop attempt, full is the translated size; cut only on a pacing rule (else full), floored at min_contracts. A serious factor against never cuts it. No attempt: full, half on serious against. VETO only on a decisive 1h CHoCH against or a failed hard step.'));
+  assert.ok(flat(read('agents/risk-manager.md')).includes('then (`confluence-counting`): compose OK (its R:R the record\'s, never an estimate) → APPROVE. In a prop attempt, full is the translated size; cut only on a pacing rule (else full), floored at min_contracts. A serious factor against never cuts it. No attempt: full, half on serious against. VETO only on a decisive against (`confluence-counting`) or a failed hard step.'));
   assert.ok(flat(read('skills/setup-judgment/SKILL.md')).includes('A valid setup on that side (`confluence-counting`) is the trade'));
   for (const role of ['market-structure-analyst', 'trend-momentum-analyst', 'volume-liquidity-analyst']) {
     assert.ok(read(`agents/${role}.md`).includes("Reads for <the trend rule's side>: <category: fact, level, number>; against: <same>"), role);
@@ -667,12 +667,12 @@ test('decisive is a real HTF reversal (a 1h CHoCH against), never a 15m swing br
   const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
   const flat = t => t.replace(/\s+/g, ' ');
   const cc = flat(read('skills/confluence-counting/SKILL.md'));
-  assert.ok(cc.includes('**Decisive** → pass: a 1h CHoCH against while the 1h ranges (with the 4h and 1h your way: context), or a hard step fails.'));
+  assert.ok(cc.includes('**Decisive** → pass: a 1h CHoCH against, unless the 4h and 1h both trend your way (context; the 4h ranging: decisive), or a hard step fails.'));
   assert.ok(cc.includes('or a 3m close beyond the leg\'s 15m swing, `m3.htfLevels` `brokenAt`): in a prop attempt no cut, the full size; outside one, half. Closed back inside, it is a sweep (`breakout-vs-fakeout`): liquidity for.'));
   const restated = {
-    'rules/trading/decision.md': ['serious against (a 3m close beyond the leg\'s 15m swing among them) → half', 'decisive against (a 1h CHoCH against, unless the 4h and 1h both your way) → pass'],
+    'rules/trading/decision.md': ['serious against (a 3m close beyond the leg\'s 15m swing among them) → half', 'decisive against (`confluence-counting`) → pass.'],
     'skills/trade-session/SKILL.md': ['pass only on a decisive against, or your own STATE read off the setup\'s side (above).'],
-    'agents/risk-manager.md': ['VETO only on a decisive 1h CHoCH against or a failed hard step.'],
+    'agents/risk-manager.md': ['VETO only on a decisive against (`confluence-counting`) or a failed hard step.'],
   };
   for (const [f, list] of Object.entries(restated)) for (const s of list) assert.ok(flat(read(f)).includes(s), `${f}: ${s}`);
   // No rule or restatement keeps a swing broken as a pass.

@@ -2,7 +2,7 @@
 
 /**
  * What a risk-manager phase-2 veto rests on, read from its veto line (agents/risk-manager.md: a VETO only on a
- * decisive 1h CHoCH against or a failed hard step; a lesson, a journal note or a phase-1 restriction is advice, never
+ * decisive against (`confluence-counting`) or a failed hard step; a lesson, a journal note or a phase-1 restriction is advice, never
  * a veto). A measurement, never a gate: the runner records it with the veto (runner-entry.js) and the experience log
  * with the pass it caused (learning/pass-class.js), so a veto resting on a lesson alone shows as one and is never
  * counted as the model's own pass. The veto stands either way.

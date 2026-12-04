@@ -160,9 +160,9 @@ test('CORE: the composed bar\'s reads the gate requires (SITUATIONAL taught in t
   // Then 89123 (fix/day-character-one-vocabulary, owner rule: raise a pin when it improves context; +189, the measured need): the READ Day slot's "opening type if printed",
   // day-context's open-drive cue either way, "never your reading of the number" and the RTH VWAP cross gloss, net of the bytes that branch cut from day-context's other sentences (-9) and bar-briefing's (-1).
   // Then 89273 (fix/read-lean-no-side merged on #389, owner-approved: improves context): the READ's one-line Lean form, +150 over #389's 89123; measured.
-  // Then 89531 (feat/head-sees-its-last-read, owner-approved 12-04 "Do 1-3": improves context; +258 over 89273, measured on main e49ad7b46): trade-session step 3's sentence on the carried READ (today's Day word, re-read `Day so far` now) and the READ Day line's `held|dropped` slot, the only change the head prompt embeds.
-  // Then 89561 (same branch, review fix: +30, measured): `; no prior read: omit the mark` in the same sentence, for the first cycle of a day.
-  assert.ok(Buffer.byteLength(prompt) <= 89561, `the head prompt is ${Buffer.byteLength(prompt)} bytes`);
+  // Then 89292 (fix/decisive-against-one-wording merged on #388/#389, owner-approved: improves context): the one decisive-against rule, +19 over 89273; measured.
+  // Then 89580 (feat/head-sees-its-last-read merged on #390, owner-approved: improves context): the carried read's trade-session sentence, the Day slot's held|dropped mark and the first-cycle clause, +288 over #390's 89292; measured.
+  assert.ok(Buffer.byteLength(prompt) <= 89580, `the head prompt is ${Buffer.byteLength(prompt)} bytes`);
   // Only the head trader's prompt grows: no other role's prompt embeds trade-lifecycle (the risk manager's embeds
   // confluence-counting and invalidation as before; its prompt is pinned in trade-session-split.test.js, +83 with the six-votes line).
   for (const [name, a] of Object.entries(index.agent)) if (name !== H.HEAD_AGENT && a.prompt) assert.ok(!a.prompt.includes('<skill name="trade-lifecycle">'), name);
