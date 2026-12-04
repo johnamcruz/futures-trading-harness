@@ -1460,6 +1460,20 @@ test('session-start briefing lists the run\'s lessons as advice with their date 
   assert.doesNotMatch(r.stdout, /Prop attempts/);
 });
 
+test('session-start briefing shows no exit lesson and no verdict word from a few trades (the audit\'s defects 1 and 2)', () => {
+  const rev = (k, regime) => ({ ts: minutesAgo(200 - k, new Date(TEST_NOW)), kind: 'review', text: `long loss ${k}`, tags: ['result:loss', 'setup:prop_portfolio', `regime:${regime}`, 'r:-1'] });
+  const { env } = setup([
+    rev(1, 'trend-down'), rev(2, 'trend-down'), rev(3, 'trend-down'),
+    { ts: minutesAgo(30, new Date(TEST_NOW)), kind: 'lesson', text: 'Keep the target working or journal the change first: 0W/5L over 5 trades', tags: ['setup:prop_portfolio'] },
+    { ts: minutesAgo(20, new Date(TEST_NOW)), kind: 'lesson', text: 'Wait for the ORB retest', tags: ['setup:prop_portfolio'] },
+  ]);
+  const r = runHook('session-start:trading:briefing', 'scripts/hooks/trading-session-start.js', 'minimal,standard,strict', {}, env);
+  assert.strictEqual(r.code, 0);
+  assert.match(r.stdout, /Wait for the ORB retest/);
+  assert.doesNotMatch(r.stdout, /target working|journal the change/);
+  assert.doesNotMatch(r.stdout, /prop_portfolio in trend-down|-> avoid|-> favour/);
+});
+
 test('session-start briefing states each running prop attempt from its last snapshot', () => {
   const prop = require('../../scripts/lib/trading/prop-state');
   const { accountNamed } = require('../../scripts/lib/trading/accounts');

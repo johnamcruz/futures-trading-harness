@@ -101,7 +101,7 @@ function buildBriefing(entries, now, config, root = null, home = null, { lessons
     }
   }
   // The reviews' instincts; the lessons are above, each once.
-  const learned = digest(entries, undefined, { kinds: ['setup', 'mistake'] }); // its default count
+  const learned = digest(entries, undefined, { kinds: ['mistake'] }); // its default count; the setup counts are in the track records
   lines.push('', '### Instincts from your reviews (confidence 0.3-0.9; notes, not rules)');
   lines.push(...(learned.length ? learned.map(x => `- ${clip(x)}`) : ['- none yet: they grow from reviewed trades']));
   lines.push('', 'Start sessions with /premarket or /trade-session. Orders are gated by the harness order gate.');

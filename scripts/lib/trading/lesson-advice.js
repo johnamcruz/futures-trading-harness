@@ -14,13 +14,17 @@
  * plans, provisional; past it, only a lesson with a side and a direction and NO condition (its claim is the population
  * counted) is judged: the plans' summed R supports or contradicts it ("contradicted by n=... since <date>"). A
  * conditional lesson shows the numbers labelled "condition unchecked", no verdict; so does one of no clear direction.
+ * A lesson speaks about reads and decisions (take, wait, pass), never about the exit, the target, the trail, the stop's
+ * placement or the size: the runner owns the exit and the rulebook the size (docs/LEARNED-RULEBOOK.md), so such a lesson
+ * is never kept (EXIT_TOPICS, the one list: scopedLessons drops it, so the briefing, the cycle lines and the tool show none).
  * Direction reads only explicit words (against: skip, avoid, stand aside, pass on, don't take, no longs/shorts, never
  * long/short; for: favour, prefer, take); "stop", "failed", "lost" are facts, not directions. A lesson that names no
  * condition the bars can check (a timeframe with a briefing fact: "15m EMA20", "3m trend up"; a session time window:
  * "before 09:45 ET", "first 15 minutes") is flagged broad.
  *
  *   lessonDay(entry)                          the calendar date (YYYY-MM-DD, ET) it was written on, or null (undated)
- *   scopedLessons(entries, { now })           the lessons in scope, oldest first
+ *   scopedLessons(entries, { now })           the lessons in scope, oldest first, none about the exit (isExitLesson)
+ *   isExitLesson(entry)                       true when its text or tags speak about the exit, target, trail, stop placement or size
  *   sidesIn(text)                             the sides ('long'/'short') a text names, in order of first mention
  *   lessonSide(entry)                         'long' | 'short' | null (both or neither named)
  *   isBroad(entry)                            true when it names no condition the bars can check
@@ -52,10 +56,22 @@ function lessonDay(entry) {
   return `${p.year}-${String(p.month).padStart(2, '0')}-${String(p.day).padStart(2, '0')}`;
 }
 
+// What a lesson may never speak about: the exit, the target, the trail or lock, the stop's placement, the size. The one
+// list (words, one regex): a lesson is kept or dropped by it and by nothing else. A stop named as a fact ("stopped out")
+// is not a topic; moving, widening, placing or sizing one is.
+const EXIT_TOPICS = new RegExp([
+  '\\bexit(?:s|ed|ing)?\\b', '\\btargets?\\b', '\\btake[- ]profit\\b', '\\btrail(?:s|ed|ing)?\\b', '\\bbreak[- ]?even\\b', '\\bratchet\\w*',
+  '\\bbrackets?\\b', '\\bscal(?:e|ed|ing)[- ]out\\b', '\\bpartials?\\b', '\\block(?:s|ed|ing)?\\s+(?:in\\b|profit|gain|half|\\+?\\d)',
+  '\\b(?:size|sizes|sized|sizing|oversiz\\w*|undersiz\\w*)\\b', '\\bcontracts?\\s+(?:count|size)\\b', '\\b(?:risk|reward)[- ](?:to|per)[- ](?:reward|risk|trade)\\b',
+  '\\bstop[- ]?loss\\b', '\\bstop\\s+(?:placement|distance|width|size)\\b', '\\b(?:wider|tighter|wide|tight|widen\\w*|tighten\\w*)\\s+(?:the\\s+|your\\s+)?stops?\\b',
+  '\\b(?:mov(?:e|ed|es|ing)|plac(?:e|ed|es|ing)|rais(?:e|ed|es|ing)|lower(?:ed|s|ing)?|cancel(?:s|led|ed|ling)?)\\s+(?:the\\s+|your\\s+|its\\s+)?stops?\\b',
+].join('|'), 'i');
+const isExitLesson = e => EXIT_TOPICS.test(`${text(e)} ${(Array.isArray(e && e.tags) ? e.tags : []).join(' ')}`);
+
 function scopedLessons(entries, { now = null } = {}) {
   const at = timeOf(now);
   if (!Array.isArray(entries) || !Number.isFinite(at)) return [];
-  return entries.filter(e => isLesson(e) && Number.isFinite(entryTime(e)) && entryTime(e) <= at);
+  return entries.filter(e => isLesson(e) && Number.isFinite(entryTime(e)) && entryTime(e) <= at && !isExitLesson(e));
 }
 
 /** The sides a text names, in order of first mention (the one side regex: recentTrades reads the first, a lesson both). */
@@ -139,4 +155,4 @@ function adviceText(entry, record = null) {
   return `lesson from ${lessonDay(entry) || 'an unknown day'} (${recText('taken since', rec.taken)}; ${recText(plans, rec.shadow)}${isUnconditional(entry) ? '' : ', condition unchecked'}; ${rec.status}${broad}): advice, weigh it: ${text(entry)}`;
 }
 
-module.exports = { lessonDay, scopedLessons, sidesIn, lessonSide, lessonDirection, isBroad, lessonRecord, adviceText };
+module.exports = { lessonDay, scopedLessons, isExitLesson, sidesIn, lessonSide, lessonDirection, isBroad, lessonRecord, adviceText };

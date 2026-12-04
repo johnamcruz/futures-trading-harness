@@ -21,10 +21,10 @@ test('instincts: setup records by regime, recurring mistakes, and lessons, with 
   const now = new Date(t + 60000); // the harness clock, after the lesson
   const list = instincts(journal, { now });
   const orb = list.find(x => x.key === 'setup:orb regime:trend-up');
-  assert.match(orb.text, /orb in trend-up: 6 trades, win 67%, E \+1R -> favour/);
+  assert.match(orb.text, /orb in trend-up: 6 trades, win 67%, E \+1R$/);
   assert.strictEqual(orb.confidence, 0.55);
   const kel = list.find(x => x.key === 'setup:keltner regime:range');
-  assert.match(kel.text, /4 trades, win 0%, E -1\.2R -> avoid/);
+  assert.match(kel.text, /4 trades, win 0%, E -1\.2R$/);
   const mistake = list.find(x => x.kind === 'mistake');
   assert.match(mistake.text, /mistake:chased-entry in 4 of the last 10 reviewed trades; last: entered 3 bars late/);
   assert.ok(list.some(x => x.kind === 'lesson' && x.evidence === 4));
@@ -50,7 +50,7 @@ test('scripts/lessons.js prints the instincts from the journal', () => {
   const journal = Array.from({ length: 3 }, () => review('loss', ['setup:bos', 'regime:range', 'r:-1']));
   const r = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'lessons.js')], { encoding: 'utf8', env: { ...process.env, FTH_BROKERS_FILE: FAKE_BROKERS, FAKE_BROKER_JOURNAL: writeJournal(dir, journal) } });
   assert.strictEqual(r.status, 0, r.stderr);
-  assert.match(r.stdout, /\[setup\] bos in range: 3 trades, win 0%, E -1R -> avoid/);
+  assert.match(r.stdout, /\[setup\] bos in range: 3 trades, win 0%, E -1R$/m);
   const empty = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'lessons.js')], { encoding: 'utf8', env: { ...process.env, FTH_BROKERS_FILE: FAKE_BROKERS, FAKE_BROKER_JOURNAL: writeJournal(tmpDir(), []) } });
   assert.match(empty.stdout, /No instincts yet/);
 });
@@ -122,4 +122,34 @@ test('the lesson-only pre-read keeps every lesson however the instincts rank; "N
   assert.throws(() => lessons({ kind: 'mistake' }, { env, now }), /kind: lesson/);
   // The rank: "2W/7L" is nine trades of evidence, not one.
   assert.strictEqual(instincts(ls, { now: now() }).find(x => /before 09:45/.test(x.text)).evidence, 9);
+});
+
+// The audit's defect 2 (docs: LEARNING-LOOP audit B4): a handful of trades never steers a side. Counts only, no verdict word.
+test('no instinct text carries a verdict word from a handful of trades: counts, win rate and E only', () => {
+  const journal = [
+    ...Array.from({ length: 3 }, () => review('loss', ['setup:prop_portfolio', 'regime:trend-down', 'r:-1'])),
+    ...Array.from({ length: 3 }, () => review('win', ['setup:prop_portfolio', 'regime:trend-up', 'r:2'])),
+    ...Array.from({ length: 3 }, () => review('scratch', ['setup:flat', 'regime:range', 'r:0'])),
+    ...Array.from({ length: 3 }, () => review('win', ['setup:noE', 'regime:range'])),
+  ];
+  const list = instincts(journal, { now: new Date(t + 60000) }).filter(x => x.kind === 'setup');
+  assert.ok(list.length >= 4);
+  for (const x of list) assert.doesNotMatch(x.text, /favour|avoid|be careful|no edge yet|->/i, x.text);
+  assert.match(list.find(x => x.key === 'setup:prop_portfolio regime:trend-down').text, /^prop_portfolio in trend-down: 3 trades, win 0%, E -1R$/);
+});
+
+test('an exit, target, trail, stop or size lesson is in no digest, line or instinct; a read lesson stays', () => {
+  const { lessonLines } = require('../../scripts/lib/trading/instincts');
+  const at = (k, text) => ({ ts: new Date(Date.parse('2026-09-01T10:00:00Z') + k * 60000).toISOString(), kind: 'lesson', text, tags: ['setup:prop_portfolio'] });
+  const journal = [
+    at(1, 'Keep the target working or journal the change first: 0W/5L over 5 trades'),
+    at(2, 'Journal the replacement exit before cancelling a target (3 trades)'),
+    at(3, 'Wait for the 15m close above the VWAP before a long: 1W/4L over 5 trades'),
+  ];
+  const now = new Date('2026-09-02T10:00:00Z');
+  const shown = [
+    ...digest(journal, 10, { now }), ...lessonLines(journal, { n: 10, now }), ...instincts(journal, { now }).map(x => x.text),
+  ].join(' | ');
+  assert.match(shown, /Wait for the 15m close above the VWAP/);
+  assert.doesNotMatch(shown, /target|replacement exit/i);
 });

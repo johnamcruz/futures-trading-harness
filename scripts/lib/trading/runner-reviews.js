@@ -32,6 +32,8 @@
  *                                      one pass: the reviews due, each through client.journalAdd; returns the
  *                                      written ids (a failed write is logged and tried again next pass)
  *   unreviewedFor(env, symbol)         unreviewedOn for the local journal now (the compose_check rule; local only)
+ *   exitSentence(exit)                 the runner's exit this run as one sentence for the reviewer's prompt, from the run's
+ *                                      exit record ({ mode, plan }: learning/run-experience.js runExit), or null
  *   tickValueFor(root, contracts)      the tick value of the root's own contract, never its family's
  */
 
@@ -240,4 +242,20 @@ function unreviewedFor(env, symbol) {
   return unreviewedOn(day, contractRoot(symbol));
 }
 
-module.exports = { BY_RUNNER, coverage, unreviewedOn, reviewFor, writeReviews, unreviewedFor, tickValueFor, isRunnerReview: e => hasTag(e, BY_RUNNER) };
+/**
+ * The runner's exit this run, told to the reviewer (agents/trade-reviewer.md): what the runner does to the stop and the
+ * target by its own plan, so a leg it cancelled or moved by that plan is read as the plan, not as the model's drift.
+ * Read from the exit record's mode; no number, no mode this does not know (null: nothing is claimed).
+ */
+const EXIT_SENTENCES = Object.freeze({
+  target_then_trail: 'the stop holds until the trade\'s own target is reached; then the runner cancels the target order and trails the stop',
+  trail: 'the runner trails the stop and places no target order',
+  target: 'the stop and the target stay as the entry\'s own bracket legs, which the runner leaves',
+  brackets: 'the stop and the target stay as the entry\'s own bracket legs, which the runner leaves',
+});
+function exitSentence(exit) {
+  const mode = exit && typeof exit.mode === 'string' ? exit.mode : null;
+  return mode && Object.prototype.hasOwnProperty.call(EXIT_SENTENCES, mode) ? `The runner's exit this run (mode ${mode}): ${EXIT_SENTENCES[mode]}.` : null;
+}
+
+module.exports = { BY_RUNNER, exitSentence, coverage, unreviewedOn, reviewFor, writeReviews, unreviewedFor, tickValueFor, isRunnerReview: e => hasTag(e, BY_RUNNER) };

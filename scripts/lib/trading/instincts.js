@@ -7,8 +7,9 @@
  * model before it decides. Here the evidence is the journal's reviews (their
  * result, setup, regime, mistake, and R tags) and lessons:
  *
- *   setup     a setup in a regime with enough trades: its expectancy and win
- *             rate, favour or avoid ("orb in trend-up: 9 trades, E +0.41R")
+ *   setup     a setup in a regime with enough trades: its counts, win rate and
+ *             expectancy, no verdict word ("orb in trend-up: 9 trades, E +0.41R"): a handful of trades
+ *             never steers a side, the reader weighs the counts
  *   mistake   a mistake:* tag that keeps coming back in recent reviews
  *   lesson    a lesson the reviewer wrote, weighted by the trades it cites: only the run's own (written by `now`:
  *             lesson-advice.js), shown as advice with its date and its record since (the trades taken,
@@ -89,10 +90,9 @@ function instincts(entries, { now = null, shadow = [] } = {}) {
     if (list.length < MIN_SETUP_TRADES || regime === 'any') continue;
     const wins = list.filter(r => reviewResult(r) === 'win').length;
     const e = rs.length ? rs.reduce((a, b) => a + b, 0) / rs.length : null;
-    const verdict = e === null ? (wins / list.length >= 0.5 ? 'favour' : 'be careful') : e > 0.1 ? 'favour' : e < -0.1 ? 'avoid' : 'no edge yet';
     out.push({
       kind: 'setup', key: `setup:${setup}${regime === 'all' ? '' : ` regime:${regime}`}`,
-      text: `${setup}${regime === 'all' ? '' : ` in ${regime}`}: ${list.length} trades, win ${Math.round((wins / list.length) * 100)}%${e === null ? '' : `, E ${e >= 0 ? '+' : ''}${round(e)}R`} -> ${verdict}`,
+      text: `${setup}${regime === 'all' ? '' : ` in ${regime}`}: ${list.length} trades, win ${Math.round((wins / list.length) * 100)}%${e === null ? '' : `, E ${e >= 0 ? '+' : ''}${round(e)}R`}`,
       confidence: round(confidenceFor(list.length) * (regime === 'all' ? 0.9 : 1)), evidence: list.length,
     });
   }

@@ -900,6 +900,8 @@ function wireRunner({ cfg, root, home, env = process.env, client, prop = null, d
     // A composed trade is managed by the exit of the policy that lists it, with or without an attempt (the practice
     // exit is the attempt's): evaluator.js composedExit.
     exitPlanOf: s => composedExit(s, strategies()).plan,
+    // The run's exit told to the end-of-day reviewer: the recorded exit (learning/run-experience.js runExit), as a sentence.
+    exitText: () => require('./trading/runner-reviews').exitSentence(require('./learning/run-experience').runExit(root, env)),
     // A closed bar the runner polled: a decision point of the session record (session/live.js), its bars archived.
     barClosed: record.closed,
     // A running cycle's composed limits are checked for expiry this often (runner.js watchComposed); a test may shorten it.

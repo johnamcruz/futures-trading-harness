@@ -25,9 +25,9 @@ description: Use after every closed or cancelled entry (the gate blocks the next
      decisions) and what you did. Interactive: the plan entry. Then the bars
      after the entry (the harness tool `bars_fetch` with `name`: "review", or the runner's file): was the read wrong,
      or the execution?
-   - **Your last 10 trades.** The harness tool `lessons` (it starts
-     with the form of the last 10: record, expectancy, repeated mistakes)
-     and `journal_read {kind:"review", tag:"setup:<name>"}` for this
+   - **Your recent trades.** The harness tool `lessons` (the instincts the
+     reviews add up to: repeated mistakes, setup counts, lessons with their
+     record) and `journal_read {kind:"review", tag:"setup:<name>"}` for this
      setup's last reviews. If the same
      `mistake:*` tag appears twice in the last 10 trades, write the lesson
      **now** (with the trades as evidence), not at end of day.
@@ -36,12 +36,19 @@ description: Use after every closed or cancelled entry (the gate blocks the next
    bracket's). R = net P&L ÷ risk. MAE <= 0, MFE >= 0 (R) from `get_bars` over
    the hold: MAE near -1R on a win = poor entry; high MFE on a loss = good
    setup, wasted exit; MAE near 0, MFE >= 2R = clean trend setup.
-4. **Grade the process (A–F)** independently of the result:
+4. **The runner's exit is the plan.** The end-of-day prompt states it ("The
+   runner's exit this run ..."; the head passes it to you; without it, the
+   runner's log names each leg it cancelled). What the runner does to the stop
+   and the target by that plan is not the model's drift: no `mistake:` tag
+   and no remark for it. `mistake:plan-drift` is for a stop or target the
+   model itself moved or cancelled (its own order in the journal or the cycle
+   record).
+5. **Grade the process (A–F)** independently of the result:
    - Was the trigger real (the plan's condition actually happened)?
    - Entry at the planned price ± slippage? Stop placed at the exchange at once?
    - Managed per the plan (no widened stop, no early panic exit, no moved target)?
    - Size per the position-sizing rules?
-5. **Write the review** with `journal_add {kind:"review", contractId, orderId, text, tags}`
+6. **Write the review** with `journal_add {kind:"review", contractId, orderId, text, tags}`
    (on the runner's, `by:runner`: no `result:` or `r:` unless the fills contradict it):
    - text: plan vs. actual, R, grade, what to repeat or change.
    - tags: exactly one of `result:win | result:loss | result:scratch (|R| < 0.2) |
@@ -49,12 +56,16 @@ description: Use after every closed or cancelled entry (the gate blocks the next
      symbol; `r:<R net of fees>` (e.g. `r:-1.11`); any `mistake:<kind>`
      (`mistake:chased`, `mistake:no-stop`, `mistake:moved-stop`,
      `mistake:early-exit`, `mistake:oversize`, `mistake:rule-break`).
-   The `lessons` tool turns these tags into instincts each later cycle
-   sees: without them a review teaches nothing.
-6. **Lessons** (end of session) with `journal_add {kind:"lesson", tags}`:
-   advice, its evidence count and condition. No lesson from a single
-   trade unless it's a rule break.
-7. Also review blocked orders: the server's (`order_blocked` journal
+   The `lessons` tool turns these tags into instincts (the cycle line shows
+   them only where no composed strategy runs): without them a review teaches
+   nothing.
+7. **Lessons** (end of session) with `journal_add {kind:"lesson", tags}`:
+   advice about a read or a take/wait/pass decision, its sample in trades
+   and days, and its condition in the briefing's own words. Never about the
+   exit, target, trail, stop or size (the harness drops such a lesson), and
+   no per-regime expectancy as a lesson (the counts are the instincts'). No
+   lesson from a single trade unless it's a rule break.
+8. Also review blocked orders: the server's (`order_blocked` journal
    entries) and the harness gate's (`<FTH_HOME>/logs/gate-log.jsonl`, FTH_HOME defaulting to `~/.futures-trading-harness`, with the
    checks that refused each). A block means the plan or sizing was wrong
    before a guardrail had to say so.

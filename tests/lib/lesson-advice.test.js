@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
-const { lessonDay, scopedLessons, lessonSide, lessonDirection, isBroad, lessonRecord, adviceText } = require('../../scripts/lib/trading/lesson-advice');
+const { lessonDay, scopedLessons, isExitLesson, lessonSide, lessonDirection, isBroad, lessonRecord, adviceText } = require('../../scripts/lib/trading/lesson-advice');
 const { instincts, digest, graded } = require('../../scripts/lib/trading/instincts');
 
 const ROOT = path.resolve(__dirname, '..', '..');
@@ -136,4 +136,36 @@ test('no lesson vetoes: the gates never read a lesson, and the risk manager\'s c
 test('a session time window is a checkable condition, so a lesson naming one is not broad', () => {
   for (const t of ['ORB on MNQ before 09:45 ET: 2W/7L', 'Longs after 14:00 ET lose', 'No entries in the first 15 minutes', 'Shorts 09:30-10:00 ET: 1W/5L']) assert.strictEqual(isBroad(lesson('t', t)), false, t);
   assert.strictEqual(isBroad(lesson('t', 'No trading in the first 15m of the trend day')), true);
+});
+
+// A lesson speaks about reads and decisions (take, wait, pass), never about the exit, target, trail, stop or size: the
+// runner owns the exit, the rulebook the size. One list (EXIT_TOPICS), applied where lessons are scoped.
+test('a lesson about the exit, target, trail, stop or size is dropped in scope; a read or decision lesson stays', () => {
+  const about = [
+    'Keep the target working or journal the change first: 0W/5L over 5 trades',
+    'Journal the replacement exit before cancelling the target (orders 92 and 95)',
+    'target cancelled with no journal reason: plan drift',
+    'The trail gave back 1.5R on the long: trail tighter',
+    'Trailing the stop after 1R cost the trade',
+    'Move the stop to breakeven after 1R',
+    'Widen the stop on 3m reclaims',
+    'Oversized the short: 4 contracts on a $300 risk',
+    'Sizing down in transition keeps the day alive',
+    'Exit at the prior high instead of holding',
+    'Lock in profit at 2R',
+    'Scale out half at the first target',
+  ];
+  const facts = [
+    'Wait for the 15m close above the VWAP before a long: 1W/4L over 5 trades',
+    'Pass on shorts into the prior low with the 1h trend up',
+    'Two stop-outs on 3m reclaims below the 15m EMA20 (stopped out twice before 09:45 ET)',
+    'The long was taken with the 4h up and lost: the read was right, the day turned',
+  ];
+  const mk = (t, k) => lesson(`2024-06-11T13:${String(10 + k).padStart(2, '0')}:00.000Z`, t);
+  const all = [...about, ...facts].map(mk);
+  const kept = scopedLessons(all, { now: NOW }).map(e => e.text);
+  assert.deepStrictEqual(kept, facts);
+  assert.ok(about.every(t => isExitLesson(lesson('2024-06-11T13:00:00.000Z', t))));
+  assert.ok(isExitLesson({ kind: 'lesson', text: 'a read', tags: ['exit'] }), 'a tag counts');
+  assert.ok(!isExitLesson(null));
 });

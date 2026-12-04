@@ -910,10 +910,10 @@ function prompts(cfg, now, root = '') {
       if (raw) return parts;
       return tradeOrder(cfg).map(k => parts[k]).join('');
     },
-    eod: ({ state = null, day = null } = {}) => {
+    eod: ({ state = null, day = null, exit = null } = {}) => {
       const d = day || dayKey(now);
       const catchUp = d !== dayKey(now) ? ` (a catch-up: that day's end of day did not run; review and reconcile ${d}, not today)` : '';
-      return `${head}${accountText(state)} Run the end-of-day skill${acct} for the trading day ending ${d}${catchUp}, on ${cfg.timeframe}-minute bars (the reconcile tool with day ${d} and timeframe ${cfg.timeframe}): flatten every position and cancel working orders without asking, then review and summarize.${RESULT_LINE}`;
+      return `${head}${accountText(state)} Run the end-of-day skill${acct} for the trading day ending ${d}${catchUp}, on ${cfg.timeframe}-minute bars (the reconcile tool with day ${d} and timeframe ${cfg.timeframe}): flatten every position and cancel working orders without asking, then review and summarize.${exit ? ` ${exit}` : ''}${RESULT_LINE}`;
     },
   };
 }

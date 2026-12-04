@@ -253,3 +253,23 @@ test('the trip tags: a closed trade\'s review carries its facts for the trade fe
   assert.deepStrictEqual(RR.coverage([...e, review]), []);
   assert.strictEqual(RR.unreviewedOn([...e, review], 'MNQ'), 0);
 });
+
+// The reviewer is told the runner's exit (the audit's defect 1: the runner cancels the target by design, and a reviewer
+// not told wrote `mistake:plan-drift` and target lessons about it). One sentence, from the run's exit record.
+test('exitSentence: the runner\'s exit as one sentence from the exit record; none for a record it does not know', () => {
+  const s = RR.exitSentence({ mode: 'target_then_trail', plan: { afterTarget: {} } });
+  assert.match(s, /^The runner's exit this run \(mode target_then_trail\): the stop holds until the trade's own target is reached; then the runner cancels the target order and trails the stop\.$/);
+  assert.match(RR.exitSentence({ mode: 'trail' }), /trails the stop and places no target order/);
+  assert.match(RR.exitSentence({ mode: 'brackets' }), /bracket legs, which the runner leaves/);
+  assert.match(RR.exitSentence({ mode: 'target' }), /bracket legs/);
+  for (const bad of [null, undefined, {}, { mode: 7 }, { mode: 'toString' }, { mode: 'invented' }]) assert.strictEqual(RR.exitSentence(bad), null);
+});
+
+test('the end-of-day prompt carries the exit sentence, between the instruction and the result line; none without one', () => {
+  const { prompts, validateConfig } = require('../../scripts/lib/autotrader');
+  const p = prompts(validateConfig({ harness: 'qwen', eodAt: '15:50@America/New_York' }), new Date('2026-10-08T19:00:00Z'), '/r');
+  const sentence = RR.exitSentence({ mode: 'target_then_trail' });
+  assert.match(p.eod({ exit: sentence }), /then review and summarize\. The runner's exit this run \(mode target_then_trail\): .*trails the stop\.\s/);
+  assert.doesNotMatch(p.eod(), /The runner's exit/);
+  assert.doesNotMatch(p.eod({ exit: null }), /The runner's exit/);
+});

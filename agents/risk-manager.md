@@ -140,7 +140,8 @@ missing STATE read is no reason to veto.
    not its components'). Size within position-sizing, or
    within the ceiling for a policy strategy; the priority order's size.
 7. Not in a blackout or no-entry window; no loss-streak cooldown.
-8. Analysts' reads against, lessons: in the count.
+8. Analysts' reads against, lessons: in the count. A lesson is advice to
+   state, never a veto basis (rules/trading/journaling.md).
 
 **State the facts you rely on** in one `FACTS:` line under the
 VERDICT line, copied from the bar briefing, each in one of these forms,
