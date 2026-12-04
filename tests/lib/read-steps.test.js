@@ -217,3 +217,92 @@ test('read-steps: trade-session step 3 teaches the no-side form once and the pri
   const hits = files.filter(f => fs.readFileSync(f, 'utf8').includes(form)).map(f => path.relative(top, f));
   assert.deepStrictEqual(hits, ['skills/trade-session/SKILL.md']);
 });
+
+// readOf: the head's own READ block as the carried read (the day's printed word, the lean's side); never invented.
+const claudeSay = (text, extra = {}) => JSON.stringify({ type: 'assistant', ...extra, message: { content: [{ type: 'text', text }] } });
+
+test('readOf: the printed Day word with its direction and the Lean side, from the last READ block only', () => {
+  assert.deepStrictEqual(R.readOf(GOOD), { day: 'directional up', lean: 'long' });
+  assert.deepStrictEqual(R.readOf(GOOD.replace('directional up', 'mixed down').replace('Lean: long', 'Lean: short')), { day: 'mixed down', lean: 'short' });
+  assert.deepStrictEqual(R.readOf(GOOD.replace('directional up', 'rotational').replace('Lean: long', 'Lean: none')), { day: 'rotational', lean: 'none' });
+  assert.deepStrictEqual(R.readOf(GOOD.replace('directional up', 'too early')).day, 'too early');
+  // The last block counts, not an earlier one; bold marks and case are tolerated like gradeRead's.
+  assert.deepStrictEqual(R.readOf(`${GOOD}\n\n${GOOD.replace('directional up', 'rotational').replace('Lean: long', 'Lean: none')}`), { day: 'rotational', lean: 'none' });
+  assert.deepStrictEqual(R.readOf('**READ:**\n**Day:** Directional down, x 1\n**Lean:** Short inside bias short, y 2'), { day: 'directional down', lean: 'short' });
+});
+
+test('readOf: unknown when absent, a placeholder, a made-up word or an unknown line; a word is a whole word', () => {
+  const U = { day: 'unknown', lean: 'unknown' };
+  assert.deepStrictEqual(R.readOf(''), U);
+  assert.deepStrictEqual(R.readOf(null), U);
+  assert.deepStrictEqual(R.readOf('PLAN:\n1 HTF: 4h up'), U);
+  assert.deepStrictEqual(R.readOf('Day: directional up, 3\nLean: long inside bias long, 4'), U, 'lines with no READ header are not a block');
+  assert.deepStrictEqual(R.readOf('READ:\nDay: <directional up|rotational|unknown>, x\nLean: <long|short|none> inside bias <side>'), U);
+  assert.deepStrictEqual(R.readOf('READ:\nDay: unknown (no bars)\nLean: unknown'), U);
+  assert.deepStrictEqual(R.readOf('READ:\nDay: trending hard, 3\nLean: maybe long inside bias long'), U);
+  assert.deepStrictEqual(R.readOf('READ:\nDay: directional upward, 3\nLean: longish inside bias long, 4'), U);
+  // A line after the block's PLAN is not the block's.
+  assert.deepStrictEqual(R.readOf('READ:\nDay: unknown\nPLAN:\nDay: rotational, 2\nLean: long inside bias long'), U);
+  // One known, one not.
+  assert.deepStrictEqual(R.readOf('READ:\nDay: mixed up, 3\nLean: unknown'), { day: 'mixed up', lean: 'unknown' });
+});
+
+test('readOf: the head\'s own text only; a subagent\'s READ-looking line is not the head\'s read', () => {
+  const sub = 'READ:\nDay: directional up, 3\nLean: long inside bias long, 4';
+  const out = [claudeSay(sub, { parent_tool_use_id: 't1' }), claudeSay(sub, { isSidechain: true }), claudeSay('PLAN:\nCYCLE RESULT: no-trade - x')].join('\n');
+  assert.deepStrictEqual(require('../../scripts/lib/cycle-log').headRead(out), { day: 'unknown', lean: 'unknown' });
+  const own = [claudeSay(sub.replace('directional up', 'rotational').replace('Lean: long', 'Lean: none')), claudeSay(sub, { parent_tool_use_id: 't1' })].join('\n');
+  assert.deepStrictEqual(require('../../scripts/lib/cycle-log').headRead(own), { day: 'rotational', lean: 'none' });
+  // A plain-text transcript is the model's text itself.
+  assert.deepStrictEqual(require('../../scripts/lib/cycle-log').headRead(sub), { day: 'directional up', lean: 'long' });
+});
+
+test('the held mark: after the word, before it, or alone is the Day line\'s own; the printed word is recorded and the line stays graded', () => {
+  const base = GOOD.replace('Day: directional up, efficiency 0.82, RTH VWAP crosses 1; Market state class trend-up, matches', '<DAY>');
+  const day = text => base.replace('<DAY>', `Day: ${text}`);
+  const forms = {
+    'directional up, efficiency 0.82, RTH VWAP crosses 1; Market state class trend-up, matches; held': 'directional up',
+    'directional up, efficiency 0.82; Market state class trend-up, matches; dropped: the 10:30 bar closed below VWAP': 'directional up',
+    'held, directional up, efficiency 0.82; Market state class trend-up, matches': 'directional up',
+    'Held: directional up, efficiency 0.82; Market state class trend-up, matches': 'directional up',
+    'rotational, efficiency 0.2; Market state class chop, matches; dropped: directional up -> rotational at 10:30': 'rotational',
+    'mixed down, efficiency 0.3; Market state class chop, differs; **dropped**: 10:36 close below VWAP': 'mixed down',
+  };
+  for (const [line, word] of Object.entries(forms)) {
+    assert.strictEqual(R.readOf(day(line)).day, word, line);
+    const g = R.gradeRead(day(line));
+    assert.strictEqual(g.steps.day.status, 'cited', line);
+    assert.strictEqual(g.complete, true, line);
+  }
+  // The mark alone, or on an unknown, is no Day.
+  assert.strictEqual(R.readOf(day('held, efficiency 0.8')).day, 'unknown');
+  assert.strictEqual(R.readOf(day('held')).day, 'unknown');
+  assert.strictEqual(R.readOf(day('unknown (no bars); held')).day, 'unknown');
+  // A word that merely starts with held is not the mark.
+  assert.strictEqual(R.readOf(day('heldover directional up, 3')).day, 'unknown');
+});
+
+test('a leading `dropped` or an arrow after the word is no Day: the call just dropped, or a change, is never carried; the Day line is not cited', () => {
+  const base = GOOD.replace('Day: directional up, efficiency 0.82, RTH VWAP crosses 1; Market state class trend-up, matches', '<DAY>');
+  const day = text => base.replace('<DAY>', `Day: ${text}`);
+  const tail = '; Market state class chop, matches';
+  const bad = [
+    `dropped directional up, now rotational 0.2${tail}`,
+    `dropped: directional up -> rotational, efficiency 0.2${tail}`,
+    `dropped directional up; rotational 0.2${tail}`,
+    `**Dropped**: directional up, efficiency 0.2${tail}`,
+    `held, dropped directional up, efficiency 0.2${tail}`,
+    `directional up -> mixed up, efficiency 0.4${tail}`,
+    `directional up → mixed up, efficiency 0.4${tail}`,
+    `**directional up** => rotational, efficiency 0.4${tail}`,
+  ];
+  for (const line of bad) {
+    assert.strictEqual(R.readOf(day(line)).day, 'unknown', line);
+    const g = R.gradeRead(day(line));
+    assert.strictEqual(g.steps.day.status, 'uncited', line);
+    assert.strictEqual(g.complete, false, line);
+  }
+  // An arrow later in the line (a number's change) and the trailing dropped clause are the line's own: the word is the Day.
+  assert.strictEqual(R.readOf(day(`directional up, efficiency 0.8 -> 0.4${tail}; dropped: the 10:30 bar`)).day, 'directional up');
+  assert.strictEqual(R.gradeRead(day(`directional up, efficiency 0.8 -> 0.4${tail}`)).steps.day.status, 'cited');
+});

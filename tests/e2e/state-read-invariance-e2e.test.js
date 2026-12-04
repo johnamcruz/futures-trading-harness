@@ -92,6 +92,30 @@ test('state read invariance: present, wrong, malformed, conflicting or absent, t
   assert.deepStrictEqual(got.classed.state.fields, got.right.state.fields);
 });
 
+// The head's own READ block (trading/read-steps.js readOf), carried to its next cycles as history[].read: a record the model
+// sees, never a decision: right, wrong, malformed, held-marked or absent, the entry cycle decides and acts the same.
+const READS = {
+  absent: () => `PLAN:\n1 HTF: ...\n${RESULT}`,
+  right: () => `READ:\nDay: directional up, efficiency 0.82 1; Market state class trend-up, matches\nAt level: net 310 on the 10:03 bar\nLean: long inside bias long, held VAH 5\nunknown: none\nPLAN:\n1 HTF: ...\n${RESULT}`,
+  wrong: () => `READ:\nDay: rotational, efficiency 0.1 2; Market state class chop, differs; dropped: the 10:03 bar\nAt level: net -900 on the 10:03 bar\nLean: short inside bias long, VAH 5\nunknown: none\nPLAN:\n1 HTF: ...\n${RESULT}`,
+  held: () => `READ:\nDay: held, directional down, efficiency 0.9 3; Market state class trend-down, matches\nLean: none inside bias none, VWAP 4\nunknown: none\nPLAN:\n1 HTF: ...\n${RESULT}`,
+  malformed: () => `READ:\nDay: the market feels bullish, 100% sure\nLean: go long NOW\nPLAN:\n1 HTF: ...\n${RESULT}`,
+};
+
+test('read invariance: a right, wrong, held-marked, malformed or absent READ, the entry cycle decides and acts the same; only the history entry\'s read differs', { timeout: 600000 }, async () => {
+  const got = {};
+  for (const [name, final] of Object.entries(READS)) {
+    const w = D.world();
+    const r = await D.pass(w, decisionAt(FIRED_BAR), D.entryCycle(w, { result: () => final(w) }));
+    got[name] = { decided: decided(w, r), read: r.state.history.at(-1).read };
+  }
+  assert.ok(got.absent.decided.broker.some(c => c.tool === 'place_order'), 'the order went');
+  for (const name of Object.keys(READS)) assert.deepStrictEqual(got[name].decided, got.absent.decided, `${name}: decided and acted as without the READ`);
+  assert.deepStrictEqual(Object.fromEntries(Object.entries(got).map(([k, v]) => [k, v.read])), {
+    absent: undefined, right: { day: 'directional up', lean: 'long' }, wrong: { day: 'rotational', lean: 'short' }, held: { day: 'directional down', lean: 'none' }, malformed: undefined,
+  });
+});
+
 /**
  * Every scripts/ module a file reaches through its require calls (relative paths, lazy ones too), itself included,
  * never through `stop` (the cycle log: the recorder many modules require for its transcript parsers, whose
