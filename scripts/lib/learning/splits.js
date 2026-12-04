@@ -26,7 +26,7 @@
  *   WINDOWS                           { role: [from, to) } from the schedule (read when used)
  *   roleOf(date)                      'practice-train' | 'practice-validate' | 'test' | 'final' (throws outside)
  *   rolesBetween(from, to)            the roles [from, to) touches, in order
- *   assertUse(use, from, to)          throws unless every day of [from, to) is a role the use allows (USES)
+ *   assertUse(use, from, to[, as])    throws unless every day of [from, to) is a role the use allows (USES)
  *   touchesHeldBack(from, to)         whether any day of [from, to) is practice-validate, test or final
  *   sessionDate(date)                 the session date 'YYYY-MM-DD'
  */
@@ -95,8 +95,12 @@ function rolesBetween(from, to) {
   return roles;
 }
 
-/** Throws unless every day of [from, to) is in a role `use` allows. Returns the roles. */
-function assertUse(use, from, to) {
+/**
+ * Throws unless every day of [from, to) is in a role `use` allows. Returns the roles. `lessons` also needs `as`, 'learn'
+ * (a lesson's source days: teach days only) or 'judge' (the days a lesson is judged on: the reserved judging days
+ * only): a day that is neither, or the other one, refuses (learning/lesson-days.js).
+ */
+function assertUse(use, from, to, as) {
   const allowed = USES[use];
   if (!allowed) throw new Error(`no learning use "${use}" (${Object.keys(USES).join(', ')})`);
   const roles = rolesBetween(from, to);
@@ -104,6 +108,11 @@ function assertUse(use, from, to) {
   if (bad.length) {
     const sealed = bad.filter(r => SEALED.includes(r));
     throw new Error(`${use} refused: ${sessionDate(from)}..${lastDay(to)} touches ${bad.join(', ')}${sealed.length ? ` (sealed: a ${sealed.join(' or ')} run is a look in the learning ledger, never practice or the index)` : ''}; ${use} uses ${allowed.join(', ')} only`);
+  }
+  if (use === 'lessons') {
+    if (as !== 'learn' && as !== 'judge') throw new Error(`lessons refused: say what for, learn or judge (assertUse('lessons', from, to, 'learn' | 'judge')), not ${JSON.stringify(as)}`);
+    const got = require('./lesson-days').lessonDays(from, to);
+    if (got.use !== as) throw new Error(`lessons refused: ${sessionDate(from)}..${lastDay(to)} is not ${as === 'learn' ? 'teach days' : 'judge days'} (${got.why}); lessons are learned from teach days only and judged on the reserved judge days only (config/schedule.json learning.reserved)`);
   }
   return roles;
 }
@@ -118,5 +127,5 @@ function touchesHeldBack(from, to) {
 
 module.exports = {
   get WINDOWS() { return windows(); },
-  ROLES, SEALED, USES, roleOf, rolesBetween, assertUse, touchesHeldBack, sessionDate,
+  ROLES, SEALED, USES, DAY, roleOf, lastDay, rolesBetween, assertUse, touchesHeldBack, sessionDate,
 };
