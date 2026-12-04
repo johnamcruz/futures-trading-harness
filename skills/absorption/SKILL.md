@@ -25,7 +25,6 @@ progress (`(c-o)`, `m3.bar.rangeAtr`, whether price got past the level).
   Its entry read: `<tf> absorption at <level> up|down`.
 - **Climax**: a very wide bar on very high volume after an extended move,
   often with a long wick: evidence against more of that move.
-- **Entry**: at the level. A close more than 1R past it (the Level line's distance; the printed 1R names its timeframe) is not absorption at it; a distance the briefing doesn't print is `unknown`.
 - **Not absorption**: high volume with large progress (momentum); low
   volume with little progress (no interest).
 

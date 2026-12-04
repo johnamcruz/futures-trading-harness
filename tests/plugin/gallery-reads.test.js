@@ -19,16 +19,14 @@ const ABSORB = flat(read('skills/absorption/SKILL.md'));
 const TP = flat(read('skills/trader-process/SKILL.md'));
 const has = (text, pin) => assert.ok(text.includes(pin), `missing: ${pin}`);
 
-test('(1) an absorption entry is at the level: a close more than 1R past it (printed Level distance, printed 1R) is not absorption at it; an unprinted distance is unknown; no wait the gate lacks', () => {
-  has(ABSORB, '- **Entry**: at the level. A close more than 1R past it (the Level line\'s distance; the printed 1R names its timeframe) is not absorption at it; a distance the briefing doesn\'t print is `unknown`.');
-  assert.doesNotMatch(ABSORB, /wait for a return/, 'compose_check has no such condition');
-  assert.doesNotMatch(FLOW, /not absorption at it/, 'said once, in absorption');
+test('(1) absorption states no entry rule of its own: late entry is the gate\'s, and compose_check already refuses a close beyond the level', () => {
+  assert.doesNotMatch(ABSORB, /\*\*Entry\*\*|more than 1R|wait for a return/, 'an Entry clause contradicted compose_check on both readings of "past"');
 });
 
 test('(2) a sweep-and-reclaim with the break\'s flow still printing: the Conflict rule holds, settled in flow-reading only', () => {
-  has(FLOW, '**Failed breakout**: price trades through a level and closes back inside (`breakout-vs-fakeout`); the break\'s aggression fading or flipping confirms it. Still printing on the closing candle: the Conflict rule holds, so the breakout stays failed, weakened, and is not genuine pressure.');
+  has(FLOW, '**Failed breakout**: price trades through a level and closes back inside (`breakout-vs-fakeout`); the break\'s aggression fading or flipping confirms it. If the break\'s aggression still prints on the closing candle, the Conflict rule holds: the breakout stays failed, its read weakened, not genuine pressure.');
   has(FLOW, '- Conflict: price and structure outweigh flow.');
-  assert.doesNotMatch(FLOW, /price outweighs flow, it stays failed/, 'the Conflict line says it once');
+  assert.doesNotMatch(FLOW, /price outweighs flow, it stays failed|never a veto, and is not genuine/, 'the Conflict line says it once');
   assert.doesNotMatch(FLOW, /the aggression with the break fades or flips, and price closes back inside/, 'the old definition made fading flow part of a failed breakout');
   has(FLOW, 'price makes progress (closes beyond the level; with no level, the prior bar\'s high)');
   assert.doesNotMatch(FLOW, /closes beyond the level or the prior bar's high/);
@@ -41,37 +39,37 @@ test('(3) a sweep is no reversal signal on its own; with the trend at a key leve
 });
 
 test('(4) quote values as printed: never invent or estimate one the briefing does not print; the arithmetic the skills prescribe stays', () => {
-  has(TP, 'Quote values as printed; never invent or estimate one the briefing doesn\'t print (an R, a slope, a tag). Arithmetic the skills prescribe on printed numbers stays.');
+  has(TP, 'quote it as printed, never invent or estimate one (an R, a slope, a tag); arithmetic the skills prescribe on printed numbers stays.');
   assert.doesNotMatch(TP, /never worked out/, 'it contradicted take-profit\'s points-over-stop R and the "compute only what it doesn\'t hold" lines');
   has(flat(read('skills/take-profit/SKILL.md')), 'a target\'s R is its points over the stop\'s points');
   has(flat(read('skills/bar-briefing/SKILL.md')), 'compute only what it doesn\'t hold');
-  assert.doesNotMatch(FLOW + BVF + ABSORB, /Quote (a )?values? as printed/);
+  assert.doesNotMatch(FLOW + BVF + ABSORB, /quote it as printed/i);
 });
 
-test('(5) the stacked cut: 3 or more in a row unless the broker\'s words state another; a take never needs a run of 3; a shorter run adds no weight', () => {
-  has(FLOW, 'The field gives the run\'s length in price levels: 3 or more in a row is stacked (buyers lifted every offer, or sellers hit every bid), unless the broker\'s words state another convention; a take never needs a run of 3, and a shorter run adds no weight.');
+test('(5) the stacked cut: 3 or more in a row unless the broker\'s words state another; a take never needs a run of 3', () => {
+  has(FLOW, 'The field gives the run\'s length in price levels: 3 or more in a row is stacked (buyers lifted every offer, or sellers hit every bid), unless the broker\'s words state another convention; a take never needs a run of 3.');
   assert.doesNotMatch(TP + BVF + ABSORB, /stacked/i, 'the cut is said once, in flow-reading');
 });
 
-test('(6) the clauses lean on what the briefing prints: a Level line distance in points and a 1R = X pts line naming its timeframe (red if the renderer stops printing them)', () => {
-  const view = read('tests/fixtures/golden/views-MNQ-3m.txt');
-  assert.match(view, /^- Price [\d.]+\. 1R = [\d.]+ pts \(.*3m reference stop\)/m, 'the printed 1R, with its timeframe');
-  assert.match(view, /^- Level .* \([\d.]+ (above|below)\): /m, 'the Level line\'s distance in points');
-  assert.match(view, /^- Room above \(R = the 3m reference stop\): .*\([\d.]+ pts, [\d.]+R\)/m, 'the Room line: points and R');
+test('(6) the quote clause leans on what the briefing prints: every Price line states its 1R in points and names its timeframe (red if the renderer stops printing it)', () => {
+  for (const f of ['views-MNQ-3m.txt', 'views-MNQ-1m.txt', 'views-M2K-3m.txt']) {
+    const lines = read(`tests/fixtures/golden/${f}`).split('\n').filter(l => l.startsWith('- Price '));
+    assert.ok(lines.length > 0, f);
+    for (const l of lines) assert.match(l, /1R = [\d.]+ pts \(.*\d+m reference stop\)/, `${f}: ${l}`);
+  }
+  assert.match(read('tests/fixtures/golden/views-MNQ-3m.txt'), /^- Room above \(R = the 3m reference stop\): .*\([\d.]+ pts, [\d.]+R\)/m, 'the Room line: points and R');
 });
 
 test('the changed text reaches the prompts the roles run on (opencode, full and index modes), by what the model receives', () => {
   const { opencodeJson } = require('../../scripts/lib/harness-sync');
   const need = {
-    'volume-liquidity-analyst': ['the breakout stays failed', 'Quote values as printed', 'a take never needs a run of 3'],
-    'fth-head-trader': ['Quote values as printed'],
+    'volume-liquidity-analyst': ['its read weakened', 'quote it as printed', 'a take never needs a run of 3'],
+    'fth-head-trader': ['quote it as printed'],
   };
   for (const mode of ['full', 'index']) {
     const agents = JSON.parse(opencodeJson(ROOT, { mode })).agent;
     // The head trader has a prompt of its own in index mode only (full mode: it loads its skills as its body says).
     for (const [role, pins] of Object.entries(need)) if (agents[role].prompt) for (const p of pins) assert.ok(flat(agents[role].prompt).includes(p), `${mode} ${role}: ${p}`);
-    // absorption is a looked-up skill in index mode and embedded in full mode.
-    if (mode === 'full') assert.ok(flat(agents['volume-liquidity-analyst'].prompt).includes('is not absorption at it'), 'full: absorption\'s entry line');
     assert.ok(mode === 'full' || agents['fth-head-trader'].prompt, 'index mode: the head prompt exists');
   }
 });

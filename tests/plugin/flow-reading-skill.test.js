@@ -33,7 +33,7 @@ test('flow-reading: frontmatter, title, sections in order, size, no broker field
   has(body, '# Order Flow Reading');
   const at = ['## When to Use', '## How It Works', '## Examples'].map(h => text.indexOf(`\n${h}\n`));
   assert.ok(at.every(i => i > 0) && at[0] < at[1] && at[1] < at[2]);
-  assert.ok(Buffer.byteLength(body) <= 11340, `${Buffer.byteLength(body)} bytes`); // raised 11100 -> 11340 (fix/flow-reading-gallery: the failed-breakout line, the progress test and the stacked cut, +284 measured on the base's 11056; owner: raise a cap when it improves context)
+  assert.ok(Buffer.byteLength(body) <= 11329, `${Buffer.byteLength(body)} bytes`); // raised 11100 -> 11329 (fix/flow-reading-gallery: the failed-breakout line, the progress test and the stacked cut, +273 measured on the base's 11056; owner: raise a cap when it improves context)
   assert.doesNotMatch(text, /`(?!m3\.)[a-z]+\.[A-Za-z0-9.]+`/, 'no broker field path');
   assert.doesNotMatch(text, /\b(?:will|going to|likely to)\b/i, 'present tense: reads, never predictions');
 });
