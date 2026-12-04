@@ -79,17 +79,14 @@ never paste a long `get_bars` reply into a file.
    `market_snapshot` on each.
    Always, once: `get_quote` for the live bid/ask/last.
 3. VWAP (the briefing's `m3` `vwap`): which applies (`rth` 09:30-16:00 ET,
-   else `session`), the distance in ATR(14), and the closes crossing each
-   VWAP in the last 30 bars (`rthCrossesLast30`, `sessionCrossesLast30`:
-   read the one `applies` names; many = rotation, few = trend). The
-   session count is the regime's own (`regime.metrics.sessionVwapCrosses`).
+   else `session`) and its distance in ATR(14), for the Bias line.
 4. Participation (the briefing's `m3` `participation`): the last bar and the
    last 3 bars' average vs the opening-range average bar
    (`relVolLastVsOpeningRange`, `relVolLast3VsOpeningRange`), the last 3 vs
    the 20 bars before (`relVolLast3VsPrior20`), and the last bar vs the one
    bar at the same ET time the previous trading day
    (`relVolVsSameTimePriorDay`: one bar, not an average over sessions).
-   Flag climax bars (relative volume 3+ with a wide range).
+   Flag climax bars (`absorption`).
 5. Liquidity (the briefing's `m3` `liquidity`, `overnight` and `day`
    `priorRth`): untaken pools above and below (prior-day/overnight
    highs/lows, `equalHighs` / `equalLows` not `taken`, round
@@ -126,7 +123,6 @@ never paste a long `get_bars` reply into a file.
 Data: bar_briefing m3@<...>, m15@<...>, h1@<...>, day@<...> (the versions you used)
 3 Location: / 5 Confluence: <the PLAN lines, trader-process skill>
 Bias: long | short | neutral (confidence: low | medium | high)
-Day type so far: trend | rotation | undecided, with VWAP evidence
 Participation: <rel-vol numbers>, climax: yes/no
 Liquidity above: <price - type>, nearest first
 Liquidity below: <price - type>, nearest first
