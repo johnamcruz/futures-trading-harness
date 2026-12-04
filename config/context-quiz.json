@@ -1102,8 +1102,8 @@
       "layer": "bias",
       "prompt": "head",
       "text": "Briefing lines (synthetic, 09:48 ET):\n- Day so far (6 3m bars; `day-context`): too early (a read from 10 bars), RTH VWAP crosses 0.\nDo these lines show chop evidence, trend evidence, conflicting, or no read yet?",
-      "rule": "no read yet (class A): too early is no read; no chop or trend sign is shown",
-      "anchor": "`too early (a read from 10 bars)`: no one-sided day call yet",
+      "rule": "no read yet (class A): too early is no one-sided day call yet; no chop or trend sign is shown",
+      "anchor": "`too early (a read from 10 bars)`: no one-sided day call yet: say `too early`",
       "choices": ["chop evidence","trend evidence","conflicting","no read yet"],
       "answer": "no read yet"
     },

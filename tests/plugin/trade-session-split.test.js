@@ -482,8 +482,8 @@ const OLD_AGENTS_MD = 24466;
 // fix/read-lean-no-side (merged on #389, owner-approved: improves context): the READ's one-line Lean form for Bias `<side> only` / `no side` (+150 in trade-session, measured on main 7752d6cb6+#389).
 // feat/day-character-from-the-word (owner rule: raise a pin when it improves context; +292 is the measured need of the worst path): day-context's
 // `directional up|down` bullet says the printed word is the day's character from 10:15 and when it drops (+300), net of the example's "(a description, not a forecast)" (-8 on the file; +292 measured).
-// feat/no-one-sided-call-on-weak-word (same rule; +194 is the measured need of the worst path): day-context's `rotational`, `mixed up|down` and `too early` bullets say what each allows: no one-sided call.
-const RAISED = 154 + 130 + 1625 + 336 + 382 + 939 + 843 + 1621 + 138 + 146 + 144 + 202 + 188 + 179 + 636 + 1757 + 190 + 150 + 292 + 194;
+// feat/no-one-sided-call-on-weak-word (same rule; +283 is the measured need of the worst path on #390's base: +318 on the file, net of 35 bytes of slack #390 left): day-context's `rotational`, `mixed up|down` and `too early` bullets say what each allows: no one-sided call.
+const RAISED = 154 + 130 + 1625 + 336 + 382 + 939 + 843 + 1621 + 138 + 146 + 144 + 202 + 188 + 179 + 636 + 1757 + 190 + 150 + 292 + 283;
 const EVERY_CYCLE = ['multi-timeframe-analysis', 'strategy-library', 'strategy-scan', 'strategy-gate-checks', 'trader-process', 'htf-to-ltf', 'autonomous-trading'];
 const PATHS = {
   'full cycle, no candidate': ['role-round', 'setup-judgment', 'day-context'],
@@ -710,9 +710,10 @@ test('trade-session split: no head-trader path reads more than the base\'s every
 // fix/flow-reading-gallery (owner delegated: improves context), measured on fix/situational-fill-reading-order: trader-process's quote-as-printed sentence (+112 in every prompt that embeds it), flow-reading's failed-breakout line, progress test and stacked cut (+273, the volume analyst only) and breakout-vs-fakeout's sweep-alone wording (+109, the structure role, full mode): full MS 124823 -> 125033, news 10959 -> 11071, risk 96713 -> 96814, trend 82959 -> 83071, volume 66151 -> 66536; index MS 54476 -> 54588, news 10959 -> 11071, risk 82601 -> 82702, trend 50436 -> 50548, volume 49235 -> 49620 (deltas over the base: trader-process +112, flow-reading +273, breakout-vs-fakeout +109).
 // fix/day-character-one-vocabulary (lowered, never raised): bar-briefing -1 in every prompt that embeds it; the volume analyst -315 full / -315 index
 // (the Day type line removed, step 3 trimmed to what its Bias line uses). Each pin is the measured size.
+// fix/decisive-against-one-wording (merged on #388/#389): the risk-manager and market-structure prompts carry the one decisive-against rule (risk-manager +34, measured).
 const ROLE_PROMPTS = {
-  full: { 'market-structure-analyst': 125216, 'news-calendar-analyst': 11093, 'risk-manager': 96835, 'strategy-researcher': 25726, 'trade-executor': 30751, 'trade-reviewer': 9400, 'trend-momentum-analyst': 83261, 'volume-liquidity-analyst': 66416 },
-  index: { 'market-structure-analyst': 54771, 'news-calendar-analyst': 11093, 'risk-manager': 82723, 'strategy-researcher': 25726, 'trade-executor': 30740, 'trade-reviewer': 9400, 'trend-momentum-analyst': 50738, 'volume-liquidity-analyst': 49500 },
+  full: { 'market-structure-analyst': 125210, 'news-calendar-analyst': 11093, 'risk-manager': 96869, 'strategy-researcher': 25726, 'trade-executor': 30751, 'trade-reviewer': 9400, 'trend-momentum-analyst': 83255, 'volume-liquidity-analyst': 66416 },
+  index: { 'market-structure-analyst': 54771, 'news-calendar-analyst': 11093, 'risk-manager': 82757, 'strategy-researcher': 25726, 'trade-executor': 30740, 'trade-reviewer': 9400, 'trend-momentum-analyst': 50738, 'volume-liquidity-analyst': 49500 },
 };
 
 test('trade-session split: no role prompt grows, in full or index mode, and no role lists a piece', () => {

@@ -172,10 +172,10 @@ test('gap: the volume analyst\'s step 3 named the regime\'s session count with n
 // Step B (curriculum step 3): the printed `directional` word is the day's character now; the IB label never vetoes it.
 const dirBullet = () => { const t = flat(read(DC)); const i = t.indexOf('- `directional up|down`'); return t.slice(i, t.indexOf('- `rotational`', i)); };
 
-test('gap: the `directional up|down` bullet never said the word is the day\'s character; it says so from 10:15 and keeps it while the word holds', () => {
+test('gap: the `directional up|down` bullet never said the word is the day\'s character; it keeps it while the word holds', () => {
   const b = dirBullet();
   assert.match(b, /the day's character now is one-sided that way/);
-  assert.match(b, /from 10:15 ET and keep it while the word holds/);
+  assert.match(b, /Keep it while the word holds/);
 });
 
 test('gap: the IB label vetoed the printed word (121 of 245 missed checkpoints); the labels the code prints never cancel it', () => {
@@ -210,14 +210,14 @@ test('gap: `rotational` did not say it is two-sided; it is two-sided so far', ()
 test('gap: `mixed up|down` was "neither yet" (read as a lean to call); it is no call yet, a lean only on a printed fact', () => {
   const b = mixedBullet();
   assert.match(b, /between: no one-sided call yet/);
-  assert.match(b, /a lean that way needs a printed fact \(the extension past the IB, closes outside prior value\) and is not the day's character/);
+  assert.match(b, /a tilt of the Day read needs a printed fact/);
   assert.doesNotMatch(b, /neither yet/);
 });
 
 test('gap: `too early` was "no read"; it means no one-sided day call yet, and the read says `too early`', () => {
   const b = earlyBullet();
   assert.match(b, /no one-sided day call yet: say `too early`/);
-  assert.match(b, /trust the word from about 10:15 ET/);
+  assert.match(b, /Reads on few bars are mostly noise\./);
 });
 
 test('gap: the directional bullet called `mixed` two-sided now; mixed is no call, only `rotational` is two-sided', () => {
@@ -231,4 +231,53 @@ test('gap: the weaker-word bullets are present tense and add no forecast word or
     assert.doesNotMatch(b, /\b(will|likely|expect\w*|often|forecast\w*|later|next|probably|soon|turns? into)\b/i);
   }
   assert.ok(rotBullet().includes('0.34') && /0\.75/.test(dirBullet()));
+});
+
+// Step B2 review fixes.
+const TUN = require('../../scripts/lib/tunables');
+const readOf = bars => daySoFarLine({ status: 'read', bars, read: 'rotational', direction: 'up', efficiency: 0.2, score: 0.9, vwapCrosses: 3, rangeAtr: 4 });
+
+test('gap: the mixed bullet said "a lean" (the READ\'s Lean slot follows the bias) and "outside prior value" (not printed); it says a tilt of the Day read, the printed words, and where the Lean follows', () => {
+  const b = mixedBullet();
+  assert.doesNotMatch(b, /a lean that way/);
+  assert.match(b, /a tilt of the Day read needs a printed fact \(the extension past the IB, `N closes in a row above\|below prior value`\)/);
+  assert.match(b, /The READ's `Lean:` follows the bias \(`trade-session`\)\./);
+  const src = read('scripts/lib/trading/briefing.js');
+  assert.ok(src.includes('closes in a row') && src.includes('prior value`'), 'the printed words');
+  assert.doesNotMatch(b, /outside prior value/);
+  assert.ok(flat(read('skills/trade-session/SKILL.md')).includes('Lean is toward the setup, never the decision'));
+});
+
+test('gap: 10:00 to 10:15 was undefined (the code prints a real word from bar 10); one rule, stated once, for directional and rotational alike', () => {
+  const minBars = TUN.analysis().daySoFar.minBars;
+  assert.strictEqual(minBars, 10);
+  assert.match(readOf(minBars), /\): rotational:/); // a real word at bar 10 = 10:00 ET on 3m bars
+  const t = flat(read(DC));
+  const rule = 'from 10:00 ET (bar 10) write the printed word; its one-sided or two-sided character stands from 10:15 ET';
+  assert.strictEqual(t.split(rule).length - 1, 1, 'stated once');
+  assert.ok(t.indexOf(rule) < t.indexOf('- `directional up|down`'), 'before the bullets, so it covers both');
+  assert.doesNotMatch(dirBullet(), /10:15/);
+  assert.doesNotMatch(rotBullet(), /10:15/);
+  assert.doesNotMatch(earlyBullet(), /10:15/);
+  assert.match(earlyBullet(), /no one-sided day call yet: say `too early`\. Reads on few bars are mostly noise\.\s*$/);
+});
+
+test('gap: q79 anchored on a phrase that could read as two-sided and its rule said "too early is no read"; both say what the text says', () => {
+  const QZ = JSON.parse(read('config/context-quiz.json'));
+  const q = QZ.questions.find(x => x.id === 'q79');
+  assert.strictEqual(q.anchor, '`too early (a read from 10 bars)`: no one-sided day call yet: say `too early`');
+  assert.doesNotMatch(q.rule, /too early is no read/);
+  assert.match(q.rule, /too early is no one-sided day call yet/);
+  assert.ok(flat(read(DC)).includes(q.anchor));
+});
+
+test('gap: the "no threshold the code does not print" check only looked for two numbers; every decimal number in the four bullets is a configured daySoFar value', () => {
+  const d = TUN.analysis().daySoFar;
+  const allowed = new Set([d.rotational, d.directional].map(v => v.toFixed(2)));
+  const found = [];
+  for (const b of [dirBullet(), rotBullet(), mixedBullet(), earlyBullet()]) for (const m of b.matchAll(/\d+\.\d+/g)) found.push(m[0]);
+  assert.ok(found.length >= 2);
+  for (const n of found) assert.ok(allowed.has(n), `${n} is not a configured daySoFar value`);
+  assert.ok(rotBullet().includes(d.rotational.toFixed(2)) && dirBullet().includes(d.directional.toFixed(2)));
+  assert.ok(earlyBullet().includes(`a read from ${d.minBars} bars`));
 });
