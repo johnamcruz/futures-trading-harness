@@ -479,7 +479,8 @@ const OLD_AGENTS_MD = 24466;
 // fix/day-character-one-vocabulary (owner rule: raise a pin when it improves context; +190 is the measured need of the worst path):
 // the READ Day slot's "opening type if printed", day-context's open-drive cue either way, "never your reading of the number" and the RTH
 // VWAP cross gloss, net of the bytes that branch cut from day-context's other sentences.
-const RAISED = 154 + 130 + 1625 + 336 + 382 + 939 + 843 + 1621 + 138 + 146 + 144 + 202 + 188 + 179 + 636 + 1757 + 190;
+// fix/read-lean-no-side (merged on #389, owner-approved: improves context): the READ's one-line Lean form for Bias `<side> only` / `no side` (+150 in trade-session, measured on main 7752d6cb6+#389).
+const RAISED = 154 + 130 + 1625 + 336 + 382 + 939 + 843 + 1621 + 138 + 146 + 144 + 202 + 188 + 179 + 636 + 1757 + 190 + 150;
 const EVERY_CYCLE = ['multi-timeframe-analysis', 'strategy-library', 'strategy-scan', 'strategy-gate-checks', 'trader-process', 'htf-to-ltf', 'autonomous-trading'];
 const PATHS = {
   'full cycle, no candidate': ['role-round', 'setup-judgment', 'day-context'],

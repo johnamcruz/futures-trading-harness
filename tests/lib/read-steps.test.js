@@ -161,3 +161,59 @@ test('read-steps: a Lean that opens with unknown does not get past the bias chec
   assert.strictEqual(swap('Lean', 'unknown').complete, false);
   assert.strictEqual(swap('At level', 'unknown (no values)').complete, true, 'unknown stays legitimate where the template allows it');
 });
+
+test('read-steps: Lean accepts "inside the bias" and a none inside a bias with no side; a lean without the form or a fact stays uncited', () => {
+  const lean = t => swap('Lean', t);
+  assert.strictEqual(lean('none inside bias none, 4h and 1h range, no 15m setup').steps.lean.status, 'cited');
+  assert.strictEqual(lean('none inside bias none, 4h and 1h range, no 15m setup').complete, true);
+  assert.strictEqual(lean('long inside the bias long, reclaim held 3').steps.lean.status, 'cited');
+  assert.strictEqual(lean('long inside the bias long, reclaim held 3').complete, true);
+  assert.strictEqual(lean('none inside the bias neutral, no BOS 3').steps.lean.status, 'cited');
+  assert.strictEqual(lean('short inside the bias long, prior VAH held 3').steps.lean.status, 'against');
+  assert.strictEqual(lean('short inside bias long, VWAP').steps.lean.status, 'against');
+  assert.strictEqual(lean('none inside bias none').steps.lean.status, 'uncited', 'no fact');
+  assert.strictEqual(lean('none').steps.lean.status, 'uncited');
+  assert.strictEqual(lean('none; 15m down and trend declared short, but 4h and 1h range, so bias none').steps.lean.status, 'uncited', 'no inside-bias form');
+});
+
+test('read-steps: the Bias line\'s own words (no side, no side yet) are the none side; a long or short Lean must name the resolved side, never "neutral"', () => {
+  const lean = t => swap('Lean', t);
+  assert.strictEqual(lean('none inside bias no side, 4h up 1h down').steps.lean.status, 'cited');
+  assert.strictEqual(lean('none inside bias no side yet, 15m down 3').complete, true);
+  assert.strictEqual(lean('long inside bias no side, 4h up 1h down').steps.lean.status, 'against');
+  assert.strictEqual(lean('none inside the bias, 4h and 1h range 3').steps.lean.status, 'uncited', 'no side word after bias');
+  // neutral is not a side: the Bias line resolves it ("neutral -> 15m down + declared short -> short only"), so the Lean names short
+  assert.strictEqual(lean('short inside bias neutral, VWAP').steps.lean.status, 'against');
+  assert.strictEqual(lean('short inside bias short, VWAP').steps.lean.status, 'cited');
+});
+
+test('read-steps: Lean accepts the Bias words backticked, a colon, and a neutral resolved by its printed side; a counter-bias Lean still is against', () => {
+  const lean = t => swap('Lean', t);
+  assert.strictEqual(lean('none inside bias `no side yet`, 15m down 3').steps.lean.status, 'cited');
+  assert.strictEqual(lean('none inside bias: none, 4h and 1h range 3').steps.lean.status, 'cited');
+  assert.strictEqual(lean('short inside bias neutral → short only, VWAP').steps.lean.status, 'cited');
+  assert.strictEqual(lean('short inside bias neutral -> short only, VWAP').complete, true);
+  assert.strictEqual(lean('long inside bias neutral → short only, VWAP').steps.lean.status, 'against');
+  assert.strictEqual(lean('none inside bias neutral → short only, no BOS 3').steps.lean.status, 'cited');
+  assert.strictEqual(lean('short inside bias neutral, VWAP').steps.lean.status, 'against', 'no side named: not shown to be inside it');
+});
+
+test('read-steps: trade-session step 3 teaches the no-side form once and the printed Bias words; no other skill, agent or rule holds it', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const top = path.join(__dirname, '..', '..');
+  const step3 = fs.readFileSync(path.join(top, 'skills', 'trade-session', 'SKILL.md'), 'utf8').split('### 3.')[1].split('### 4.')[0];
+  const form = 'Lean: none inside bias none, <fact>';
+  assert.strictEqual(step3.split(form).length - 1, 1, 'in step 3, once');
+  const taught = step3.split('\n').find(l => l.includes(form));
+  for (const w of ['no side', 'no side yet', '<side> only', '`inside bias <side>` or none', 'The Trend rule says what may enter']) assert.ok(taught.includes(w), w);
+  assert.ok(!/prop attempt/i.test(taught), 'no prop condition: the card never prints it');
+  assert.ok(taught.length < 150, 'short');
+  const files = [];
+  for (const d of ['skills', 'agents', 'rules']) {
+    const walk = dir => fs.readdirSync(dir, { withFileTypes: true }).forEach(e => (e.isDirectory() ? walk(path.join(dir, e.name)) : files.push(path.join(dir, e.name))));
+    walk(path.join(top, d));
+  }
+  const hits = files.filter(f => fs.readFileSync(f, 'utf8').includes(form)).map(f => path.relative(top, f));
+  assert.deepStrictEqual(hits, ['skills/trade-session/SKILL.md']);
+});
