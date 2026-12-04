@@ -34,7 +34,8 @@ test('the table: every entry a known stage, its skills real skills, its facts fi
     for (const s of e.skills || []) assert.ok(fs.existsSync(path.join(ROOT, 'skills', s, 'SKILL.md')), `${e.id}: ${s}`);
     for (const f of e.facts) assert.ok(f === 'account' || f in m3, `${e.id}: ${f} is no briefing field`);
   }
-  assert.deepStrictEqual(SS.STAGES, ['management', 'setup', 'entry', 'risk', 'location', 'bias']);
+  // The reading order (the context first, then the setup, its entry, its risk): the day's bias, location, flow, the structure, the account's own room, then the setup.
+  assert.deepStrictEqual(SS.STAGES, ['management', 'bias', 'location', 'flow', 'structure', 'account', 'setup', 'entry', 'risk']);
   // The section is read from the skill itself: the "Declared yet?" part of trend-vs-range, whole, nothing after it.
   const text = SS.sectionOf(ROOT, SS.SECTIONS.declared);
   assert.ok(text.startsWith('**Declared yet?**') && HP.skillBody(ROOT, 'trend-vs-range').includes(text) && !text.includes('## Examples'), text);
@@ -67,31 +68,31 @@ test('each situation\'s facts: an open position is management only; a listed set
 test('choose: stage order under the budget, nothing the prompt already holds, the rest named (never dropped)', () => {
   const facts = SS.factsOf({ state: FLAT, briefings: [brief({ compression: expanding('up', [{ name: 'overnight low', edge: 'top' }]), vwap: { side: 'above' } })] });
   const all = SS.choose(ROOT, facts, { budget: 1e9, loaded: LOADED });
-  assert.deepStrictEqual(all.skills, ['compression', 'candle-reading', 'momentum-and-volume', 'top-down-entry', 'invalidation', 'take-profit', 'position-sizing', 'levels-and-reactions', 'vwap-volume-profile', 'mtf-bias-filter', 'daily-bias']);
-  assert.deepStrictEqual(all.stages, ['setup', 'entry', 'risk', 'location', 'bias']);
+  assert.deepStrictEqual(all.skills, ['mtf-bias-filter', 'daily-bias', 'levels-and-reactions', 'vwap-volume-profile', 'compression', 'candle-reading', 'momentum-and-volume', 'top-down-entry', 'invalidation', 'take-profit', 'position-sizing']);
+  assert.deepStrictEqual(all.stages, ['bias', 'location', 'setup', 'entry', 'risk']);
   for (const s of all.skills) assert.ok(!LOADED.includes(s), `${s} is in the prompt already`);
   assert.strictEqual(all.bytes, all.skills.reduce((n, s) => n + Buffer.byteLength(HP.block(s, HP.skillBody(ROOT, s))), 0));
   // The head prompt's CORE holds invalidation: with it, never embedded twice.
   assert.ok(!SS.choose(ROOT, facts, { budget: 1e9, loaded: [...LOADED, ...HP.CORE] }).skills.includes('invalidation'));
-  // A budget for the setup and its entry only: the rest named, in order.
+  // A budget for the context only (the day's bias, location): the setup, entry and risk named, in order (candle-reading, required, held apart: see below).
   const size = s => Buffer.byteLength(HP.block(s, HP.skillBody(ROOT, s)));
-  // The soft budget counts the rest only (candle-reading, required, is held apart: see below).
-  const small = SS.choose(ROOT, facts, { budget: size('compression') + size('momentum-and-volume'), loaded: LOADED });
-  assert.deepStrictEqual(small.skills, ['compression', 'candle-reading', 'momentum-and-volume']);
-  assert.deepStrictEqual(small.over, ['top-down-entry', 'invalidation', 'take-profit', 'position-sizing', 'levels-and-reactions', 'vwap-volume-profile', 'mtf-bias-filter', 'daily-bias']);
+  const small = SS.choose(ROOT, facts, { budget: size('mtf-bias-filter') + size('daily-bias') + size('levels-and-reactions') + size('vwap-volume-profile') + size('compression'), loaded: LOADED });
+  assert.deepStrictEqual(small.skills, ['mtf-bias-filter', 'daily-bias', 'levels-and-reactions', 'vwap-volume-profile', 'compression', 'candle-reading']);
+  assert.deepStrictEqual(small.over, ['momentum-and-volume', 'top-down-entry', 'invalidation', 'take-profit', 'position-sizing']);
   const text = SS.situationText(ROOT, small);
-  assert.ok(text.endsWith(' Also relevant now, read with your skill tool (or skill_lookup, without one): `top-down-entry`, `invalidation`, `take-profit`, `position-sizing`, `levels-and-reactions`, `vwap-volume-profile`, `mtf-bias-filter`, and `daily-bias`.'), text.slice(-200));
+  assert.ok(text.endsWith(' Also relevant now, read with your skill tool (or skill_lookup, without one): `momentum-and-volume`, `top-down-entry`, `invalidation`, `take-profit`, and `position-sizing`.'), text.slice(-200));
   // Strictly in order: a later skill small enough to fit after one that didn't is named, never taken in its place.
-  const later = all.skills.slice(3).filter(s => size(s) < size('momentum-and-volume')).sort((x, y) => size(x) - size(y))[0];
-  assert.ok(later, 'a later skill smaller than momentum-and-volume');
-  const strict = SS.choose(ROOT, facts, { budget: size('compression') + size(later), loaded: LOADED });
-  assert.deepStrictEqual(strict.skills, ['compression', 'candle-reading'], `${later} would fit, but it comes after momentum-and-volume`);
-  assert.ok(strict.over.includes(later) && strict.over[0] === 'momentum-and-volume');
+  const context = size('mtf-bias-filter') + size('daily-bias') + size('levels-and-reactions') + size('vwap-volume-profile') + size('compression');
+  assert.ok(size('top-down-entry') < size('momentum-and-volume'));
+  const strict = SS.choose(ROOT, facts, { budget: context + size('top-down-entry'), loaded: LOADED });
+  assert.deepStrictEqual(strict.skills, ['mtf-bias-filter', 'daily-bias', 'levels-and-reactions', 'vwap-volume-profile', 'compression', 'candle-reading'], 'top-down-entry would fit, but it comes after momentum-and-volume');
+  assert.strictEqual(strict.over[0], 'momentum-and-volume');
   // A skill the gate requires of the head (candle-reading, skills-loaded.js SITUATIONAL): never cut for the soft budget,
   // even after one that didn't fit; only the hard room (the prompt's limit) can leave it out, then named.
-  const soft = SS.choose(ROOT, facts, { budget: size('compression'), loaded: LOADED });
+  const setupOnly = facts.filter(f => f.stage === 'setup' || f.stage === 'entry');
+  const soft = SS.choose(ROOT, setupOnly, { budget: size('compression'), loaded: LOADED });
   assert.deepStrictEqual(soft.skills, ['compression', 'candle-reading'], 'past the soft budget, still embedded');
-  const hard = SS.choose(ROOT, facts, { budget: size('compression'), hard: size('compression'), loaded: LOADED });
+  const hard = SS.choose(ROOT, setupOnly, { budget: size('compression'), hard: size('compression'), loaded: LOADED });
   assert.deepStrictEqual([hard.skills, hard.over[0]], [['compression'], 'candle-reading']);
   // The prompt's line works on every harness: the skill tool, or skill_lookup where the head trader has none (opencode).
   for (const harness of ['claude', 'opencode']) {
@@ -266,7 +267,7 @@ test('availability: on every bar a candle rejects, breaks or sweeps a level, can
   // Hard room between compression's size and candle-reading's: compression embedded (nothing reserved for a skill that
   // can't fit), candle-reading named and warned.
   const both = SS.factsOf({ state: FLAT, briefings: [brief({ compression: expanding('up'), candles: { '15m': { relations: [{ name: 'prior VAH', price: 100, rel: 'rejected', dir: 'down' }] } } })] });
-  const between = SS.fit(ROOT, both, { base: 1000, max: 1000 + Math.floor((size('compression') + size('candle-reading')) / 2), loaded: LOADED });
+  const between = SS.fit(ROOT, both.filter(f => f.stage === 'setup' || f.stage === 'entry'), { base: 1000, max: 1000 + Math.floor((size('compression') + size('candle-reading')) / 2), loaded: LOADED });
   assert.ok(size('compression') < size('candle-reading'));
   assert.ok(between.skills.includes('compression') && !between.skills.includes('candle-reading') && between.over.includes('candle-reading'), JSON.stringify(between));
   assert.match(SS.situationText(ROOT, between), /Also relevant now[^]*`candle-reading`/);
@@ -295,66 +296,131 @@ test('the Pullback line embeds pullback-vs-reversal, flat with entries allowed o
   assert.ok(!SITUATIONAL.some(e => /pullback/.test(e.when)));
 });
 
-test('the flow reading-order section fills only what is left: embedded after a skill that did not fit, never displacing an earlier one, named when it does not fit', () => {
+test('the flow reading-order section sits in its stage, after the day\'s bias and location and before the structure skills: a tight budget keeps it and names the structure skills', () => {
   const bytes = Buffer.byteLength(SS.sectionOf(ROOT, SS.SECTIONS.flow));
   assert.ok(bytes > 1000 && bytes < 3000, `the section is the reading order only: ${bytes} bytes`);
   const facts = [
-    { id: 'structure', stage: 'bias', skills: ['bos-vs-choch', 'pullback-vs-reversal'], why: 'structure' },
-    { id: 'flow', stage: 'bias', section: 'flow', why: 'flow' },
+    { id: 'structure', stage: 'structure', skills: ['bos-vs-choch', 'pullback-vs-reversal'], why: 'structure' },
+    { id: 'flow', stage: 'flow', section: 'flow', why: 'flow' },
   ];
-  // Room for the section but not for the structure skills: they are named, the section (after them) still goes in.
+  // Room for the section but not for the structure skills: the section (the earlier stage) is kept, they are named.
   const tight = SS.choose(ROOT, facts, { budget: bytes + 100, loaded: [] });
   assert.deepStrictEqual([tight.skills, tight.sections], [[], ['flow']]);
   assert.deepStrictEqual(tight.over, ['bos-vs-choch', 'pullback-vs-reversal']);
-  // Room for the structure skills and the section: all in, the section after them in the prompt text.
+  // Room for both: all in, the section before the structure skills in the prompt text.
   const wide = SS.choose(ROOT, facts, { budget: 1e6, loaded: [] });
   assert.deepStrictEqual([wide.skills, wide.sections, wide.over], [['bos-vs-choch', 'pullback-vs-reversal'], ['flow'], []]);
-  // Not enough for the section: it is named (its skill), and no earlier skill was given up for it.
-  const small = SS.choose(ROOT, facts, { budget: bytes - 1, loaded: [] });
-  assert.deepStrictEqual(small.sections, []);
-  assert.ok(small.over.includes('flow-reading'));
-  // The other section (declared) keeps the strict order: after an over skill it is named, not slipped in.
-  const strict = SS.choose(ROOT, [{ id: 'structure', stage: 'bias', skills: ['bos-vs-choch'], why: 's' }, { id: 'declared', stage: 'bias', section: 'declared', why: 'd' }], { budget: 100, loaded: [] });
-  assert.deepStrictEqual(strict.sections, []);
-  // The text: the reading order after the skills, with its own intro; the full skill is not embedded.
   const text = SS.situationText(ROOT, wide);
-  assert.ok(text.indexOf('<skill name="pullback-vs-reversal">') < text.indexOf('the reading order from your `flow-reading` skill'));
+  assert.ok(text.indexOf('the reading order from your `flow-reading` skill') > 0 && text.indexOf('the reading order from your `flow-reading` skill') < text.indexOf('<skill name="bos-vs-choch">'), 'the flow section is rendered before the structure skills');
   assert.ok(!text.includes('<skill name="flow-reading">'));
   assert.match(text, /\*\*Reading order\*\*/);
   assert.doesNotMatch(text, /One vote, in context/);
+  // Not enough for the section: named (its skill), and the strict order holds: nothing after it is taken in its place.
+  const later = [...facts, { id: 'setup', stage: 'setup', skills: ['mtf-bias-filter'], why: 'a later, small skill' }];
+  assert.ok(Buffer.byteLength(HP.block('mtf-bias-filter', HP.skillBody(ROOT, 'mtf-bias-filter'))) < bytes - 1, 'the later skill fits where the section does not');
+  const small = SS.choose(ROOT, later, { budget: bytes - 1, loaded: [] });
+  assert.deepStrictEqual([small.sections, small.skills], [[], []], 'the section that did not fit stops every later one, even a small one');
+  assert.deepStrictEqual(small.over, ['flow-reading', 'bos-vs-choch', 'pullback-vs-reversal', 'mtf-bias-filter']);
+  // Only the section before it: a later skill that would fit is still named (the strict order starts at the section).
+  const only = SS.choose(ROOT, [facts[1], later[2]], { budget: bytes - 1, loaded: [] });
+  assert.deepStrictEqual([only.sections, only.skills, only.over], [[], [], ['flow-reading', 'mtf-bias-filter']]);
+  // The same for the declared section.
+  const strict = SS.choose(ROOT, [{ id: 'structure', stage: 'structure', skills: ['bos-vs-choch'], why: 's' }, { id: 'declared', stage: 'bias', section: 'declared', why: 'd' }], { budget: 500, loaded: [] });
+  assert.deepStrictEqual([strict.sections, strict.over], [['declared'], ['bos-vs-choch']]);
 });
 
-test('fit: the flow section never costs a skill: skills are decided without it; it goes in only if the whole prompt fits, its name on the Also-relevant line only if that fits too', () => {
-  const facts = [
-    { id: 'structure', stage: 'bias', skills: ['bos-vs-choch', 'pullback-vs-reversal'], why: 'structure' },
-    { id: 'flow', stage: 'bias', section: 'flow', why: 'flow' },
-  ];
-  const coreFacts = facts.slice(0, 1);
-  const textOf = c => SS.situationText(ROOT, c);
-  const wide = SS.fit(ROOT, coreFacts, { budget: 1e6, base: 0, max: 1e9, reserve: 0, loaded: [] });
-  const L = Buffer.byteLength(textOf(wide));
-  const section = Buffer.byteLength(SS.sectionOf(ROOT, SS.SECTIONS.flow));
-  const at = spare => SS.fit(ROOT, facts, { budget: 1e6, base: 0, max: L + spare, reserve: 0, loaded: [] });
-  // Room for the skills only (50 bytes spare): the skills are the same as without the flow facts, no section, and no over-line that would not fit.
-  const tight = at(50);
-  assert.deepStrictEqual(tight.skills, wide.skills);
-  assert.deepStrictEqual(tight.sections, []);
-  assert.ok(!tight.over.includes('flow-reading'), 'a naming line that does not fit is dropped');
-  assert.ok(Buffer.byteLength(textOf(tight)) <= L + 50);
-  // Room for the over-line but not the section: named, still the same skills.
-  const named = at(400);
-  assert.deepStrictEqual([named.skills, named.sections, named.over], [wide.skills, [], ['flow-reading']]);
-  assert.ok(Buffer.byteLength(textOf(named)) <= L + 400);
-  // Room for the section: embedded after the skills, the skills unchanged.
-  const full = at(section + 600);
-  assert.deepStrictEqual([full.skills, full.sections, full.over], [wide.skills, ['flow'], []]);
-  assert.ok(Buffer.byteLength(textOf(full)) <= L + section + 600);
-  // No spare size ever makes a skill go for the section's sake: the skills only ever shrink the same way with or without the flow facts.
-  for (const spare of [-3000, -1500, -200, 0, 30, 90, 200, 1000, 2500, 5000]) {
-    const a = SS.fit(ROOT, facts, { budget: 1e6, base: 0, max: L + spare, reserve: 0, loaded: [] });
-    const b = SS.fit(ROOT, coreFacts, { budget: 1e6, base: 0, max: L + spare, reserve: 0, loaded: [] });
-    assert.deepStrictEqual(a.skills, b.skills, `spare ${spare}`);
+// A flat cycle that shows every trigger at once, flow lines described: its reading order, the context first.
+const ALL = () => {
+  const described = { paths: ['a.b'], bars: [], shown: [{ path: 'a.b', meaning: 'm', values: [1] }] };
+  const PB = { side: 'long', frame: '15m', prevailing: '4h up', leg: { origin: 21480, extreme: 21530.5 }, depth: 0.41 };
+  const m3 = { compression: expanding('up', [{ name: 'overnight low', edge: 'top' }]), vwap: { side: 'above' }, pullback: PB, lastBreak: { last: { kind: 'BOS' } }, brokerFields: described,
+    declared: { long: { vwapAtr: 1, ema20Atr: 1, overnight: 'inside', dayMoveAtr: 1, regime: 'with' }, short: { vwapAtr: -1, ema20Atr: -1, overnight: 'inside', dayMoveAtr: -1, regime: 'against' } } };
+  return SS.factsOf({ state: FLAT, briefings: [brief(m3)] });
+};
+const READING_ORDER = ['declared', 'mtf-bias-filter', 'daily-bias', 'levels-and-reactions', 'vwap-volume-profile', 'FLOW', 'pullback-vs-reversal', 'bos-vs-choch', 'compression', 'candle-reading', 'momentum-and-volume', 'top-down-entry', 'invalidation', 'take-profit', 'position-sizing'];
+const keptOf = c => READING_ORDER.filter(x => (x === 'FLOW' ? c.sections.includes('flow') : x === 'declared' ? c.sections.includes('declared') : c.skills.includes(x)));
+
+test('fit in reading order: at any room the context (the day, location, flow, structure) is kept before the setup, entry and risk; what goes is the tail, named; the flow section and the structure skills are never first to go', () => {
+  const must = new Set(require('../../scripts/lib/trading/skills-loaded').headSituationalSkills());
+  const facts = ALL();
+  const full = SS.fit(ROOT, facts, { loaded: LOADED, budget: 1e9, base: 0, max: 1e9 });
+  assert.deepStrictEqual(keptOf(full), READING_ORDER, 'room for all: every trigger kept');
+  assert.deepStrictEqual(full.stages, ['bias', 'location', 'flow', 'structure', 'setup', 'entry', 'risk']);
+  const total = Buffer.byteLength(SS.situationText(ROOT, full));
+  let tailDropped = 0;
+  for (let room = total; room >= 0; room -= 250) {
+    const c = SS.fit(ROOT, facts, { loaded: LOADED, budget: 1e9, base: 0, max: room });
+    assert.ok(Buffer.byteLength(SS.situationText(ROOT, c)) <= room || !c.bytes, `room ${room}`);
+    // Never silently dropped: every skill the cycle triggers is embedded or named.
+    const named = [...c.skills, ...c.over, ...(c.sections.includes('flow') ? ['flow-reading'] : [])];
+    for (const f of facts) for (const sk of f.skills || []) assert.ok(named.includes(sk) || LOADED.includes(sk), `${sk} at ${room}`);
+    // The kept set is a prefix of the reading order (a required skill may stay past a gap: it is held apart).
+    const kept = keptOf(c);
+    let gap = false;
+    for (const x of READING_ORDER) {
+      if (!kept.includes(x)) { gap = true; continue; }
+      if (gap) assert.ok(must.has(x), `${x} kept at ${room} though an earlier one went: ${kept}`);
+    }
+    if (kept.includes('compression') || kept.includes('top-down-entry') || kept.includes('position-sizing')) assert.ok(kept.includes('FLOW') && kept.includes('bos-vs-choch') && kept.includes('pullback-vs-reversal') && kept.includes('daily-bias'), `room ${room}: ${kept}`);
+    if (!kept.includes('position-sizing')) tailDropped++;
   }
+  assert.ok(tailDropped > 3, 'the tail goes first');
+  // A room that is a little short of everything: the last of the risk skills goes, nothing of the context.
+  const short = SS.fit(ROOT, facts, { loaded: LOADED, budget: 1e9, base: 0, max: total - 1500 });
+  assert.ok(!short.skills.includes('position-sizing') && short.over.includes('position-sizing'));
+  assert.ok(short.sections.includes('flow') && short.skills.includes('bos-vs-choch') && short.skills.includes('pullback-vs-reversal'));
+});
+
+test('the rendered prompt text is in the reading order: each skill block and section sits where its stage fills, the context before the setup, entry and risk', () => {
+  const full = SS.fit(ROOT, ALL(), { loaded: LOADED, budget: 1e9, base: 0, max: 1e9 });
+  const text = SS.situationText(ROOT, full);
+  const at = x => { const i = text.indexOf(x); assert.ok(i >= 0, x); return i; };
+  const where = READING_ORDER.map(x => x === 'FLOW' ? at('the reading order from your `flow-reading` skill') : x === 'declared' ? at('For the Trend declared? line') : at(`<skill name="${x}">`));
+  assert.deepStrictEqual([...where].sort((a, b) => a - b), where, `rendered out of the reading order: ${READING_ORDER.join(', ')}`);
+  // The same under a tight room: what is kept is rendered in order, the over-line last.
+  const tight = SS.fit(ROOT, ALL(), { loaded: LOADED, budget: 1e9, base: 0, max: Buffer.byteLength(text) - 6000 });
+  const t = SS.situationText(ROOT, tight);
+  const kept = keptOf(tight).map(x => x === 'FLOW' ? t.indexOf('the reading order from your `flow-reading` skill') : x === 'declared' ? t.indexOf('For the Trend declared? line') : t.indexOf(`<skill name="${x}">`));
+  assert.ok(kept.every(i => i >= 0) && [...kept].sort((a, b) => a - b).join() === kept.join());
+  assert.ok(t.lastIndexOf('Also relevant now') > Math.max(...kept));
+  // The intro naming every skill occurs once, before the first skill run; the run after a section only continues with a newline.
+  assert.strictEqual(text.split('needs your skills').length - 1, 1, 'one intro, not one per run');
+  assert.ok(text.includes(`${SS.sectionOf(ROOT, SS.SECTIONS.flow)}\n\n<skill name="pullback-vs-reversal">`), 'the run after the flow section starts with a newline and its skill block');
+  // A partial order (one skill missing) is no order: skills, then sections, and no embedded skill is lost.
+  const partial = SS.situationText(ROOT, { skills: ['compression', 'candle-reading'], sections: ['declared'], order: ['compression', 'section:declared'], over: [], why: ['w'] });
+  assert.ok(partial.includes('<skill name="candle-reading">') && partial.includes('<skill name="compression">') && partial.indexOf('<skill name="candle-reading">') < partial.indexOf('Trend declared?'), 'a partial order falls back, losing nothing');
+  // A choice without its order (the attestation tests'): skills, then sections, as before.
+  assert.ok(SS.situationText(ROOT, { skills: ['compression'], sections: ['declared'], over: [], why: ['w'] }).indexOf('<skill name="compression">') < SS.situationText(ROOT, { skills: ['compression'], sections: ['declared'], over: [], why: ['w'] }).indexOf('Trend declared?'));
+});
+
+test('a prop attempt: its pacing skill (the head\'s own judgement near the floor) is context: kept after the structure skills and before the setup, entry and risk, at any room', () => {
+  const facts = SS.factsOf({ state: { ...FLAT, attempts: [{ account: 'x' }] }, briefings: [brief({ compression: expanding('up', [{ name: 'overnight low', edge: 'top' }]), vwap: { side: 'above' }, pullback: { side: 'long', frame: '15m', prevailing: '4h up', leg: { origin: 21480, extreme: 21530.5 }, depth: 0.41 }, lastBreak: { last: { kind: 'BOS' } } })] });
+  const ORDER = ['mtf-bias-filter', 'daily-bias', 'levels-and-reactions', 'vwap-volume-profile', 'pullback-vs-reversal', 'bos-vs-choch', 'prop-challenge-pacing', 'compression', 'candle-reading', 'momentum-and-volume', 'top-down-entry', 'invalidation', 'take-profit', 'position-sizing'];
+  const full = SS.fit(ROOT, facts, { loaded: LOADED, budget: 1e9, base: 0, max: 1e9 });
+  assert.deepStrictEqual(full.skills, ORDER);
+  const must = new Set(require('../../scripts/lib/trading/skills-loaded').headSituationalSkills());
+  const total = Buffer.byteLength(SS.situationText(ROOT, full));
+  for (let room = total; room >= 20000; room -= 500) {
+    const c = SS.fit(ROOT, facts, { loaded: LOADED, budget: 1e9, base: 0, max: room });
+    const kept = ORDER.filter(x => c.skills.includes(x));
+    let gap = false;
+    for (const x of ORDER) { if (!kept.includes(x)) gap = true; else if (gap) assert.ok(must.has(x), `${x} kept at ${room} though an earlier one went`); }
+    // The pacing skill is never given up for a setup, entry or risk skill, nor before the structure skills.
+    if (c.skills.includes('compression') || c.skills.includes('top-down-entry') || c.skills.includes('position-sizing')) assert.ok(c.skills.includes('prop-challenge-pacing') && c.skills.includes('bos-vs-choch'), `room ${room}: ${kept}`);
+  }
+  const text = SS.situationText(ROOT, full);
+  assert.ok(text.indexOf('<skill name="bos-vs-choch">') < text.indexOf('<skill name="prop-challenge-pacing">') && text.indexOf('<skill name="prop-challenge-pacing">') < text.indexOf('<skill name="compression">'));
+});
+
+test('fit: a managed cycle keeps its exit skills first, then the flow section before the structure skills', () => {
+  const described = { paths: ['a.b'], bars: [], shown: [{ path: 'a.b', meaning: 'm', values: [1] }] };
+  const facts = SS.factsOf({ state: OPEN, briefings: [brief({ brokerFields: described, lastBreak: { last: { kind: 'BOS' } } })] });
+  assert.ok(['open', 'flow-open', 'day', 'structure'].every(i => ids(facts).includes(i)), ids(facts));
+  const size = s => Buffer.byteLength(HP.block(s, HP.skillBody(ROOT, s)));
+  const flow = Buffer.byteLength(SS.sectionOf(ROOT, SS.SECTIONS.flow));
+  const exits = ['manage-position', 'pullback-vs-reversal', 'take-profit'];
+  const c = SS.fit(ROOT, facts, { loaded: LOADED, budget: 1e9, base: 0, max: exits.reduce((n, s) => n + size(s), 0) + size('daily-bias') + flow + 700 });
+  assert.deepStrictEqual([c.skills, c.sections, c.over], [[...exits, 'daily-bias'], ['flow'], ['bos-vs-choch']]);
 });
 
 test('the flow section: flat with entries allowed embeds it, flat with entries refused does not, a position open embeds it (only the open table row); no described fields embeds nothing', () => {
@@ -369,16 +435,19 @@ test('the flow section: flat with entries allowed embeds it, flat with entries r
   assert.deepStrictEqual(ids({ state: FLAT, briefings: [brief({ brokerFields: { paths: ['a.b'], bars: [] } })] }), [], 'fields without the server\'s words: nothing');
 });
 
-test('fit: a required skill (MUST) plus the fill section near the budget: the section is judged on the room beyond the required skill, which the soft budget never holds', () => {
+test('fit: a required skill (MUST) is never cut for the flow section nor held to the soft budget: the section is judged on the room beyond it', () => {
   const must = require('../../scripts/lib/trading/skills-loaded').headSituationalSkills()[0];
-  const facts = [{ id: 'must', stage: 'bias', skills: [must], why: 'required' }, { id: 'flow', stage: 'bias', section: 'flow', why: 'flow' }];
+  const facts = [{ id: 'flow', stage: 'flow', section: 'flow', why: 'flow' }, { id: 'must', stage: 'entry', skills: [must], why: 'required' }];
   const section = Buffer.byteLength(SS.sectionOf(ROOT, SS.SECTIONS.flow));
-  const mustBytes = Buffer.byteLength(SS.situationText(ROOT, SS.fit(ROOT, facts.slice(0, 1), { budget: 1e6, base: 0, max: 1e9, reserve: 0, loaded: [] })));
+  const mustBytes = Buffer.byteLength(SS.situationText(ROOT, SS.fit(ROOT, facts.slice(1), { budget: 1e6, base: 0, max: 1e9, reserve: 0, loaded: [] })));
   assert.ok(mustBytes > 3 * section, 'the required skill is the larger part');
   // The soft budget is only a little above the section: the required skill is above it by itself, but it is not charged against it.
   const r = SS.fit(ROOT, facts, { budget: section + 200, base: 0, max: 1e9, reserve: 0, loaded: [] });
   assert.ok(r.skills.includes(must), 'the required skill stays');
-  assert.deepStrictEqual(r.sections, ['flow'], 'the section fits the room the soft budget leaves beyond the required skill');
+  assert.deepStrictEqual(r.sections, ['flow']);
+  // The prompt's hard limit leaves room for the required skill only: it stays, the section is named.
+  const hard = SS.fit(ROOT, facts, { budget: 1e6, base: 0, max: mustBytes + 100, reserve: 0, loaded: [] });
+  assert.ok(hard.skills.includes(must) && !hard.sections.length && hard.over.includes('flow-reading'), JSON.stringify(hard));
   // Without room for the section itself it is named, never embedded.
   const small = SS.fit(ROOT, facts, { budget: section - 1, base: 0, max: 1e9, reserve: 0, loaded: [] });
   assert.deepStrictEqual(small.sections, []);

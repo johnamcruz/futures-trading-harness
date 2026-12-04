@@ -6,10 +6,19 @@
  * is open). One table (TABLE) maps each fact the account or the cycle's bar briefing shows to the skills that own it;
  * the skills come from the crosswalk (learning/curated-moments.js READ_SKILL: the skill of each read kind), so the
  * read a fact supports and the skill embedded for it can't disagree. Each entry has its decision stage; the budget fills
- * in STAGES order, the stage being decided now first:
+ * in STAGES order, a trade open first, then the context:
  *
  *   management  a position or a working entry is open: manage-position, pullback-vs-reversal, take-profit; an entry
  *               working: entry-outcome; flat with working orders: leftover-orders
+ *   bias        the trend rule's filter (mtf-bias-filter, the standard plan's bias skill), the day's bias (daily-bias), a window
+ *               refusing entries (session-timing: the opening print, lunch), and the "Trend declared?" line (trend-vs-range's
+ *               "Declared yet?" part only, SECTIONS: read from the skill file at run time, never a load, so never credited)
+ *   location    price at a key level (a reaction, a compression box at one): levels-and-reactions; a liquidity sweep
+ *               (breakout-vs-fakeout); VWAP and value (vwap-volume-profile)
+ *   flow        the briefing's described broker bar fields: flow-reading's Reading order (a section)
+ *   structure   price against the prevailing side (the Pullback line: pullback-vs-reversal, flat only), the last
+ *               structure break (bos-vs-choch)
+ *   account     a prop attempt with a setup listed: prop-challenge-pacing (the head's own judgement near the floor)
  *   setup       flat, the window allowing entries, each setup the Setups-to-check line lists (setup-moments.js checkLine,
  *               setupChecks): a tradeable 15m or 1h CISD (cisd, fib-retracement: its OTE is a fib zone), a compression
  *               break (compression), first: the owner's stronger setups; a level rejected (rejection), broken
@@ -17,14 +26,12 @@
  *   entry       a setup listed: candle-reading, momentum-and-volume (the entry read), top-down-entry; a 3m or 5m CISD
  *               touched or bounced (cisd: it times the entry); any candle's level rejected, broken or swept (or a
  *               key-level sweep), setup listed or not: candle-reading, the reaction read (the owner: "Warn early + embed")
- *   risk        a setup listed: invalidation, take-profit, position-sizing; in a prop attempt prop-challenge-pacing
- *   location    price at a key level (a reaction, a compression box at one): levels-and-reactions; a liquidity sweep
- *               (breakout-vs-fakeout); VWAP and value (vwap-volume-profile)
- *   bias        the trend rule's filter (mtf-bias-filter, the standard plan's bias skill), the day's bias (daily-bias), price
- *               against the prevailing side (the Pullback line: pullback-vs-reversal, flat only), the last structure break (bos-vs-choch), a window refusing entries
- *               (session-timing: the opening print, lunch), and the "Trend declared?" line (trend-vs-range's
- *               "Declared yet?" part only, SECTIONS: read from the skill file at run time, never a load, so never
- *               credited)
+ *   risk        a setup listed: invalidation, take-profit, position-sizing
+ *
+ * The order is a trader's reading order: the day's bias, where price is, who is in control (the flow), the structure,
+ * the account's room, then the setup, its entry and its risk. A budget (or the prompt's limit) that cannot hold all drops the tail, named
+ * on the "Also relevant now" line, the context kept before them. The order gate's required skills (MUST) are reserved first,
+ * above the soft budget, wherever they sit. The prompt text follows the same order (choose's `order`, each section inside its stage).
  *
  * The skills already in the prompt (the load list, the head prompt CORE: `loaded`) are never embedded twice. Each body
  * is read from its SKILL.md at run time. A byte budget (config/runner.json prompt.situationalSkillBytes) caps the
@@ -40,7 +47,7 @@
  *   TABLE, STAGES, SECTIONS, SKILLS (every skill the table can embed), ATTEST_ENV ('FTH_CYCLE_SKILLS')
  *   openOf(state)                      an open position or a working entry in the account state
  *   factsOf({ state, briefings })      the table's entries that apply: [{ id, stage, facts, skills | section, why }]
- *   choose(root, facts, { budget, loaded })   { skills, sections, over, why, stages, bytes }: in stage order, in budget
+ *   choose(root, facts, { budget, loaded })   { skills, sections, over, why, stages, bytes, order }: in stage order, in budget (`order`: the skills and `section:<id>`s in the order filled, which the prompt text follows)
  *   budgetFor({ base, max, reserve })  the room a prompt of max bytes leaves the section (never below 0)
  *   fit(root, facts, { budget, base, max, reserve, loaded })   choose's choice whose whole prompt fits max
  *   situationText(root, chosen)        the prompt's section ('' for none; starts with a space)
@@ -75,10 +82,11 @@ const anyReaction = m3 => isObj(m3) && (nonEmpty(m3.sweeps) || Object.values(isO
   && ((Array.isArray(c.relations) && c.relations.some(r => isObj(r) && (r.rel === 'rejected' || r.rel === 'broke'))) || isObj(c.sweep))));
 const anyFvgRetest = m3 => Object.values(isObj(m3.fvgs) ? m3.fvgs : {}).some(list => Array.isArray(list) && list.some(g => isObj(g) && g.retest));
 
-// The decision stages (trader-process's flow, condensed), in the budget's priority order: the stage being decided now
-// first (management while a trade is open; the setup, its entry, then its risk and target when a setup is listed),
-// then location, then bias and day context.
-const STAGES = Object.freeze(['management', 'setup', 'entry', 'risk', 'location', 'bias']);
+// The decision stages in the budget's priority order, the order a trader reads the market:
+// management first while a trade is open (flat, only its working orders), then the context (the day's bias, location, the flow
+// lines, the structure), then what a setup needs (the setup, its entry, its risk and target). A budget that cannot hold all
+// drops the tail, so a setup cycle never loses its context to its own detail.
+const STAGES = Object.freeze(['management', 'bias', 'location', 'flow', 'structure', 'account', 'setup', 'entry', 'risk']);
 // The briefing carries described broker bar fields (the server's own words: brokerFields.shown, broker-fields.js): generic, no field named.
 const flowDescribed = b => { const f = (m3Of(b) || {}).brokerFields; return isObj(f) && nonEmpty(f.shown); };
 const listed = b => nonEmpty(reactionsOf(b)) || nonEmpty(checksOf(b)) || nonEmpty(m3Of(b).candidates);
@@ -99,7 +107,7 @@ const TABLE = Object.freeze([
   { id: 'entry', stage: 'entry', facts: ['candles', 'candidates'], skills: [S.entry.close, S.entry.momentum, 'top-down-entry'], why: 'a setup listed: its entry read', when: c => c.flat.some(listed) },
   { id: 'reaction', stage: 'entry', facts: ['candles', 'sweeps'], skills: ['candle-reading'], why: 'a candle rejected, broke or swept a level: its reaction read', when: c => c.flat.some(b => anyReaction(m3Of(b))) },
   { id: 'risk', stage: 'risk', facts: ['candles', 'candidates'], skills: [S.stop.stop, S.target.target, 'position-sizing'], why: 'a setup listed: its stop, target and size', when: c => c.flat.some(listed) },
-  { id: 'attempt', stage: 'risk', facts: ['account'], skills: ['prop-challenge-pacing'], why: 'a prop attempt sizes it', when: c => c.flat.some(listed) && isObj(c.state) && nonEmpty(c.state.attempts) },
+  { id: 'attempt', stage: 'account', facts: ['account'], skills: ['prop-challenge-pacing'], why: 'a prop attempt sizes it', when: c => c.flat.some(listed) && isObj(c.state) && nonEmpty(c.state.attempts) },
   { id: 'level', stage: 'location', facts: ['candles', 'compression'], skills: [S.location.at], why: 'price at a key level', when: c => c.flat.some(b => nonEmpty(reactionsOf(b)) || checksOf(b).some(x => x.level)) },
   { id: 'sweep', stage: 'location', facts: ['sweeps'], skills: [S.setup.swept], why: 'a liquidity sweep', when: c => c.flat.some(b => nonEmpty(m3Of(b).sweeps)) },
   { id: 'vwap', stage: 'location', facts: ['vwap'], skills: [S.location.vwap], why: 'VWAP and value', when: c => c.flat.some(b => isObj(m3Of(b).vwap)) },
@@ -107,22 +115,23 @@ const TABLE = Object.freeze([
   { id: 'trend', stage: 'bias', facts: ['trendRule'], skills: [setupSkill.bias], why: 'the trend rule', when: c => nonEmpty(c.flat) },
   { id: 'day', stage: 'bias', facts: ['today', 'overnight'], skills: [S.bias.priorRth], why: 'the day\'s bias', when: c => nonEmpty(c.briefings) },
   // Price against the prevailing side on the 15m (the Pullback line, trading/pullback-read.js): the skill that weighs its
-  // pieces, after the trend rule's skill and the day's bias (on a full budget they stay, it is named). Flat with entries
-  // allowed only (the entry decision); embedded, never required.
-  { id: 'pullback', stage: 'bias', facts: ['pullback'], skills: ['pullback-vs-reversal'], why: 'price against the prevailing side (the Pullback line)', when: c => c.flat.some(b => isObj(m3Of(b).pullback)) },
-  { id: 'structure', stage: 'bias', facts: ['lastBreak'], skills: [S.bias.break], why: 'the last structure break', when: c => c.briefings.some(b => isObj(m3Of(b).lastBreak) && isObj(m3Of(b).lastBreak.last)) },
+  // pieces, in the structure stage, after the day's bias, location and flow (on a full budget they stay, it is named). Flat
+  // with entries allowed only (the entry decision); embedded, never required.
+  { id: 'pullback', stage: 'structure', facts: ['pullback'], skills: ['pullback-vs-reversal'], why: 'price against the prevailing side (the Pullback line)', when: c => c.flat.some(b => isObj(m3Of(b).pullback)) },
+  { id: 'structure', stage: 'structure', facts: ['lastBreak'], skills: [S.bias.break], why: 'the last structure break', when: c => c.briefings.some(b => isObj(m3Of(b).lastBreak) && isObj(m3Of(b).lastBreak.last)) },
   { id: 'window', stage: 'bias', facts: ['windowEntries'], skills: ['session-timing'], why: 'the window refuses entries', when: c => c.briefings.some(b => m3Of(b).windowEntries && m3Of(b).windowEntries !== 'allowed') },
   // P1: an MTF entry arm (replay only): the briefing's MTF record carries the arm; today's never does.
   { id: 'mtf', stage: 'setup', facts: ['mtfStructure'], skills: ['mtf-entry'], why: 'an MTF entry arm is on (the MTF candidate lines)', when: c => c.briefings.some(b => { const r = m3Of(b).mtfStructure; return isObj(r) && isObj(r.mode) && typeof r.mode.entryMode === 'string' && r.mode.entryMode !== 'today'; }) },
-  // The flow lines (values, words, swings, session path, the Level lines' values) are in the briefing: the skill's reading order, after the bias skills
-  // (a section, not the whole skill: the structure skills keep their room; the full skill is read with a lookup). In a managed cycle and, flat with entries
-  // allowed, an entry cycle. Embedded, never required.
-  { id: 'flow-open', stage: 'bias', facts: ['brokerFields'], section: 'flow', why: 'the briefing carries described broker bar fields (a position is open)', when: c => c.open && c.briefings.some(flowDescribed) },
-  { id: 'flow', stage: 'bias', facts: ['brokerFields'], section: 'flow', why: 'the briefing carries described broker bar fields', when: c => c.flat.some(flowDescribed) },
+  // The flow lines (values, words, swings, session path, the Level lines' values) are in the briefing: the skill's reading order, in the flow
+  // stage (after the day's bias and location, before the structure skills: it is small, and who is in control is read before the structure; it can
+  // cost a structure skill its room, never the reverse). A section, not the whole skill; the full skill is read with a lookup. In a managed cycle and,
+  // flat with entries allowed, an entry cycle. Embedded, never required.
+  { id: 'flow-open', stage: 'flow', facts: ['brokerFields'], section: 'flow', why: 'the briefing carries described broker bar fields (a position is open)', when: c => c.open && c.briefings.some(flowDescribed) },
+  { id: 'flow', stage: 'flow', facts: ['brokerFields'], section: 'flow', why: 'the briefing carries described broker bar fields', when: c => c.flat.some(flowDescribed) },
 ].map(e => Object.freeze({ ...e, facts: Object.freeze(e.facts), ...(e.skills ? { skills: Object.freeze(e.skills) } : {}) })));
 const SECTIONS = Object.freeze({
   declared: Object.freeze({ skill: S.bias.regime, heading: '**Declared yet?**', intro: 'For the Trend declared? line, from your `trend-vs-range` skill' }),
-  flow: Object.freeze({ skill: 'flow-reading', fill: true, heading: '**Reading order**', intro: 'For the broker bar field lines of the briefing, the reading order from your `flow-reading` skill' }),
+  flow: Object.freeze({ skill: 'flow-reading', heading: '**Reading order**', intro: 'For the broker bar field lines of the briefing, the reading order from your `flow-reading` skill' }),
 });
 const SKILLS = Object.freeze([...new Set(TABLE.flatMap(e => e.skills || []))]);
 const CA = require('./cycle-skills-attest');
@@ -161,7 +170,7 @@ const MUST = () => require('./trading/skills-loaded').headSituationalSkills().fi
 function choose(root, facts, { budget = BUDGET(), loaded = [], hard = Infinity } = {}) {
   const must = new Set(MUST());
   let mustBytes = 0;
-  const out = { skills: [], sections: [], over: [], why: [], stages: [], bytes: 0 };
+  const out = { skills: [], sections: [], over: [], why: [], stages: [], bytes: 0, order: [] };
   const seen = new Set(loaded);
   // Strictly in order: once one doesn't fit, every later one is named, never a smaller later one in its place.
   let full = false;
@@ -172,10 +181,7 @@ function choose(root, facts, { budget = BUDGET(), loaded = [], hard = Infinity }
       const text = sectionOf(root, SECTIONS[f.section]);
       if (!text || out.sections.includes(f.section)) continue;
       const n = Buffer.byteLength(text);
-      // A `fill` section (the flow lines' reading order) takes only what is left after every earlier skill was decided, even when one of them did not
-      // fit: it never displaces a structure skill, and its failing to fit stops no later one.
-      const sec = SECTIONS[f.section];
-      if ((!full || sec.fill) && out.bytes - mustBytes + n <= budget) { out.sections.push(f.section); out.bytes += n; used = true; } else { if (!sec.fill) full = true; out.over.push(sec.skill); }
+      if (!full && out.bytes - mustBytes + n <= budget) { out.sections.push(f.section); out.order.push(`section:${f.section}`); out.bytes += n; used = true; } else { full = true; out.over.push(SECTIONS[f.section].skill); }
     }
     for (const name of f.skills || []) {
       if (seen.has(name)) continue;
@@ -184,7 +190,7 @@ function choose(root, facts, { budget = BUDGET(), loaded = [], hard = Infinity }
       try { n = Buffer.byteLength(blockOf(root, name)); } catch (_err) { continue; }
       // The rest is held to `budget` without the required ones' bytes (fit reserves those apart, within `hard`).
       const ok = must.has(name) ? out.bytes + n <= hard : (!full && out.bytes - mustBytes + n <= budget);
-      if (ok) { out.skills.push(name); out.bytes += n; if (must.has(name)) mustBytes += n; used = true; } else { if (!must.has(name)) full = true; out.over.push(name); }
+      if (ok) { out.skills.push(name); out.order.push(name); out.bytes += n; if (must.has(name)) mustBytes += n; used = true; } else { if (!must.has(name)) full = true; out.over.push(name); }
     }
     if (used) { out.why.push(f.why); if (!out.stages.includes(f.stage)) out.stages.push(f.stage); }
   }
@@ -198,32 +204,10 @@ const budgetFor = ({ base = 0, max, reserve = 0 } = {}) => Math.max(0, Number(ma
 /**
  * The choice that fits a whole prompt: within `budget` (the config's) and within what a prompt of `max` bytes leaves
  * beside `base` (the prompt without the section) and `reserve` (the cycle data still to come), the section's own words
- * counted; the budget shrinks one skill at a time from the end (stage order kept: management last to go), the rest named.
+ * counted; the budget shrinks one skill at a time from the end (the reading order kept: the risk skills go first, management last), the rest named.
  * A required skill (MUST) is above the soft budget and goes last, only when the hard limit leaves it no room.
  */
 function fit(root, facts, { budget = BUDGET(), base = 0, max = Infinity, reserve = 0, loaded = [] } = {}) {
-  // A `fill` section (the flow lines' reading order) is never allowed to cost a skill: the skills are decided without it, then it is added only if the
-  // whole prompt still fits, and its name goes on the Also-relevant line only if that line fits too (a line that would not fit is dropped, never made room for).
-  const isFill = f => f.section && SECTIONS[f.section] && SECTIONS[f.section].fill;
-  const core = fitCore(root, facts.filter(f => !isFill(f)), { budget, base, max, reserve, loaded });
-  const total = c => base + Buffer.byteLength(situationText(root, c)) + reserve;
-  let out = core;
-  for (const f of facts.filter(isFill)) {
-    if (out.sections.includes(f.section)) continue;
-    const text = sectionOf(root, SECTIONS[f.section]);
-    if (!text) continue;
-    const n = Buffer.byteLength(text);
-    const withIt = { ...out, sections: [...out.sections, f.section], bytes: out.bytes + n, why: [...out.why, f.why], stages: out.stages.includes(f.stage) ? out.stages : [...out.stages, f.stage] };
-    const named = { ...out, over: [...new Set([...out.over, SECTIONS[f.section].skill])] };
-    if (out.bytes - mustBytesOf(root, out) + n <= budget && total(withIt) <= max) out = withIt;
-    else if (total(named) <= max) out = named;
-  }
-  return out;
-}
-// The bytes of a choice's required skills (MUST): above the soft budget, as choose counts them.
-const mustBytesOf = (root, c) => { const must = new Set(MUST()); return c.skills.filter(x => must.has(x)).reduce((n, x) => n + Buffer.byteLength(blockOf(root, x)), 0); };
-
-function fitCore(root, facts, { budget, base, max, reserve, loaded }) {
   // A required skill (MUST) is held to the hard room only, and is the last to go: its bytes are reserved first, the rest
   // gets what is left (and shrinks first).
   let h = budgetFor({ base, max, reserve });
@@ -260,11 +244,28 @@ function situationText(root, chosen) {
   const sections = (Array.isArray(c.sections) ? c.sections : []).filter(s => SECTIONS[s]);
   const over = (Array.isArray(c.over) ? c.over : []).filter(s => typeof s === 'string' && /^[a-z0-9-]+$/.test(s));
   const why = (Array.isArray(c.why) ? c.why : []).filter(s => typeof s === 'string');
+  // The parts in the order the budget filled them (choose's `order`: the reading order, each section inside its stage), so the
+  // model reads the context before the setup; a choice without a matching order (any skill or section missing or repeated):
+  // the skills, then the sections. The declared section sits in the bias stage, so it may render before the intro line that
+  // names the skills (the intro leads the first run of skills, wherever that falls).
+  const want = [...skills, ...sections.map(x => `section:${x}`)];
+  const given = Array.isArray(c.order) ? c.order.filter(x => want.includes(x)) : [];
+  const order = given.length === want.length && new Set(given).size === want.length ? given : want;
   const parts = [];
-  if (skills.length) parts.push(` This cycle's situation (${why.join('; ')}) needs your skills ${HP.andList(skills)}: they are below, already loaded (don't load them again).\n\n${skills.map(s => blockOf(root, s)).join('\n\n')}\n`);
-  for (const id of sections) {
-    const text = sectionOf(root, SECTIONS[id]);
-    if (text) parts.push(` ${SECTIONS[id].intro}:\n\n${text}\n`);
+  let lead = true;
+  for (let i = 0; i < order.length;) {
+    if (order[i].startsWith('section:')) {
+      const id = order[i++].slice('section:'.length);
+      const text = sectionOf(root, SECTIONS[id]);
+      if (text) parts.push(` ${SECTIONS[id].intro}:\n\n${text}\n`);
+      continue;
+    }
+    const run = [];
+    while (i < order.length && !order[i].startsWith('section:')) run.push(order[i++]);
+    const blocks = run.map(x => blockOf(root, x)).join('\n\n');
+    // The first run names every skill (their list and the situation); a later run, after a section, only continues.
+    parts.push(lead ? ` This cycle's situation (${why.join('; ')}) needs your skills ${HP.andList(skills)}: they are below, already loaded (don't load them again).\n\n${blocks}\n` : `\n${blocks}\n`);
+    lead = false;
   }
   if (over.length) parts.push(` Also relevant now, read with your skill tool (or skill_lookup, without one): ${HP.andList(over)}.`);
   return parts.join('');

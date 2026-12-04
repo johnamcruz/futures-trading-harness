@@ -822,14 +822,22 @@ and leg ids; the lessons lines record the batch too.
   legs from the losers, never just enter more.
 - **The skills each cycle's situation needs** (`scripts/lib/situational-skills.js`).
   One table maps each fact of the account and the bar briefing to the
-  skills that own it (from the crosswalk), by decision stage: management
-  (an open position or a working entry: `manage-position`,
-  `pullback-vs-reversal`, `take-profit`), the setups the Setups-to-check
-  line lists, their entry, their risk and target, location (a key level, a
-  sweep, VWAP) and bias (`daily-bias`, the trend rule's filter, the last
-  structure break, `session-timing` when the window refuses entries, and
-  the "Declared yet?" part of `trend-vs-range` for the Trend declared?
-  line). The runner embeds each skill whole, read from its file, in the
+  skills that own it (from the crosswalk), by decision stage, in a trader's
+  reading order: management (an open position or a working entry:
+  `manage-position`, `pullback-vs-reversal`, `take-profit`), then the
+  context: bias (`daily-bias`, the trend rule's filter, `session-timing`
+  when the window refuses entries, and the "Declared yet?" part of
+  `trend-vs-range` for the Trend declared? line), location (a key level, a
+  sweep, VWAP), flow (the Reading order part of `flow-reading`), structure
+  (`pullback-vs-reversal`, the last structure break) and, in a prop attempt,
+  the account's room (`prop-challenge-pacing`), then what a listed setup
+  needs: the setup, its entry, its risk and target. The prompt text follows
+  the same order. A budget or prompt limit that cannot hold all drops the
+  tail (the risk, entry and setup skills first), named on the "Also relevant
+  now" line, so the context is kept before them. A skill the order gate
+  requires (`candle-reading`) is reserved first, above the soft budget,
+  wherever it sits.
+  The runner embeds each skill whole, read from its file, in the
   cycle's prompt, never one the prompt already holds, within a byte budget
   (`config/runner.json` `prompt.situationalSkillBytes`) filled in that
   order, and within what the prompt's own limit (`prompt.maxPromptBytes`:
