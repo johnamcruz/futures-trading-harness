@@ -153,3 +153,11 @@ test('read-steps: duplicate labels in one block: the first line of each wins', (
   assert.strictEqual(g.steps.lean.line.startsWith('long inside bias long'), true);
   assert.strictEqual(g.complete, true);
 });
+
+test('read-steps: a Lean that opens with unknown does not get past the bias check; the template allows long, short or none only', () => {
+  const g = swap('Lean', 'unknown, short inside bias long, prior VAH held 3');
+  assert.strictEqual(g.steps.lean.status, 'uncited');
+  assert.strictEqual(g.complete, false);
+  assert.strictEqual(swap('Lean', 'unknown').complete, false);
+  assert.strictEqual(swap('At level', 'unknown (no values)').complete, true, 'unknown stays legitimate where the template allows it');
+});

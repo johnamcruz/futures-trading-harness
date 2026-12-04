@@ -131,8 +131,8 @@ Day is your own read of the day from `Day so far`, in its printed word
 (`day-context`). The `Market state` line is evidence for the Day read only,
 not the answer; say when its class differs. A differing Day is recorded and
 acted on by nothing: no table row, no abstention (a printed pullback inside
-`trend-up` with a `rotational` Day so far is expected, and the class stays
-`trend-up`). It never replaces the printed class in STATE and changes no
+`trend-up` or `trend-down` with a `rotational` Day so far is expected, and
+the class stays the printed one). It never replaces the printed class in STATE and changes no
 row of the table below. At level: the broker's values at the level in
 play, against price (`flow-reading`); never a trigger or a veto. Lean is
 toward the setup, never the decision: `compose_check` and PLAN line 8

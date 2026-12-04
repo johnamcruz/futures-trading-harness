@@ -54,7 +54,7 @@ function blockOf(text) {
 function statusOf(step, body) {
   const b = body.trim();
   if (!b || /^<.*>$/.test(b)) return 'empty';
-  if (/^[*_`\s]*unknown\b/i.test(b)) return 'unknown';
+  if (step.key !== 'lean' && /^[*_`\s]*unknown\b/i.test(b)) return 'unknown';
   if (step.key === 'day') return DAY_WORDS.some(w => new RegExp(`^${w}\\b`, 'i').test(b)) && /\d/.test(b) ? 'cited' : 'uncited';
   if (step.key === 'lean') {
     const m = /^[*_`\s]*(long|short|none)\b[^;]*?\binside bias (long|short|neutral|none)\b/i.exec(b);
