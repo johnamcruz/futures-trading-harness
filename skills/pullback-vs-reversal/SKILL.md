@@ -114,7 +114,7 @@ intact 15m trend: a pullback starting, wait. A 15m CHoCH inside an intact
 1h and 4h structure is a pullback. On the 1h, not an HTF reversal: the
 leg's 15m pullback failed (step 8). CHoCHs stacking up the timeframes
 (15m, then 1h) are a reversal developing; a 1h CHoCH against the trend
-weighs most: a reversal attempt, context only (never counter).
+weighs most: a reversal attempt.
 The pullback ends with the setup (15m) the bias's way at a level
 (`rejection`, `breakout`, `fair-value-gaps`, `cisd`); its entry: step 6.
 A CISD (`cisd`) is an earlier sign than the CHoCH; depth in fib terms: `fib-retracement`.
@@ -153,7 +153,7 @@ Close: long; the pullback stopped at 21502.25 (no touch); 15m turn: rejected the
 Pause: 4h, 1h up; after the 15m break up, 15m transition, inside candles, swing holds; the
   Market state line prints the pullback -> class trend-up (the line's).
 Skip: 15m, then 1h CHoCH down, the 1h ranging; 15m swing low broken; wide down bars, rising V:
-  reversal attempt. A long: the 1h CHoCH against is decisive -> pass.
+  reversal attempt. A long: the 1h CHoCH against is decisive (`confluence-counting`) -> pass.
 Loser: long at 21502.25, stop 21493.75 (8.50 pts = 34 ticks, $17.00 on 1 MNQ); a 15m close
   back below 21500.00, then a 15m CHoCH down: failed, stopped: -34 ticks, -$17.00. Wait; no short.
 Down: short (4h, 1h down); 15m pullback to the broken prior RTH low 21400.00; 15m turn: CISD
