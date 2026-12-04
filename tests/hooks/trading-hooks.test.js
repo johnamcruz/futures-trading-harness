@@ -1636,14 +1636,14 @@ test('session-start: a forked or resumed session (the shadow confirm) gets the t
   const start = source => runHook('session-start:trading:briefing', 'scripts/hooks/trading-session-start.js', 'minimal,standard,strict', source ? { source, session_id: 's1', transcript_path: '/t/s1.jsonl' } : {}, env);
   for (const s of [null, 'startup', 'clear', 'compact']) {
     const r = start(s);
-    assert.match(r.stdout, /Wait for the ORB retest/, String(s));
+    assert.match(r.stdout, /\): decision:wait$/m, String(s));
   }
   for (const s of ['fork', 'resume']) {
     const r = start(s);
     assert.strictEqual(r.code, 0);
     assert.match(r.stdout, /Trading harness briefing/, s);
     assert.match(r.stdout, /Today: \d+ orders placed/, `${s}: the day's state, fresh`);
-    assert.doesNotMatch(r.stdout, /Wait for the ORB retest|### Lessons \(advice/, `${s}: the lessons are in the history already`);
+    assert.doesNotMatch(r.stdout, /decision:wait|### Lessons \(their day/, `${s}: the lessons are in the history already`);
     assert.match(r.stdout, /Lessons and instincts: as at this session's start, above/, s);
   }
 });
