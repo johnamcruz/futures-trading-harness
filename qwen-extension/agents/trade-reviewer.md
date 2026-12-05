@@ -25,8 +25,8 @@ skills `trade-review` and `setup-expectancy`.
 
 ## Method
 
-1. `journal_read` today's `plan`, `order_placed`, `order_blocked`, and `review`
-   entries. Find each entry order with no review, or only the runner's (`by:runner`).
+1. At end of day, `journal_read` today's `plan`, `order_placed`, `order_blocked`, and `review`
+   entries (in a trade cycle, the `lessons` tool alone). Find each entry order with no review, or only the runner's (`by:runner`).
 2. Look back first (the trade-review skill, step 2): the cycle record of the
    entry (what the model saw: the last 10 bars, the signals, its last 10
    decisions) and the harness tool `lessons` (the repeating mistakes, the

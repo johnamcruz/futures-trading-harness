@@ -12,7 +12,7 @@ const crypto = require('crypto');
 
 const os = require('os');
 const path = require('path');
-const { harnessHome, LOG_READS } = require('./paths');
+const { harnessHome } = require('./paths');
 const { scratchDir } = require('./bars-fetch');
 // The runner's defaults (config/runner.json: bars, cycle, prompt; the kill switch's error count only falls).
 const TUN = require('./tunables').runner();
@@ -130,7 +130,7 @@ function claudeTools(root, { home = os.homedir(), dataDir = resolveDataDir({}, h
     // A replay: no web (on a replayed date it holds what the market did next; claudeDenied denies it too).
     ...(replay ? [] : ['WebSearch', ...NEWS_DOMAINS.map(d => `WebFetch(domain:${d})`)]),
     // The runner's logs (scans-<day>.jsonl: why each bar did or didn't fire), read-only.
-    `Read(${abs(root)}/**)`, `Read(${abs(dataDir)}/**)`, ...LOG_READS.map(g => `Read(${abs(stateDir)}/logs/${g})`), `Read(${abs(scratchDir({ FTH_HOME: stateDir }))}/**)`,
+    `Read(${abs(root)}/**)`, `Read(${abs(dataDir)}/**)`, `Read(${abs(stateDir)}/logs/**)`, `Read(${abs(scratchDir({ FTH_HOME: stateDir }))}/**)`,
     ...SCRIPTS.map(s => `Bash(node ${root}/scripts/${s}:*)`),
     // The prop attempt's state and verdicts, read-only (start/stop/record-day stay the user's).
     `Bash(node ${root}/scripts/combine.js status:*)`,

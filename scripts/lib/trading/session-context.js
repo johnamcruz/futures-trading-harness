@@ -80,7 +80,7 @@ function unreviewedLine(symbols, entries, positions, now, orders = []) {
     const n = successfulEntries(day).filter(e => mayBeRoot(e.contractId, root)).length - liveReviews(day, root).length;
     if (n > 0) out.push(`${sym}: ${n} closed entr${n === 1 ? 'y' : 'ies'} today with no review`);
   }
-  return out.length ? `Unreviewed: ${out.join('; ')}. The runner reviews it next bar; the gate refuses a new entry on that symbol until each is reviewed.` : null;
+  return out.length ? `Unreviewed: ${out.join('; ')}. The gate refuses a new entry on that symbol until each is reviewed.` : null;
 }
 
 module.exports = { et, etStamp, premarketPlan, newsLine, unreviewedLine, PLAN_CHARS };

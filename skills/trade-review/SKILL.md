@@ -27,7 +27,7 @@ description: Use after every closed or cancelled entry (the gate blocks the next
      or the execution?
    - **Your recent trades.** The harness tool `lessons` (repeated mistakes,
      setup counts, lessons); in a trade cycle that is the only read of them
-     (no `journal_read` of reviews). If the same
+     (no `journal_read` of reviews; only the end-of-day review reads them). If the same
      `mistake:*` tag (not an exit or size one: review only)
      appears twice in the last 10 trades, write the lesson **now** (with the
      trades as evidence), not at end of day.
@@ -59,7 +59,8 @@ description: Use after every closed or cancelled entry (the gate blocks the next
      4h-trend, 1h-trend, 15m-trend, trend-rule, regime, day-type, day-so-far,
      pullback, 1h-break, 15m-break, 3m-break, stop-run, stop-hunt) or a
      decision mistake `mistake:decision:<x>` (x one of take, wait, pass,
-     re-entry, early-entry, late-entry, fade, retest, reclaim, confirm). An
+     re-entry, early-entry, late-entry, fade, retest, reclaim, confirm); an
+     off-scan, no-trigger or unconfirmed entry is `confirm` or `late-entry`. An
      exit or size mistake, or any other name, is prose in the text, never a
      tag.
    The `lessons` tool turns these tags into instincts: without them a
@@ -89,5 +90,5 @@ but the 15m candle's volume was 0.6x."
 tags: ["result:loss", "setup:trade_lifecycle", "MNQ", "regime:trend-up", "r:-1.01"]
 
 lesson: "trade_lifecycle 15m rejection on 15m volume under 1x: 1W/5L over 6 trades."
-tags: ["setup:trade_lifecycle", "MNQ", "read:15m-trend", "n:6"]
+tags: ["setup:trade_lifecycle", "MNQ", "decision:pass", "n:6"]
 ```

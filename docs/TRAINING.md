@@ -3108,20 +3108,33 @@ and use an adapter. In short:
 
 ## Reviewer prose and the learning loop: what is guarded, and what is not
 
-The reviewers' words never reach the head or a role as advice. What the harness enforces:
+What the harness enforces: the reviewers' words never reach the head or a role through the harness's own surfaces.
 
 - A lesson or mistake shows as tags and counts from a closed vocabulary (`scripts/lib/trading/lesson-advice.js`; taught once in the
   `trade-review` skill, steps 6 and 7): `read:<name>` from the state read's cites and the stop run, `decision:<x>` from a short list of
   entry words, a loaded strategy's `setup:`, a regime word, number-form evidence. Anything else is dropped and counted ("Not shown").
 - The risk manager's pre-read of the day's reviews is their tags only (`reviewTagView`).
-- The head's and the roles' `Read` grants (Claude Code, Qwen Code) and opencode's external directories cover the runner's logs a trader
-  needs, not the end-of-day or premarket records (`LOG_READS`, `scripts/lib/paths.js`).
-- `scripts/lessons.js` (a person's view: the reviewers' full text) refuses it when `FTH_AUTONOMOUS=1`. Codex runs with a shell
-  (sandbox workspace-write), so this refusal is the guard there; nothing stops a Codex run from reading the journal file itself.
+- `lessons.js` is in no Claude Code or Qwen Code tool grant. `scripts/lessons.js` (a person's view: the full text) prints the
+  tags-and-counts view instead when `FTH_AUTONOMOUS=1` is set. That is a speed bump, not a guard: the variable is the runner's child
+  environment, and a shell can drop it (`env -u FTH_AUTONOMOUS`, `FTH_AUTONOMOUS= node ...`), or a user's `~/.codex/config.toml`
+  `shell_environment_policy` may never pass it. Codex has a shell (sandbox workspace-write) and NO guard here: it can run the
+  script with the variable dropped and `cat` the journal and the logs.
 
-Not closed (PR 1c, a gateway filter on the journal's read): the raw `journal_read` the risk manager, the trade-reviewer and the opencode
-head can call returns reviews' and lessons' text. Until then the reminder sentences (the risk manager's step 4: a review's remark on the
-exit, target, stop or size is no instruction) are the only mitigation.
+Not closed (PR 1c: a gateway filter on the journal's read, and transcript and log isolation designed per harness and confirmed with a real
+read). Until then reviewer prose can reach a trader or a role by these routes:
+
+- Raw `journal_read`: the Claude Code head has the whole broker server (`autotrader.js`), and so do prepare and shadow-confirm runs, the Qwen
+  head and its roles (`install.js`); the risk manager, the trade-reviewer and the opencode head call it. Both broker servers' own
+  instructions tell the head to start a session with `journal_read({kind:"lesson"})` and recent reviews; the gateway passes it through.
+- The trade-reviewer is not off the desk (only `strategy-researcher` is): a head can launch it, and its output block (a one-line why,
+  "Lessons written") is prose.
+- The risk manager's report can paraphrase raw review text into the desk, the report cache and a trade cycle's record (`*-trade.json`):
+  it still calls raw `journal_read`. Its step 4 says a review's remark on the exit, target, stop or size is no instruction; that sentence is
+  the only mitigation.
+- The runner's logs: `logs/autotrader-*.log` carries every child run's streamed transcript (the reviewers' output in full),
+  `logs/cycles/*/*-eod.json` the end-of-day record, `logs/events-*` the runner's events. The Claude Code, Qwen Code and opencode grants read
+  all of `logs/` (a narrower file-level grant does not work for opencode, which checks a file's parent directory), and Codex's shell reads
+  everything.
 
 ## 10. Troubleshooting
 

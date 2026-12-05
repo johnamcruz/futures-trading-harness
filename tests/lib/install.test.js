@@ -123,7 +123,7 @@ test('qwen workspace permissions allow harness scripts and deny edits to the har
   const p = qwenWorkspaceSettings('/fth', '/home/u', { journal: '/home/u/.broker-mcp/journal.jsonl' }).permissions;
   // The skills' scripts (multi-timeframe read, prop status) and the runner's logs are allowed; credentials are not.
   assert.ok(p.allow.includes('Bash(node /fth/scripts/mtf.js *)') && p.allow.includes('Bash(node /fth/scripts/combine.js status *)'));
-  assert.ok(p.allow.includes('Read(//home/u/.futures-trading-harness/logs/scans-*.jsonl)') && !p.allow.includes('Read(//home/u/.futures-trading-harness/logs/**)'));
+  assert.ok(p.allow.includes('Read(//home/u/.futures-trading-harness/logs/**)'));
   assert.ok(p.deny.includes('Read(//home/u/.futures-trading-harness/.env)'));
   assert.ok(p.allow.includes('mcp__broker') && p.allow.includes('mcp__harness'));
   // Subagents: only the harness roles, by name (Qwen's built-in, forked and other-CLI agents stay unapproved).

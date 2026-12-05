@@ -79,7 +79,7 @@ test('setup-expectancy: the numbers go to the user in the answer, never a lesson
 test('round-4 teaching: a trade cycle reads the lessons tool only; the Examples lesson survives the vocabulary; every "write a lesson" line points to its tags', () => {
   const { tagClass } = require('../../scripts/lib/trading/lesson-advice');
   const t = flat('skills/trade-review/SKILL.md');
-  assert.match(t, /The harness tool `lessons` \(repeated mistakes, setup counts, lessons\); in a trade cycle that is the only read of them \(no `journal_read` of reviews\)/);
+  assert.match(t, /The harness tool `lessons` \(repeated mistakes, setup counts, lessons\); in a trade cycle that is the only read of them \(no `journal_read` of reviews; only the end-of-day review reads them\)/);
   assert.doesNotMatch(t, /journal_read \{kind:"review", tag:/);
   const lessonTags = JSON.parse(/lesson: "[^"]*"\s*tags: (\[[^\]]*\])/.exec(read('skills/trade-review/SKILL.md').replace(/\n/g, ' '))[1]);
   assert.ok(lessonTags.every(x => ['content', 'context', 'evidence'].includes(tagClass(x))), `the example's tags: ${lessonTags}`);
@@ -107,38 +107,27 @@ test('no harness grants scripts/lessons.js: Claude Code tools, prepare tools, ro
   assert.match(flat('skills/user-commands/SKILL.md'), /`lessons\.js` is a person's command: it prints the reviewers' full text\. No trading role runs it\./);
 });
 
-// The head's and the roles' reads of the runner's logs cover what a trader needs, not the end-of-day or premarket records (the
-// reviewers' output and the raw journal reads live there). Derived from the real generators, matched as the harnesses match.
-test('no head, role, Qwen or opencode grant reads the end-of-day record; the logs a trader needs stay readable', () => {
-  const A = require('../../scripts/lib/autotrader');
-  const I = require('../../scripts/lib/install');
-  const O = require('../../scripts/lib/opencode');
-  const { LOG_READS } = require('../../scripts/lib/paths');
-  const state = '/s';
-  const logs = f => `${state}/logs/${f}`;
-  const globOf = g => new RegExp(`^${g.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*\*/g, '\ue000').replace(/\*/g, '[^/]*').replace(/\ue000/g, '.*')}$`);
-  const readsOf = list => list.filter(x => x.startsWith('Read(')).map(x => x.slice(5, -1).replace(/^\/\//, '/').replace(/^\//, '/'));
-  const grants = {
-    'head (Claude Code)': readsOf(A.claudeTools('/r', { stateDir: state, home: '/h' })),
-    'a role (Claude Code)': readsOf(A.claudeRoleTools('/r', { name: 'trade-reviewer', tools: ['Read'] }, { stateDir: state, home: '/h' })),
-    'Qwen workspace': readsOf(I.qwenWorkspaceSettings('/r', '/h', { stateDir: '/s' }).permissions.allow),
-  };
-  const needed = [logs('scans-2024-02-07.jsonl'), logs('gate-log.jsonl'), logs('autotrader-2024-02-07.log'), logs('cycles-2024-02-07.jsonl'), logs('cycles/2024-02-07/160302-trade.json')];
-  const refused = [logs('cycles/2024-02-07/195000-eod.json'), logs('cycles/2024-02-07/133000-premarket.json'), logs('cycle-transcript-1-abc.jsonl'), logs('events-2024-02-07.jsonl'), logs('toolcall/x.jsonl'), logs('notes.txt')];
-  for (const [who, list] of Object.entries(grants)) {
-    const hits = f => list.some(g => globOf(g).test(f));
-    assert.ok(needed.every(hits), `${who}: the logs a trader needs stay readable`);
-    assert.deepStrictEqual(refused.filter(hits), [], `${who}: reads the end-of-day or another record`);
-  }
-  // opencode's external directories: its `*` matches any text, so the same files.
-  const ext = Object.keys(O.externalDirs({ root: '/r', dataDir: '/d', stateDir: state })).filter(k => k.startsWith(`${state}/logs/`));
-  assert.deepStrictEqual(ext.map(k => k.slice(`${state}/logs/`.length)), LOG_READS);
-  const anyOf = g => new RegExp(`^${g.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')}$`);
-  assert.ok(needed.every(f => ext.some(g => anyOf(g).test(f))) && !refused.some(f => ext.some(g => anyOf(g).test(f))), 'opencode');
+test('the docs say what FTH_AUTONOMOUS does (a speed bump: it prints the tags view) and list every residual route, Codex having no guard', () => {
+  const t = flat('docs/TRAINING.md');
+  assert.match(t, /prints the tags-and-counts view instead when `FTH_AUTONOMOUS=1` is set\. That is a speed bump, not a guard/);
+  assert.match(t, /`env -u FTH_AUTONOMOUS`, `FTH_AUTONOMOUS= node \.\.\.`/);
+  assert.match(t, /Codex has a shell \(sandbox workspace-write\) and NO guard here/);
+  assert.doesNotMatch(t, /refuses it when `FTH_AUTONOMOUS/);
+  assert.match(t, /Not closed \(PR 1c: a gateway filter on the journal's read, and transcript and log isolation/);
+  for (const route of ['the Claude Code head has the whole broker server', 'prepare and shadow-confirm runs', 'the Qwen head and its roles', 'start a session with `journal_read({kind:"lesson"})`',
+    'The trade-reviewer is not off the desk', 'paraphrase raw review text into the desk, the report cache and a trade cycle\'s record', '`logs/autotrader-*.log` carries every child run\'s streamed transcript',
+    '`logs/cycles/*/*-eod.json`', '`logs/events-*`', 'Codex\'s shell reads everything']) assert.ok(t.includes(route), route);
+  assert.doesNotMatch(t, /LOG_READS/, 'the log-read narrowing is not part of this change');
 });
 
-test('the docs state the guard and the residual: the Codex shell is guarded by the FTH_AUTONOMOUS refusal; raw journal_read stays open until the gateway filter', () => {
-  const t = flat('docs/TRAINING.md');
-  assert.match(t, /refuses it when `FTH_AUTONOMOUS=1`\. Codex runs with a shell \(sandbox workspace-write\), so this refusal is the guard there/);
-  assert.match(t, /Not closed \(PR 1c, a gateway filter on the journal's read\): the raw `journal_read`/);
+test('the reviewer role and its skill agree: a trade cycle reads the lessons tool alone, the end-of-day review reads the day\'s reviews; the example lesson\'s tag fits its content; entry-side mistakes map to the decision list', () => {
+  const role = flat('agents/trade-reviewer.md');
+  const skill = flat('skills/trade-review/SKILL.md');
+  assert.match(role, /1\. At end of day, `journal_read` today's `plan`, `order_placed`, `order_blocked`, and `review` entries \(in a trade cycle, the `lessons` tool alone\)/);
+  assert.match(skill, /\(no `journal_read` of reviews; only the end-of-day review reads them\)/);
+  assert.match(skill, /lesson: "trade_lifecycle 15m rejection on 15m volume under 1x: 1W\/5L over 6 trades\." tags: \["setup:trade_lifecycle", "MNQ", "decision:pass", "n:6"\]/);
+  assert.doesNotMatch(skill, /read:15m-trend/, 'a volume lesson is not a 15m-trend read');
+  assert.match(skill, /an off-scan, no-trigger or unconfirmed entry is `confirm` or `late-entry`/);
+  const { DECISIONS } = require('../../scripts/lib/trading/lesson-advice');
+  assert.ok(DECISIONS.includes('confirm') && DECISIONS.includes('late-entry'));
 });
