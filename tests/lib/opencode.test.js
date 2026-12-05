@@ -157,12 +157,12 @@ test('permissionKeys: Claude tool names to opencode keys; a tool it does not kno
 
 test('the run\'s config: the session locked down again, and the runner\'s directories readable by the session and every role', () => {
   const run = oc.runConfig({ root: '/r', dataDir: '/data/bars', stateDir: '/s', agents });
-  const dirs = ['/r/*', '/data/bars/*', '/s/logs/*', '/s/bars-scratch/*'];
+  const dirs = ['/r/*', '/data/bars/*', '/s/logs/scans-2024.jsonl', '/s/logs/gate-log.jsonl', '/s/logs/cycles/x/y-trade.json', '/s/bars-scratch/*'];
   // Merged over the project file, and alone (a directory with no opencode.json, or another one).
   for (const merged of [merge(config, run), run]) {
     const session = headRules(merged);
-    for (const d of dirs) assert.strictEqual(decide(session, 'external_directory', d.replace('*', 'a/b/*')), 'allow', d);
-    for (const d of ['/s/*', '/s/.env', '/home/u/.ssh/*']) assert.strictEqual(decide(session, 'external_directory', d), 'deny', d);
+    for (const d of dirs) assert.strictEqual(decide(session, 'external_directory', d.includes('/logs/') ? d : d.replace('*', 'a/b/*')), 'allow', d);
+    for (const d of ['/s/*', '/s/.env', '/home/u/.ssh/*', '/s/logs/cycles/x/y-eod.json', '/s/logs/events-x.jsonl']) assert.strictEqual(decide(session, 'external_directory', d), 'deny', d);
     assert.strictEqual(decide(session, 'bash'), 'deny');
     assert.strictEqual(decide(session, 'edit', 'x'), 'deny');
     assert.strictEqual(decide(session, 'read', '../../s/.env'), 'deny');
@@ -173,8 +173,8 @@ test('the run\'s config: the session locked down again, and the runner\'s direct
       const r = a.name;
       const role = [...rules(merged.permission), ...rules(merged.agent[r].permission)];
       assert.strictEqual(merged.agent[r].mode, oc.RUNNER_RUN_ROLES().includes(r) ? 'all' : 'subagent', r);
-      for (const d of ['/data/bars/*', '/r/strategies/orb/*', '/s/logs/*', '/s/bars-scratch/*']) assert.strictEqual(decide(role, 'external_directory', d), 'allow', `${r}: ${d}`);
-      for (const d of ['/home/u/*', '/s/*', '/home/u/.ssh/*']) assert.strictEqual(decide(role, 'external_directory', d), 'deny', `${r}: ${d}`);
+      for (const d of ['/data/bars/*', '/r/strategies/orb/*', '/s/logs/scans-2024.jsonl', '/s/logs/cycles/x/y-trade.json', '/s/bars-scratch/*']) assert.strictEqual(decide(role, 'external_directory', d), 'allow', `${r}: ${d}`);
+      for (const d of ['/home/u/*', '/s/*', '/home/u/.ssh/*', '/s/logs/cycles/x/y-eod.json']) assert.strictEqual(decide(role, 'external_directory', d), 'deny', `${r}: ${d}`);
       assert.strictEqual(decide(role, 'read', '../../s/.env'), 'deny', r);
       for (const p of ['bash', 'edit', 'task', 'webfetch']) assert.strictEqual(decide(role, p), 'deny', `${r}: ${p}`);
       for (const t of ORDER_TOOLS) assert.strictEqual(decide(role, t), r === 'trade-executor' ? 'allow' : 'deny', `${r}: ${t}`);
