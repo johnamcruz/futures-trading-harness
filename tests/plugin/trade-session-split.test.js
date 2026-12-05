@@ -719,11 +719,11 @@ test('trade-session split: no head-trader path reads more than the base\'s every
 // (the Day type line removed, step 3 trimmed to what its Bias line uses). Each pin is the measured size.
 // fix/decisive-against-one-wording (merged on #388/#389): the risk-manager and market-structure prompts carry the one decisive-against rule (risk-manager +34, measured).
 // fix/reviewer-knows-the-runners-exit (learning-loop audit PR 1a; a later PR replaces these literals with base-measured ceilings), measured on main 7947cf290:
-// trade-reviewer 9400 -> 10895 (+1495, full and index: the runner's-exit step, the closed tag vocabulary of mistakes, reads, decisions and lessons taught once, the stale lines corrected);
+// trade-reviewer 9400 -> 10891 (+1491, full and index: the runner's-exit step, the closed tag vocabulary of mistakes, reads, decisions and lessons taught once, the stale lines corrected);
 // risk-manager 96869 -> 97043 full, 82757 -> 82931 index (+174: step 4, a review's remark on the exit, target, stop or size is no instruction, its tags-only lessons line, and the one-line pointers to trade-review step 7's tags); trade-executor +56 (the same pointers in broker-mcp and gate-refusals); every other role unchanged.
 const ROLE_PROMPTS = {
-  full: { 'market-structure-analyst': 125210, 'news-calendar-analyst': 11093, 'risk-manager': 97043, 'strategy-researcher': 25726, 'trade-executor': 30807, 'trade-reviewer': 10895, 'trend-momentum-analyst': 83255, 'volume-liquidity-analyst': 66416 },
-  index: { 'market-structure-analyst': 54771, 'news-calendar-analyst': 11093, 'risk-manager': 82931, 'strategy-researcher': 25726, 'trade-executor': 30796, 'trade-reviewer': 10895, 'trend-momentum-analyst': 50738, 'volume-liquidity-analyst': 49500 },
+  full: { 'market-structure-analyst': 125210, 'news-calendar-analyst': 11093, 'risk-manager': 97043, 'strategy-researcher': 25726, 'trade-executor': 30807, 'trade-reviewer': 10891, 'trend-momentum-analyst': 83255, 'volume-liquidity-analyst': 66416 },
+  index: { 'market-structure-analyst': 54771, 'news-calendar-analyst': 11093, 'risk-manager': 82931, 'strategy-researcher': 25726, 'trade-executor': 30796, 'trade-reviewer': 10891, 'trend-momentum-analyst': 50738, 'volume-liquidity-analyst': 49500 },
 };
 
 test('trade-session split: no role prompt grows, in full or index mode, and no role lists a piece', () => {

@@ -127,7 +127,7 @@ test('the reviewer role and its skill agree: a trade cycle reads the lessons too
   assert.match(skill, /\(no `journal_read` of reviews; only the end-of-day review reads them\)/);
   assert.match(skill, /lesson: "trade_lifecycle 15m rejection on 15m volume under 1x: 1W\/5L over 6 trades\." tags: \["setup:trade_lifecycle", "MNQ", "decision:pass", "n:6"\]/);
   assert.doesNotMatch(skill, /read:15m-trend/, 'a volume lesson is not a 15m-trend read');
-  assert.match(skill, /an off-scan, no-trigger or unconfirmed entry is `confirm` or `late-entry`/);
+  assert.match(skill, /an off-scan, no-trigger or unconfirmed entry is confirm or late-entry/);
   const { DECISIONS } = require('../../scripts/lib/trading/lesson-advice');
   assert.ok(DECISIONS.includes('confirm') && DECISIONS.includes('late-entry'));
 });

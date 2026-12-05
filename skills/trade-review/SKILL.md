@@ -60,7 +60,7 @@ description: Use after every closed or cancelled entry (the gate blocks the next
      pullback, 1h-break, 15m-break, 3m-break, stop-run, stop-hunt) or a
      decision mistake `mistake:decision:<x>` (x one of take, wait, pass,
      re-entry, early-entry, late-entry, fade, retest, reclaim, confirm); an
-     off-scan, no-trigger or unconfirmed entry is `confirm` or `late-entry`. An
+     off-scan, no-trigger or unconfirmed entry is confirm or late-entry. An
      exit or size mistake, or any other name, is prose in the text, never a
      tag.
    The `lessons` tool turns these tags into instincts: without them a
