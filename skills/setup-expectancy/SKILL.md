@@ -49,16 +49,14 @@ description: Use weekly (/setup-scorecard), before raising size or adding a setu
    (the harness tool `reconcile` with `day`, per day, lists both; the
    backtest of the same days trades every signal). If passing signals doesn't
    improve E, the filter costs trades without adding edge: say so.
-8. Report the numbers in the journal note (`kind:"note"`) tagged with the
-   setup and regime, not as a `lesson` (a few trades are no advice). The
-   `lessons` tool shows the reviews as setup counts and recurring mistakes
-   (confidence 0.3 to 0.9 by trade count); a lasting change is the user's
-   edit (step 5).
+8. Report the numbers to the user in your answer: not as a `lesson` and not
+   in a journal note (a few trades are no advice, and the trader reads notes).
+   A lasting change is the user's edit (step 5).
 
 ## Examples
 
 ```text
 setup:trade_lifecycle  n=34  p=0.41  W=2.1R  L=1.0R  E=+0.27R  sd=1.4  band ±0.48 → unproven
 setup:prop_portfolio   n=41  p=0.46  W=1.9R  L=1.0R  E=+0.33R  sd=1.3  band ±0.41 → unproven
-  trade_lifecycle by regime: trend n=22 E=+0.61R | transition n=12 E=-0.36R → a note: weak in transition (n=12, unproven)
+  trade_lifecycle by regime: trend n=22 E=+0.61R | transition n=12 E=-0.36R → weak in transition (n=12, unproven)
 ```

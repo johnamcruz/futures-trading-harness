@@ -277,7 +277,9 @@ const footer = b => `--- end of ${b.tool} ${argsText(b.args)} (sha256 ${sha256(b
 const DESK_INTRO = 'This cycle\'s reads, already made: the runner called these tools for you before the desk ran, with this cycle\'s settings for your tools, and each block below holds exactly the text the tool returned (its arguments and as-of time in its header). Take them as your own reads of those tools; call a tool again only for anything more, or for anything newer than its as-of time.';
 // An analyst's adds its Data line: a block it rests on is named as its own read, so the report cache reads its versions.
 const ANALYST_DATA = ' Name a block you rest on in your Data line as your own read: `Data: bar_briefing <the versions you used>`.';
-const introOf = role => (role === RISK_MANAGER ? DESK_INTRO : `${DESK_INTRO}${ANALYST_DATA}`);
+// The risk manager's review block is the tags-only view of the day's reviews (trading/lesson-advice.js reviewTagView), not the raw reply.
+const REVIEW_NOTE = ' The block of the day\'s reviews holds their tags only, never their words.';
+const introOf = role => (role === RISK_MANAGER ? `${DESK_INTRO}${REVIEW_NOTE}` : `${DESK_INTRO}${ANALYST_DATA}`);
 
 /** The prompt's data section: the blocks, then a line for each read not made ('' with neither). */
 function render({ blocks = [], missing = [], note = null } = {}, { intro = INTRO } = {}) {

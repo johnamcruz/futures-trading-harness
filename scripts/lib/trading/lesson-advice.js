@@ -19,7 +19,7 @@
  * the closed vocabulary only, as tags and counts: a lesson shows its day, its record and its allowed content tags
  * (adviceText without `prose`), a mistake shows as "<tag> in N of the last M reviewed trades". The allowed tags are
  * chased, no-stop, rule-break, read:<name> (name from READS_ALLOWED: the STATE read's cites and the stop run),
- * decision:<x> (x from DECISIONS) and the loss-streak tags, each also as mistake:<form>; context is a loaded strategy's
+ * decision:<x> (x from DECISIONS), each also as mistake:<form>, and the loss-streak tags (lesson form only); context is a loaded strategy's
  * setup:, a regime: word, a contract root and number-form evidence tags (n:, sample:, E:, evidence:). Any other tag
  * drops the lesson, a lesson with no content tag is dropped, a setup/regime/evidence tag with a free value is dropped
  * alone; what is dropped is counted (leftOutLessons, instincts.js leftOut). The full text (adviceText with `prose`) and the
@@ -77,14 +77,27 @@ const DECISIONS = Object.freeze(['take', 'wait', 'pass', 're-entry', 'early-entr
 /** The reads a read:<name> tag may name: the state read's own cites (read-cites.js READ_CITES, their one home) and the stop run. */
 const READS_ALLOWED = Object.freeze([...Object.keys(READ_CITES), 'stop-run', 'stop-hunt']);
 const EVIDENCE_TAG = /^(?:(?:n|sample):\d+|E:[+-]?\d+(?:\.\d+)?R?|evidence:(?:n=)?\d+)$/i;
+const REVIEW_TAG = /^(?:result:(?:win|loss|scratch|nofill)|r:[+-]?\d+(?:\.\d+)?|by:runner|grade:[A-F])$/i;
 const EVIDENCE_PREFIX = /^(?:n|sample|E|evidence):/i;
 let strategyNames = null;
 let strategyNamesKey = null;
-/** The names of the strategies loaded now (the loader's: strategies/ and FTH_STRATEGIES_DIRS); the only values a setup: tag may take. */
+let callEnv = null;
+/** Runs `fn` with `env` (a tool call's own: ctx.env) as the environment strategies are loaded from; the process's otherwise. */
+function withEnv(env, fn) {
+  const before = callEnv;
+  callEnv = env;
+  try { return fn(); } finally { callEnv = before; }
+}
+/**
+ * The names of the strategies loaded now (the loader's: strategies/ and FTH_STRATEGIES_DIRS, the call's env or the
+ * process's); the only values a setup: tag may take. Cached per process and per FTH_STRATEGIES_DIRS, not refreshed within a
+ * run: a strategy is edited by the user, never inside an autonomous run, and a restart reads the new set.
+ */
 function knownSetups() {
-  const key = process.env.FTH_STRATEGIES_DIRS || '';
+  const env = callEnv || process.env;
+  const key = env.FTH_STRATEGIES_DIRS || '';
   if (strategyNames === null || strategyNamesKey !== key) {
-    try { strategyNames = new Set(require('./strategies').loadStrategies(require('path').resolve(__dirname, '..', '..', '..'), process.env).strategies.map(x => x.name)); } catch (_err) { strategyNames = new Set(); }
+    try { strategyNames = new Set(require('./strategies').loadStrategies(require('path').resolve(__dirname, '..', '..', '..'), env).strategies.map(x => x.name)); } catch (_err) { strategyNames = new Set(); }
     strategyNamesKey = key;
   }
   return strategyNames;
@@ -103,7 +116,8 @@ function tagClass(t) {
   if (EVIDENCE_PREFIX.test(s)) return 'badvalue';
   if (v && /^setup$/i.test(v[1])) return isKnownSetup(v[2]) ? 'context' : 'badvalue';
   if (v && /^regime$/i.test(v[1])) return isKnownRegime(v[2]) ? 'context' : 'badvalue';
-  if (specFor(s)) return 'context';
+  if (specFor(s) || (/^([A-Z0-9]+):\d{4}-\d{2}$/.exec(s) && specFor(/^([A-Z0-9]+):/.exec(s)[1]))) return 'context'; // a contract root, or its dated form (NQ:2026-03)
+  if (REVIEW_TAG.test(s)) return 'context'; // the runner's and the reviewer's result, R, grade and runner tags
   if (TAUGHT_MISTAKES.some(k => s.toLowerCase() === `mistake:${k}`)) return 'content';
   if (/^(?:lesson:)?loss-streak-(?:pass|stop)$/i.test(s)) return 'content';
   const r = /^(?:mistake:)?read:(.+)$/i.exec(s);
@@ -153,11 +167,10 @@ const badValueTags = e => tagsOf(e).filter(t => tagClass(t) === 'badvalue');
  * runner and paper tags and the closed-vocabulary tags (the loss streak and results are what phase 1 reads).
  */
 function reviewTagView(entries) {
-  const keep = t => /^(?:result:(?:win|loss|scratch|nofill)|r:[+-]?\d+(?:\.\d+)?|by:runner|grade:[A-F]|paper)$/i.test(t) || isAllowedLessonTag(t);
+  const keep = t => /^paper$/i.test(t) || isAllowedLessonTag(t);
   return (Array.isArray(entries) ? entries : []).filter(e => e && e.kind === 'review').map(e => ({ ts: e.ts, kind: 'review', contractId: e.contractId, orderId: e.orderId, tags: tagsOf(e).filter(keep) }));
 }
-/** An entry's tags as a surface may show them: content, context and evidence tags with valid values. */
-const shownTags = e => tagsOf(e).filter(isAllowedLessonTag);
+
 /** The human CLI's label: the vocabulary's reason, else the text screen's pattern (a lesson that states an exit or size steer). */
 const humanReason = e => leftOutReason(e) || (screenText(text(e)) ? `text ${screenText(text(e))}` : null);
 
@@ -259,4 +272,4 @@ function adviceText(entry, record = null, { prose = false } = {}) {
   return prose ? `${head}: advice, weigh it: ${text(entry)}` : `${head}: ${tagsOf(entry).filter(t => tagClass(t) === 'content').join(', ')}`;
 }
 
-module.exports = { lessonDay, scopedLessons, scopedLessonsAll, leftOutLessons, leftOutReason, humanReason, isExitLesson, tagClass, isAllowedMistake, isAllowedLessonTag, isKnownSetup, isKnownRegime, badValueTags, shownTags, reviewTagView, screenText, SCREEN, TAUGHT_MISTAKES, DECISIONS, READS_ALLOWED, sidesIn, lessonSide, lessonDirection, isBroad, lessonRecord, adviceText };
+module.exports = { lessonDay, scopedLessons, scopedLessonsAll, leftOutLessons, leftOutReason, humanReason, isExitLesson, tagClass, isAllowedMistake, isAllowedLessonTag, isKnownSetup, isKnownRegime, badValueTags, withEnv, reviewTagView, screenText, SCREEN, TAUGHT_MISTAKES, DECISIONS, READS_ALLOWED, sidesIn, lessonSide, lessonDirection, isBroad, lessonRecord, adviceText };

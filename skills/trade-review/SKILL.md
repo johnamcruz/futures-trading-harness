@@ -26,8 +26,8 @@ description: Use after every closed or cancelled entry (the gate blocks the next
      after the entry (the harness tool `bars_fetch` with `name`: "review", or the runner's file): was the read wrong,
      or the execution?
    - **Your recent trades.** The harness tool `lessons` (repeated mistakes,
-     setup counts, lessons) and `journal_read {kind:"review", tag:"setup:<name>"}` for this
-     setup's last reviews. If the same
+     setup counts, lessons); in a trade cycle that is the only read of them
+     (no `journal_read` of reviews). If the same
      `mistake:*` tag (not an exit or size one: review only)
      appears twice in the last 10 trades, write the lesson **now** (with the
      trades as evidence), not at end of day.
@@ -60,9 +60,8 @@ description: Use after every closed or cancelled entry (the gate blocks the next
      pullback, 1h-break, 15m-break, 3m-break, stop-run, stop-hunt) or a
      decision mistake `mistake:decision:<x>` (x one of take, wait, pass,
      re-entry, early-entry, late-entry, fade, retest, reclaim, confirm). An
-     entry-side process mistake (off-scan entry, no trigger, unconfirmed
-     trigger, re-entry after a loss) is a decision mistake. An exit or size
-     mistake, or any other name, is prose in the text, never a tag.
+     exit or size mistake, or any other name, is prose in the text, never a
+     tag.
    The `lessons` tool turns these tags into instincts: without them a
    review teaches nothing.
 7. **Lessons** (end of session) with `journal_add {kind:"lesson", tags}`:
@@ -90,5 +89,5 @@ but the 15m candle's volume was 0.6x."
 tags: ["result:loss", "setup:trade_lifecycle", "MNQ", "regime:trend-up", "r:-1.01"]
 
 lesson: "trade_lifecycle 15m rejection on 15m volume under 1x: 1W/5L over 6 trades."
-tags: ["setup:trade_lifecycle", "MNQ"]
+tags: ["setup:trade_lifecycle", "MNQ", "read:15m-trend", "n:6"]
 ```

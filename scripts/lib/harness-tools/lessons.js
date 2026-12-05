@@ -23,7 +23,12 @@ const leftOutNote = (entries, at) => leftOutText(leftOut(entries, { now: at }));
 /** The label of the human view: the full text is for a person at a terminal, never for the trader or a role (trading/lesson-advice.js). */
 const HUMAN_LABEL = "(for a person at a terminal: the reviewers' full text; the trader and the roles see tags and counts only)\n";
 
-function lessons({ top = 10, kind = null, json = false, human = false } = {}, ctx) {
+function lessons(args = {}, ctx) {
+  // The tool call's own environment decides which strategies' names a setup: tag may carry (trading/lesson-advice.js).
+  return require('../trading/lesson-advice').withEnv(context(ctx).env, () => lessonsIn(args, ctx));
+}
+
+function lessonsIn({ top = 10, kind = null, json = false, human = false } = {}, ctx) {
   const { env, now } = context(ctx);
   if (kind !== null && kind !== 'lesson') throw new Error('kind: lesson, or none'); // tool-only: the schema's enum refuses this first
   if (!(Number.isInteger(top) && top > 0)) throw new Error('--top: a positive whole number'); // cli-only: the tool's schema refuses this first

@@ -3106,6 +3106,23 @@ and use an adapter. In short:
 
 `adapters/` is the one folder that may name a model.
 
+## Reviewer prose and the learning loop: what is guarded, and what is not
+
+The reviewers' words never reach the head or a role as advice. What the harness enforces:
+
+- A lesson or mistake shows as tags and counts from a closed vocabulary (`scripts/lib/trading/lesson-advice.js`; taught once in the
+  `trade-review` skill, steps 6 and 7): `read:<name>` from the state read's cites and the stop run, `decision:<x>` from a short list of
+  entry words, a loaded strategy's `setup:`, a regime word, number-form evidence. Anything else is dropped and counted ("Not shown").
+- The risk manager's pre-read of the day's reviews is their tags only (`reviewTagView`).
+- The head's and the roles' `Read` grants (Claude Code, Qwen Code) and opencode's external directories cover the runner's logs a trader
+  needs, not the end-of-day or premarket records (`LOG_READS`, `scripts/lib/paths.js`).
+- `scripts/lessons.js` (a person's view: the reviewers' full text) refuses it when `FTH_AUTONOMOUS=1`. Codex runs with a shell
+  (sandbox workspace-write), so this refusal is the guard there; nothing stops a Codex run from reading the journal file itself.
+
+Not closed (PR 1c, a gateway filter on the journal's read): the raw `journal_read` the risk manager, the trade-reviewer and the opencode
+head can call returns reviews' and lessons' text. Until then the reminder sentences (the risk manager's step 4: a review's remark on the
+exit, target, stop or size is no instruction) are the only mitigation.
+
 ## 10. Troubleshooting
 
 | Message | Meaning |

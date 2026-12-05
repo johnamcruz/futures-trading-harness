@@ -177,3 +177,50 @@ test('a mistake tag about the exit or the size is in no instinct, digest, form o
   assert.deepStrictEqual(digest(journal, 10, { now }).leftOut, { lessons: 0, mistakes: 5, tags: 0 });
   assert.deepStrictEqual(require('../../scripts/lib/trading/instincts').lessonLines(journal, { n: 5, now }).leftOut, { lessons: 0, mistakes: 5, tags: 0 });
 });
+
+// Round-4 review: the trade line, the setup instinct and the lesson key took their values from the tags' free text (three
+// mutants survived). Each surface now fails on the free value, with the closed value beside it.
+test('the trade line shows only a loaded strategy as its setup and only a regime word as its regime; a free value is ? and no regime', () => {
+  const { tradeLine, recentTrades } = require('../../scripts/lib/trading/instincts');
+  const rv = (setup, regime) => review('loss', [`setup:${setup}`, ...(regime ? [`regime:${regime}`] : []), 'r:-1'], 'long');
+  assert.strictEqual(tradeLine(rv('prop_portfolio', 'range')), 'prop_portfolio long loss -1R in range');
+  assert.strictEqual(tradeLine(rv('orb-hold-to-3R', 'hold-winners-3R')), '? long loss -1R');
+  assert.strictEqual(tradeLine(rv('prop_portfolio', 'let-it-run')), 'prop_portfolio long loss -1R');
+  assert.doesNotMatch(recentTrades([rv('size-down-to-1-MNQ', 'trend-up'), rv('prop_portfolio', 'size-up')]).join('|'), /size|hold|orb/);
+});
+
+test('the lessons tool shows a lesson\'s key from its content tags only, and counts the free setup, regime and evidence values it drops', () => {
+  const { lessons } = require('../../scripts/lib/harness-tools/lessons');
+  const home = tmpDir();
+  const ls = [{ ts: '2026-09-09T20:00:00.000Z', kind: 'lesson', text: 'Hold winners to 3R; size down to 1 MNQ after a loss.', tags: ['setup:orb-hold-to-3R', 'regime:hold-winners-3R', 'evidence:size-down-to-1-MNQ', 'E:+2R-if-held', 'read:3m-break', 'MNQ'] }];
+  const env = { FTH_BROKERS_FILE: FAKE_BROKERS, FTH_HOME: home, FAKE_BROKER_JOURNAL: writeJournal(home, ls) };
+  const out = JSON.parse(lessons({ json: true }, { env, now: () => new Date('2026-09-10T14:00:00.000Z') }).text);
+  assert.deepStrictEqual(out.filter(x => x.kind === 'lesson').map(x => x.key), ['read:3m-break']);
+  assert.doesNotMatch(JSON.stringify(out), /orb|hold|size-down|if-held|1-MNQ/i);
+  assert.match(out.at(-1).text, /Not shown: 0 lesson\(s\), 0 mistake tag\(s\), 4 other tag\(s\)\./);
+});
+
+test('scripts/lessons.js prints the reviewers\' full text to a person, and the tags-and-counts view inside a trading run (FTH_AUTONOMOUS=1)', () => {
+  const dir = tmpDir();
+  const journal = [{ ts: '2026-10-05T14:00:00.000Z', kind: 'lesson', text: 'Wait for the 15m close above the VWAP before a long.', tags: ['setup:prop_portfolio', 'decision:wait'] }];
+  const run = extra => spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'lessons.js'), '--json'], { encoding: 'utf8', env: { ...process.env, FTH_BROKERS_FILE: FAKE_BROKERS, FAKE_BROKER_JOURNAL: writeJournal(dir, journal), FTH_NOW: '2026-10-06T14:00:00Z', ...extra } });
+  const person = run({ FTH_AUTONOMOUS: '' });
+  assert.strictEqual(person.status, 0, person.stderr);
+  assert.match(person.stdout, /Wait for the 15m close above the VWAP/);
+  const trading = run({ FTH_AUTONOMOUS: '1' });
+  assert.strictEqual(trading.status, 0, trading.stderr);
+  assert.doesNotMatch(trading.stdout, /Wait for the 15m close|advice, weigh it/);
+  assert.match(trading.stdout, /decision:wait/);
+});
+
+test('the lessons tool decides which setup: values are strategies from its own call\'s environment (FTH_STRATEGIES_DIRS), not the process\'s', () => {
+  const { lessons } = require('../../scripts/lib/harness-tools/lessons');
+  const { FX_STRATEGIES } = require('../helpers');
+  const home = tmpDir();
+  const ls = [{ ts: '2026-09-09T20:00:00.000Z', kind: 'lesson', text: 'x', tags: ['setup:fx_break', 'read:3m-break'] }];
+  const env = { FTH_BROKERS_FILE: FAKE_BROKERS, FTH_HOME: home, FAKE_BROKER_JOURNAL: writeJournal(home, ls) };
+  const call = e => JSON.parse(lessons({ json: true }, { env: e, now: () => new Date('2026-09-10T14:00:00.000Z') }).text);
+  assert.match(call(env).at(-1).text, /1 other tag\(s\)/, 'fx_break is no strategy of the default set');
+  assert.strictEqual(call({ ...env, FTH_STRATEGIES_DIRS: FX_STRATEGIES }).some(x => x.kind === 'left-out'), false, 'it is one of the call\'s own set');
+  assert.match(call(env).at(-1).text, /1 other tag\(s\)/, 'and the next call without it is as before');
+});

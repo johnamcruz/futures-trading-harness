@@ -107,7 +107,7 @@ const REGISTRY = Object.freeze([
 // The model's own present read of the market at this candle, in closed words, and the facts it names as its basis (the
 // record's own fields, stateFacts). Read by equality, recorded, never scored, never filled in from a briefing word.
 const CLASS_WORDS = Object.freeze(['trend-up', 'trend-down', 'chop', 'unclear']);
-const { READ_CITES: CITES } = require('./read-cites'); // the list's one home (the list's one home)
+const { READ_CITES: CITES } = require('./read-cites'); // the list's one home (read-cites.js: pure data)
 // `cites none` / `cites n/a`: no name cited, an empty list (not a dropped name).
 const NO_NAME = Object.freeze(['none', 'n/a']);
 // A class word in the regime's spelling (trend-up and trend-down are regime tags too; chop is not range: chop is the

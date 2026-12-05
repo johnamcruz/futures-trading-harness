@@ -76,6 +76,7 @@ const { pathToFileURL } = require('url');
 const { SERVER_NAME: BROKER_SERVER } = require('./broker/config');
 const { SERVER_NAME: HARNESS_SERVER } = require('./harness-tools/registry');
 const { scratchDir } = require('./bars-fetch');
+const { LOG_READS } = require('./paths');
 const { describeTrigger } = require('./trading/skills-loaded');
 const { HEAD_AGENT, headPrompt } = require('./head-prompt');
 
@@ -340,8 +341,8 @@ function workspaceConfig(agents, head = null) {
 
 /** Directories outside the project a run may read, as opencode's external_directory rules. */
 function externalDirs({ root, dataDir, stateDir }) {
-  const dirs = [root, dataDir, `${stateDir}/logs`, scratchDir({ FTH_HOME: stateDir })];
-  return { '*': 'deny', ...Object.fromEntries(dirs.map(d => [`${String(d).replace(/\/+$/, '')}/*`, 'allow'])) };
+  const dirs = [root, dataDir, scratchDir({ FTH_HOME: stateDir })];
+  return { '*': 'deny', ...Object.fromEntries([...dirs.map(d => `${String(d).replace(/\/+$/, '')}/*`), ...LOG_READS.map(g => `${String(stateDir).replace(/\/+$/, '')}/logs/${g}`)].map(k => [k, 'allow'])) };
 }
 
 /**

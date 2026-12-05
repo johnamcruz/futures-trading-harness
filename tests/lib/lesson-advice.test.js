@@ -249,7 +249,8 @@ test('the closed vocabulary of tags: content, context and evidence tags pass; pl
   for (const t of content) assert.strictEqual(tagClass(t), 'content', t);
   assert.deepStrictEqual(READS_ALLOWED, [...Object.keys(require('../../scripts/lib/trading/state-read').CITES), 'stop-run', 'stop-hunt'], 'the state read\'s own cites (one home), and the stop run');
   for (const x of ['4h-trend', '1h-trend', '15m-trend', 'trend-rule', 'regime', 'day-type', 'day-so-far', 'pullback', '1h-break', '15m-break', '3m-break']) assert.ok(READS_ALLOWED.includes(x), x);
-  for (const t of ['MNQ', 'MES', 'setup:prop_portfolio', 'setup:trade_lifecycle', 'regime:trend-up', 'regime:range']) assert.strictEqual(tagClass(t), 'context', t);
+  for (const t of ['MNQ', 'MES', 'NQ:2026-03', 'MNQ:2026-06', 'setup:prop_portfolio', 'setup:trade_lifecycle', 'regime:trend-up', 'regime:range', 'result:loss', 'r:-1.01', 'by:runner', 'grade:C']) assert.strictEqual(tagClass(t), 'context', t);
+  for (const t of ['XYZ:2026-03', 'NQ:soon', 'result:great', 'r:big', 'grade:Z']) assert.notStrictEqual(tagClass(t), 'context', t);
   for (const t of ['n:6', 'sample:8', 'E:-0.3R', 'E:+2R', 'E:0.2', 'evidence:n=2', 'evidence:4']) assert.strictEqual(tagClass(t), 'evidence', t);
   // A setup:, regime: or evidence tag whose VALUE is free is dropped alone (and counted); the lesson stays.
   for (const t of ['setup:orb', 'setup:orb-hold-to-3R', 'setup:', 'regime:hold-winners-3R', 'regime:let-winners-run', 'evidence:size-down-to-1-MNQ', 'E:+2R-if-held', 'sample:2-today', 'n:six', 'E:', 'evidence:n=x']) assert.strictEqual(tagClass(t), 'badvalue', t);

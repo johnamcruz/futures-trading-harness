@@ -12,7 +12,7 @@ formats matter.
   include exactly one of `result:win`, `result:loss`, `result:scratch`
   (|R| < 0.2), `result:nofill`, plus `setup:<name>` and any `mistake:<kind>`.
 - **lesson** (session end, 1–3): advice: sample, bars condition, "ORB on MNQ
-  before 09:45 ET: 2W/7L". Tag setup, symbol.
+  before 09:45 ET: 2W/7L". Tags: trade-review step 7.
   Never a rule or a block (only the gate and rulebook block): shown with its
   record. Defying one is no mistake. Only reads and take/wait/pass; never
   exit, target, trail, stop or size.

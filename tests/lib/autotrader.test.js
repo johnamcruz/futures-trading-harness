@@ -49,8 +49,10 @@ test('commands for each harness put the prompt where the CLI expects it', () => 
   assert.ok(claudeDenied('/r', { home: '/h' }).includes('Edit(//h/.futures-trading-harness/**)'));
   // The skills' scripts (multi-timeframe read, prop status) and the runner's logs are allowed; credentials are not.
   assert.ok(tools.includes('Bash(node /fth/scripts/mtf.js:*)') && tools.includes('Bash(node /fth/scripts/combine.js status:*)'));
-  assert.ok(claudeTools('/r', { home: '/h' }).includes('Read(//h/.futures-trading-harness/logs/**)'));
-  assert.ok(claudeTools('/r', { home: '/h', stateDir: '/srv/fth' }).includes('Read(//srv/fth/logs/**)'));
+  // The runner's logs a trader needs, not a blanket grant on logs/ (the end-of-day record holds the reviewers' output).
+  assert.ok(claudeTools('/r', { home: '/h' }).includes('Read(//h/.futures-trading-harness/logs/scans-*.jsonl)'));
+  assert.ok(claudeTools('/r', { home: '/h', stateDir: '/srv/fth' }).includes('Read(//srv/fth/logs/gate-log.jsonl)'));
+  assert.ok(!claudeTools('/r', { home: '/h', stateDir: '/srv/fth' }).includes('Read(//srv/fth/logs/**)'));
   assert.ok(claudeDenied('/r', { home: '/h', stateDir: '/srv/fth' }).includes('Read(//srv/fth/.env)'));
   assert.ok(claudeDenied('/r', { home: '/h' }).includes('Read(//h/.futures-trading-harness/.env)'));
   // The broker server's journal folder can't be edited (the order gate reads the journal).
@@ -1130,7 +1132,7 @@ test('opencode: the run\'s environment locks it down and lets it read the runner
   assert.ok(!('OPENCODE_PERMISSION' in env) && !('OPENCODE_DISABLE_PROJECT_CONFIG' in env));
   for (const k of ['OPENCODE_DISABLE_AUTOUPDATE', 'OPENCODE_DISABLE_SHARE', 'OPENCODE_DISABLE_CLAUDE_CODE', 'OPENCODE_DISABLE_EXTERNAL_SKILLS']) assert.strictEqual(env[k], '1');
   const run = JSON.parse(env.OPENCODE_CONFIG_CONTENT);
-  assert.deepStrictEqual(Object.keys(run.permission.external_directory), ['*', '/r/*', '/data/bars/*', '/srv/fth/logs/*', '/srv/fth/bars-scratch/*']);
+  assert.deepStrictEqual(Object.keys(run.permission.external_directory), ['*', '/r/*', '/data/bars/*', '/srv/fth/bars-scratch/*', ...['scans-*.jsonl', 'gate-log.jsonl', 'autotrader-*.log', 'cycles-*.jsonl', 'cycles/*/*-trade.json', 'cycles/*/*-manage.json'].map(g => `/srv/fth/logs/${g}`)]);
   assert.strictEqual(run.permission.bash, 'deny');
   assert.strictEqual(run.agent['risk-manager'].permission.external_directory['/data/bars/*'], 'allow');
   // Index mode (the default) denies the roles holding skill_lookup and the head trader (its skills are in its prompt:

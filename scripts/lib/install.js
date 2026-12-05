@@ -17,6 +17,7 @@ const fs = require('fs');
 const path = require('path');
 const { loadAgents, codexAgentsTable } = require('./harness-sync');
 const { NEWS_DOMAINS } = require('./autotrader');
+const { LOG_READS } = require('./paths');
 const { scratchDir } = require('./bars-fetch');
 const { SERVER_NAME } = require('./broker/config');
 const { SERVER_NAME: HARNESS_SERVER } = require('./harness-tools/registry');
@@ -235,7 +236,7 @@ function qwenWorkspaceSettings(root, home, { dataDir = path.join(home, '.futures
       allow: [
         `mcp__${SERVER_NAME}`, `mcp__${HARNESS_SERVER}`, 'Skill', ...roles.filter(r => !web.includes(r)).map(r => `Agent(${r})`),
         ...(replay ? [] : ['web_search', ...NEWS_DOMAINS.map(d => `WebFetch(${d})`)]),
-        `Read(${abs(root)}/**)`, `Read(${abs(dataDir)}/**)`, `Read(${abs(stateDir)}/logs/**)`, `Read(${abs(scratchDir({ FTH_HOME: stateDir }))}/**)`,
+        `Read(${abs(root)}/**)`, `Read(${abs(dataDir)}/**)`, ...LOG_READS.map(g => `Read(${abs(stateDir)}/logs/${g})`), `Read(${abs(scratchDir({ FTH_HOME: stateDir }))}/**)`,
         ...HARNESS_SCRIPTS.map(s => `Bash(node ${root}/scripts/${s} *)`),
         // The prop attempt's state and verdicts, read-only (start/stop/record-day stay the user's).
         `Bash(node ${root}/scripts/combine.js status *)`,

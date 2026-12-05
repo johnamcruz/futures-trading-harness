@@ -19,4 +19,12 @@ function harnessHome(env = process.env, home = os.homedir()) {
   return configured ? path.resolve(expandHome(configured, home)) : path.join(home, '.futures-trading-harness');
 }
 
-module.exports = { expandHome, harnessHome };
+/**
+ * The runner's logs a trading run may read (under <home>/logs/), and no other: why a bar did or didn't fire, the gate's
+ * decisions, the runner's own log, the cycle index and the trade and manage cycles' records. Never an end-of-day or
+ * premarket record (the reviewers' output and the raw journal reads live there). The head's Read grant, a role's, Qwen's and
+ * opencode's external directories take these, so what they may read is one list.
+ */
+const LOG_READS = Object.freeze(['scans-*.jsonl', 'gate-log.jsonl', 'autotrader-*.log', 'cycles-*.jsonl', 'cycles/*/*-trade.json', 'cycles/*/*-manage.json']);
+
+module.exports = { expandHome, harnessHome, LOG_READS };

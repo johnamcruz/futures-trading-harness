@@ -119,6 +119,10 @@ test('the risk manager\'s pre-read of today\'s reviews carries tags only: a revi
   assert.ok(block, 'the read is made');
   assert.deepStrictEqual(JSON.parse(block.text), [{ ts: review.ts, kind: 'review', contractId: 'MNQ', orderId: 7, tags: ['result:loss', 'r:-1', 'by:runner', 'mistake:chased', 'grade:C'] }]);
   assert.doesNotMatch(block.text, /Target cancelled|trade smaller|winners|plan-drift|early-exit|orb-hold|let-winners/i);
+  // The request says so: the intro's "exactly the text the tool returned" is true of every block but this one.
+  const ask = r => REQUESTS.desk(r, { symbol: 'MNQ', contractId: 'MNQ', at: w.b.closedAt, timeframe: 3, precollected: desk });
+  assert.match(ask('risk-manager'), /The block of the day's reviews holds their tags only, never their words\./);
+  assert.doesNotMatch(ask('trend-momentum-analyst'), /holds their tags only/);
   // Not JSON: no block (fail closed), never the raw text.
   const bad = CD.createStore({ root: ROOT, broker: countingBroker({ journal_read: () => ({ text: 'Target cancelled; trade smaller', isError: false }) }), callTool: countingTool(), now: () => new Date(w.b.closedAt) });
   const d2 = await CD.collectDesk({ roles: ROLES, symbol: 'MNQ', contractId: 'MNQ', accountId: 7, env: w.env, store: bad, since: '2026-04-26T22:00:00.000Z' });
