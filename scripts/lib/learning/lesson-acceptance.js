@@ -32,7 +32,11 @@
  *                         made elsewhere: this module never reads a sealed window) passes the FROZEN promotion gate
  *                         (prop/promotion.js gateFailures; imported, never restated or relaxed here)
  *
- *   accept({ pairs, account, oos, reserved, lessonDays })   { accepted, tier, reasons, measures, byRegime, bySide, coverage }
+ *   accept({ pairs, account, oos, reserved, lessonDays, touched })   { accepted, tier, reasons, measures, byRegime, bySide, byTouched, coverage }
+ *     touched: the days the tuning history touched (list or set; PR 3's lesson-days.js touchedDays(window) supplies it). byTouched
+ *     { touched, untouched } report each subset apart (sessions, blows, net, effect); a blow added on the untouched days or raised
+ *     risk in either subset rejects; improves needs a judged untouched subset (screen.minPairs) with no negative effect; absent
+ *     touched: status unknown, capped at no-harm-screen. Levels on touched days are in-sample: only relative differences count.
  *     A day may carry `regime` (the replay report's or the recognition census's label: trend-up, trend-down, range,
  *     unclear, or the Day so far word directional, rotational, mixed; never invented here); none is the bucket `unknown`.
  *     byRegime / bySide: per bucket { sessions, status judged|insufficient, blows, riskRaised, net, effect }. A blow or
@@ -169,6 +173,46 @@ function blownDays(days, account) {
 }
 const blowsOf = (days, account) => Math.max(blownDays(days, account).size, 0);
 
+/**
+ * The touched and untouched days apart. Every judge day sits somewhere in the tuning history (skills, a gallery, the goal
+ * regression looked at it), so the baseline's own levels are in-sample on touched days: only relative differences are
+ * reported. `touched` is the list or set of days (PR 3's lesson-days.js touchedDays(window) supplies it); absent, the
+ * status is unknown and the tier is capped. Per subset: the sessions, blows of each arm, risk raised on matched
+ * entries, net $ of each arm and the effect (candidate minus baseline); under screen.minPairs sessions it is insufficient.
+ */
+function touchedOf(touched) {
+  if (touched === undefined || touched === null) return null;
+  const list = touched instanceof Set ? [...touched] : touched;
+  if (!Array.isArray(list) || list.some(d => !ISO.test(String(d)))) refuse('touched: a list or set of session dates (YYYY-MM-DD)');
+  return new Set(list);
+}
+
+function touchedTables(read, account, set) {
+  const min = training().screen.minPairs;
+  const out = {};
+  for (const name of ['touched', 'untouched']) {
+    const isIn = d => set.has(d) === (name === 'touched');
+    let sessions = 0;
+    const blows = { base: 0, cand: 0 };
+    const net = { base: 0, cand: 0 };
+    let riskRaised = 0;
+    for (const r of read) {
+      const bb = blownDays(r.bd, account);
+      const cb = blownDays(r.cd, account);
+      r.bd.forEach((d, i) => {
+        if (!isIn(d.day)) return;
+        sessions += 1;
+        blows.base += bb.has(d.day) ? 1 : 0;
+        blows.cand += cb.has(d.day) ? 1 : 0;
+        net.base += d.net; net.cand += r.cd[i].net;
+      });
+      riskRaised += riskCheck(r.brows.filter(x => isIn(x.day)), r.crows.filter(x => isIn(x.day))).bad.length;
+    }
+    out[name] = { sessions, status: sessions >= min ? 'judged' : 'insufficient', minSessions: min, blows, riskRaised, net: { base: round4(net.base), cand: round4(net.cand) }, effect: round4(net.cand - net.base) };
+  }
+  return out;
+}
+
 const UNKNOWN = 'unknown';
 const SIDES = Object.freeze(['long', 'short']);
 const regimeOf = d => (typeof d.regime === 'string' && d.regime ? d.regime : UNKNOWN);
@@ -304,7 +348,8 @@ function readPair(p, account, reserved, lessonDays) {
 }
 
 function judge(input) {
-  const { pairs, oos = null, reserved, lessonDays } = input || {};
+  const { pairs, oos = null, reserved, lessonDays, touched } = input || {};
+  const touchedSet = touchedOf(touched);
   const account = accountOf(input && input.account);
   if (!Array.isArray(pairs) || !pairs.length) refuse('no paired comparison given');
   const read = pairs.map(p => readPair(p, account, reserved, lessonDays));
@@ -376,9 +421,18 @@ function judge(input) {
   measures.byRegime = tables.byRegime;
   measures.bySide = tables.bySide;
   measures.coverage = coverage;
+  // Touched and untouched days apart: a blow added on the untouched days rejects, and so does raised risk in either subset.
+  const byTouched = touchedSet ? touchedTables(read, account, touchedSet) : null;
+  if (byTouched) {
+    if (byTouched.untouched.blows.cand > byTouched.untouched.blows.base) rejected.push(`(a) ${byTouched.untouched.blows.cand - byTouched.untouched.blows.base} blow(s) added on untouched days (${byTouched.untouched.blows.cand} against ${byTouched.untouched.blows.base}): the days nothing was tuned on reject a blow, whatever the total`);
+    for (const k of ['touched', 'untouched']) if (byTouched[k].riskRaised) rejected.push(`(a) risk raised on ${k} days (${byTouched[k].riskRaised} matched entr${byTouched[k].riskRaised === 1 ? 'y' : 'ies'})`);
+  }
+  coverage.touched = byTouched ? { status: 'given', touchedSessions: byTouched.touched.sessions, untouchedSessions: byTouched.untouched.sessions } : { status: 'unknown' };
+  measures.byTouched = byTouched;
+  measures.coverage = coverage;
   const verdict = (tier, accepted, extra = []) => {
     if (measures.leading && measures.leading.gain && tier !== 'improves' && tier !== 'promotable-evidence') { measures.leading.leadingOnly = true; extra.push('(d) trends caught, share kept or chop avoided improved: leading only, not an improvement without the attempts or the net $'); }
-    return { accepted, tier, reasons: [...rejected, ...extra, ...reasons], measures, byRegime: tables.byRegime, bySide: tables.bySide, coverage };
+    return { accepted, tier, reasons: [...rejected, ...extra, ...reasons], measures, byRegime: tables.byRegime, bySide: tables.bySide, byTouched, coverage };
   };
   if (rejected.length) return verdict('none', false);
   if (sessions < T.screenMinSessions) return verdict('none', false, [`no claim: ${sessions} paired session(s), under the screen's minimum of ${T.screenMinSessions}`]);
@@ -398,7 +452,10 @@ function judge(input) {
     }
   }
   if (!(net.cand > net.base)) breadth.push('the total net $ is not positive against the baseline');
-  const screen = [`no harm seen on ${sessions} paired session(s) of ${read.length} window(s): blows not up, risk not raised, net $ and drawdown not worse`];
+  if (!byTouched) breadth.push('touched status unknown (no `touched` days given): every judge day may be in-sample');
+  else if (byTouched.untouched.status !== 'judged') breadth.push(`untouched subset too small to tell (${byTouched.untouched.sessions} session(s), under ${byTouched.untouched.minSessions})`);
+  else if (byTouched.untouched.effect < 0) breadth.push(`net $ is worse on the untouched days (${byTouched.untouched.effect})`);
+  const screen = [...(byTouched ? ['touched days make the baseline\'s levels in-sample: only relative differences (candidate minus baseline) are reported, never absolute pass rate or dollars as a result'] : []), `no harm seen on ${sessions} paired session(s) of ${read.length} window(s): blows not up, risk not raised, net $ and drawdown not worse`];
   const short = read.filter(r => r.bd.length < T.fullDaySessions);
   if (short.length) reasons.push(`(b) ${short.map(r => `${r.label} has ${r.bd.length} day(s)`).join(', ')}, under the keep rule's ${T.fullDaySessions} day window (${training().keepRule.minBlocks + 1} x the account's ${account.sessions} sessions): at most a screen`);
   else if (diagnostic) reasons.push('(b) a diagnostic score (setup-focused): never an improvement');
@@ -429,6 +486,8 @@ function verdictText(v) {
   lines.push(`  (b) attempts: ${m.attempts.given ? m.attempts.windows.map(w => `${w.label} ${w.attempts} real attempt(s) over ${w.days} day(s)`).join('; ') : 'not given'}${m.attempts.keepRule ? `, keep rule ${m.attempts.keepRule}` : ''}`);
   lines.push(`  (c) net $ base ${m.net.base} / candidate ${m.net.cand}; max drawdown base ${m.drawdown.base} / candidate ${m.drawdown.cand} (${f(m.drawdown.candShareOfMaxLoss)} of the max loss)`);
   if (m.leading) lines.push(`  (d) trends caught ${m.leading.trendsCaught.base} / ${m.leading.trendsCaught.cand} of ${m.leading.legs}; share kept ${f(m.leading.shareKept.base)} / ${f(m.leading.shareKept.cand)}; chop entries ${m.leading.chopEntries.base} / ${m.leading.chopEntries.cand}${m.leading.judged ? '' : ' (not judged: too few legs)'}`);
+  if (m.byTouched) lines.push(`  (touched) touched ${m.byTouched.touched.sessions} session(s), effect ${m.byTouched.touched.effect}; untouched ${m.byTouched.untouched.sessions} session(s) (${m.byTouched.untouched.status}), effect ${m.byTouched.untouched.effect}, blows ${m.byTouched.untouched.blows.base} / ${m.byTouched.untouched.blows.cand}; levels on touched days are in-sample`);
+  else lines.push('  (touched) status unknown: no touched days given');
   if (m.fourOutcomes) lines.push(`  (e) four outcomes (diagnostic only) base ${JSON.stringify(m.fourOutcomes.base)} / candidate ${JSON.stringify(m.fourOutcomes.cand)}`);
   return lines.join('\n');
 }

@@ -64,12 +64,12 @@ function pair(n, { base = {}, cand = {}, m, label = 'w0' } = {}) {
   const days = b.days.map(d => d.day);
   return { label, window: { from: days[0], to: endOf(days) }, base: b, cand: c, ...(m ? { mc: m } : {}) };
 }
-const run = (pairs, extra = {}) => A.accept({ pairs: Array.isArray(pairs) ? pairs : [pairs], account: ACCOUNT, ...extra });
+const run = (pairs, extra = {}) => A.accept({ pairs: Array.isArray(pairs) ? pairs : [pairs], account: ACCOUNT, touched: [], ...extra });
 const GATE_OK = { attempts: 40, passed: 20, blown: 0, ess: 24, months: { '2025-01': { blown: 0 }, '2025-02': { blown: 0 } } };
 
 test('shape of the verdict: { accepted, tier, reasons, measures }, and the tiers are the ladder', () => {
   const v = run(pair(12));
-  assert.deepStrictEqual(Object.keys(v).sort(), ['accepted', 'bySide', 'byRegime', 'coverage', 'measures', 'reasons', 'tier'].sort());
+  assert.deepStrictEqual(Object.keys(v).sort(), ['accepted', 'bySide', 'byRegime', 'byTouched', 'coverage', 'measures', 'reasons', 'tier'].sort());
   assert.deepStrictEqual([...A.TIERS], ['none', 'no-harm-screen', 'improves', 'promotable-evidence']);
   assert.ok(Array.isArray(v.reasons) && typeof v.accepted === 'boolean' && typeof v.measures === 'object');
 });
@@ -654,4 +654,93 @@ test('the breadth number is config: lessonAcceptance.minHelpedRegimes, pinned to
   try { assert.throws(() => T.load('training', file), /minHelpedRegimes/); } finally { fs.rmSync(file, { force: true }); }
   fs.writeFileSync(file, JSON.stringify(shipped));
   try { assert.strictEqual(T.load('training', file).lessonAcceptance.minHelpedRegimes, 2); } finally { fs.rmSync(file, { force: true }); }
+});
+
+// touched and untouched days (every judge day is somewhere in the tuning history: PR 3's touchedDays(window) supplies the list)
+
+const half = n => daysOf(n).filter((_, i) => i % 2 === 0); // every other day is touched
+
+test('byTouched reports touched and untouched apart: sessions, blows, net, effect, with the untouched count in coverage', () => {
+  const p = full(UP);
+  const v = run(p, { touched: half(90) });
+  assert.deepStrictEqual(Object.keys(v.byTouched), ['touched', 'untouched']);
+  assert.strictEqual(v.byTouched.touched.sessions, 45);
+  assert.strictEqual(v.byTouched.untouched.sessions, 45);
+  assert.deepStrictEqual(v.byTouched.untouched.net, { base: 4500, cand: 5400 });
+  assert.strictEqual(v.byTouched.untouched.effect, 900);
+  assert.deepStrictEqual(v.byTouched.untouched.blows, { base: 0, cand: 0 });
+  assert.strictEqual(v.byTouched.untouched.status, 'judged');
+  assert.strictEqual(v.coverage.touched.untouchedSessions, 45);
+  assert.deepStrictEqual(v.measures.byTouched, v.byTouched);
+  assert.strictEqual(v.tier, 'improves', v.reasons.join('; '));
+  assert.match(v.reasons.join(' '), /touched days make the baseline's levels in-sample: only relative differences/);
+  assert.deepStrictEqual(run(p, { touched: new Set(half(90)) }), v);
+});
+
+test('a candidate that helps on touched days but adds a blow on an untouched day is rejected, whatever the total', () => {
+  const t = half(90);
+  const blown = daysOf(90).findIndex(d => !t.includes(d)); // an untouched day
+  const p = full({ net: 130, blownDays: [blown] });
+  const v = run(p, { touched: t });
+  assert.strictEqual(v.accepted, false);
+  assert.strictEqual(v.tier, 'none');
+  assert.match(v.reasons.join(' '), /blow\(s\) added on untouched days/);
+  assert.strictEqual(v.byTouched.untouched.blows.cand, 1);
+});
+
+test('raised risk on a matched entry rejects in either subset, named', () => {
+  const t = half(90);
+  for (const idx of [0, 1]) { // day 0 is touched, day 1 untouched
+    const p = full(UP);
+    p.cand.ledger.rows[idx] = { ...p.cand.ledger.rows[idx], size: 5, risk: 100 };
+    const v = run(p, { touched: t });
+    assert.strictEqual(v.accepted, false);
+    assert.match(v.reasons.join(' '), new RegExp(`risk raised on ${idx ? 'untouched' : 'touched'} days`));
+  }
+});
+
+test('a candidate that helps only on touched days is capped at no-harm-screen: the untouched effect must not be negative', () => {
+  const t = half(90);
+  const nets = daysOf(90).map(d => (t.includes(d) ? 220 : 90));
+  const v = run(full({ nets }), { touched: t });
+  assert.strictEqual(v.tier, 'no-harm-screen');
+  assert.match(v.reasons.join(' '), /net \$ is worse on the untouched days \(-450\)/);
+  assert.strictEqual(v.byTouched.untouched.effect, -450);
+});
+
+test('an untouched subset under screen.minPairs is too small to tell: capped at no-harm-screen, with its count', () => {
+  const t = daysOf(90).slice(0, 85);
+  const v = run(full(UP), { touched: t });
+  assert.strictEqual(v.byTouched.untouched.sessions, 5);
+  assert.strictEqual(v.byTouched.untouched.status, 'insufficient');
+  assert.strictEqual(v.tier, 'no-harm-screen');
+  assert.match(v.reasons.join(' '), /untouched subset too small to tell \(5 session\(s\), under 10\)/);
+  // a blow on the thin untouched subset still rejects
+  const w = run(full({ blownDays: [88] }), { touched: t });
+  assert.strictEqual(w.accepted, false);
+});
+
+test('touched not given: touched status unknown, capped at no-harm-screen, no table', () => {
+  const v = run(full(UP), { touched: undefined });
+  assert.strictEqual(v.tier, 'no-harm-screen');
+  assert.strictEqual(v.byTouched, null);
+  assert.strictEqual(v.coverage.touched.status, 'unknown');
+  assert.match(v.reasons.join(' '), /touched status unknown/);
+});
+
+test('every day touched is an empty untouched subset: too small to tell; an unreadable touched input refuses', () => {
+  const v = run(full(UP), { touched: daysOf(90) });
+  assert.strictEqual(v.byTouched.untouched.sessions, 0);
+  assert.strictEqual(v.tier, 'no-harm-screen');
+  for (const bad of ['2021-09-01', [5], ['not-a-day'], {}]) {
+    const x = run(full(UP), { touched: bad });
+    assert.strictEqual(x.accepted, false, JSON.stringify(bad));
+    assert.match(x.reasons.join(' '), /refused.*touched/);
+  }
+});
+
+test('the touched numbers are config: the untouched minimum is the screen\'s', () => {
+  const v = run(pair(12), { touched: [] });
+  assert.strictEqual(v.byTouched.untouched.minSessions, training().screen.minPairs);
+  assert.match(A.verdictText(run(full(UP), { touched: half(90) })), /\(touched\) .* untouched 45 session/);
 });

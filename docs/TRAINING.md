@@ -2582,6 +2582,18 @@ in at least two judged regimes and in both sides, and a positive total; a
 candidate that helps one regime or one side is a screen and the reasons say
 which.
 
+**Touched and untouched days.** Every judge day sits somewhere in the tuning
+history (skills, a gallery and the goal regression looked at it), so the
+baseline's own levels there are in-sample. The input names the touched days
+(`touched`; `lesson-days.js` `touchedDays(window)` supplies them once it
+merges) and the verdict's `byTouched` reports each subset apart, as relative
+differences (candidate minus baseline) only. A blow added on the untouched
+days rejects, and so does raised risk on matched entries in either subset.
+`improves` needs an untouched subset of at least `screen.minPairs` sessions
+with no negative net effect; smaller, or `touched` not given, the verdict says
+"untouched subset too small to tell" or "touched status unknown" and stays a
+screen.
+
 The claims ladder (every number is config, `screen.minPairs` and
 `keepRule.minBlocks`; nothing is stated in code): `none` under the screen's
 minimum of paired sessions; `no-harm-screen` with no harm seen (may be shown
