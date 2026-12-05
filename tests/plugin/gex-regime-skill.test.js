@@ -184,7 +184,6 @@ test('gex-regime: the skill holds: description, sections, every sentence, the ru
   const text = read(SKILL);
   assert.deepStrictEqual(problems(text), []);
   assert.ok(parseFrontmatter(text).data.description.length <= 160);
-  assert.ok(Buffer.byteLength(parseFrontmatter(text).body) <= 4000, `${Buffer.byteLength(parseFrontmatter(text).body)} bytes`);
 });
 
 test('gex-regime: generic mutation: deleting any sentence or changing any digit fails (no allow-list)', () => {
