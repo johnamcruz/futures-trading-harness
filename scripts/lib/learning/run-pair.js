@@ -126,14 +126,14 @@ function readArm(side, label, { account, window, deps }) {
   const stray = [...new Set(ledger.rows.map(r => r.day).filter(d => !days.includes(d)))];
   if (stray.length) refuse('days', `${label} run ${side.runId} has trades on ${stray.length} day(s) it did not record (first ${stray[0]})`, { run: side.runId, days: stray });
   const costless = [...new Set(ledger.rows.filter(r => r.costMissing).map(r => r.day))];
-  if (costless.length) refuse('reconcile', `${label} run ${side.runId}: the broker reported no cost for trades on ${costless.length} day(s) (${costless.slice(0, 3).join(', ')}): the day net would be without it, so it is not estimated`, { run: side.runId, days: costless, missing: 'costs' });
+  if (costless.length) refuse('reconcile', `${label} run ${side.runId}: the broker reported no cost for trades on ${costless.length} day(s) (first ${costless[0]}): the day net would be without it, so it is not estimated`, { run: side.runId, days: costless, missing: 'costs' });
   // One ledger: a day's net is the sum of its rows; it must also be the run's own account record's day P&L, to the cent.
   const net = new Map(days.map(d => [d, round4(sum(ledger.rows.filter(r => r.day === d).map(r => r.net)))]));
   if (record && Array.isArray(record.days)) {
     const own = new Map(record.days.map(d => [d.day, d.pnl]));
     const off = days.filter(d => own.has(d) && cents(own.get(d)) !== cents(net.get(d))).map(d => ({ day: d, ledger: net.get(d), record: own.get(d) }));
     const absent = days.filter(d => !own.has(d) && net.get(d) !== 0);
-    if (off.length || absent.length) refuse('reconcile', `${label} run ${side.runId}: the ledger does not reconcile with the run's own day P&L on ${[...off.map(x => x.day), ...absent].sort().slice(0, 3).join(', ')}${off.length + absent.length > 3 ? ' ...' : ''}: not estimated`, { run: side.runId, differs: off, absent });
+    if (off.length || absent.length) refuse('reconcile', `${label} run ${side.runId}: the ledger does not reconcile with the run's own day P&L on ${off.length + absent.length} day(s), first ${[...off.map(x => x.day), ...absent].sort()[0]}: not estimated`, { run: side.runId, differs: off, absent });
   }
   const blownDays = new Set();
   if (record && isObj(record.snapshot) && isObj(record.snapshot.summary) && record.snapshot.summary.status === 'blown' && record.snapshot.day) blownDays.add(record.snapshot.day);

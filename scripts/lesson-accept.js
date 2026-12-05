@@ -54,8 +54,9 @@ function parse(argv) {
       i += 1;
     } else throw new Error(`unknown argument ${a} (${USAGE})`);
   }
-  const runs = [opts.base, opts.cand, opts.window].filter(x => x !== undefined).length;
-  if (!opts.account || (opts.input !== undefined) === (runs > 0) || (runs > 0 && runs < 3)) throw new Error(USAGE);
+  const mode = [opts.base, opts.cand, opts.window];
+  const runs = mode.filter(x => x !== undefined).length;
+  if (!opts.account || (opts.input !== undefined) === (runs > 0) || (runs > 0 && runs < mode.length)) throw new Error(USAGE);
   if (opts.input === undefined && !/^\d{4}-\d{2}-\d{2}\.\.\d{4}-\d{2}-\d{2}$/.test(opts.window)) throw new Error(`--window: <from>..<to> session dates (${USAGE})`);
   if (opts.input !== undefined && (opts.oos !== undefined || opts.field !== undefined)) throw new Error(`--oos and --field go with --base/--cand (${USAGE})`);
   return opts;

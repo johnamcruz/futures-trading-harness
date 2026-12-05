@@ -180,7 +180,9 @@ test('report only: no gate, sizing, exit, screen or prompt module imports the le
     else if (e.name.endsWith('.js') && /require\(\s*['"][^'"]*\br-ledger['"]\s*\)/.test(fs.readFileSync(p, 'utf8'))) importers.push(path.relative(ROOT, p));
   });
   walk(path.join(ROOT, 'scripts'));
-  assert.deepStrictEqual(importers, ['scripts/r-ledger.js']);
+  // The lesson judge's run-pair loader (learning/run-pair.js) builds its day nets and rows from the ledger: a report's input
+  // (the judge is a report for the loop and a person: nothing that trades reads it).
+  assert.deepStrictEqual(importers, ['scripts/lib/learning/run-pair.js', 'scripts/r-ledger.js']);
 });
 
 test('a cost missing on the opening fill flags the trade too', () => {
