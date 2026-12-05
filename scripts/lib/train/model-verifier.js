@@ -218,9 +218,9 @@ function decisionChecks(label, name, m, why, rule, rejected, open) {
 
 /**
  * The keep rule (the module head). windows: [{ label, mc (pairRuns' result), adherence, reads, readsWhy? }].
- * heldOut: a diagnostic score never judges there.
+ * heldOut: a diagnostic score never judges there. decisions (default true): false skips (d), the decision measures.
  */
-function decide(windows, { rule = DECISION_RULE, heldOut = false } = {}) {
+function decide(windows, { rule = DECISION_RULE, heldOut = false, decisions = true } = {}) {
   if (!Array.isArray(windows) || !windows.length) return { verdict: 'inconclusive', reasons: ['no window was scored'], diagnostic: false, pooled: null };
   const rejected = [];
   const open = [];
@@ -250,8 +250,11 @@ function decide(windows, { rule = DECISION_RULE, heldOut = false } = {}) {
       if (days.hi !== null && days.hi !== undefined && days.hi < 0) rejected.push(`(c) ${w.label}: median days to pass significantly more on the real attempts (champion minus challenger ${span(days)})`);
     }
     // (d) the decision measures, not significantly worse, on enough paired decisions.
-    decisionChecks(w.label, 'process adherence', w.adherence, null, rule, rejected, open);
-    decisionChecks(w.label, 'correct-read rate', w.reads, w.readsWhy, rule, rejected, open);
+    // decisions: false reads the attempts only (the lessons' judge, learning/lesson-acceptance.js: the decision counts are diagnostics there).
+    if (decisions) {
+      decisionChecks(w.label, 'process adherence', w.adherence, null, rule, rejected, open);
+      decisionChecks(w.label, 'correct-read rate', w.reads, w.readsWhy, rule, rejected, open);
+    }
   }
   if (rejected.length) return { verdict: 'rejected', reasons: rejected, diagnostic, pooled: null };
   if (heldOut && diagnostic) open.push('a diagnostic score (setup-focused) never judges held-out months and never promotes: only full-day runs');

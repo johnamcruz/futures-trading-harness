@@ -153,4 +153,4 @@ function accountLimits(account, symbols) {
   };
 }
 
-module.exports = { KEYS, accountDirs, validateAccount, loadAccountFile, loadAccounts, accountNamed, feePerSide, requireFee, accountLimits };
+module.exports = { KEYS, MAX_LOSS_MODES, accountDirs, validateAccount, loadAccountFile, loadAccounts, accountNamed, feePerSide, requireFee, accountLimits };

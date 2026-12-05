@@ -56,6 +56,15 @@ test('the keep rule: a challenger that passes more on the real attempts, zero bl
   assert.deepStrictEqual({ ...MV.KEEP_RULE }, { maxChallengerBlows: 0, level: 0.9, primary: 'passRate', minBlocks: 2, minOverlap: 0.5 });
 });
 
+test('decide with decisions: false reads the attempts only: worse or unmeasured decision counts neither reject nor block (the lessons\' judge)', () => {
+  const worse = MV.adherence(decisions(many(30, 'right')), decisions(many(30, 'wrong')));
+  assert.strictEqual(MV.decide([win(mc(BETTER), { adherence: worse })]).verdict, 'rejected');
+  assert.strictEqual(MV.decide([win(mc(BETTER), { adherence: worse })], { decisions: false }).verdict, 'kept');
+  assert.strictEqual(MV.decide([{ label: 'w0', mc: mc(BETTER) }]).verdict, 'inconclusive');
+  assert.strictEqual(MV.decide([{ label: 'w0', mc: mc(BETTER) }], { decisions: false }).verdict, 'kept');
+  assert.strictEqual(MV.decide([{ label: 'w0', mc: mc({ ...BETTER, blowsB: 1 }) }], { decisions: false }).verdict, 'rejected');
+});
+
 test('(a) a challenger that adds return but adds a blow is rejected, whatever it gains', () => {
   for (const blowsB of [1, 7]) {
     const v = MV.decide([win(mc({ ...BETTER, blowsB }))]);

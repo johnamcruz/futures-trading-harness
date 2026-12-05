@@ -1,0 +1,86 @@
+'use strict';
+
+// scripts/lesson-accept.js: the acceptance function on a pairs file, the account read from its file.
+
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs');
+const path = require('path');
+const { spawnSync } = require('child_process');
+const { tmpDir, TEST_ACCOUNTS } = require('../helpers');
+
+const ENV = { ...process.env, FTH_ACCOUNTS_DIRS: TEST_ACCOUNTS, HOME: tmpDir(), FTH_HOME: tmpDir() };
+const CLI = path.join(__dirname, '..', '..', 'scripts', 'lesson-accept.js');
+const days = ['2023-02-01', '2023-02-02', '2023-02-03', '2023-02-06', '2023-02-07', '2023-02-08', '2023-02-09', '2023-02-10', '2023-02-13', '2023-02-14']; // judge-1's sessions (the exchange calendar's)
+const arm = (net, blown = false) => ({
+  days: days.map(day => ({ day, net, blown })),
+  ledger: { rows: days.map(day => ({ entryAt: `${day}T14:10:00.000Z`, exitAt: `${day}T15:00:00.000Z`, day, contractId: 'MNQ', side: 'long', size: 3, stopTicks: 40, riskPerContract: 20, risk: 60, net })), invalid: [], open: [] },
+});
+const run = (input, extra = []) => {
+  const file = path.join(tmpDir(), 'pairs.json');
+  fs.writeFileSync(file, JSON.stringify(input));
+  return spawnSync(process.execPath, [CLI, '--input', file, '--account', 'test_100k', ...extra], { encoding: 'utf8', env: ENV });
+};
+const pairOf = (cand) => ({ pairs: [{ label: 'w', window: { from: days[0], to: '2023-02-15' }, base: arm(100), cand }] });
+
+test('an accepted screen exits 0 and prints the tier and the figures', () => {
+  const r = run(pairOf(arm(120)));
+  assert.strictEqual(r.status, 0, r.stderr + r.stdout);
+  assert.match(r.stdout, /^ACCEPTED: tier no-harm-screen/);
+  assert.match(r.stdout, /\(c\) net \$ base 1000 \/ candidate 1200/);
+});
+
+test('a blow exits 1 with the veto; --json prints the verdict object', () => {
+  const r = run(pairOf(arm(500, true)), ['--json']);
+  assert.strictEqual(r.status, 1);
+  const v = JSON.parse(r.stdout);
+  assert.strictEqual(v.accepted, false);
+  assert.strictEqual(v.tier, 'none');
+  assert.match(v.reasons[0], /blow/);
+});
+
+test('a refused input (a sealed window) exits 1; a bad argument, a missing account or an unreadable file exits 1 with the reason on stderr', () => {
+  const sealed = pairOf(arm(100));
+  sealed.pairs[0].window = { from: '2025-03-03', to: '2025-03-20' };
+  const r = run(sealed);
+  assert.strictEqual(r.status, 1);
+  assert.match(r.stdout, /refused/);
+  const usage = spawnSync(process.execPath, [CLI], { encoding: 'utf8', env: ENV });
+  assert.strictEqual(usage.status, 1);
+  assert.match(usage.stderr, /^lesson-accept: usage:/);
+  assert.strictEqual(spawnSync(process.execPath, [CLI, '--input', '/nonexistent.json', '--account', 'test_100k'], { encoding: 'utf8', env: ENV }).status, 1);
+  const file = path.join(tmpDir(), 'p.json');
+  fs.writeFileSync(file, JSON.stringify(pairOf(arm(100))));
+  assert.strictEqual(spawnSync(process.execPath, [CLI, '--input', file, '--account', 'nope'], { encoding: 'utf8', env: ENV }).status, 1);
+  assert.strictEqual(spawnSync(process.execPath, [CLI, '--input', file, '--account', 'test_100k', '--bogus'], { encoding: 'utf8', env: ENV }).status, 1);
+});
+
+test('only the pairs are read from the file: touched, reserved and lessonDays in it are ignored; the schedule adapter is wired', () => {
+  const r = run({ ...pairOf(arm(120)), touched: ['2023-02-01'], reserved: [], lessonDays: ['2023-02-01'] });
+  assert.strictEqual(r.status, 0, r.stderr + r.stdout);
+  assert.doesNotMatch(r.stdout, /status unknown/);
+  assert.match(r.stdout, /schedule adapter/);
+  const j = JSON.parse(run(pairOf(arm(120)), ['--json']).stdout);
+  assert.strictEqual(j.coverage.era.schedule, 'adapter');
+  assert.ok(j.byTouched, 'the touched days come from lesson-days.js');
+  const LD = require('../../scripts/lib/learning/lesson-days');
+  const w = { from: days[0], to: '2023-02-15' };
+  const strong = LD.touchedDays(w, { strength: 'strong' }).length;
+  assert.notStrictEqual(strong, LD.touchedDays(w, { strength: 'any' }).length, 'the fixture window tells strong from any');
+  assert.strictEqual(j.byTouched.touched.sessions, strong, 'the judge\'s touched days are the strong touches');
+  assert.ok(!j.reasons.some(x => /provenance unavailable/.test(x)));
+});
+
+test('a window in the teach range is refused by the adapter: not a judging window', () => {
+  const learn = pairOf(arm(120));
+  learn.pairs[0].window = { from: '2021-09-01', to: '2021-09-15' };
+  const r = run(learn);
+  assert.strictEqual(r.status, 1);
+  assert.match(r.stdout, /not a judging window/);
+});
+
+test('an oos result is verified against the look ledger: with no ledger the run fails with the reason on stderr', () => {
+  const r = run({ ...pairOf(arm(120)), oos: { lookId: 'ev1', attempts: 40, passed: 20, blown: 0, ess: 24, months: {} } });
+  assert.strictEqual(r.status, 1);
+  assert.match(r.stderr, /no ledger/);
+});
