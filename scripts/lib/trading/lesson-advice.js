@@ -168,7 +168,26 @@ const badValueTags = e => tagsOf(e).filter(t => tagClass(t) === 'badvalue');
  */
 function reviewTagView(entries) {
   const keep = t => /^paper$/i.test(t) || isAllowedLessonTag(t);
-  return (Array.isArray(entries) ? entries : []).filter(e => e && e.kind === 'review').map(e => ({ ts: e.ts, kind: 'review', contractId: e.contractId, orderId: e.orderId, tags: tagsOf(e).filter(keep) }));
+  return (Array.isArray(entries) ? entries : []).filter(e => e && e.kind === 'review').map(e => ({ kind: 'review', ...entryFacts(e), tags: tagsOf(e).filter(keep) }));
+}
+
+const TIMESTAMP = /^(?=.{16,40}$)\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,6})?)?(?:Z|[+-]\d{2}:?\d{2})$/;
+const BROKER_ID = /^(?=.{1,24}$)[A-Z0-9]+(?:\.[A-Z0-9]+){1,5}$/;
+/**
+ * The facts of an entry a trader may see: its time, its contract and its order id, each only in the form of its own kind of
+ * value. They are a model's to write too (journal_add takes a contractId): a contract shows only as a standard name (MNQ,
+ * NQ:2026-03) or an uppercase dotted broker id up to 24 characters, an order id as an integer, a time as a timestamp;
+ * anything else is left out (the entry's tags stay). The one sanitiser: the tags view of every surface uses it.
+ */
+function entryFacts(e) {
+  const x = e || {};
+  const c = x.contractId;
+  const contract = typeof c === 'string' && (BROKER_ID.test(c) || require('../broker/translator').isStandardName(c));
+  return {
+    ...(typeof x.ts === 'string' && TIMESTAMP.test(x.ts) ? { ts: x.ts } : {}),
+    ...(contract ? { contractId: c } : {}),
+    ...(Number.isInteger(x.orderId) ? { orderId: x.orderId } : {}),
+  };
 }
 
 /** The human CLI's label: the vocabulary's reason, else the text screen's pattern (a lesson that states an exit or size steer). */
@@ -272,4 +291,4 @@ function adviceText(entry, record = null, { prose = false } = {}) {
   return prose ? `${head}: advice, weigh it: ${text(entry)}` : `${head}: ${tagsOf(entry).filter(t => tagClass(t) === 'content').join(', ')}`;
 }
 
-module.exports = { lessonDay, scopedLessons, scopedLessonsAll, leftOutLessons, leftOutReason, humanReason, isExitLesson, tagClass, isAllowedMistake, isAllowedLessonTag, isKnownSetup, isKnownRegime, badValueTags, withEnv, reviewTagView, screenText, SCREEN, TAUGHT_MISTAKES, DECISIONS, READS_ALLOWED, sidesIn, lessonSide, lessonDirection, isBroad, lessonRecord, adviceText };
+module.exports = { lessonDay, scopedLessons, scopedLessonsAll, leftOutLessons, leftOutReason, humanReason, isExitLesson, tagClass, isAllowedMistake, isAllowedLessonTag, isKnownSetup, isKnownRegime, badValueTags, withEnv, reviewTagView, entryFacts, screenText, SCREEN, TAUGHT_MISTAKES, DECISIONS, READS_ALLOWED, sidesIn, lessonSide, lessonDirection, isBroad, lessonRecord, adviceText };

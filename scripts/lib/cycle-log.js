@@ -49,6 +49,7 @@
 const fs = require('fs');
 const path = require('path');
 const { tradingDayKey } = require('./trading/clock');
+const PRIVATE = require('./private-logs');
 const { stopLines } = require('./trading/stop-line');
 const { REQUIRED_FOR_ENTRY, REQUIRED_FOR_COMPOSED, REQUIRED_AT_ENTRY, skillName } = require('./trading/skills-loaded');
 const { cycleFactChecks } = require('./trading/fact-claims');
@@ -289,6 +290,14 @@ const promptFormatOf = doc => (doc && typeof doc.promptFormat === 'string' && do
 function writeCycleLog(home, { at = new Date(), env = null, action, harness, prompt, context = null, argv = [], output = '', result = null, reportedResult = null, resultNote = null, ok = null, timedOut = false, durationMs = null, transcript = null, roleSkills = null, headPrompt = null, timing = null, desk = null, entry = null, overlap = null }) {
   const { cycleAt, laneBars } = cycleClock(env, at);
   const day = tradingDayKey(cycleAt);
+  // The end-of-day run's result line carries the reviewers' words (its reason): logs/ keeps its outcome word only, the full line
+  // goes with the transcript under <home>/private/ (private-logs.js).
+  const full = { result, reportedResult, resultNote };
+  if (PRIVATE.keepsPrivate(action)) {
+    result = PRIVATE.outcomeLine(result);
+    reportedResult = reportedResult ? PRIVATE.outcomeLine(reportedResult) : null;
+    resultNote = null;
+  }
   // The head trader's embedded skills as the runner attested them (FTH_HEAD_PROMPT; the gate checks them per entry).
   const att = headPrompt ? require('./head-prompt').parseAttestation(headPrompt) : null;
   // `env`: the cycle's environment (cycle-run.js), whose gate log holds the orders the cycle's calls sent through the
@@ -345,7 +354,7 @@ function writeCycleLog(home, { at = new Date(), env = null, action, harness, pro
   let file = path.join(dir, `${stamp}-${action}.json`);
   try {
     fs.mkdirSync(dir, { recursive: true });
-    const body = JSON.stringify({
+    const record = {
       // result: the line as scored (autotrader.js scoreRun); reportedResult: the agent's own, when scored otherwise;
       // resultNote: why (scored otherwise, or the line taken from an earlier message: the final message had none).
       at: at.toISOString(), cycleAt: cycleAt.toISOString(), action, harness, promptFormat: PROMPT_FORMAT, ok, timedOut, durationMs, result, ...(reportedResult ? { reportedResult } : {}), ...(resultNote ? { resultNote } : {}), summary, factCheck, ...(timing ? { timing } : {}), ...(desk ? { desk } : {}), ...(entry ? { entry } : {}), ...(overlap ? { overlap } : {}),
@@ -354,7 +363,10 @@ function writeCycleLog(home, { at = new Date(), env = null, action, harness, pro
       ...(confluenceRead ? { confluenceRead } : {}),
       // context: what the prompt was built from (runner.js), so a line can be checked against its inputs.
       prompt, context, argv: argv.map(a => (a === prompt ? '<prompt>' : a)), transcript: output,
-    }, null, 2);
+    };
+    // The end-of-day run's transcript holds the reviewers' words: the full record goes under <home>/private/ (private-logs.js),
+    // the one in logs/ keeps everything but the transcript.
+    const body = JSON.stringify(PRIVATE.keepsPrivate(action) ? { ...record, transcript: PRIVATE.MOVED } : record, null, 2);
     // A time run again (a replayed decision time retried) keeps the earlier record: the next free name, taken
     // atomically (exclusive create), so two writers never share one.
     for (let n = 2; ; n += 1) {
@@ -366,6 +378,8 @@ function writeCycleLog(home, { at = new Date(), env = null, action, harness, pro
         file = path.join(dir, `${stamp}-${action}-${n}.json`);
       }
     }
+    // Best effort: the index below is written whether or not the private copy is.
+    if (PRIVATE.keepsPrivate(action)) PRIVATE.writePrivate(home, PRIVATE.privateCycleFile(home, file), JSON.stringify({ ...record, ...(full.result ? { result: full.result } : {}), ...(full.reportedResult ? { reportedResult: full.reportedResult } : {}), ...(full.resultNote ? { resultNote: full.resultNote } : {}) }, null, 2));
     fs.appendFileSync(path.join(home, 'logs', `cycles-${day}.jsonl`), `${JSON.stringify({
       at: at.toISOString(), cycleAt: cycleAt.toISOString(), action, harness, promptFormat: PROMPT_FORMAT, ok, timedOut, durationMs, result, ...(reportedResult ? { reportedResult } : {}), ...(resultNote ? { resultNote } : {}), file,
       promptChars: String(prompt || '').length, ...summary, commands: summary.commands.length,
