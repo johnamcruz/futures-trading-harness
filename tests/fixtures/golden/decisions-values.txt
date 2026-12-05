@@ -1,6 +1,7 @@
 MNQ 3m: the field values of the strategies that read fields, from bar 100
 ext_reader: every bar's values sha256:5b2c8b8a520eab61
 fx_value_area: every bar's values sha256:d69b14ef8be2b839
+level_flow: every bar's values sha256:8213437db47184ec
 2026-04-23T03:18:00.000Z ext_reader short field("ext.a")=-0.6, field("ext.a")[1]=-0.1, field("ext.b.flag")=0
 2026-04-23T03:30:00.000Z ext_reader short field("ext.a")=-0.5, field("ext.a")[1]=0, field("ext.b.flag")=0
 2026-04-23T05:24:00.000Z ext_reader short field("ext.a")=-0.6, field("ext.a")[1]=-0.1, field("ext.b.flag")=0

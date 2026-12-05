@@ -48,7 +48,8 @@ test('the fifteen are retired: no folder ships them, the policies list none of t
   }
   // prop_portfolio ships (active, valid, listing the trade lifecycle and the setup it cites), the trade lifecycle
   // (signal: composed) and that setup, momentum_continuation (2026-10-28: a new name, never a retired one).
-  assert.deepStrictEqual(SHIPPED.map(s => s.name), ['momentum_continuation', 'prop_portfolio', 'trade_lifecycle']);
+  assert.deepStrictEqual(SHIPPED.map(s => s.name), ['level_flow', 'momentum_continuation', 'prop_portfolio', 'trade_lifecycle']);
+  assert.strictEqual(retiredNote('level_flow'), '', 'the playbook setup (2026-12-05): a new name, never a retired one');
   assert.strictEqual(retiredNote('momentum_continuation'), '');
   assert.strictEqual(retiredNote('prop_portfolio'), '', 'a shipped strategy is not retired');
   assert.strictEqual(retiredNote('fx_orb'), '', 'a fixture under another name is not retired');

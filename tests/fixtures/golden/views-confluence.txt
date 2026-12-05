@@ -1,6 +1,6 @@
 === MNQ 3m bar 589 (opened 2026-04-24T04:45:00.000Z) ===
 --- strategies_scan (the runner's, compact) ---
-Scan of MNQ on the last closed bar (opened 2026-04-24T04:45:00.000Z): 12 strategies, 2 candidates. Regime transition. Trend 4h range, 1h range, 15m range.
+Scan of MNQ on the last closed bar (opened 2026-04-24T04:45:00.000Z): 13 strategies, 2 candidates. Regime transition. Trend 4h range, 1h range, 15m range.
 Candidates:
   fx_break long | active, 3m, rules, mtf trend | entryRef 27053.75, stop 5.1285 pts = 21 ticks ($10.50/MNQ contract), minRR 1.5, exit: trail from 2R giving back 0.5R | with: fx_cross; against: none
   fx_cross long | active, 3m, rules, mtf trend | entryRef 27053.75, stop 5.1285 pts = 21 ticks ($10.50/MNQ contract), minRR 2, exit: trail from 2R giving back 0.5R | with: fx_break; against: none
@@ -16,6 +16,7 @@ Every strategy (name | status | timeframe | direction | candidate | why not):
   fx_value_area_breakout | active | 3m | - | no | no rule set fired (long: minute_et >= 600, close > prior_vah, close[1] > prior_vah; short: minute_et >= 600, close < prior_val, close[1] < prior_val); outside its sessions
   fx_value_area_reentry | active | 3m | - | no | no rule set fired (long: minute_et >= 573, rth_open < prior_val, prior_vah - close >= 2 * close - 2 * rth_low + 0.5 * atr(20); short: minute_et >= 573, rth_open > prior_vah, close - prior_val >= 2 * rth_high - 2 * close + 0.5 * atr(20)); outside its sessions
   fx_vwap_reclaim | active | 3m | - | no | no rule set fired (long: close crosses_above vwap_rth; short: close crosses_below vwap_rth, close < ema(50)); outside its sessions; regime transition not in its regimes (trend); failed: VWAP distance 1.95 ATR > 1.5
+  level_flow | paper | 3m | - | no | no rule set fired (long: chain_side > 0, minute_et >= 576, close <= htfd_close(15), any(any(htfd_rejected(15, prior_vah) > 0 | htfd_rejected(15, prior_poc) > 0 | htfd_rejected(15, pri…; short: chain_side < 0, minute_et >= 576, close <= htfd_close(15), any(any(htfd_rejected(15, prior_val) < 0 | htfd_rejected(15, prior_poc) < 0 | htfd_rejected(15, pri…, any(field("flow.windows.5.ofiTrade") <= -0.15 | field("flow.rthCvd") < field("flow.rthCvd")[10] | f… [field("flow.windows.5.ofiTrade")=0.48, field("flow.rthCvd")=missing, field("flow.rthCvd")[10]=missing, field("flow.stackedSell")=missing, field("flow.largeSell")=missing, field("flow.largeBuy")=missing], field("flow.windows.5.ofiTrade") < 0.15 [+1 more]); outside its sessions
   momentum_continuation | active | 3m | - | no | no rule set fired (long: chain_side > 0, minute_et >= 576; short: chain_side < 0, htfd_momentum(3) < 0, minute_et >= 576); outside its sessions
   prop_portfolio | active | - | - | no | a policy strategy: its setups are the trade_lifecycle compose records (order_plan sizes each), which may cite momentum_continuation
 One strategy's full result: name; every strategy's (large): detail true.
@@ -106,7 +107,7 @@ Detail by timeframe:
   priorProfile: {"poc":26916.5,"vah":27075.25,"val":26843,"hvn":[26916.5,27016,27096.5],"lvn":[26968.5,27030.25,27068,27153.5]}
 === MNQ 3m bar 1244 (opened 2026-04-27T14:30:00.000Z) ===
 --- strategies_scan (the runner's, compact) ---
-Scan of MNQ on the last closed bar (opened 2026-04-27T14:30:00.000Z): 12 strategies, 3 candidates. Regime trend-down. Trend 4h range, 1h range, 15m down, prevailing 15m down.
+Scan of MNQ on the last closed bar (opened 2026-04-27T14:30:00.000Z): 13 strategies, 3 candidates. Regime trend-down. Trend 4h range, 1h range, 15m down, prevailing 15m down.
 Candidates:
   fx_break short | active, 3m, rules, mtf trend | entryRef 27325.5, stop 14.5125 pts = 59 ticks ($29.50/MNQ contract), minRR 1.5, exit: trail from 2R giving back 0.5R | with: fx_orb, momentum_continuation; against: none
   fx_orb short | active, 3m, rules, mtf trend | entryRef 27325.5, stop 14.5125 pts = 59 ticks ($29.50/MNQ contract), minRR 2, exit: trail from 2R giving back 0.5R | with: fx_break, momentum_continuation; against: none
@@ -123,6 +124,7 @@ Every strategy (name | status | timeframe | direction | candidate | why not):
   fx_value_area_breakout | active | 3m | - | no | no rule set fired (long: close > prior_vah, close[1] > prior_vah; short: close < prior_val, close[1] < prior_val)
   fx_value_area_reentry | active | 3m | - | no | no rule set fired (long: rth_open < prior_val, any(close[2] <= prior_val | minute_et <= 573); short: rth_open > prior_vah, any(close[2] >= prior_vah | minute_et <= 573), close - prior_val >= 2 * rth_high - 2 * close + 0.5 * atr(20))
   fx_vwap_reclaim | active | 3m | - | no | no rule set fired (long: close crosses_above vwap_rth, close > ema(50); short: close crosses_below vwap_rth)
+  level_flow | paper | 3m | - | no | no rule set fired (long: chain_side > 0, close >= htfd_close(15), any(any(htfd_rejected(15, prior_vah) > 0 | htfd_rejected(15, prior_poc) > 0 | htfd_rejected(15, pri…, any(field("flow.windows.5.ofiTrade") >= 0.15 | field("flow.rthCvd") > field("flow.rthCvd")[10] | fi… [field("flow.windows.5.ofiTrade")=missing, field("flow.rthCvd")=missing, field("flow.rthCvd")[10]=missing, field("flow.stackedBuy")=missing, field("flow.largeBuy")=missing, field("flow.largeSell")=missing], field("flow.windows.5.ofiTrade") > -0.15 [+1 more]; short: close >= htfd_close(15), any(any(htfd_rejected(15, prior_val) < 0 | htfd_rejected(15, prior_poc) < 0 | htfd_rejected(15, pri…, any(field("flow.windows.5.ofiTrade") <= -0.15 | field("flow.rthCvd") < field("flow.rthCvd")[10] | f… [+6 more], field("flow.windows.5.ofiTrade") < 0.15 [+1 more])
   momentum_continuation | active | 3m | short | yes | -
   prop_portfolio | active | - | - | no | a policy strategy: its setups are the trade_lifecycle compose records (order_plan sizes each), which may cite momentum_continuation
 One strategy's full result: name; every strategy's (large): detail true.
