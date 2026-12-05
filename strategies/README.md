@@ -33,8 +33,9 @@ Each strategy is a folder with one `STRATEGY.md`, written like a skill:
 The one rules strategy that ships active is `momentum_continuation`, and it never
 trades under its own tag (`level_flow` ships `disabled`, listed by no
 policy: no scan, no briefing line, nothing cites it. Activation is the
-owner's, one change: list it in `prop_portfolio` and set it `active`
-together): a rules strategy listed by a policy beside a
+owner's, one change: list it in `prop_portfolio`, set it `active`, and
+add the cited-setup sentence to `flow-reading` (its strategy document
+says which), together): a rules strategy listed by a policy beside a
 composed one (strategies.js `citingPolicies`) is a **cited setup**. Its
 scan fires as any rules strategy's (the briefing's Setups line), it gets no
 ceiling of its own, and the model trades it only by composing a

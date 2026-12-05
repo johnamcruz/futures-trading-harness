@@ -233,3 +233,19 @@ test('level_flow: the rule lists are pinned (the levels, the families and the on
   assert.ok(flat(LF.rules.long).includes('field(\\"flow.rthCvd\\") > field(\\"flow.rthCvd\\")[10]'));
   assert.ok(flat(LF.rules.short).includes('field(\\"flow.rthCvd\\") < field(\\"flow.rthCvd\\")[10]'));
 });
+
+test('level_flow: the window ends with the 11:30-11:45 ET candle: a synthesized rejection closing at 11:45 fires, the same at 12:00 does not', () => {
+  // 2021-05-20 (EDT, ET = UTC-4): a wick 100 points down on the candle's second bar makes the 15m candle trade through the
+  // levels below and close back above; family 1 confirms. The 11:42 ET bar closes the 11:30-11:45 candle (it fires); the
+  // 11:57 ET bar closes the 11:45-12:00 candle, everything else the same, and only the window refuses it.
+  const run = (wick, close) => {
+    const bars = withFlow(() => flowOf({ windows: { ofiTrade: 0.3 } })).map(b => (b.t === wick ? { ...b, l: b.l - 100 } : b));
+    const i = bars.findIndex(b => b.t === close);
+    return createEvaluator(bars).at(ON, i, { describe: true });
+  };
+  const in1145 = run('2021-05-20T15:36:00.000Z', '2021-05-20T15:42:00.000Z');
+  assert.deepStrictEqual([in1145.candidate, in1145.direction], [true, 'long']);
+  const at1200 = run('2021-05-20T15:51:00.000Z', '2021-05-20T15:57:00.000Z');
+  assert.strictEqual(at1200.candidate, false);
+  assert.deepStrictEqual(at1200.rules.long.map(r => r.ok), [true, true, false, true, true, true, true], 'only minute_et <= 714 fails');
+});

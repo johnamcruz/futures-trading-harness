@@ -44,7 +44,11 @@ test('strategies/level_flow/STRATEGY.md uses no forecast wording (present tense:
   assert.deepStrictEqual(hits, []);
 });
 
-test('flow-reading (the one home of flow facts) carves out the cited setup a level event triggers: flow may confirm it, and flow against it is that setup not confirmed, never a veto of another', () => {
+test('flow-reading and level_flow stay consistent: while level_flow is not active its document says activation adds the cited-setup sentence to flow-reading; once active, flow-reading carries it', () => {
+  const doc = fs.readFileSync(FILE, 'utf8');
+  const status = /^status:\s*(\w+)/m.exec(doc)[1];
   const skill = fs.readFileSync(path.resolve(__dirname, '..', '..', 'skills', 'flow-reading', 'SKILL.md'), 'utf8').replace(/\s+/g, ' ');
-  assert.match(skill, /A cited setup that a level event triggers may require flow to confirm it; flow against it then means that setup is not confirmed, never a veto of another setup\./);
+  const sentence = /a cited setup that a level event triggers may require flow to confirm it/i;
+  if (status === 'active') assert.match(skill, sentence, 'activating level_flow adds the sentence to flow-reading in the same change');
+  else assert.match(doc.replace(/\s+/g, ' '), /activation adds to it, in the same change \(with its prompt-size approvedGrowth\), one sentence: a cited setup that a level event triggers may require flow to confirm it/);
 });

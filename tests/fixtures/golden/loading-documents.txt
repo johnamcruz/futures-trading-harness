@@ -661,7 +661,7 @@ strategy fx_vwap_reclaim: {
   "version": 1
 }
 strategy level_flow: {
-  "body": "10391 chars sha256:6aa75f6a248d9abb",
+  "body": "10956 chars sha256:99402fa4b399ee85",
   "compiledRules": "sha256:8b9856a1066a7715",
   "compiledStop": "sha256:c84e9bcbac02787c",
   "compiledTarget": null,

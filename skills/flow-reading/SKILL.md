@@ -17,10 +17,8 @@ description: Use when the briefing prints the broker's described values of who t
 
 Order flow is a read: context for the count, never a setup and never an
 entry trigger. It never moves a stop and never sizes a trade on its own; its
-vote counts in `confluence-counting`. A cited setup that a level event triggers
-may require flow to confirm it; flow against it then means that setup is not
-confirmed, never a veto of another setup. Present tense: what the bars show,
-never what comes next. Thresholds are hypotheses.
+vote counts in `confluence-counting`. Present tense: what the bars show, never
+what comes next. Thresholds are hypotheses.
 
 **Only what the briefing describes exists.** A measurement that is not
 printed, has no words, or is null is `unknown`, said plainly, never

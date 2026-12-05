@@ -147,16 +147,26 @@ caution in the head's read.
 never moves a stop, never sizes a trade and never refuses another setup
 (`flow-reading`: flow is never a veto of anything else).
 
+While disabled this strategy is inert: no scan, no briefing line, so its
+use of flow as a required confirmation reaches no agent. `flow-reading`
+today says flow is never a setup or a trigger; activation adds to it, in
+the same change (with its prompt-size approvedGrowth), one sentence: a
+cited setup that a level event triggers may require flow to confirm it,
+and flow against it then means that setup is not confirmed, never a veto
+of another setup.
+
 ### Data
 
 - The fields the scan reads are ones the broker puts on its bars:
   `flow.rthCvd`, `flow.stackedBuy` and `flow.stackedSell` have the
   broker's words (`get_server_config`'s `barFields`; the briefing prints
   them on the `Broker bar fields` line).
-  `flow.windows.5.ofiTrade` is the broker's `flow.ofiTrade` (described)
-  summed over the last 5 bars (its 3- and 5-bar windows setting,
-  mcp-configs/brokers.json); the window itself has no words, so the
-  briefing shows it only in the scan's values beside the setup. On 3m bars
+  `flow.windows.5.ofiTrade` is the trade imbalance over the last 5 bars
+  taken together: buyer- minus seller-initiated volume over their sum
+  across the 5 bars, -1 to 1 (the broker's 3- and 5-bar windows setting,
+  mcp-configs/brokers.json); null unless all 5 bars are complete. The
+  window itself has no words, so the briefing shows it only in the scan's
+  values beside the setup. On 3m bars
   the 5-bar window is the 15m candle when the scan fires on its last bar.
 - When the bar's `flow.complete` is false its values are null: no
   confirmation, no fire.
@@ -194,7 +204,7 @@ never moves a stop, never sizes a trade and never refuses another setup
 
 ### Track record
 
-None: a new setup, untested on any data. The thresholds (0.15, 3, 0.1)
+None: a new setup, untested on any data. The thresholds (0.15, 3)
 are hypotheses. An earlier measurement found flow as a mechanical
 confirmer did not show an edge (`flow-reading`, Evidence); this setup is
 judged only on held-out days, after the owner activates it.
