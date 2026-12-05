@@ -661,11 +661,11 @@ strategy fx_vwap_reclaim: {
   "version": 1
 }
 strategy level_flow: {
-  "body": "10338 chars sha256:4e4767774d71ed5e",
-  "compiledRules": "sha256:bc71f01d146fd20f",
+  "body": "10391 chars sha256:6aa75f6a248d9abb",
+  "compiledRules": "sha256:8b9856a1066a7715",
   "compiledStop": "sha256:c84e9bcbac02787c",
   "compiledTarget": null,
-  "description": "Level break or rejection on the 15m confirmed by the broker's order flow - a 15m candle rejects or breaks a printed level on the entry rule's side and at least one flow family backs it, 09:36-11:57 ET; a setup for trade_lifecycle to cite once listed, at market, its stop beyond the candle, 2R.",
+  "description": "Level break or rejection on the 15m confirmed by the broker's order flow - a 15m candle rejects or breaks a printed level on the entry rule's side and a strong flow family (trade imbalance, CVD, stacked runs) backs it, 09:36-11:57 ET; disabled until the owner activates it; trade_lifecycle cites it then, at market, its stop beyond the candle, 2R.",
   "errors": [],
   "exit": {
     "target_r": 2
@@ -689,8 +689,12 @@ strategy level_flow: {
       "chain_side > 0",
       "minute_et >= 576",
       "minute_et <= 714",
-      "close >= htfd_close(15)",
-      "close <= htfd_close(15)",
+      {
+        "any": [
+          "htfd_open(15) > htf_open(15)",
+          "htfd_open(15) < htf_open(15)"
+        ]
+      },
       {
         "any": [
           {
@@ -717,8 +721,7 @@ strategy level_flow: {
         "any": [
           "field(\"flow.windows.5.ofiTrade\") >= 0.15",
           "field(\"flow.rthCvd\") > field(\"flow.rthCvd\")[10]",
-          "field(\"flow.stackedBuy\") >= 3",
-          "field(\"flow.largeBuy\") >= field(\"flow.largeSell\") + 0.1"
+          "field(\"flow.stackedBuy\") >= 3"
         ]
       },
       "field(\"flow.windows.5.ofiTrade\") > -0.15"
@@ -727,8 +730,12 @@ strategy level_flow: {
       "chain_side < 0",
       "minute_et >= 576",
       "minute_et <= 714",
-      "close >= htfd_close(15)",
-      "close <= htfd_close(15)",
+      {
+        "any": [
+          "htfd_open(15) > htf_open(15)",
+          "htfd_open(15) < htf_open(15)"
+        ]
+      },
       {
         "any": [
           {
@@ -755,8 +762,7 @@ strategy level_flow: {
         "any": [
           "field(\"flow.windows.5.ofiTrade\") <= -0.15",
           "field(\"flow.rthCvd\") < field(\"flow.rthCvd\")[10]",
-          "field(\"flow.stackedSell\") >= 3",
-          "field(\"flow.largeSell\") >= field(\"flow.largeBuy\") + 0.1"
+          "field(\"flow.stackedSell\") >= 3"
         ]
       },
       "field(\"flow.windows.5.ofiTrade\") < 0.15"
@@ -767,7 +773,7 @@ strategy level_flow: {
   ],
   "signal": "rules",
   "source": "the owner's playbook (2026-12-05, \"a strategy that enters when a breakout or rejection of a level is confirmed by imbalance or CVD, footprint or other order-flow\"); the field meanings are the broker's words (docs/BROKER-MCP-INTERFACE.md, get_server_config barFields); thresholds are hypotheses, untested",
-  "status": "paper",
+  "status": "disabled",
   "timeframe": "3m",
   "valid": true,
   "version": 1

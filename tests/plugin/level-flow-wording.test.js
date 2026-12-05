@@ -43,3 +43,8 @@ test('strategies/level_flow/STRATEGY.md uses no forecast wording (present tense:
   });
   assert.deepStrictEqual(hits, []);
 });
+
+test('flow-reading (the one home of flow facts) carves out the cited setup a level event triggers: flow may confirm it, and flow against it is that setup not confirmed, never a veto of another', () => {
+  const skill = fs.readFileSync(path.resolve(__dirname, '..', '..', 'skills', 'flow-reading', 'SKILL.md'), 'utf8').replace(/\s+/g, ' ');
+  assert.match(skill, /A cited setup that a level event triggers may require flow to confirm it; flow against it then means that setup is not confirmed, never a veto of another setup\./);
+});

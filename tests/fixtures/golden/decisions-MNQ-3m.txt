@@ -8,7 +8,6 @@ fx_value_area: fired 2, candidates 2, every result sha256:c3feb5243a0dc0c5
 fx_value_area_breakout: fired 0, candidates 0, every result sha256:1dd686a2f472ab81
 fx_value_area_reentry: fired 0, candidates 0, every result sha256:183a9fa8f290ec86
 fx_vwap_reclaim: fired 11, candidates 0, every result sha256:b20eba100cab5ac3
-level_flow: fired 0, candidates 0, every result sha256:9784bd7088220d09
 momentum_continuation: fired 9, candidates 9, every result sha256:1697d8a3e314f18d
 Fired (bar open, strategy, side, candidate, stop, target, regime, session, rules held, filters failed):
 2026-04-23T03:18:00.000Z ext_reader short - stop=16.224 regime=trend-down session=in rules[field("ext.a") <= -0.5 & field("ext.a")[1] > -0.5 & field("ext.b.flag") < 1 & close < close[1]] fails[mtf: no 4h trend read yet (needs 3 completed 4h candles in the bars)]

@@ -41,7 +41,7 @@ test('the shipped strategies: prop_portfolio, trade_lifecycle and the setup it c
   // Every rules strategy and prop_flow_1m retired on 2026-10-14: the policy strategy, the trade lifecycle (the model
   // composes it: signal: composed) and, since 2026-10-28, momentum_continuation, a rules setup the lifecycle cites.
   assert.deepStrictEqual(strategies.map(s => s.name), ['level_flow', 'momentum_continuation', 'prop_portfolio', 'trade_lifecycle']);
-  // Since 2026-12-05, level_flow (paper), the playbook setup the lifecycle cites the same way.
+  // Since 2026-12-05, level_flow (disabled until the owner activates it), the playbook setup the lifecycle would cite the same way.
   assert.deepStrictEqual(strategies.filter(x => x.signal === 'rules').map(x => x.name), ['level_flow', 'momentum_continuation']);
   assert.deepStrictEqual(strategies.filter(x => x.signal === 'composed').map(x => x.name), ['trade_lifecycle']);
   const portfolio = strategies.find(s => s.name === 'prop_portfolio');

@@ -33,6 +33,10 @@
     "block/read-template": 380,
     "prompt-added/plan": 90
   },
-  "approvedGrowth": {},
+  "approvedGrowth": {
+    "role-full/volume-liquidity-analyst": { "base": 66416, "max": 66577, "why": "level_flow (the owner's playbook): flow-reading's one sentence carving out a cited setup a level event triggers (flow may confirm it; against = not confirmed, never a veto of another setup)" },
+    "role-index/volume-liquidity-analyst": { "base": 49500, "max": 49661, "why": "level_flow (the owner's playbook): flow-reading's one sentence carving out a cited setup a level event triggers (flow may confirm it; against = not confirmed, never a veto of another setup)" },
+    "skill/flow-reading": { "base": 11329, "max": 11490, "why": "level_flow (the owner's playbook): flow-reading's one sentence carving out a cited setup a level event triggers (flow may confirm it; against = not confirmed, never a veto of another setup)" }
+  },
   "retired": {}
 }

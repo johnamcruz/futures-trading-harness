@@ -1,8 +1,8 @@
 ---
 name: level_flow
-description: Level break or rejection on the 15m confirmed by the broker's order flow - a 15m candle rejects or breaks a printed level on the entry rule's side and at least one flow family backs it, 09:36-11:57 ET; a setup for trade_lifecycle to cite once listed, at market, its stop beyond the candle, 2R.
+description: Level break or rejection on the 15m confirmed by the broker's order flow - a 15m candle rejects or breaks a printed level on the entry rule's side and a strong flow family (trade imbalance, CVD, stacked runs) backs it, 09:36-11:57 ET; disabled until the owner activates it; trade_lifecycle cites it then, at market, its stop beyond the candle, 2R.
 version: 1
-status: paper                 # new; listed by no policy yet. Activation is one change, the owner's: list it in prop_portfolio and set it active together (the training preflight refuses a listed component that is not an active cited setup)
+status: disabled              # inert (no scan, no prompt) until the owner activates it: one change, list it in prop_portfolio and set it active together (the training preflight refuses a listed component that is not an active cited setup)
 instruments: [MNQ]            # MNQ covers a selected NQ, as any rules strategy; the broker's MNQ bars carry NQ's flow (its words)
 timeframe: 3m                 # the policy's bar size (prop_portfolio trades 3m); the level event is read on the completed 15m candle
 sessions: [ny]                # the scan's session; the decision window is the minute_et rules below
@@ -11,9 +11,10 @@ rules:                        # field(...): the broker's described bar fields (s
   long:
     - chain_side > 0                          # the side the shipped entry rule allows is long (chain-side.js: the 4h and 1h, never counter)
     - minute_et >= 576                        # the bar opened 09:36 ET or later
-    - minute_et <= 714                        # and by 11:54 ET (closed by 11:57)
-    - close >= htfd_close(15)                 # this bar closes the 15m candle (its close is the candle's close) ...
-    - close <= htfd_close(15)                 # ... so the setup fires once, on the candle's last 3m bar
+    - minute_et <= 714                        # and by 11:54 ET: the last candle it reads is 11:30-11:45
+    - any:                                    # this bar closes a 15m candle: the completed candle is not the previous one yet
+        - htfd_open(15) > htf_open(15)        # (on the next four bars both name the same candle, so the setup fires once;
+        - htfd_open(15) < htf_open(15)        #  two candles opening at the same price give no fire, never a second one)
     - any:                                    # the level event on the completed 15m candle
         - any:                                # a rejection: traded below the level, closed back above it
             - htfd_rejected(15, prior_vah) > 0
@@ -27,18 +28,18 @@ rules:                        # field(...): the broker's described bar fields (s
             - htfd_broke(15, prior_vah) > 0
             - htfd_broke(15, overnight_high) > 0
             - htfd_broke(15, ib_high) > 0
-    - any:                                    # at least one flow family confirms the side
+    - any:                                    # at least one strong flow family confirms the side
         - field("flow.windows.5.ofiTrade") >= 0.15            # 1 trade imbalance over the 15m candle (the last 5 bars)
         - field("flow.rthCvd") > field("flow.rthCvd")[10]     # 2 the regular-session running value rose over the last two 15m candles
         - field("flow.stackedBuy") >= 3                       # 3 a stacked buy run of 3 or more on the candle's last bar
-        - field("flow.largeBuy") >= field("flow.largeSell") + 0.1   # 6 large buy prints outweigh large sell prints by 0.1 of the bar's volume
     - field("flow.windows.5.ofiTrade") > -0.15                # the candle's trade imbalance is not decisively against (unknown: no fire)
   short:
     - chain_side < 0
     - minute_et >= 576
     - minute_et <= 714
-    - close >= htfd_close(15)
-    - close <= htfd_close(15)
+    - any:
+        - htfd_open(15) > htf_open(15)
+        - htfd_open(15) < htf_open(15)
     - any:
         - any:                                # a rejection: traded above the level, closed back below it
             - htfd_rejected(15, prior_val) < 0
@@ -56,7 +57,6 @@ rules:                        # field(...): the broker's described bar fields (s
         - field("flow.windows.5.ofiTrade") <= -0.15
         - field("flow.rthCvd") < field("flow.rthCvd")[10]
         - field("flow.stackedSell") >= 3
-        - field("flow.largeSell") >= field("flow.largeBuy") + 0.1
     - field("flow.windows.5.ofiTrade") < 0.15
 exit:
   target_r: 2                 # the 2R mark a cited setup must carry; under prop_portfolio the rulebook's exit trails past it
@@ -86,9 +86,9 @@ from here.
   fired on the bar that closed the 15m candle).
 - You weigh it as any setup (`trade-lifecycle`, `confluence-counting`):
   take it, or pass on a decisive reason (Skip when, below).
-- Status `paper`, listed by no policy: nothing cites it yet, and the gate
-  refuses an entry under its own tag. While paper, a fire shows as a plan
-  only. Once the owner lists it in `prop_portfolio` and sets it active, a
+- Status `disabled`, listed by no policy: the scan skips it, so it is in
+  no briefing and nothing cites it. Activation is one change, the owner's:
+  list it in `prop_portfolio` and set it `active` together; then a
   `trade_lifecycle` record cites it.
 
 ## How It Works
@@ -122,8 +122,10 @@ owner's chain; the 3m only times the entry). The scan fires once, on the
 
 ### Trigger: the flow confirmation
 
-At least one flow family confirms the side on that candle, and the
-candle's trade imbalance is not decisively against it. Each family is its
+At least one strong family (1, 2 or 3: the ones in the scan) confirms the
+side on that candle, and the candle's trade imbalance is not decisively
+against it. Families 4, 5 and 6 are the head's reads: support or caution,
+never in the scan. Each family is its
 own read with its own confirm, against and unknown; what each measurement
 is, and how to read it against price, is `flow-reading` (the one home of
 those facts; this table only says which read counts here). A family the
@@ -137,9 +139,10 @@ never worked out from OHLCV, and an unknown family confirms nothing.
 | 3. Footprint: stacked runs, absorption and refill, the bar's POC, a high-volume node | a stacked run of 3 or more on the side's side at the level; absorption or refill: aggression the other way into the level with no progress, then the side takes over; the bar's POC or a high-volume node holding at the level | a stacked run of 3 or more the side's way on the break | a stacked run of 3 or more against at the level | null or "unavailable": unknown | confirm (`flow.stackedBuy` / `flow.stackedSell` on the candle's last bar); absorption, refill, the bar's POC and the node are the head's read (refill and per-price cells are not printed: unknown) |
 | 4. Quote OFI | a hint only: counts when family 1 or 2 agrees | the same | a hint only, never against alone | null (a minute with no valid book): unknown | not in the scan (it never confirms alone) |
 | 5. Book imbalance / depth (optional) | resting size on the side's side where price rejects: a named support | resting size behind the break: a named support | resting size the other way: a named caution, never a veto | `unknown` unless the broker's words describe it; today the broker describes no book field, so it is unknown | not in the scan |
-| 6. Large prints | a high share of large prints on the side's side at a level that holds | a high share on the break's side as it holds | a high share the other way at a level that does not move: a candidate for absorption, weigh it | null: unknown | confirm (`flow.largeBuy` against `flow.largeSell`, 0.1 of the bar's volume apart) |
+| 6. Large prints | a high share of large prints on the side's side at a level that holds | a high share on the break's side as it holds | a high share the other way at a level that does not move: a candidate for absorption, weigh it | null: unknown | not in the scan (the head's read, from the printed shares) |
 
-The strong families are 1, 2 and 3; 4, 5 and 6 support or caution.
+The strong families, 1, 2 and 3, are the scan's; 4, 5 and 6 support or
+caution in the head's read.
 "Against" here means this setup is not confirmed: pass this setup. It
 never moves a stop, never sizes a trade and never refuses another setup
 (`flow-reading`: flow is never a veto of anything else).
@@ -147,9 +150,9 @@ never moves a stop, never sizes a trade and never refuses another setup
 ### Data
 
 - The fields the scan reads are ones the broker puts on its bars:
-  `flow.rthCvd`, `flow.stackedBuy`, `flow.stackedSell`, `flow.largeBuy`
-  and `flow.largeSell` have the broker's words (`get_server_config`'s
-  `barFields`; the briefing prints them on the `Broker bar fields` line).
+  `flow.rthCvd`, `flow.stackedBuy` and `flow.stackedSell` have the
+  broker's words (`get_server_config`'s `barFields`; the briefing prints
+  them on the `Broker bar fields` line).
   `flow.windows.5.ofiTrade` is the broker's `flow.ofiTrade` (described)
   summed over the last 5 bars (its 3- and 5-bar windows setting,
   mcp-configs/brokers.json); the window itself has no words, so the
@@ -204,9 +207,8 @@ The 15m candle 10:00-10:15 ET: O 21486.00 H 21491.50 L 21476.25 C 21489.75: it
 traded 15 ticks below the VAH and closed 39 ticks back above it: rejected up.
 On the 3m bar 10:12-10:15 (it closes the candle): flow.windows.5.ofiTrade 0.22
 (family 1 confirms, and it is not against), flow.rthCvd 4350 against 3600 ten
-bars back (family 2 confirms), flow.stackedBuy 3 (family 3 confirms),
-flow.largeBuy 0.14 against flow.largeSell 0.06 (0.08 apart: family 6 neutral).
-level_flow long fires.
+bars back (family 2 confirms), flow.stackedBuy 3 (family 3 confirms).
+level_flow long fires (large prints, if printed, are the head's read).
 Stop 21489.75 - 21476.25 + 0.25 = 13.75 pts = 55 ticks: 21476.00, one tick under
 the candle's low ($27.50 an MNQ). Target 2R = 110 ticks = 27.50 pts: 21517.25.
 compose_check reads: "4h up", "vwap above", "level_flow fired up",

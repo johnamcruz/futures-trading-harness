@@ -28,12 +28,13 @@ Each strategy is a folder with one `STRATEGY.md`, written like a skill:
 | `prop_portfolio` | policy: the prop account layer (sizing, exit, ceilings) over `trade_lifecycle` and `momentum_continuation` | active |
 | `trade_lifecycle` | composed: the model composes the whole trade from its skills (docs/COMPOSED-ENTRY.md) | active |
 | `momentum_continuation` | rules: a closed 3m momentum candle the prevailing trend's way, 09:36-11:57 ET; a setup `trade_lifecycle` cites | active |
-| `level_flow` | rules: a 15m candle rejects or breaks a printed level on the entry rule's side, confirmed by a flow family the broker prints, 09:36-11:57 ET; a setup for `trade_lifecycle` to cite once listed | paper |
+| `level_flow` | rules: a 15m candle rejects or breaks a printed level on the entry rule's side, confirmed by a strong flow family the broker prints, 09:36-11:57 ET; a setup for `trade_lifecycle` to cite once activated | disabled |
 
 The one rules strategy that ships active is `momentum_continuation`, and it never
-trades under its own tag (`level_flow` ships `paper`, listed by no policy:
-it is cited only once the owner lists it in `prop_portfolio` and sets it
-active): a rules strategy listed by a policy beside a
+trades under its own tag (`level_flow` ships `disabled`, listed by no
+policy: no scan, no briefing line, nothing cites it. Activation is the
+owner's, one change: list it in `prop_portfolio` and set it `active`
+together): a rules strategy listed by a policy beside a
 composed one (strategies.js `citingPolicies`) is a **cited setup**. Its
 scan fires as any rules strategy's (the briefing's Setups line), it gets no
 ceiling of its own, and the model trades it only by composing a
