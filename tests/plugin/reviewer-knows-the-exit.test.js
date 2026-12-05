@@ -116,7 +116,7 @@ test('no head, role, Qwen or opencode grant reads the end-of-day record; the log
   const { LOG_READS } = require('../../scripts/lib/paths');
   const state = '/s';
   const logs = f => `${state}/logs/${f}`;
-  const globOf = g => new RegExp(`^${g.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*\*/g, '\u0000').replace(/\*/g, '[^/]*').replace(/\u0000/g, '.*')}$`);
+  const globOf = g => new RegExp(`^${g.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*\*/g, '\ue000').replace(/\*/g, '[^/]*').replace(/\ue000/g, '.*')}$`);
   const readsOf = list => list.filter(x => x.startsWith('Read(')).map(x => x.slice(5, -1).replace(/^\/\//, '/').replace(/^\//, '/'));
   const grants = {
     'head (Claude Code)': readsOf(A.claudeTools('/r', { stateDir: state, home: '/h' })),
