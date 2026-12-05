@@ -1,4 +1,4 @@
-strategies (3): momentum_continuation, prop_portfolio, trade_lifecycle
+strategies (4): level_flow, momentum_continuation, prop_portfolio, trade_lifecycle
 strategy ext_reader: {
   "body": "965 chars sha256:5de2ee4a1c01e6cd",
   "compiledRules": "sha256:918e17a16c8a19fb",
@@ -656,6 +656,124 @@ strategy fx_vwap_reclaim: {
   "signal": "rules",
   "source": "tests/fixtures/strategies-golden (test fixture; loaded with FTH_STRATEGIES_DIRS)",
   "status": "active",
+  "timeframe": "3m",
+  "valid": true,
+  "version": 1
+}
+strategy level_flow: {
+  "body": "10956 chars sha256:99402fa4b399ee85",
+  "compiledRules": "sha256:8b9856a1066a7715",
+  "compiledStop": "sha256:c84e9bcbac02787c",
+  "compiledTarget": null,
+  "description": "Level break or rejection on the 15m confirmed by the broker's order flow - a 15m candle rejects or breaks a printed level on the entry rule's side and a strong flow family (trade imbalance, CVD, stacked runs) backs it, 09:36-11:57 ET; disabled until the owner activates it; trade_lifecycle cites it then, at market, its stop beyond the candle, 2R.",
+  "errors": [],
+  "exit": {
+    "target_r": 2
+  },
+  "instruments": [
+    "MNQ"
+  ],
+  "mtf": "trend",
+  "name": "level_flow",
+  "risk": {
+    "stop": {
+      "long": "close - htfd_low(15) + 0.25",
+      "short": "htfd_high(15) - close + 0.25"
+    },
+    "stop_min": 3,
+    "min_rr": 2,
+    "max_risk_usd": 300
+  },
+  "rules": {
+    "long": [
+      "chain_side > 0",
+      "minute_et >= 576",
+      "minute_et <= 714",
+      {
+        "any": [
+          "htfd_open(15) > htf_open(15)",
+          "htfd_open(15) < htf_open(15)"
+        ]
+      },
+      {
+        "any": [
+          {
+            "any": [
+              "htfd_rejected(15, prior_vah) > 0",
+              "htfd_rejected(15, prior_poc) > 0",
+              "htfd_rejected(15, prior_val) > 0",
+              "htfd_rejected(15, session_poc) > 0",
+              "htfd_rejected(15, session_val) > 0",
+              "htfd_rejected(15, vwap_rth) > 0"
+            ]
+          },
+          {
+            "any": [
+              "htfd_broke(15, prior_high) > 0",
+              "htfd_broke(15, prior_vah) > 0",
+              "htfd_broke(15, overnight_high) > 0",
+              "htfd_broke(15, ib_high) > 0"
+            ]
+          }
+        ]
+      },
+      {
+        "any": [
+          "field(\"flow.windows.5.ofiTrade\") >= 0.15",
+          "field(\"flow.rthCvd\") > field(\"flow.rthCvd\")[10]",
+          "field(\"flow.stackedBuy\") >= 3"
+        ]
+      },
+      "field(\"flow.windows.5.ofiTrade\") > -0.15"
+    ],
+    "short": [
+      "chain_side < 0",
+      "minute_et >= 576",
+      "minute_et <= 714",
+      {
+        "any": [
+          "htfd_open(15) > htf_open(15)",
+          "htfd_open(15) < htf_open(15)"
+        ]
+      },
+      {
+        "any": [
+          {
+            "any": [
+              "htfd_rejected(15, prior_val) < 0",
+              "htfd_rejected(15, prior_poc) < 0",
+              "htfd_rejected(15, prior_vah) < 0",
+              "htfd_rejected(15, session_poc) < 0",
+              "htfd_rejected(15, session_vah) < 0",
+              "htfd_rejected(15, vwap_rth) < 0"
+            ]
+          },
+          {
+            "any": [
+              "htfd_broke(15, prior_low) < 0",
+              "htfd_broke(15, prior_val) < 0",
+              "htfd_broke(15, overnight_low) < 0",
+              "htfd_broke(15, ib_low) < 0"
+            ]
+          }
+        ]
+      },
+      {
+        "any": [
+          "field(\"flow.windows.5.ofiTrade\") <= -0.15",
+          "field(\"flow.rthCvd\") < field(\"flow.rthCvd\")[10]",
+          "field(\"flow.stackedSell\") >= 3"
+        ]
+      },
+      "field(\"flow.windows.5.ofiTrade\") < 0.15"
+    ]
+  },
+  "sessions": [
+    "ny"
+  ],
+  "signal": "rules",
+  "source": "the owner's playbook (2026-12-05, \"a strategy that enters when a breakout or rejection of a level is confirmed by imbalance or CVD, footprint or other order-flow\"); the field meanings are the broker's words (docs/BROKER-MCP-INTERFACE.md, get_server_config barFields); thresholds are hypotheses, untested",
+  "status": "disabled",
   "timeframe": "3m",
   "valid": true,
   "version": 1
