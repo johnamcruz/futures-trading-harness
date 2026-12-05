@@ -19,8 +19,6 @@ const flat = t => t.replace(/\s+/g, ' ');
 
 // The skill is embedded in full in every mapped role's opencode prompt, so it stays small (its size: tests/plugin/prompt-budget.test.js);
 // the cycle prompt names only the first and last step (the skill holds the block).
-const PLAN_BLOCK_MAX = 760;
-const PROMPT_ADDED_MAX = 100;
 
 // Each role and its steps (the skill's "Who does which step" table). Analysts never write step 2: their reports
 // can be served from the cache, where a window, the news or the account would be stale.
@@ -114,7 +112,7 @@ test('trader-process: the PLAN is reasoning, not a claim list, and its fields ar
   assert.ok(block, 'the template block');
   assert.strictEqual(block.length, PLAN_STEPS.length);
   block.forEach((line, i) => assert.ok(line.startsWith(`${i + 1} ${PLAN_STEPS[i]}: `), line));
-  assert.ok(Buffer.byteLength(`PLAN:\n${block.join('\n')}`) <= PLAN_BLOCK_MAX, 'the template stays tiny');
+  // The template's size: tests/plugin/prompt-budget.test.js (block/plan-template).
   // Every field the template names resolves, path and all, in a real briefing built by briefing.js (with a candidate
   // from a scan), and the template names exactly these.
   const fields = [...block.join('\n').matchAll(/\b((?:m3|m15|h1|candidate)(?:\.[a-zA-Z0-9]+)+)/g)].map(m => m[1]);
@@ -293,7 +291,7 @@ test('trader-process: every trade cycle prompt names the skill and the PLAN step
   }
   const text = prompts(validateConfig({ harness: 'claude', premarketAt: '', timeframe: 3, account: '7' }), now, '/r').trade('MNQ');
   const added = /( Write the trader-process skill's PLAN [^.]*\.)/.exec(text)[1];
-  assert.ok(Buffer.byteLength(added) <= PROMPT_ADDED_MAX, `${Buffer.byteLength(added)} bytes added to the cycle prompt`);
+  assert.ok(added.length > 0, 'the cycle prompt names the PLAN'); // its size: tests/plugin/prompt-budget.test.js (prompt-added/plan)
 });
 
 test('trader-process: the generated opencode roles carry it in full, and the executor does not', () => {

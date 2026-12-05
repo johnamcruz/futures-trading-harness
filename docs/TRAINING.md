@@ -2686,34 +2686,40 @@ How it's enforced:
 
 ### The prompt size budget
 
-No prompt or skill size is written in a test. `scripts/lib/prompt-budget.js`
-measures the head trader's prompt (opencode's index mode), each role's prompt in
-full and index mode, the head trader's reading paths and per-cycle load, the
-watched skills and the quoted flow section, on the working tree and on the base
-branch's tree: `git archive` of `git merge-base HEAD origin/main`, each measured
-in a child process by that tree's own code and data (`scripts/lib/prompt-measure.js`),
-so a change to the code that builds a prompt (the head's `CORE` list, a
-generator) is seen too. An unreadable or unmeasurable base fails closed, so CI
-fetches full history. `tests/plugin/prompt-budget.test.js` fails when:
+No prompt or skill size is written in a test, and none is a runtime tunable. The
+budget is one test-only data file, `tests/budget/prompt-budget.json`
+(`{ ceilings, approvedGrowth, retired }`), read only by
+`tests/plugin/prompt-budget.test.js` through `scripts/lib/prompt-budget.js`; the
+runner's config and fingerprint are untouched. The module measures the head
+trader's prompt (opencode's index mode), each role's prompt in full and index
+mode, the head trader's reading paths and per-cycle load, the watched skills, the
+quoted flow section and the PLAN and READ blocks (with the sentence a cycle prompt
+adds to name the PLAN), on the working tree and on the base branch's tree:
+`git archive` of `git merge-base HEAD origin/main`, each measured in a child
+process by that tree's own code and its own item lists
+(`scripts/lib/prompt-measure.js`, `prompt-budget-items.js`), so a change to the
+code that builds a prompt (the head's `CORE` list, a generator) is seen. An
+unreadable base, or one whose prompts cannot be generated, fails closed (CI
+fetches full history); a smaller item the base cannot produce (a file it lacks,
+a function it names differently) is absent there: a new item, listed in the
+test's output, with only its ceiling to meet. The test fails when:
 
-- **An item grows over the base without approval.** There is no tolerance.
-  Growth is a deliberate entry in `config/runner.json`
-  `prompt.approvedGrowth`: `"<item>": { "base": <the base's size>, "max": <the
-  new size>, "why": "<one line>" }`. It is honoured only while the base's size
-  is exactly `base`, so it expires once the change merges (the next base
-  differs); a test notes a stale entry, to delete. An entry naming an item that
-  is not measured fails. The map starts empty.
-- **An item passes its ceiling**, or has none: `prompt.headMaxBytes`,
-  `prompt.rolesMaxBytes` (`full` and `index`, by role) and
-  `prompt.itemsMaxBytes` (paths, the per-cycle load, skills, sections). Each is
-  the measured size plus 2%, rounded up to 100 bytes (about 1.8 KB on the head
-  prompt, up to 2.6 KB on the rest): a context budget, not a history. A change
-  that needs more than its headroom raises that ceiling in its diff, with its
-  approval entry.
+- **An item grows over the base without approval.** There is no tolerance. Add to
+  `approvedGrowth` in the data file: `"<item>": { "base": <the base's size>,
+  "max": <the new size>, "why": "<one line>" }` (the failure message prints it).
+  It is honoured only while the base's size is exactly `base`, so it expires once
+  the change merges. After a merge, delete the entries the test's `NOTE ...
+  stale` lines name. An entry for an item that is not measured fails.
+- **An item passes its ceiling**, or has none (`ceilings`, one per item; a
+  ceiling for an item that is not measured fails). Each is the measured size
+  plus 2%, rounded up to 10 bytes: a context budget, not a history (about 1.8 KB
+  on the head prompt, up to 2.6 KB on the largest role). A change that needs
+  more than its headroom raises that ceiling in the same file.
+- **An item the base measured is gone** and is not listed in `retired` (item:
+  why), a removed guard.
 
-The budget keys are test-only but live in the runner's config, so a mistyped one
-is a runtime config error and every change to them changes the runner's config
-fingerprint (accepted).
+So an approval or a ceiling raise is one edit in one file. Two branches that each
+add an entry conflict in that file; the second re-approves against the new base.
 
 ## Tuning plan (stages 1 and 2)
 
