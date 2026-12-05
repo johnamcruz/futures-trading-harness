@@ -33,7 +33,6 @@ const DAYS = new Set(['plan', 'entry', 'exit', 'note']);
 const JOURNAL_READ = /(?:^|__)journal_read$/;
 // The methods whose replies carry the server's own words.
 const WORDS = new Set(['initialize', 'tools/list', 'prompts/list', 'prompts/get', 'resources/list', 'resources/read']);
-const MAX_ERROR = 500;
 
 const NOTE = 'In a trading run journal_read shows reviews and lessons as tags and counts, never their words; the harness lessons tool shows the lessons that count.';
 const FAILED = 'journal_read: the harness could not read this reply as journal entries, so it shows none (in a trading run reviews and lessons show tags and counts only).';
@@ -102,7 +101,7 @@ function viewJournalReply(result, vocab = null, opts = {}) {
   try {
     if (!isObj(result) || !Array.isArray(result.content)) return failure();
     if (result.isError === true) {
-      return { content: result.content.filter(b => isObj(b) && b.type === 'text' && typeof b.text === 'string').map(b => ({ type: 'text', text: b.text.slice(0, MAX_ERROR) })), isError: true };
+      return { content: result.content.filter(b => isObj(b) && b.type === 'text' && typeof b.text === 'string').map(b => ({ type: 'text', text: b.text.replace(/^([\s\S]{0,500})[\s\S]*$/, '$1') })), isError: true };
     }
     const v = vocab || require('./lesson-advice');
     const content = result.content.map(block => {
@@ -134,7 +133,7 @@ function todayOf(now) {
 }
 
 // What replaces a line the view could not build (never the raw reply): a bare error with no id to answer.
-const FAILED_LINE = JSON.stringify({ jsonrpc: '2.0', id: null, error: { code: -32603, message: FAILED } });
+const FAILED_LINE = `{"jsonrpc":"2.0","id":null,"error":{"code":-32603,"message":${JSON.stringify(FAILED)}}}`;
 
 /**
  * The gateway's hooks, on the messages that come FROM the server only. noteRequest(line): a client line on its way to the

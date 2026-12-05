@@ -171,8 +171,8 @@ function reviewTagView(entries) {
   return (Array.isArray(entries) ? entries : []).filter(e => e && e.kind === 'review').map(e => ({ kind: 'review', ...entryFacts(e), tags: tagsOf(e).filter(keep) }));
 }
 
-const TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,6})?)?(?:Z|[+-]\d{2}:?\d{2})$/;
-const BROKER_ID = /^[A-Z0-9]+(?:\.[A-Z0-9]+){1,5}$/;
+const TIMESTAMP = /^(?=.{16,40}$)\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,6})?)?(?:Z|[+-]\d{2}:?\d{2})$/;
+const BROKER_ID = /^(?=.{1,24}$)[A-Z0-9]+(?:\.[A-Z0-9]+){1,5}$/;
 /**
  * The facts of an entry a trader may see: its time, its contract and its order id, each only in the form of its own kind of
  * value. They are a model's to write too (journal_add takes a contractId): a contract shows only as a standard name (MNQ,
@@ -182,9 +182,9 @@ const BROKER_ID = /^[A-Z0-9]+(?:\.[A-Z0-9]+){1,5}$/;
 function entryFacts(e) {
   const x = e || {};
   const c = x.contractId;
-  const contract = typeof c === 'string' && ((c.length <= 24 && BROKER_ID.test(c)) || require('../broker/translator').isStandardName(c));
+  const contract = typeof c === 'string' && (BROKER_ID.test(c) || require('../broker/translator').isStandardName(c));
   return {
-    ...(typeof x.ts === 'string' && x.ts.length <= 40 && TIMESTAMP.test(x.ts) ? { ts: x.ts } : {}),
+    ...(typeof x.ts === 'string' && TIMESTAMP.test(x.ts) ? { ts: x.ts } : {}),
     ...(contract ? { contractId: c } : {}),
     ...(Number.isInteger(x.orderId) ? { orderId: x.orderId } : {}),
   };

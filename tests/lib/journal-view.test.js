@@ -53,9 +53,9 @@ test('F3: contract, order id and time of an entry are shown only in their own fo
     assert.ok(entries[0].tags.includes('result:loss'));
     assert.deepStrictEqual(A.reviewTagView([review({ contractId: prose, orderId: prose, ts: prose })])[0], { kind: 'review', tags: entries[0].tags }, 'the same sanitiser in reviewTagView');
   }
-  for (const id of ['MNQ', 'NQ:2026-03', 'CON.F.US.MNQ.Z25']) assert.strictEqual(V.viewEntries([review({ contractId: id })]).entries[0].contractId, id, id);
-  assert.strictEqual(A.reviewTagView([review({ contractId: 'CON.F.US.MNQ.Z25' })])[0].contractId, 'CON.F.US.MNQ.Z25');
-  assert.strictEqual(V.viewEntries([review({ contractId: 'CON.F.US.MNQ.Z25.AND.MORE.WORDS.HERE' })]).entries[0].contractId, undefined, 'longer than 24');
+  for (const id of ['MNQ', 'NQ:2026-03', 'AAA.BBB.MNQ.Z25']) assert.strictEqual(V.viewEntries([review({ contractId: id })]).entries[0].contractId, id, id);
+  assert.strictEqual(A.reviewTagView([review({ contractId: 'AAA.BBB.MNQ.Z25' })])[0].contractId, 'AAA.BBB.MNQ.Z25');
+  assert.strictEqual(V.viewEntries([review({ contractId: 'AAAA.BBBB.MNQ.Z25.AND.MORE.WORDS.HERE' })]).entries[0].contractId, undefined, 'longer than 24');
 });
 
 test('F1: the server-written kinds are raw; plan, entry, exit and note are raw only from the current trading day; an earlier day\'s are tags; unknown kinds are tags', () => {
