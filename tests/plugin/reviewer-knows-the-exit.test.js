@@ -113,10 +113,10 @@ test('the docs say what FTH_AUTONOMOUS does (a speed bump: it prints the tags vi
   assert.match(t, /`env -u FTH_AUTONOMOUS`, `FTH_AUTONOMOUS= node \.\.\.`/);
   assert.match(t, /Codex has a shell \(sandbox workspace-write\) and NO guard here/);
   assert.doesNotMatch(t, /refuses it when `FTH_AUTONOMOUS/);
-  assert.match(t, /Not closed \(PR 1c: a gateway filter on the journal's read, and transcript and log isolation/);
-  for (const route of ['the Claude Code head has the whole broker server', 'prepare and shadow-confirm runs', 'the Qwen head and its roles', 'start a session with `journal_read({kind:"lesson"})`',
-    'The trade-reviewer is not off the desk', 'paraphrase raw review text into the desk, the report cache and a trade cycle\'s record', '`logs/autotrader-*.log` carries every child run\'s streamed transcript',
-    '`logs/cycles/*/*-eod.json`', '`logs/events-*`', 'Codex\'s shell reads everything']) assert.ok(t.includes(route), route);
+  assert.match(t, /The gateway shows a trading run the journal as tags and counts too/);
+  assert.match(t, /The end-of-day run's transcript .* is written under `<FTH_HOME>\/private\/`/);
+  for (const route of ['A model\'s free prose in another journal kind', 'The Codex shell is not gated', 'The trade-reviewer is not off the desk', 'paraphrase text into the desk, the report cache and a trade cycle\'s record',
+    'The live transcript file of a running cycle', '`logs/events-*`']) assert.ok(t.includes(route), route);
   assert.doesNotMatch(t, /LOG_READS/, 'the log-read narrowing is not part of this change');
 });
 

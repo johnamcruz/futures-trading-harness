@@ -49,6 +49,7 @@
 const fs = require('fs');
 const path = require('path');
 const { tradingDayKey } = require('./trading/clock');
+const PRIVATE = require('./private-logs');
 const { stopLines } = require('./trading/stop-line');
 const { REQUIRED_FOR_ENTRY, REQUIRED_FOR_COMPOSED, REQUIRED_AT_ENTRY, skillName } = require('./trading/skills-loaded');
 const { cycleFactChecks } = require('./trading/fact-claims');
@@ -345,7 +346,7 @@ function writeCycleLog(home, { at = new Date(), env = null, action, harness, pro
   let file = path.join(dir, `${stamp}-${action}.json`);
   try {
     fs.mkdirSync(dir, { recursive: true });
-    const body = JSON.stringify({
+    const record = {
       // result: the line as scored (autotrader.js scoreRun); reportedResult: the agent's own, when scored otherwise;
       // resultNote: why (scored otherwise, or the line taken from an earlier message: the final message had none).
       at: at.toISOString(), cycleAt: cycleAt.toISOString(), action, harness, promptFormat: PROMPT_FORMAT, ok, timedOut, durationMs, result, ...(reportedResult ? { reportedResult } : {}), ...(resultNote ? { resultNote } : {}), summary, factCheck, ...(timing ? { timing } : {}), ...(desk ? { desk } : {}), ...(entry ? { entry } : {}), ...(overlap ? { overlap } : {}),
@@ -354,7 +355,10 @@ function writeCycleLog(home, { at = new Date(), env = null, action, harness, pro
       ...(confluenceRead ? { confluenceRead } : {}),
       // context: what the prompt was built from (runner.js), so a line can be checked against its inputs.
       prompt, context, argv: argv.map(a => (a === prompt ? '<prompt>' : a)), transcript: output,
-    }, null, 2);
+    };
+    // The end-of-day run's transcript holds the reviewers' words: the full record goes under <home>/private/ (private-logs.js),
+    // the one in logs/ keeps everything but the transcript.
+    const body = JSON.stringify(PRIVATE.keepsPrivate(action) ? { ...record, transcript: PRIVATE.MOVED } : record, null, 2);
     // A time run again (a replayed decision time retried) keeps the earlier record: the next free name, taken
     // atomically (exclusive create), so two writers never share one.
     for (let n = 2; ; n += 1) {
@@ -365,6 +369,11 @@ function writeCycleLog(home, { at = new Date(), env = null, action, harness, pro
         if (err.code !== 'EEXIST' || n > 1000) throw err;
         file = path.join(dir, `${stamp}-${action}-${n}.json`);
       }
+    }
+    if (PRIVATE.keepsPrivate(action)) {
+      const own = PRIVATE.privateCycleFile(home, file);
+      fs.mkdirSync(path.dirname(own), { recursive: true, mode: 0o700 });
+      fs.writeFileSync(own, JSON.stringify(record, null, 2), { mode: 0o600 });
     }
     fs.appendFileSync(path.join(home, 'logs', `cycles-${day}.jsonl`), `${JSON.stringify({
       at: at.toISOString(), cycleAt: cycleAt.toISOString(), action, harness, promptFormat: PROMPT_FORMAT, ok, timedOut, durationMs, result, ...(reportedResult ? { reportedResult } : {}), ...(resultNote ? { resultNote } : {}), file,

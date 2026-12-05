@@ -26,7 +26,8 @@
  */
 
 const path = require('path');
-const { buildCommand, childEnv, scoreRun, cycleOutcome, outcomeOf, withCycleData, writeRolePrompt, claudeRolesOn, ROLES_CHECKED, ROLE_RUNS } = require('./autotrader');
+const { buildCommand, childEnv, scoreRun, cycleOutcome, outcomeOf, withCycleData, writeRolePrompt, claudeRolesOn, ROLES_CHECKED, ROLE_RUNS, dayKey } = require('./autotrader');
+const PRIVATE = require('./private-logs');
 const { harnessHome } = require('./paths');
 const { roleSkills, withSkillsMissing, missingLine, reloadedLine } = require('./role-skills-record');
 const CD = require('./cycle-data');
@@ -230,7 +231,13 @@ async function runCycle(cfg, action, prompt, opts, limits = {}, deps = {}) {
   // A listed setup neither composed nor skipped with a reason (setup-skips.js): a process miss, logged, never refused.
   const unexplained = require('./setup-skips').misses(summary.setupSkips);
   if (unexplained.length) err(`[autotrader] process miss: listed setup(s) neither composed nor skipped with a reason: ${unexplained.map(s => `"${s.setup}"`).join(', ')}\n`);
-  if (deps.appendLog) deps.appendLog(now, `\n===== ${now.toISOString()} ${action} ${cfg.harness}\n$ ${argv.map(a => JSON.stringify(a)).join(' ')}\n${res.output}\n`);
+  // An end-of-day run's output holds the reviewers' words: the runner's log (logs/, read by the trading runs) keeps its header
+  // only, the output goes under <home>/private/ (private-logs.js).
+  const head = `\n===== ${now.toISOString()} ${action} ${cfg.harness}\n$ ${argv.map(a => JSON.stringify(a)).join(' ')}\n`;
+  if (PRIVATE.keepsPrivate(action)) {
+    const kept = PRIVATE.appendPrivate(deps.home, `autotrader-${dayKey(now)}.log`, `${head}${res.output}\n`);
+    if (deps.appendLog) deps.appendLog(now, `${head}${kept ? PRIVATE.MOVED : 'the output of this run is not kept (the private log could not be written)'}\n`);
+  } else if (deps.appendLog) deps.appendLog(now, `${head}${res.output}\n`);
   out(`[autotrader] ${result}\n`);
   const intact = guard(killSwitchFile, `during a ${action} run`);
   // End of day did its job if the run succeeded; the guard's verdict is in the kill switch.

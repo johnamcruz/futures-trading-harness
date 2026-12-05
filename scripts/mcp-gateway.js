@@ -91,8 +91,8 @@ function main(argv) {
   const child = spawn(command[0], command.slice(1), { stdio: ['pipe', 'pipe', 'inherit'], env: process.env });
   // EPIPE after the server exits must not crash the gateway; 'close' handles the exit.
   child.stdin.on('error', err => process.stderr.write(`[mcp-gateway] server stdin: ${err.message}\n`));
-  const write = line => process.stdout.write(`${line}\n`);
-  const toChild = line => { if (child.stdin.writable) child.stdin.write(`${line}\n`); };
+  const view = require('./lib/trading/journal-view').createServerView({ env: process.env }); const write = line => process.stdout.write(`${view.line(line)}\n`);
+  const toChild = line => { view.noteRequest(line); if (child.stdin.writable) child.stdin.write(`${line}\n`); };
   const caller = childCaller(toChild);
   const clock = createGatewayClock(process.env, { broker, fromArgv: !broker, call: (n, a) => caller.call(n, a) }); // pinned once (harness-now.js)
   const attest = createServerAttestation({ env: process.env, broker, call: (n, a) => caller.call(n, a) }); // live entries vs get_server_config
