@@ -4,13 +4,16 @@
  * blows and risk first, then the combine attempts, net $ and drawdown, the leading read measures, the four outcomes last.
  *
  *   node scripts/lesson-accept.js --input <pairs.json> --account <name> [--json]
- *       --input    { pairs: [{ label, window: { from, to }, base, cand, mc? }], oos?, lessonDays? } (the shapes the
- *                  module's head states: day nets and blown flags, the R ledger of each arm, pairRuns' result)
+ *       --input    { pairs: [{ label, window: { from, to }, base, cand, mc? }], oos? } (the shapes the module's head
+ *                  states). ONLY `pairs` (and an `oos` result, verified against the look ledger by its lookId) are read
+ *                  from the file: the touched days, the window and each day's use are the schedule's, never the file's,
+ *                  and the prior-judgment count is the ledger's (PR 5)
  *       --account  the account profile (accounts/<name>/ACCOUNT.md): its max loss and sessions are read from it
  *       --json     print the verdict as JSON
- *   The schedule's reserved days (learning.reserved, when it names any) are passed through. Exit 0 when the candidate
- *   is accepted (a screen or better), 1 when not (no claim, a veto, a harm or a refusal) or on a usage error: a report for the loop and
- *   for a person, never a gate on anything that trades.
+ *   Until PR 3 (the schedule adapter, learning/lesson-days.js) merges and is wired here, the schedule adapter is absent:
+ *   the verdict says "schedule provenance unavailable" and stays at no-harm-screen at most. Exit 0 when the candidate
+ *   is accepted (a screen or better), 1 when not (no claim, a veto, a harm or a refusal) or on a usage error: a report
+ *   for the loop and for a person, never a gate on anything that trades.
  */
 
 'use strict';
@@ -19,6 +22,8 @@ const fs = require('fs');
 const path = require('path');
 const { accept, verdictText } = require('./lib/learning/lesson-acceptance');
 const { accountNamed } = require('./lib/trading/accounts');
+const { readLedger } = require('./lib/prop/ledger-file');
+const { ledgerPath } = require('./lib/learning/looks');
 
 const ROOT = path.resolve(__dirname, '..');
 const USAGE = 'usage: lesson-accept.js --input <pairs.json> --account <name> [--json]';
@@ -42,8 +47,9 @@ function main(argv, env = process.env) {
   const opts = parse(argv);
   const input = JSON.parse(fs.readFileSync(path.resolve(opts.input), 'utf8'));
   const account = accountNamed(ROOT, opts.account, env);
-  const reserved = require('./lib/schedule').current().learning.reserved; // PR 3 adds it; absent today: none
-  const verdict = accept({ ...input, account, ...(reserved === undefined ? {} : { reserved }) });
+  // The look ledger verifies an out-of-sample result's lookId; nothing else of the file is read but the pairs.
+  const looks = input.oos === undefined ? undefined : readLedger(ledgerPath(env));
+  const verdict = accept({ pairs: input.pairs, account, ...(input.oos === undefined ? {} : { oos: input.oos, looks }) });
   return { verdict, text: opts.json ? JSON.stringify(verdict) : verdictText(verdict) };
 }
 

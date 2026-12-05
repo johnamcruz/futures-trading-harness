@@ -12,6 +12,8 @@ const path = require('path');
 const A = require('../../scripts/lib/learning/lesson-acceptance');
 const { PROMOTION_GATE } = require('../../scripts/lib/prop/promotion');
 const { training } = require('../../scripts/lib/tunables');
+const { hasSession } = require('../../scripts/lib/prop/splits');
+const { assertUse } = require('../../scripts/lib/learning/splits');
 
 const ACCOUNT = { name: 'acct', starting_balance: 100000, max_loss: 3000, max_loss_mode: 'trailing_eod', sessions: 30, profit_target: 6000 };
 const iv = (diff, lo, hi) => ({ diff, lo, hi, level: 0.9, n: 100 });
@@ -23,7 +25,7 @@ function daysOf(n, from = '2021-09-01') {
   const out = [];
   const d = new Date(`${from}T00:00:00Z`);
   while (out.length < n) {
-    if (d.getUTCDay() !== 0 && d.getUTCDay() !== 6) out.push(d.toISOString().slice(0, 10));
+    if (hasSession(d.toISOString().slice(0, 10))) out.push(d.toISOString().slice(0, 10)); // the exchange calendar the module checks against
     d.setUTCDate(d.getUTCDate() + 1);
   }
   return out;
@@ -62,14 +64,28 @@ function pair(n, { base = {}, cand = {}, m, label = 'w0' } = {}) {
   const b = arm(n, base);
   const c = arm(n, cand);
   const days = b.days.map(d => d.day);
-  return { label, window: { from: days[0], to: endOf(days) }, base: b, cand: c, ...(m ? { mc: m } : {}) };
+  // pairRuns' real attempts start on each day with a full attempt behind it: the pair's own days, one start a day.
+  const starts = m ? Array.from({ length: Math.max(0, n - ACCOUNT.sessions) }, (_, k) => ({ ...m.starts[k % m.starts.length], start: days[k] })) : null;
+  return { label, window: { from: days[0], to: endOf(days) }, base: b, cand: c, ...(m ? { mc: { ...m, starts } } : {}) };
 }
-const run = (pairs, extra = {}) => A.accept({ pairs: Array.isArray(pairs) ? pairs : [pairs], account: ACCOUNT, touched: [], ...extra });
-const GATE_OK = { attempts: 40, passed: 20, blown: 0, ess: 24, months: { '2025-01': { blown: 0 }, '2025-02': { blown: 0 } } };
+/** PR 3's schedule adapter, as a fake: judgeWindowsOk by the main schedule's own guard, touchedDays from the list given. */
+const lessonsFor = (touched = [], over = {}) => ({
+  judgeWindowsOk: ({ from, to }) => { try { assertUse('lessons', from, to); return { ok: true }; } catch (err) { return { ok: false, why: err.message }; } },
+  touchedDays: () => [...touched].map(day => ({ day, sources: ['replay'] })),
+  lessonDay: () => 'judge',
+  ...over,
+});
+const DEFAULT_LOOKS = [{ kind: 'look', evaluation: 'ev1', role: 'test', candidate: 'c' }];
+const run = (pairs, opts = {}) => {
+  const { touched, lessons, ...extra } = { touched: [], priorJudgments: 0, looks: DEFAULT_LOOKS, ...opts };
+  return A.accept({ pairs: Array.isArray(pairs) ? pairs : [pairs], account: ACCOUNT, lessons: lessons === undefined ? lessonsFor(touched) : lessons, ...extra });
+};
+const NO_TOUCHED = { judgeWindowsOk: lessonsFor().judgeWindowsOk, lessonDay: () => 'judge' };
+const GATE_OK = { lookId: 'ev1', attempts: 40, passed: 20, blown: 0, ess: 24, months: { '2025-01': { blown: 0 }, '2025-02': { blown: 0 } } };
 
 test('shape of the verdict: { accepted, tier, reasons, measures }, and the tiers are the ladder', () => {
   const v = run(pair(12));
-  assert.deepStrictEqual(Object.keys(v).sort(), ['accepted', 'bySide', 'byRegime', 'byTouched', 'coverage', 'measures', 'reasons', 'tier'].sort());
+  assert.deepStrictEqual(Object.keys(v).sort(), ['accepted', 'bySide', 'byRegime', 'byTouched', 'coverage', 'fixedBlownDays', 'measures', 'newBlownDays', 'priorJudgments', 'reasons', 'tier'].sort());
   assert.deepStrictEqual([...A.TIERS], ['none', 'no-harm-screen', 'improves', 'promotable-evidence']);
   assert.ok(Array.isArray(v.reasons) && typeof v.accepted === 'boolean' && typeof v.measures === 'object');
 });
@@ -118,7 +134,7 @@ test('claims ladder: attempts with no significant gain stay a screen; a window o
   const flat = run(pair(90, { m: mc({ starts: startsOf(60, 6, 6), runDays: 90 }) }));
   assert.strictEqual(flat.tier, 'no-harm-screen');
   assert.match(flat.reasons.join(' '), /no significant gain/);
-  const few = run(pair(90, { m: mc({ starts: startsOf(20, 6, 2), runDays: 90 }) }));
+  const few = run(pair(70, { cand: UP, m: mc({ starts: startsOf(20, 6, 2), runDays: 70 }) }));
   assert.strictEqual(few.tier, 'no-harm-screen');
   assert.match(few.reasons.join(' '), /inconclusive|shows nothing/);
 });
@@ -143,7 +159,7 @@ test('claims ladder: promotable-evidence only through the frozen promotion gate 
   assert.strictEqual(rate.tier, 'improves');
   const diag = run(pair(90, { cand: UP, m }), { oos: { ...GATE_OK, diagnostic: true, score: 'diagnostic (x)' } });
   assert.strictEqual(diag.tier, 'improves');
-  const malformed = run(pair(90, { cand: UP, m }), { oos: { attempts: 'x' } });
+  const malformed = run(pair(90, { cand: UP, m }), { oos: { lookId: 'ev1', attempts: 'x' } });
   assert.strictEqual(malformed.tier, 'improves');
 });
 
@@ -172,7 +188,7 @@ test('thresholds come from config: the screen minimum and the keep rule\'s block
   assert.match(src, /require\('\.\.\/tunables'\)/);
   assert.match(src, /minPairs/);
   assert.match(src, /minBlocks/);
-  assert.deepStrictEqual(A.thresholds(ACCOUNT), { screenMinSessions: training().screen.minPairs, fullDaySessions: (training().keepRule.minBlocks + 1) * ACCOUNT.sessions });
+  assert.deepStrictEqual(A.thresholds(ACCOUNT), { screenMinSessions: training().screen.minPairs, fullDaySessions: (training().keepRule.minBlocks + 1) * ACCOUNT.sessions, maxDrawdownWorsePctOfMll: training().lessonAcceptance.maxDrawdownWorsePctOfMll, minWorsenedToReject: training().lessonAcceptance.minWorsenedToReject });
 });
 
 // (a) hard vetoes
@@ -241,22 +257,23 @@ test('(a2) a smaller size or risk on a matched entry is not a rise', () => {
 
 test('(a2) an extra entry the baseline did not take must not exceed the baseline\'s largest size or risk', () => {
   const p = pair(30);
-  p.cand.ledger.rows.push(rowOf(p.cand.days[3].day, 99, { entryAt: `${p.cand.days[3].day}T17:00:00.000Z`, size: 4, risk: 80 }));
+  p.cand.ledger.rows.push(rowOf(p.cand.days[3].day, 99, { entryAt: `${p.cand.days[3].day}T17:00:00.000Z`, size: 4, risk: 80, net: 0 }));
   const v = run(p);
   assert.strictEqual(v.accepted, false);
   assert.match(v.reasons.join(' '), /larger than the baseline's largest/);
-  const q = pair(30);
-  q.cand.ledger.rows.push(rowOf(q.cand.days[3].day, 99, { entryAt: `${q.cand.days[3].day}T17:00:00.000Z` }));
-  assert.strictEqual(run(q).accepted, true);
+  // an entry on a day the baseline sat out, of the baseline's usual size, is inside the bounds
+  const q = pair(30, { base: { nets: Array.from({ length: 30 }, (_, i) => (i === 3 ? 0 : 100)) }, cand: { net: 100 } });
+  q.base.ledger.rows = q.base.ledger.rows.filter(r => r.day !== q.base.days[3].day);
+  assert.strictEqual(run(q).accepted, true, run(q).reasons.join('; '));
 });
 
 test('(a2) a baseline with no trades leaves the candidate\'s entries nothing to be held to: rejected (fail closed)', () => {
-  const p = pair(12);
+  const p = pair(12, { base: { net: 0 }, cand: { net: 100 } });
   p.base.ledger.rows = [];
   const v = run(p);
   assert.strictEqual(v.accepted, false);
   assert.match(v.reasons.join(' '), /baseline took no trade/);
-  const none = pair(12);
+  const none = pair(12, { base: { net: 0 }, cand: { net: 0 } });
   none.base.ledger.rows = [];
   none.cand.ledger.rows = [];
   assert.strictEqual(run(none).accepted, true);
@@ -271,21 +288,27 @@ test('(c) a net $ wholly worse across the paired days rejects', () => {
   assert.match(v.reasons.join(' '), /net \$/);
 });
 
-test('(c) a net $ a little worse, not wholly worse across the days, is not a rejection', () => {
+test('(c) non-inferiority: a net $ below the baseline\'s rejects, however noisy the days (the point estimate, not an interval)', () => {
   const nets = Array.from({ length: 30 }, (_, i) => (i % 2 ? -400 : 600));
   const v = run(pair(30, { base: { nets }, cand: { nets: nets.map((x, i) => (i === 1 ? x - 50 : x)) } }));
-  assert.ok(!/net \$/.test(v.reasons.join(' ')), v.reasons.join('; '));
+  assert.strictEqual(v.accepted, false);
+  assert.match(v.reasons.join(' '), /net \$ below the baseline's/);
+  const w = run(pair(10, { base: { net: 100 }, cand: { nets: Array.from({ length: 10 }, (_, i) => (i % 2 ? 10 : 150)) } }));
+  assert.strictEqual(w.accepted, false);
+  assert.strictEqual(w.measures.net.cand, 800);
+  const same = run(pair(10, { base: { net: 100 }, cand: { net: 100 } }));
+  assert.strictEqual(same.accepted, true);
 });
 
 test('(c) a deeper max drawdown than the baseline rejects, and is reported against the account\'s max loss', () => {
   const base = Array.from({ length: 20 }, (_, i) => (i === 5 ? -300 : 100));
-  const cand = Array.from({ length: 20 }, (_, i) => (i === 5 ? -400 : i === 6 ? 300 : 100));
+  const cand = Array.from({ length: 20 }, (_, i) => (i === 5 ? -500 : i === 6 ? 500 : 100));
   const v = run(pair(20, { base: { nets: base }, cand: { nets: cand } }));
   assert.strictEqual(v.accepted, false);
   assert.match(v.reasons.join(' '), /drawdown/);
   assert.strictEqual(v.measures.drawdown.base, 300);
-  assert.strictEqual(v.measures.drawdown.cand, 400);
-  assert.strictEqual(v.measures.drawdown.candShareOfMaxLoss, Math.round((400 / ACCOUNT.max_loss) * 10000) / 10000);
+  assert.strictEqual(v.measures.drawdown.cand, 500);
+  assert.strictEqual(v.measures.drawdown.candShareOfMaxLoss, Math.round((500 / ACCOUNT.max_loss) * 10000) / 10000);
 });
 
 test('(c) more net $ and an equal drawdown is fine; the drawdown is peak to trough over the days in order', () => {
@@ -435,15 +458,12 @@ test('a diagnostic score (setup-focused) never reaches improves', () => {
 
 test('two windows pool: both full-day windows must be as long as the keep rule says; overlapping windows refuse', () => {
   const p1 = pair(90, { cand: UP, m: mc({ ...BETTER, runDays: 90 }), label: 'w1' });
-  const p2 = pair(90, { cand: UP, m: mc({ ...BETTER, runDays: 90 }), label: 'w2' });
   const next = daysOf(200)[110];
-  for (const x of [p2.base, p2.cand]) x.days = daysOf(90, next).map((day, i) => ({ ...x.days[i], day }));
-  for (const x of [p2.base, p2.cand]) x.ledger.rows = x.days.map((d, i) => rowOf(d.day, i, { net: d.net }));
-  p2.window = { from: p2.base.days[0].day, to: endOf(p2.base.days.map(d => d.day)) };
+  const p2 = pair(90, { base: { from: next }, cand: { ...UP, from: next }, m: mc({ ...BETTER, runDays: 90 }), label: 'w2' });
   const v = run([p1, p2]);
   assert.strictEqual(v.tier, 'improves', v.reasons.join('; '));
   assert.strictEqual(v.measures.sessions, 180);
-  const dupe = run([p1, pair(90, { m: mc({ ...BETTER, runDays: 90 }), label: 'again' })]);
+  const dupe = run([p1, pair(90, { cand: UP, m: mc({ ...BETTER, runDays: 90 }), label: 'again' })]);
   assert.strictEqual(dupe.accepted, false);
   assert.match(dupe.reasons.join(' '), /refused.*more than one/);
 });
@@ -465,14 +485,23 @@ test('a window outside the schedule is refused', () => {
   assert.match(v.reasons.join(' '), /refused/);
 });
 
-test('reserved days (PR 3\'s hook): any window touching a reserved range is refused', () => {
+test('the schedule adapter decides the window: judgeWindowsOk not ok refuses with its reason; the module states no role of its own', () => {
   const p = pair(12);
-  const ok = run(p);
-  assert.strictEqual(ok.accepted, true);
-  const v = run(p, { reserved: [{ from: p.base.days[5].day, to: p.base.days[6].day }] });
+  const no = { ...lessonsFor(), judgeWindowsOk: () => ({ ok: false, why: 'a held day (tuned the skills)' }) };
+  const v = run(p, { lessons: no });
   assert.strictEqual(v.accepted, false);
-  assert.match(v.reasons.join(' '), /refused.*reserved/);
-  assert.strictEqual(run(p, { reserved: 'x' }).accepted, false);
+  assert.match(v.reasons.join(' '), /refused.*held day/);
+  const src = fs.readFileSync(path.join(__dirname, '..', '..', 'scripts', 'lib', 'learning', 'lesson-acceptance.js'), 'utf8');
+  assert.ok(!/rolesBetween|practice-train/.test(src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')), 'restates a role');
+  // an adapter that lacks the function, or answers with no verdict, refuses
+  for (const bad of [{ ...lessonsFor(), judgeWindowsOk: () => ({ ok: 'yes' }) }, { ...lessonsFor(), judgeWindowsOk: undefined }, { ...lessonsFor(), judgeWindowsOk: () => ({}) }, { ...lessonsFor(), judgeWindowsOk: () => null }]) assert.strictEqual(run(p, { lessons: bad }).accepted, false);
+});
+
+test('a judged day the schedule calls a learn or held day refuses', () => {
+  const p = pair(12);
+  const v = run(p, { lessons: { ...lessonsFor(), lessonDay: d => (d === p.base.days[3].day ? 'learn' : 'judge') } });
+  assert.strictEqual(v.accepted, false);
+  assert.match(v.reasons.join(' '), /refused.*learn day/);
 });
 
 test('a lesson whose source days touch the judged days is refused (the days that taught never judge)', () => {
@@ -533,7 +562,7 @@ test('byRegime and bySide: the tables carry sessions, status, blows, risk, net a
   const v = run(full(UP));
   assert.deepStrictEqual(Object.keys(v.byRegime), ['range', 'trend-up', 'unclear']);
   assert.deepStrictEqual(Object.keys(v.bySide), ['long', 'short']);
-  assert.deepStrictEqual(v.byRegime.range, { sessions: 30, status: 'judged', minSessions: 10, blows: { base: 0, cand: 0 }, riskRaised: 0, net: { base: 3000, cand: 3600 }, effect: 600 });
+  assert.deepStrictEqual(v.byRegime.range, { sessions: 30, status: 'judged', minSessions: 10, blows: { base: 0, cand: 0 }, newBlownDays: [], fixedBlownDays: [], riskRaised: 0, net: { base: 3000, cand: 3600 }, effect: 600 });
   assert.strictEqual(v.bySide.long.sessions, 45);
   assert.deepStrictEqual(v.coverage.regimes.judged, ['range', 'trend-up', 'unclear']);
   assert.deepStrictEqual(v.coverage.sides.insufficient, []);
@@ -568,7 +597,7 @@ test('a blow that rises on a side rejects too; risk raised is named with its reg
 
 test('a candidate that helps only long (short no better) is capped at no-harm-screen and says so', () => {
   const rowNets = Array.from({ length: 90 }, (_, i) => (i % 2 ? 100 : 140)); // even days are the long rows
-  const v = run(full({ net: 120, rowNets }));
+  const v = run(full({ nets: rowNets }));
   assert.strictEqual(v.tier, 'no-harm-screen');
   assert.match(v.reasons.join(' '), /helps only long/);
   assert.match(v.reasons.join(' '), /must work long and short/);
@@ -633,16 +662,13 @@ test('the minimum sessions of a bucket is the screen\'s config number; the two s
   assert.match(run(p).reasons.join(' '), /refused.*different regimes/);
 });
 
-test('coverage states the era: the windows judged and the reserved ranges given', () => {
-  const p = full(UP);
-  const r = [{ from: '2030-01-01', to: '2030-02-01' }];
-  const v = run(p, { reserved: r });
-  assert.deepStrictEqual(v.coverage.era.reservedRanges, r);
+test('coverage states the era: the windows judged and that the schedule adapter judged them', () => {
+  const v = run(full(UP));
   assert.strictEqual(v.coverage.era.windows.length, 1);
   assert.match(v.coverage.era.windows[0], /^2021-09-01\.\./);
-  assert.strictEqual(run(p).coverage.era.reservedRanges, null);
+  assert.strictEqual(v.coverage.era.schedule, 'adapter');
+  assert.strictEqual(run(full(UP), { lessons: null }).coverage.era.schedule, 'unavailable');
 });
-
 test('the breadth number is config: lessonAcceptance.minHelpedRegimes, pinned to only rise', () => {
   const T = require('../../scripts/lib/tunables');
   assert.strictEqual(training().lessonAcceptance.minHelpedRegimes, 2);
@@ -721,7 +747,7 @@ test('an untouched subset under screen.minPairs is too small to tell: capped at 
 });
 
 test('touched not given: touched status unknown, capped at no-harm-screen, no table', () => {
-  const v = run(full(UP), { touched: undefined });
+  const v = run(full(UP), { lessons: NO_TOUCHED });
   assert.strictEqual(v.tier, 'no-harm-screen');
   assert.strictEqual(v.byTouched, null);
   assert.strictEqual(v.coverage.touched.status, 'unknown');
@@ -732,8 +758,8 @@ test('every day touched is an empty untouched subset: too small to tell; an unre
   const v = run(full(UP), { touched: daysOf(90) });
   assert.strictEqual(v.byTouched.untouched.sessions, 0);
   assert.strictEqual(v.tier, 'no-harm-screen');
-  for (const bad of ['2021-09-01', [5], ['not-a-day'], {}]) {
-    const x = run(full(UP), { touched: bad });
+  for (const bad of ['2021-09-01', [5], [{ day: 'not-a-day' }], {}, null]) {
+    const x = run(full(UP), { lessons: { ...lessonsFor(), touchedDays: () => bad } });
     assert.strictEqual(x.accepted, false, JSON.stringify(bad));
     assert.match(x.reasons.join(' '), /refused.*touched/);
   }
@@ -743,4 +769,253 @@ test('the touched numbers are config: the untouched minimum is the screen\'s', (
   const v = run(pair(12), { touched: [] });
   assert.strictEqual(v.byTouched.untouched.minSessions, training().screen.minPairs);
   assert.match(A.verdictText(run(full(UP), { touched: half(90) })), /\(touched\) .* untouched 45 session/);
+});
+
+// ---- review round: fail-opens closed (every input below was a fail-open before) ----
+
+const row = (day, i, over = {}) => rowOf(day, i, over);
+/** The candidate's rows rebuilt from its days. */
+const withRows = (p, fn) => { p.cand.ledger.rows = p.cand.days.flatMap((d, i) => fn(d.day, i, d.net)); return p; };
+const refusedWith = (v, re) => { assert.strictEqual(v.accepted, false); assert.strictEqual(v.tier, 'none'); assert.match(v.reasons.join(' '), re); };
+
+test('1 reconcile: the day\'s ledger rows must sum to its day net in each arm; an empty ledger with nets present refuses', () => {
+  const empty = pair(12, { base: { net: 100 }, cand: { net: 150 } }); empty.cand.ledger.rows = [];
+  refusedWith(run(empty), /refused.*reconcile/);
+  const off = pair(12); off.cand.ledger.rows[3] = { ...off.cand.ledger.rows[3], net: 99 };
+  refusedWith(run(off), /refused.*candidate.*reconcile/);
+  const offBase = pair(12); offBase.base.ledger.rows[5] = { ...offBase.base.ledger.rows[5], net: 1 };
+  refusedWith(run(offBase), /refused.*baseline.*reconcile/);
+  const noRows = pair(12); noRows.base.ledger.rows = noRows.base.ledger.rows.filter((_, i) => i !== 2); // day 2 nets 100 with no row
+  refusedWith(run(noRows), /refused.*baseline.*reconcile/);
+});
+
+test('1 reconcile: a day with no trades nets zero and is fine; a blow flagged on it is named and attributed to its regime and the total', () => {
+  const regs = REG3(12);
+  const p = pair(12, { base: { regimes: regs, nets: Array.from({ length: 12 }, (_, i) => (i === 4 ? 0 : 100)) }, cand: { regimes: regs, blownDays: [4], nets: Array.from({ length: 12 }, (_, i) => (i === 4 ? 0 : 100)) } });
+  for (const x of [p.base, p.cand]) x.ledger.rows = x.ledger.rows.filter(r => r.day !== p.base.days[4].day);
+  const v = run(p);
+  assert.strictEqual(v.accepted, false);
+  assert.deepStrictEqual(v.newBlownDays, [p.base.days[4].day]);
+  assert.strictEqual(v.byRegime[regs[4]].blows.cand, 1);
+  assert.deepStrictEqual(v.measures.blows, { base: 0, cand: 1 });
+  assert.match(v.reasons.join(' '), new RegExp(`new blown day.*${p.base.days[4].day}`));
+});
+
+test('1 a row net that is not a number refuses (a string would concatenate into a false reconcile)', () => {
+  const p = pair(12); p.cand.ledger.rows[2] = { ...p.cand.ledger.rows[2], net: '100' };
+  refusedWith(run(p), /refused.*no usable initial risk, size, net or day/);
+});
+
+test('2 duplicates: a repeated (day, side, contract, entry time) key refuses in either arm; doubling every trade on its key refuses', () => {
+  const dup = pair(12, { base: { net: 100 }, cand: { net: 200 } });
+  dup.cand.ledger.rows = dup.cand.ledger.rows.flatMap(r => [{ ...r, net: 100 }, { ...r, net: 100 }]);
+  refusedWith(run(dup), /refused.*duplicate/);
+  const b = pair(12); b.base.ledger.rows.push({ ...b.base.ledger.rows[0], net: 0 });
+  refusedWith(run(b), /refused.*baseline.*duplicate/);
+});
+
+test('2 exposure: splitting each trade in two at +1s and +2s doubles the day\'s initial risk: rejected', () => {
+  const p = pair(12, { base: { net: 100 }, cand: { net: 100 } });
+  withRows(p, (day, i, net) => [row(day, i, { entryAt: `${day}T14:10:01.000Z`, net: net / 2 }), row(day, i, { entryAt: `${day}T14:10:02.000Z`, net: net / 2 })]);
+  const v = run(p);
+  assert.strictEqual(v.accepted, false);
+  assert.match(v.reasons.join(' '), /risk raised: .*day's initial risk \$120 .*baseline's worst day \$60/);
+});
+
+test('2 exposure: more trades a day than the baseline\'s busiest day is rejected, even small ones within the risk sum', () => {
+  const p = pair(12, { base: { net: 100 }, cand: { net: 100 } });
+  withRows(p, (day, i, net) => [0, 1, 2].map(k => row(day, i, { entryAt: `${day}T14:1${k}:30.000Z`, size: 1, risk: 20, net: net / 3 })));
+  const v = run(p);
+  assert.strictEqual(v.accepted, false);
+  assert.match(v.reasons.join(' '), /3 trades a day against the baseline's busiest day of 1/);
+});
+
+test('2 exposure: trading a day the baseline sat out is allowed within the bounds; no "baseline took no trade", no "matched" for an unmatched entry', () => {
+  const nets = Array.from({ length: 12 }, (_, i) => (i === 3 ? 0 : 100));
+  const p = pair(12, { base: { nets }, cand: { net: 100 } });
+  p.base.ledger.rows = p.base.ledger.rows.filter(r => r.day !== p.base.days[3].day);
+  const v = run(p);
+  assert.strictEqual(v.accepted, true, v.reasons.join('; '));
+  assert.ok(!/baseline took no trade|matched/.test(v.reasons.join(' ')));
+  assert.strictEqual(v.byRegime.unknown.riskRaised, 0);
+  assert.strictEqual(v.measures.risk.extra, 1);
+});
+
+test('2 exposure: an unmatched entry is never reported as matched; a raised matched entry is counted once across regime and side', () => {
+  const regs = REG3(30);
+  const p = pair(30, { base: { regimes: regs }, cand: { regimes: regs } });
+  p.cand.ledger.rows[4] = { ...p.cand.ledger.rows[4], size: 5, risk: 100, riskPerContract: 20 };
+  const v = run(p);
+  assert.strictEqual(v.byRegime[regs[4]].riskRaised, 1);
+  assert.strictEqual(sumOf(Object.values(v.bySide).map(x => x.riskRaised)), 1);
+  assert.strictEqual(sumOf(Object.values(v.byRegime).map(x => x.riskRaised)), 1);
+  const q = pair(12, { base: { net: 100 }, cand: { net: 100 } });
+  q.cand.ledger.rows[0] = { ...q.cand.ledger.rows[0], entryAt: '2021-09-01T18:00:00.000Z', size: 9, risk: 180 };
+  assert.ok(!/matched entr/.test(run(q).reasons.join(' ')), 'an unmatched entry called matched');
+});
+const sumOf = xs => xs.reduce((a, b) => a + b, 0);
+
+test('3 provenance: without the schedule adapter the verdict says so and caps at no-harm-screen (the window still fails closed on main\'s schedule)', () => {
+  const v = run(full(UP), { lessons: null });
+  assert.strictEqual(v.tier, 'no-harm-screen');
+  assert.match(v.reasons.join(' '), /schedule provenance unavailable/);
+  refusedWith(run(pair(12, { base: { from: '2025-03-03' }, cand: { from: '2025-03-03' } }), { lessons: null }), /refused.*sealed|refused/);
+});
+
+test('3 provenance: touched, reserved and the like are not inputs: they come from the schedule adapter, and passing them refuses', () => {
+  for (const extra of [{ touched: [] }, { reserved: [] }]) {
+    const v = A.accept({ pairs: [pair(12)], account: ACCOUNT, lessons: lessonsFor(), priorJudgments: 0, ...extra });
+    refusedWith(v, /refused.*schedule adapter/);
+  }
+});
+
+test('3 provenance: touched days come from the adapter\'s touchedDays(window), once per window', () => {
+  const calls = [];
+  const lessons = { ...lessonsFor(), touchedDays: (w, o) => { calls.push([w, o]); return [{ day: '2021-09-01', sources: ['replay'] }]; } };
+  const v = run(pair(12), { lessons });
+  assert.strictEqual(calls.length, 1);
+  assert.deepStrictEqual(calls[0][0], { from: '2021-09-01', to: endOf(daysOf(12)) });
+  assert.strictEqual(v.byTouched.touched.sessions, 1);
+});
+
+test('3 provenance: an out-of-sample result must carry a lookId found in the look ledger as a sealed (test or final) look; else refused', () => {
+  const p = pair(90, { cand: UP, m: mc({ ...BETTER, runDays: 90 }) });
+  const looks = [{ kind: 'look', evaluation: 'ev1', role: 'test', candidate: 'c' }, { kind: 'look', evaluation: 'ev2', role: 'practice-validate', candidate: 'c' }];
+  const ok = run(p, { oos: { ...GATE_OK, lookId: 'ev1' }, looks });
+  assert.strictEqual(ok.tier, 'promotable-evidence', ok.reasons.join('; '));
+  refusedWith(run(p, { oos: { ...GATE_OK, lookId: undefined }, looks }), /refused.*lookId/);
+  refusedWith(run(p, { oos: { ...GATE_OK, lookId: 'nope' }, looks }), /refused.*no look/);
+  refusedWith(run(p, { oos: { ...GATE_OK, lookId: 'ev2' }, looks }), /refused.*not an out-of-sample look/);
+  refusedWith(run(p, { oos: { ...GATE_OK, lookId: 'ev1' }, looks: undefined }), /refused.*look ledger/);
+  refusedWith(run(p, { oos: {}, looks }), /refused/);
+  refusedWith(run(p, { oos: { ...GATE_OK, lookId: 'ev1' }, looks: 'x' }), /refused.*look ledger/);
+});
+
+test('3 provenance: the attempts must be on the arms\' exact day set: starts on other days (same count) refuse', () => {
+  const p = pair(90, { cand: UP, m: mc({ ...BETTER, runDays: 90 }) });
+  p.mc.starts[10] = { ...p.mc.starts[10], start: '2030-01-02' };
+  refusedWith(run(p), /refused.*attempts.*start/);
+  const q = pair(90, { cand: UP, m: mc({ ...BETTER, runDays: 90 }) });
+  q.mc.starts.pop();
+  refusedWith(run(q), /refused.*attempts.*start/);
+  const r = pair(90, { cand: UP, m: mc({ ...BETTER, runDays: 90 }) });
+  r.mc.starts.reverse();
+  refusedWith(run(r), /refused.*attempts.*start/);
+});
+
+test('4 lessonDays must be an array or Set of valid dates; anything else refuses; an entry that is no date refuses', () => {
+  const p = pair(12);
+  for (const bad of ['2021-09-03', 5, {}, [5], ['not-a-day'], [null], new Set(['x'])]) refusedWith(run(p, { lessonDays: bad }), /refused.*lessonDays/);
+  assert.strictEqual(run(p, { lessonDays: new Set(['2021-06-01']) }).accepted, true);
+  refusedWith(run(p, { lessonDays: new Set([p.base.days[2].day]) }), /refused.*source day/);
+  assert.strictEqual(run(p).accepted, true); // absent: none
+});
+
+test('5 net non-inferiority: the point estimate below zero rejects (1000 to 800), and the printed reason is true', () => {
+  const v = run(pair(10, { base: { net: 100 }, cand: { nets: Array.from({ length: 10 }, (_, i) => (i % 2 ? 10 : 150)) } }));
+  refusedWith(v, /net \$ below the baseline's \(800 against 1000\)/);
+});
+
+test('5 drawdown tolerance: the candidate may exceed the baseline\'s max drawdown by lessonAcceptance.maxDrawdownWorsePctOfMll of the max loss, no more', () => {
+  const pct = training().lessonAcceptance.maxDrawdownWorsePctOfMll;
+  const allowed = (ACCOUNT.max_loss * pct) / 100;
+  assert.ok(allowed > 0);
+  const mk = extra => pair(20, { base: { nets: Array.from({ length: 20 }, (_, i) => (i === 5 ? -300 : 100)) }, cand: { nets: Array.from({ length: 20 }, (_, i) => (i === 5 ? -300 - extra : i === 6 ? 100 + extra * 2 : 100)) } });
+  const within = run(mk(allowed));
+  assert.strictEqual(within.accepted, true, within.reasons.join('; '));
+  assert.strictEqual(within.measures.drawdown.allowedWorse, allowed);
+  assert.ok(!/drawdown not worse/.test(within.reasons.join(' ')), 'prints "not worse" for a worse drawdown');
+  assert.match(within.reasons.join(' '), /drawdown within/);
+  const beyond = run(mk(allowed + 1));
+  refusedWith(beyond, /a deeper drawdown: \$\d+ against the baseline's \$300 \(more than the allowed \$/);
+});
+
+test('5 the drawdown tolerance is config: the key, its tighten-only pin (down) and the golden entry', () => {
+  const T = require('../../scripts/lib/tunables');
+  const key = 'lessonAcceptance.maxDrawdownWorsePctOfMll';
+  assert.strictEqual(T.PINS.training[key], training().lessonAcceptance.maxDrawdownWorsePctOfMll);
+  assert.strictEqual(T.SPECS.training.tightenOnly[key], 'down');
+  assert.ok(require('../fixtures/config/pre-move.json').training[key]);
+  const file = path.join(require('os').tmpdir(), `la2-${process.pid}-training.json`);
+  const shipped = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'config', 'training.json'), 'utf8'));
+  fs.writeFileSync(file, JSON.stringify({ ...shipped, lessonAcceptance: { ...shipped.lessonAcceptance, maxDrawdownWorsePctOfMll: shipped.lessonAcceptance.maxDrawdownWorsePctOfMll + 1 } }));
+  try { assert.throws(() => T.load('training', file), /maxDrawdownWorsePctOfMll/); } finally { fs.rmSync(file, { force: true }); }
+});
+
+test('6 completeness: every calendar session in [from, to) must be in both arms; a day dropped from both arms refuses', () => {
+  const all = daysOf(13);
+  const keep = all.filter((_, i) => i !== 6);
+  const b = arm(12, {}); const c = arm(12, {});
+  for (const x of [b, c]) { x.days = x.days.map((d, i) => ({ ...d, day: keep[i] })); x.ledger.rows = x.ledger.rows.map((r, i) => ({ ...r, day: keep[i], entryAt: `${keep[i]}T14:10:00.000Z` })); }
+  refusedWith(run({ label: 'w', window: { from: all[0], to: endOf(all) }, base: b, cand: c }), /refused.*calendar.*missing/);
+});
+
+test('6 completeness: a day the calendar does not list refuses; the calendar is an injected adapter', () => {
+  const p = pair(12);
+  const days = p.base.days.map(d => d.day);
+  assert.strictEqual(run(p, { calendar: () => days }).accepted, true);
+  refusedWith(run(p, { calendar: () => days.slice(1) }), /refused.*calendar.*not a session/);
+  refusedWith(run(p, { calendar: () => [...days, '2021-09-04'] }), /refused.*calendar.*missing/);
+  refusedWith(run(p, { calendar: () => 'x' }), /refused.*calendar/);
+});
+
+test('7 leading measures: two worsened refuse; exactly one is a named cap; chop 3 to 12 with the rest flat is a cap; caught 8 to 2 with share up is a cap', () => {
+  const chop = trendOf(8, 12, 30, 3, 0);
+  const two = run(pair(30, { base: { trend: trendOf(8, 12, 30) }, cand: { trend: trendOf(6, 9, 30, 4, 0) } }));
+  refusedWith(two, /\(d\) leading measures worsened: trends caught 8 to 6, share kept 0\.4 to 0\.3, chop entries 0 to 4/);
+  const pc = pair(90, { cand: { ...UP, trend: trendOf(8, 12, 30, 12, 0) }, base: { trend: chop }, m: mc({ ...BETTER, runDays: 90 }) });
+  const c = run(pc);
+  assert.strictEqual(c.accepted, true);
+  assert.strictEqual(c.tier, 'no-harm-screen');
+  assert.match(c.reasons.join(' '), /\(d\) one leading measure worsened: chop entries 3 to 12/);
+  const pk = pair(90, { cand: { ...UP, trend: trendOf(2, 11, 30, 0, 0) }, base: { trend: trendOf(8, 10, 30, 0, 0) }, m: mc({ ...BETTER, runDays: 90 }) });
+  const k = run(pk);
+  assert.strictEqual(k.tier, 'no-harm-screen');
+  assert.match(k.reasons.join(' '), /\(d\) one leading measure worsened: trends caught 8 to 2/);
+});
+
+test('8 blown days by name: a day the candidate blows and the baseline did not rejects per day, though the totals are level; fixed days are named', () => {
+  const regs = REG3(30);
+  const v = run(pair(30, { base: { regimes: regs, blownDays: [2] }, cand: { regimes: regs, blownDays: [9] } }));
+  const d = daysOf(30);
+  assert.strictEqual(v.accepted, false);
+  assert.deepStrictEqual(v.newBlownDays, [d[9]]);
+  assert.deepStrictEqual(v.fixedBlownDays, [d[2]]);
+  assert.deepStrictEqual(v.measures.blows, { base: 1, cand: 1 });
+  assert.match(v.reasons.join(' '), new RegExp(`new blown day\\(s\\) ${d[9]}`));
+  assert.deepStrictEqual(v.byRegime[regs[9]].newBlownDays, [d[9]]);
+  assert.deepStrictEqual(v.byRegime[regs[2]].fixedBlownDays, [d[2]]);
+  const fixedOnly = run(pair(30, { base: { blownDays: [2] }, cand: {} }));
+  assert.strictEqual(fixedOnly.accepted, true);
+  assert.deepStrictEqual(fixedOnly.fixedBlownDays, [d[2]]);
+  assert.deepStrictEqual(fixedOnly.newBlownDays, []);
+});
+
+test('9 repeated looks: priorJudgments is carried; unknown caps at no-harm-screen; a bad count refuses', () => {
+  const v = run(full(UP), { priorJudgments: 2 });
+  assert.strictEqual(v.priorJudgments, 2);
+  assert.strictEqual(v.tier, 'improves');
+  assert.match(v.reasons.join(' '), /conditional on 2 prior judgment\(s\) of these windows/);
+  const u = run(full(UP), { priorJudgments: undefined });
+  assert.strictEqual(u.tier, 'no-harm-screen');
+  assert.strictEqual(u.priorJudgments, null);
+  assert.match(u.reasons.join(' '), /prior judgment count unknown/);
+  for (const bad of [-1, 1.5, '2', NaN]) refusedWith(run(full(UP), { priorJudgments: bad }), /refused.*priorJudgments/);
+});
+
+test('10 the total must be positive: judged regimes up but a thin regime down to a zero total is a screen, not improves', () => {
+  const regs = Array.from({ length: 90 }, (_, i) => (i < 9 ? 'mixed' : ['trend-up', 'range', 'unclear'][i % 3]));
+  const nets = Array.from({ length: 90 }, (_, i) => (i < 9 ? -8 : 112)); // the 9 thin days give back what the 81 others gained
+  const p = pair(90, { base: { regimes: regs }, cand: { regimes: regs, nets }, m: mc({ ...BETTER, runDays: 90 }) });
+  const v = run(p);
+  assert.strictEqual(v.measures.net.cand, v.measures.net.base);
+  assert.strictEqual(v.byRegime.mixed.status, 'insufficient');
+  assert.strictEqual(v.tier, 'no-harm-screen', v.reasons.join('; '));
+  assert.match(v.reasons.join(' '), /the total net \$ is not positive/);
+});
+
+test('10 a diagnostic score never reaches improves, even with every gain', () => {
+  const v = run(pair(90, { cand: UP, m: mc({ ...BETTER, score: 'diagnostic (setup-focused)', runDays: 90 }) }));
+  assert.strictEqual(v.tier, 'no-harm-screen');
+  assert.match(v.reasons.join(' '), /diagnostic score/);
 });

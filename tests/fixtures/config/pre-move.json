@@ -141,6 +141,14 @@
    "value": 2,
    "from": "new key (learning/lesson-acceptance.js): never in code before"
   },
+  "lessonAcceptance.maxDrawdownWorsePctOfMll": {
+   "value": 5,
+   "from": "new key (learning/lesson-acceptance.js): never in code before"
+  },
+  "lessonAcceptance.minWorsenedToReject": {
+   "value": 2,
+   "from": "new key (learning/lesson-acceptance.js): never in code before"
+  },
   "screen.minPairs": {
    "value": 10,
    "from": "train/screen.js SCREEN.minPairs"

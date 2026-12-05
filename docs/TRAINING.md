@@ -2558,16 +2558,25 @@ gate that trades reads it. The objective is passing a combine by a profitable
 read, so it reads in this order, and a later measure never rescues an earlier
 one:
 
-1. **Vetoes.** A blow added on the candidate's side, or risk raised (on a
-   matched entry a larger size or initial risk, from the R ledger above; an
-   entry the baseline did not take larger than the baseline's largest), rejects.
+1. **Vetoes.** A blow added on the candidate's side (each new blown day is
+   named: `newBlownDays`, `fixedBlownDays`), or risk raised, rejects. Risk
+   raised is a larger size or initial risk on a matched entry (from the R
+   ledger above), an entry the baseline did not take larger than the
+   baseline's largest, or a day whose summed initial risk or trade count
+   exceeds the baseline's worst day (so splitting or adding trades is no free
+   exposure); trading a day or side the baseline sat out is allowed inside
+   those bounds.
 2. **Combine attempts** (pass rate, days to pass): the keep rule itself
    (`model-verifier.js` `decide`, with `decisions: false`), over `pairRuns`
    of the two runs, with the attempt count.
-3. **Net $ and the deepest drawdown** against the account's max loss (read
-   from `ACCOUNT.md`).
+3. **Net $ and the deepest drawdown.** The candidate's total net must not be
+   below the baseline's (a point estimate: no interval to hide behind), and its
+   max drawdown may exceed the baseline's by at most
+   `lessonAcceptance.maxDrawdownWorsePctOfMll` of the account's max loss
+   (`ACCOUNT.md`).
 4. **Leading read measures** (trends caught, share of their R kept, chop
-   entries): a harm rejects; a gain alone is "leading only".
+   entries): `lessonAcceptance.minWorsenedToReject` or more worsened reject,
+   one is a named cap; a gain alone is "leading only".
 5. **Four-outcome counts**: diagnostics, never decisive.
 
 **Across conditions, never the average alone.** The verdict carries `byRegime`
@@ -2607,6 +2616,20 @@ recorded initial risk, an unfinished round trip, a sealed day, a reserved day
 (`learning.reserved`, once the schedule names any), a lesson's own source day
 or an unreadable field refuses the whole comparison with reasons; nothing is
 estimated.
+
+**Inputs have a source of truth, and the judge never takes the caller's word.**
+Each day's ledger rows must sum to its day net in each arm (a ledger that does
+not reconcile, a repeated trade key, or a skipped data-calendar session in
+either arm refuses). The window, the touched days and each day's use come from
+the schedule adapter (`lessons`: `judgeWindowsOk`, `touchedDays`, `lessonDay`
+of `lesson-days.js`); `touched` and `reserved` are not inputs. Without the
+adapter the verdict says "schedule provenance unavailable" and stays a
+screen. The paired attempts must start on the arms' own days (a `pairRuns`
+result for these runs). An out-of-sample `oos` must carry a `lookId` found in
+the look ledger as a sealed look, else the comparison is refused.
+`priorJudgments` (how many times these windows were judged before; PR 5 reads
+it from a ledger and caps the rounds) is carried in the verdict, every verdict
+is conditional on it, and unknown is a screen at most.
 
 ## 7. Sealed test and final
 

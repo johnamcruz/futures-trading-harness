@@ -9,9 +9,9 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 const { tmpDir, TEST_ACCOUNTS } = require('../helpers');
 
-const ENV = { ...process.env, FTH_ACCOUNTS_DIRS: TEST_ACCOUNTS };
+const ENV = { ...process.env, FTH_ACCOUNTS_DIRS: TEST_ACCOUNTS, FTH_HOME: tmpDir() };
 const CLI = path.join(__dirname, '..', '..', 'scripts', 'lesson-accept.js');
-const days = Array.from({ length: 12 }, (_, i) => `2021-09-${String(1 + i).padStart(2, '0')}`).filter(d => ![4, 5, 11, 12].includes(Number(d.slice(8)))).concat(['2021-09-13', '2021-09-14']);
+const days = ['2021-09-01', '2021-09-02', '2021-09-03', '2021-09-07', '2021-09-08', '2021-09-09', '2021-09-10', '2021-09-13', '2021-09-14', '2021-09-15']; // the exchange calendar's sessions
 const arm = (net, blown = false) => ({
   days: days.map(day => ({ day, net, blown })),
   ledger: { rows: days.map(day => ({ entryAt: `${day}T14:10:00.000Z`, exitAt: `${day}T15:00:00.000Z`, day, contractId: 'MNQ', side: 'long', size: 3, stopTicks: 40, riskPerContract: 20, risk: 60, net })), invalid: [], open: [] },
@@ -21,7 +21,7 @@ const run = (input, extra = []) => {
   fs.writeFileSync(file, JSON.stringify(input));
   return spawnSync(process.execPath, [CLI, '--input', file, '--account', 'test_100k', ...extra], { encoding: 'utf8', env: ENV });
 };
-const pairOf = (cand) => ({ pairs: [{ label: 'w', window: { from: days[0], to: '2021-09-15' }, base: arm(100), cand }] });
+const pairOf = (cand) => ({ pairs: [{ label: 'w', window: { from: days[0], to: '2021-09-16' }, base: arm(100), cand }] });
 
 test('an accepted screen exits 0 and prints the tier and the figures', () => {
   const r = run(pairOf(arm(120)));
@@ -53,4 +53,19 @@ test('a refused input (a sealed window) exits 1; a bad argument, a missing accou
   fs.writeFileSync(file, JSON.stringify(pairOf(arm(100))));
   assert.strictEqual(spawnSync(process.execPath, [CLI, '--input', file, '--account', 'nope'], { encoding: 'utf8', env: ENV }).status, 1);
   assert.strictEqual(spawnSync(process.execPath, [CLI, '--input', file, '--account', 'test_100k', '--bogus'], { encoding: 'utf8', env: ENV }).status, 1);
+});
+
+test('only the pairs are read from the file: touched, reserved and lessonDays in it are ignored; without the schedule adapter the verdict says so', () => {
+  const r = run({ ...pairOf(arm(120)), touched: ['2021-09-01'], reserved: [], lessonDays: ['2021-09-01'] });
+  assert.strictEqual(r.status, 0, r.stderr + r.stdout);
+  assert.match(r.stdout, /touched\) status unknown/);
+  const j = JSON.parse(run(pairOf(arm(120)), ['--json']).stdout);
+  assert.strictEqual(j.byTouched, null);
+  assert.ok(j.reasons.length);
+});
+
+test('an oos result is verified against the look ledger: with no ledger the run fails with the reason on stderr', () => {
+  const r = run({ ...pairOf(arm(120)), oos: { lookId: 'ev1', attempts: 40, passed: 20, blown: 0, ess: 24, months: {} } });
+  assert.strictEqual(r.status, 1);
+  assert.match(r.stderr, /no ledger/);
 });
