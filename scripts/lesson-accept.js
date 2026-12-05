@@ -6,14 +6,13 @@
  *   node scripts/lesson-accept.js --input <pairs.json> --account <name> [--json]
  *       --input    { pairs: [{ label, window: { from, to }, base, cand, mc? }], oos?, candidate? } (the shapes the
  *                  module's head states). Only these are read from the file. A pairs[].window is the file's and is
- *                  guarded by the schedule (assertUse('lessons') now, the adapter's judgeWindowsOk after PR 3); the
- *                  touched days and each day's use are the schedule's, never the file's, and the prior-judgment count is
+ *                  guarded by the schedule adapter (lesson-days.js judgeWindowsOk); the
+ *                  touched days (strong touches) and each day's use are the schedule's, never the file's, and the prior-judgment count is
  *                  the ledger's (PR 5). An `oos` result (with `candidate`) is verified against the look ledger by its
  *                  lookId. The regime labels, day nets, ledger rows and mc outcomes are the file's until PR 4's loader builds them from the run
  *       --account  the account profile (accounts/<name>/ACCOUNT.md): its max loss and sessions are read from it
  *       --json     print the verdict as JSON
- *   Until PR 3 (the schedule adapter, learning/lesson-days.js) merges and is wired here, the schedule adapter is absent:
- *   the verdict says "schedule provenance unavailable" and stays at no-harm-screen at most. Exit 0 when the candidate
+ *   The schedule adapter is wired (lesson-days.js: judgeWindowsOk, lessonDay, touchedDays at strength 'strong'). Exit 0 when the candidate
  *   is accepted (a screen or better), 1 when not (no claim, a veto, a harm or a refusal) or on a usage error: a report
  *   for the loop and for a person, never a gate on anything that trades.
  */
@@ -26,6 +25,11 @@ const { accept, verdictText } = require('./lib/learning/lesson-acceptance');
 const { accountNamed } = require('./lib/trading/accounts');
 const { readLedger } = require('./lib/prop/ledger-file');
 const { ledgerPath } = require('./lib/learning/looks');
+const lessonDays = require('./lib/learning/lesson-days');
+
+// The schedule adapter (PR 3): the judge's window and each day's use are lesson-days.js's; its touched days are the strong
+// touches (the untouched subset is then cleanDays' set: the judge days with no strong touch).
+const LESSONS = Object.freeze({ judgeWindowsOk: lessonDays.judgeWindowsOk, lessonDay: lessonDays.lessonDay, touchedDays: w => lessonDays.touchedDays(w, { strength: 'strong' }) });
 
 const ROOT = path.resolve(__dirname, '..');
 const USAGE = 'usage: lesson-accept.js --input <pairs.json> --account <name> [--json]';
@@ -51,7 +55,7 @@ function main(argv, env = process.env) {
   const account = accountNamed(ROOT, opts.account, env);
   // The look ledger verifies an out-of-sample result's lookId; nothing else of the file is read but the pairs.
   const looks = input.oos === undefined ? undefined : readLedger(ledgerPath(env));
-  const verdict = accept({ pairs: input.pairs, account, ...(input.oos === undefined ? {} : { oos: input.oos, looks, candidate: input.candidate }) });
+  const verdict = accept({ pairs: input.pairs, account, lessons: LESSONS, ...(input.oos === undefined ? {} : { oos: input.oos, looks, candidate: input.candidate }) });
   return { verdict, text: opts.json ? JSON.stringify(verdict) : verdictText(verdict) };
 }
 

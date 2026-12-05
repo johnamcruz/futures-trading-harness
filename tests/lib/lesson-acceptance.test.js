@@ -13,15 +13,15 @@ const A = require('../../scripts/lib/learning/lesson-acceptance');
 const { PROMOTION_GATE } = require('../../scripts/lib/prop/promotion');
 const { training } = require('../../scripts/lib/tunables');
 const { hasSession } = require('../../scripts/lib/prop/splits');
-const { assertUse } = require('../../scripts/lib/learning/splits');
+const LD = require('../../scripts/lib/learning/lesson-days');
 
 const ACCOUNT = { name: 'acct', starting_balance: 100000, max_loss: 3000, max_loss_mode: 'trailing_eod', daily_loss_limit: 2000, daily_loss_soft: 1000, sessions: 30, profit_target: 6000 };
 const iv = (diff, lo, hi) => ({ diff, lo, hi, level: 0.9, n: 100 });
 const ZERO = iv(0, -0.05, 0.05);
 const NONE = iv(null, null, null);
 
-/** n weekday session days from 2021-09-01 (practice-train). */
-function daysOf(n, from = '2021-09-01') {
+/** n weekday session days from 2023-02-01 (practice-train). */
+function daysOf(n, from = '2023-02-01') {
   const out = [];
   const d = new Date(`${from}T00:00:00Z`);
   while (out.length < n) {
@@ -34,7 +34,7 @@ const endOf = days => new Date(Date.parse(`${days[days.length - 1]}T00:00:00Z`) 
 const rowOf = (day, i, over = {}) => ({ entryAt: `${day}T14:${String(10 + (i % 40)).padStart(2, '0')}:00.000Z`, exitAt: `${day}T15:30:00.000Z`, day, contractId: 'MNQ', side: i % 2 ? 'short' : 'long', size: 3, setup: 's', stopTicks: 40, riskPerContract: 20, risk: 60, net: 40, ...over });
 
 /** One arm: every day a +$net (or `nets[i]`), one trade each, the ledger valid. */
-function arm(n, { net = 100, nets = null, blownDays = [], rowOver = {}, from = '2021-09-01', trend = undefined, fourOutcomes = undefined, regimes, rowNets = null, blownSource = undefined } = {}) {
+function arm(n, { net = 100, nets = null, blownDays = [], rowOver = {}, from = '2023-02-01', trend = undefined, fourOutcomes = undefined, regimes, rowNets = null, blownSource = undefined } = {}) {
   const days = daysOf(n, from);
   const labels = regimes === false ? null : regimes || days.map((_, i) => ['trend-up', 'range', 'unclear'][i % 3]); // false: unlabelled days
   return {
@@ -70,11 +70,11 @@ function pair(n, { base = {}, cand = {}, m, label = 'w0' } = {}) {
   const starts = m ? Array.from({ length: Math.max(0, n - ACCOUNT.sessions) }, (_, k) => ({ ...m.starts[k % m.starts.length], start: days[k] })) : null;
   return { label, window: { from: days[0], to: endOf(days) }, base: b, cand: c, ...(m ? { mc: { ...m, starts } } : {}) };
 }
-/** PR 3's schedule adapter, as a fake: judgeWindowsOk by the main schedule's own guard, touchedDays from the list given. */
+/** PR 3's schedule adapter (lesson-days.js: the real judgeWindowsOk and lessonDay), touchedDays from the list given. */
 const lessonsFor = (touched = [], over = {}) => ({
-  judgeWindowsOk: ({ from, to }) => { try { assertUse('lessons', from, to); return { ok: true }; } catch (err) { return { ok: false, why: err.message }; } },
+  judgeWindowsOk: LD.judgeWindowsOk,
   touchedDays: () => [...touched].map(day => ({ day, sources: ['replay'] })),
-  lessonDay: () => 'judge',
+  lessonDay: LD.lessonDay,
   ...over,
 });
 const DEFAULT_LOOKS = [{ kind: 'look', evaluation: 'ev1', role: 'test', purpose: 'judging', candidate: 'cand-1', from: '2025-01-02', to: '2025-04-01' }, { kind: 'result', evaluation: 'ev1', candidate: 'cand-1', role: 'test', result: 'pass' }];
@@ -370,7 +370,7 @@ test('(e) the four-outcome counts are reported and decide nothing: a gain alone 
 
 test('a trade with no recorded initial risk (an INVALID ledger row) refuses, never estimated', () => {
   const p = pair(30);
-  p.cand.ledger.invalid = [{ entryAt: '2021-09-02T14:00:00.000Z', exitAt: '2021-09-02T15:00:00.000Z', side: 'long', size: 1, net: 14, reason: 'no stop bracket (initial stop unknown)' }];
+  p.cand.ledger.invalid = [{ entryAt: '2023-02-02T14:00:00.000Z', exitAt: '2023-02-02T15:00:00.000Z', side: 'long', size: 1, net: 14, reason: 'no stop bracket (initial stop unknown)' }];
   const v = run(p);
   assert.strictEqual(v.accepted, false);
   assert.strictEqual(v.tier, 'none');
@@ -425,7 +425,7 @@ test('unpaired or differing day sets refuse: one more day on a side, a different
 
 test('a duplicate day on both sides refuses by name', () => {
   const dup = pair(30); dup.cand.days[1] = { ...dup.cand.days[0] }; dup.base.days[1] = { ...dup.base.days[0] };
-  assert.match(run(dup).reasons.join(' '), /duplicate day 2021-09-01/);
+  assert.match(run(dup).reasons.join(' '), /duplicate day 2023-02-01/);
 });
 
 test('a different window definition on the two sides refuses', () => {
@@ -473,13 +473,48 @@ test('two windows pool: both full-day windows must be as long as the keep rule s
 
 // days: sealed, reserved, lesson sources
 
-test('a window the schedule marks sealed (test, final) is refused; one across the practice-train edge too', () => {
-  const sealed = pair(12, { base: { from: '2025-03-03' }, cand: { from: '2025-03-03' } });
-  const v = run(sealed);
-  assert.strictEqual(v.accepted, false);
-  assert.match(v.reasons.join(' '), /refused.*sealed/);
-  const across = pair(12, { base: { from: '2024-06-17' }, cand: { from: '2024-06-17' } });
-  assert.strictEqual(run(across).accepted, false);
+const windowAt = (from, n = 12) => pair(n, { base: { from }, cand: { from } });
+
+test('windows by use (the schedule v3): judge-1 and judge-2 may judge; a learn, held, sealed or unlisted window is refused as no judging window', () => {
+  for (const from of ['2023-02-01', '2023-07-03']) assert.strictEqual(run(windowAt(from)).accepted, true, from);
+  for (const [what, from] of [['learn (teach)', '2021-09-01'], ['never (gallery-dev)', '2022-08-01'], ['never (gallery-test)', '2022-11-01'], ['never (paired-and-buffer)', '2024-02-01'], ['sealed (test)', '2025-03-03'], ['practice-validate', '2024-08-01']]) {
+    const v = run(windowAt(from));
+    assert.strictEqual(v.accepted, false, what);
+    assert.match(v.reasons.join(' '), /refused.*not a judging window/, what);
+  }
+});
+
+test('windows by use: a window mixing judge and never days (the end of judge-2 into paired-and-buffer) is refused', () => {
+  const p = windowAt('2023-11-20', 14);
+  assert.ok(p.base.days[p.base.days.length - 1].day >= '2023-12-01');
+  refusedWith(run(p), /refused.*not a judging window/);
+});
+
+test('windows by use: a window across the practice-train edge or outside the schedule is refused', () => {
+  refusedWith(run(windowAt('2024-06-17')), /refused/);
+  refusedWith(run(windowAt('2019-03-04')), /refused/);
+});
+
+test('the adapter is wired: the verdict says the schedule was the adapter\'s, and the real lesson-days touchedDays/lessonDay feed it', () => {
+  const v = run(pair(90, { cand: UP, m: mc({ ...BETTER, runDays: 90 }) }), { lessons: { judgeWindowsOk: LD.judgeWindowsOk, lessonDay: LD.lessonDay, touchedDays: w => LD.touchedDays(w, { strength: 'strong' }) } });
+  assert.strictEqual(v.coverage.era.schedule, 'adapter');
+  assert.ok(v.byTouched, 'touched days from lesson-days.js');
+  assert.strictEqual(v.byTouched.touched.sessions + v.byTouched.untouched.sessions, 90);
+  const none = run(windowAt('2023-02-01'), { lessons: null });
+  assert.strictEqual(none.coverage.era.schedule, 'unavailable');
+  assert.match(none.reasons.join(' '), /schedule provenance unavailable/);
+});
+
+test('without the adapter the window guard asks assertUse for the judge use: a teach window is refused, a judge window passes', () => {
+  refusedWith(run(windowAt('2021-09-01'), { lessons: null }), /refused.*the window 2021-09-01/);
+  assert.strictEqual(run(windowAt('2023-02-01'), { lessons: null }).accepted, true);
+});
+
+test('lesson source days are learn days: a judged day among them refuses; days of the teach range never collide with a judge window', () => {
+  const p = windowAt('2023-02-01');
+  assert.strictEqual(run(p, { lessonDays: ['2021-06-01', '2022-03-01'] }).accepted, true);
+  refusedWith(run(p, { lessonDays: [p.base.days[2].day] }), /refused.*source day/);
+  assert.strictEqual(LD.lessonDay('2021-06-01'), 'learn');
 });
 
 test('a window outside the schedule is refused', () => {
@@ -668,7 +703,7 @@ test('the minimum sessions of a bucket is the screen\'s config number; the two s
 test('coverage states the era: the windows judged and that the schedule adapter judged them', () => {
   const v = run(full(UP));
   assert.strictEqual(v.coverage.era.windows.length, 1);
-  assert.match(v.coverage.era.windows[0], /^2021-09-01\.\./);
+  assert.match(v.coverage.era.windows[0], /^2023-02-01\.\./);
   assert.strictEqual(v.coverage.era.schedule, 'adapter');
   assert.strictEqual(run(full(UP), { lessons: null }).coverage.era.schedule, 'unavailable');
 });
@@ -761,7 +796,7 @@ test('every day touched is an empty untouched subset: too small to tell; an unre
   const v = run(full(UP), { touched: daysOf(90) });
   assert.strictEqual(v.byTouched.untouched.sessions, 0);
   assert.strictEqual(v.tier, 'no-harm-screen');
-  for (const bad of ['2021-09-01', [5], [{ day: 'not-a-day' }], {}, null]) {
+  for (const bad of ['2023-02-01', [5], [{ day: 'not-a-day' }], {}, null]) {
     const x = run(full(UP), { lessons: { ...lessonsFor(), touchedDays: () => bad } });
     assert.strictEqual(x.accepted, false, JSON.stringify(bad));
     assert.match(x.reasons.join(' '), /refused.*touched/);
@@ -854,7 +889,7 @@ test('2 exposure: an unmatched entry is never reported as matched; a raised matc
   assert.strictEqual(sumOf(Object.values(v.bySide).map(x => x.riskRaised)), 1);
   assert.strictEqual(sumOf(Object.values(v.byRegime).map(x => x.riskRaised)), 1);
   const q = pair(12, { base: { net: 100 }, cand: { net: 100 } });
-  q.cand.ledger.rows[0] = { ...q.cand.ledger.rows[0], entryAt: '2021-09-01T18:00:00.000Z', size: 9, risk: 180 };
+  q.cand.ledger.rows[0] = { ...q.cand.ledger.rows[0], entryAt: '2023-02-01T18:00:00.000Z', size: 9, risk: 180 };
   assert.ok(!/matched entr/.test(run(q).reasons.join(' ')), 'an unmatched entry called matched');
 });
 const sumOf = xs => xs.reduce((a, b) => a + b, 0);
@@ -875,10 +910,10 @@ test('3 provenance: touched, reserved and the like are not inputs: they come fro
 
 test('3 provenance: touched days come from the adapter\'s touchedDays(window), once per window', () => {
   const calls = [];
-  const lessons = { ...lessonsFor(), touchedDays: (w, o) => { calls.push([w, o]); return [{ day: '2021-09-01', sources: ['replay'] }]; } };
+  const lessons = { ...lessonsFor(), touchedDays: (w, o) => { calls.push([w, o]); return [{ day: '2023-02-01', sources: ['replay'] }]; } };
   const v = run(pair(12), { lessons });
   assert.strictEqual(calls.length, 1);
-  assert.deepStrictEqual(calls[0][0], { from: '2021-09-01', to: endOf(daysOf(12)) });
+  assert.deepStrictEqual(calls[0][0], { from: '2023-02-01', to: endOf(daysOf(12)) });
   assert.strictEqual(v.byTouched.touched.sessions, 1);
 });
 
@@ -911,7 +946,7 @@ test('3 provenance: the attempts must be on the arms\' exact day set: starts on 
 
 test('4 lessonDays must be an array or Set of valid dates; anything else refuses; an entry that is no date refuses', () => {
   const p = pair(12);
-  for (const bad of ['2021-09-03', 5, {}, [5], ['not-a-day'], [null], new Set(['x'])]) refusedWith(run(p, { lessonDays: bad }), /refused.*lessonDays/);
+  for (const bad of ['2023-02-03', 5, {}, [5], ['not-a-day'], [null], new Set(['x'])]) refusedWith(run(p, { lessonDays: bad }), /refused.*lessonDays/);
   assert.strictEqual(run(p, { lessonDays: new Set(['2021-06-01']) }).accepted, true);
   refusedWith(run(p, { lessonDays: new Set([p.base.days[2].day]) }), /refused.*source day/);
   assert.strictEqual(run(p).accepted, true); // absent: none
@@ -961,7 +996,7 @@ test('6 completeness: a day the calendar does not list refuses; the calendar is 
   const days = p.base.days.map(d => d.day);
   assert.strictEqual(run(p, { calendar: () => days }).accepted, true);
   refusedWith(run(p, { calendar: () => days.slice(1) }), /refused.*calendar.*not a session/);
-  refusedWith(run(p, { calendar: () => [...days, '2021-09-04'] }), /refused.*calendar.*missing/);
+  refusedWith(run(p, { calendar: () => [...days, '2023-02-04'] }), /refused.*calendar.*missing/);
   refusedWith(run(p, { calendar: () => 'x' }), /refused.*calendar/);
 });
 
@@ -1076,7 +1111,7 @@ test('1 exposure: a day\'s summed initial risk above the account\'s daily stop i
   const cr = D90.flatMap((x, i) => Array.from({ length: i === 10 ? 18 : i < 22 && i !== 10 ? 5 : 6 }, (_, k) => row(x, k, { entryAt: `${x}T14:${10 + k}:00.000Z`, net: 10 })));
   const b = armRows(D90, br); const c = armRows(D90, cr);
   assert.ok(tot(c) <= tot(b) * 1.1);
-  refusedWith(run(pairRows(b, c)), /risk raised: a day's initial risk \$1080 \(2021-09-\d\d\) above the account's daily stop \$1000/);
+  refusedWith(run(pairRows(b, c)), /risk raised: a day's initial risk \$1080 \(2023-02-\d\d\) above the account's daily stop \$1000/);
   const noStop = A.accept({ pairs: [pairRows(b, c)], account: { ...ACCOUNT, daily_loss_soft: 0, daily_loss_limit: 0 }, lessons: lessonsFor(), priorJudgments: 0 });
   refusedWith(noStop, /refused.*daily/);
 });
@@ -1125,7 +1160,7 @@ test('3 baseline blown flag (N5): a flag the run did not record, on a day the ca
   const nb = D90.map((_, i) => (i >= 60 && i < 64 ? -850 : 100));
   const nc = D90.map((_, i) => (i === 15 ? -3500 : i === 16 ? 3700 : i >= 60 && i < 64 ? -850 : 100));
   const b = arm(90, { nets: nb }); b.days[15].blown = true; // a baseline flag with no provenance
-  refusedWith(run({ ...pair(90, { base: { nets: nb }, cand: { nets: nc } }), base: b }), /refused.*blown flag on 2021-\d\d-\d\d.*blownSource/);
+  refusedWith(run({ ...pair(90, { base: { nets: nb }, cand: { nets: nc } }), base: b }), /refused.*blown flag on 2023-\d\d-\d\d.*blownSource/);
   const noFlag = run(pair(90, { base: { nets: nb }, cand: { nets: nc } }));
   assert.strictEqual(noFlag.accepted, false);
   assert.deepStrictEqual(noFlag.newBlownDays, [D90[15]]);

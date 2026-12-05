@@ -50,7 +50,7 @@
  *     lessons the schedule adapter (PR 3's learning/lesson-days.js): { judgeWindowsOk({from,to}) -> { ok, why },
  *             touchedDays({from,to},{strength}) -> [{ day, sources }], lessonDay(day) -> 'learn'|'judge'|'never' }. The window,
  *             the touched days and each day's use come only from it: `touched` and `reserved` are NOT inputs (refused).
- *             Absent: main's assertUse('lessons') guards the window and the verdict says "schedule provenance unavailable"
+ *             Absent: assertUse('lessons', from, to, 'judge') guards the window and the verdict says "schedule provenance unavailable"
  *     calendar (from, to) -> [session days] (the data calendar; default the exchange calendar, prop/splits.js hasSession)
  *     priorJudgments  how many earlier judgments these windows had (PR 5 supplies it from a ledger and caps the rounds);
  *             unknown caps at no-harm-screen; every verdict is conditional on it
@@ -136,7 +136,7 @@ function exchangeSessions(from, to) {
   return out;
 }
 
-/** The window the schedule's judge guard allows (the adapter's judgeWindowsOk; else main's assertUse('lessons')). */
+/** The window the schedule's judge guard allows (the adapter's judgeWindowsOk; else assertUse('lessons', from, to, 'judge')). */
 function windowChecks(window, lessons) {
   if (!isObj(window) || !ISO.test(String(window.from)) || !ISO.test(String(window.to)) || !(window.from < window.to)) refuse('no window [from, to) of session dates');
   if (lessons) {
@@ -145,7 +145,7 @@ function windowChecks(window, lessons) {
     if (!r.ok) refuse(`the window ${window.from}..${window.to} is not a judging window (${r.why || 'the schedule refuses it'})`);
     return;
   }
-  try { assertUse('lessons', window.from, window.to); } catch (err) { refuse(`the window ${window.from}..${window.to}: ${err.message}`); }
+  try { assertUse('lessons', window.from, window.to, 'judge'); } catch (err) { refuse(`the window ${window.from}..${window.to}: ${err.message}`); }
 }
 
 const keyOf = r => `${r.day}|${r.side}|${r.contractId ?? ''}|${r.entryAt}`;

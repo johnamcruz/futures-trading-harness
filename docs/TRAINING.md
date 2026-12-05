@@ -2691,10 +2691,14 @@ small to tell" or "touched status unknown" and stays a screen.
 **What the judge checks, and what it takes from the caller.** Checked against
 a source of truth outside the arms: the window, each day's use and the touched
 days come from the schedule adapter (`lessons`: `judgeWindowsOk`, `lessonDay`,
-`touchedDays` of `lesson-days.js`); `touched` and `reserved` are not inputs.
-Without the adapter the verdict says "schedule provenance unavailable" and stays
-a screen (the window is then guarded by `assertUse('lessons')`, and a
-`pairs[].window` in the input file is guarded the same way). Every session of
+`touchedDays` of `lesson-days.js`, which the CLI wires: touched days are the
+strong touches, so the untouched subset is `cleanDays`' set); a window must be
+a judge range (judge-1 or judge-2 of the schedule), so a teach, held, sealed or
+unlisted window, or one mixing judge and held days, is refused. `touched` and
+`reserved` are not inputs. Without the adapter (a library caller that passes
+none) the verdict says "schedule provenance unavailable" and stays a screen; the
+window is then guarded by `assertUse('lessons', from, to, 'judge')`. Lesson
+source days are teach days (`lessonDays`), so they never meet a judge window. Every session of
 the data calendar in the window must be in both arms; each day's ledger rows
 must sum to its day net (a ledger that does not reconcile or a repeated trade
 key refuses); a `blown` flag counts only when it agrees with the day nets or
