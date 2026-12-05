@@ -17,17 +17,8 @@ const read = rel => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 const SKILL = 'skills/trader-process/SKILL.md';
 const flat = t => t.replace(/\s+/g, ' ');
 
-// The size budget (bytes). The skill is embedded in full in every mapped role's opencode prompt, so it stays small;
+// The skill is embedded in full in every mapped role's opencode prompt, so it stays small (its size: tests/plugin/prompt-budget.test.js);
 // the cycle prompt names only the first and last step (the skill holds the block).
-// Raised 4800 -> 5074 (feat/decision-follows-state, owner rule: raise a cap when it improves context): the head trader's
-// own STATE read can end a plan, in step 8, the opening bullet and the scorecard line (+318; the file is 5074 bytes).
-// Raised 5074 -> 5136 (feat/pullback-concept, same rule): step 6 points to the pullback's own entry (+62).
-// 5136 -> 5235 (feat/log-confluence-votes, owner-approved 2026-11-28 (six-votes line), measured on main ac1c5b81a: step 5 names the six categories' votes, +99).
-// 5235 -> 5339 (fix/flow-reading-gallery, owner delegated: improves context, measured on fix/situational-fill-reading-order: the quote-as-printed sentence, +112 on the base's 5227).
-// 5339 -> 5361 (merge of #385 into feat/head-stepwise-read, owner-approved: improves context): #385's quote-as-printed sentence (+112) plus this branch's head row naming READ (+22); the file is 5361.
-const SKILL_MAX = 5361;
-const PLAN_BLOCK_MAX = 760;
-const PROMPT_ADDED_MAX = 100;
 
 // Each role and its steps (the skill's "Who does which step" table). Analysts never write step 2: their reports
 // can be served from the cache, where a window, the news or the account would be stale.
@@ -121,7 +112,7 @@ test('trader-process: the PLAN is reasoning, not a claim list, and its fields ar
   assert.ok(block, 'the template block');
   assert.strictEqual(block.length, PLAN_STEPS.length);
   block.forEach((line, i) => assert.ok(line.startsWith(`${i + 1} ${PLAN_STEPS[i]}: `), line));
-  assert.ok(Buffer.byteLength(`PLAN:\n${block.join('\n')}`) <= PLAN_BLOCK_MAX, 'the template stays tiny');
+  // The template's size: tests/plugin/prompt-budget.test.js (block/plan-template).
   // Every field the template names resolves, path and all, in a real briefing built by briefing.js (with a candidate
   // from a scan), and the template names exactly these.
   const fields = [...block.join('\n').matchAll(/\b((?:m3|m15|h1|candidate)(?:\.[a-zA-Z0-9]+)+)/g)].map(m => m[1]);
@@ -300,8 +291,7 @@ test('trader-process: every trade cycle prompt names the skill and the PLAN step
   }
   const text = prompts(validateConfig({ harness: 'claude', premarketAt: '', timeframe: 3, account: '7' }), now, '/r').trade('MNQ');
   const added = /( Write the trader-process skill's PLAN [^.]*\.)/.exec(text)[1];
-  assert.ok(Buffer.byteLength(added) <= PROMPT_ADDED_MAX, `${Buffer.byteLength(added)} bytes added to the cycle prompt`);
-  assert.ok(Buffer.byteLength(read(SKILL)) <= SKILL_MAX, `${Buffer.byteLength(read(SKILL))} bytes of skill, embedded in each mapped role`);
+  assert.ok(added.length > 0, 'the cycle prompt names the PLAN'); // its size: tests/plugin/prompt-budget.test.js (prompt-added/plan)
 });
 
 test('trader-process: the generated opencode roles carry it in full, and the executor does not', () => {

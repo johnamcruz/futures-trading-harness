@@ -18,12 +18,11 @@ const SKILL = 'skills/broker-bar-fields/SKILL.md';
 
 test('broker-bar-fields: the sections in order, small, no meaning of its own, no order-flow knowledge', () => {
   const text = read(SKILL);
-  const { data, body } = parseFrontmatter(text);
+  const { data } = parseFrontmatter(text);
   assert.strictEqual(data.name, 'broker-bar-fields');
   assert.match(data.description, /^Use when /);
   const at = ['## When to Use', '## How It Works', '## Examples'].map(h => text.indexOf(`\n${h}\n`));
   assert.ok(at.every(i => i > 0) && at[0] < at[1] && at[1] < at[2]);
-  assert.ok(Buffer.byteLength(body) <= 2000, `${Buffer.byteLength(body)} bytes`);
   const f = flat(text);
   for (const pin of [
     'The broker computes them; the harness passes them through untouched and gives them no meaning.',

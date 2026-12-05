@@ -28,7 +28,7 @@ test('gap: the head plan had no Day, flow or unknown: line. The READ template ca
   assert.deepStrictEqual(t.map(l => l.split(':')[0]), ['Day', 'At level', 'Lean', 'unknown']);
   assert.deepStrictEqual(R.STEPS.map(s => s.label), t.slice(0, 3).map(l => l.split(':')[0]));
   assert.strictEqual(R.UNKNOWN_LABEL, t[3].split(':')[0]);
-  assert.ok(Buffer.byteLength(`READ:\n${t.join('\n')}`) <= 460, 'the template stays small');
+  // The template's size: tests/plugin/prompt-budget.test.js (block/read-template).
   assert.ok(read(TS).indexOf('READ:\n') < read(TS).indexOf('PLAN block, every PLAN'), 'above the PLAN');
 });
 

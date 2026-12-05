@@ -42,11 +42,7 @@ test('displacement skill: frontmatter, sections in order, a short description; i
   assert.ok(String(data.description).length <= 160, `description ${String(data.description).length}`);
   const at = ['## When to Use', '## How It Works', '## Examples'].map(h => TEXT.indexOf(`\n${h}\n`));
   assert.ok(at.every(i => i > 0) && at[0] < at[1] && at[1] < at[2]);
-  // 7561 bytes at the measured need (the owner's framework quoted whole, the separation, the line's words, the evidence and
-  // eight worked examples; 7320 before the rebase onto #341: the CHoCH read names what a BOS confirms (the transition) and
-  // what a close through the old protected level confirms (the reversal), the tie at a protected level, and that the close
-  // decides a protected break, not its strength); looked up in index mode, loaded by the two analysts' bodies otherwise.
-  assert.ok(Buffer.byteLength(body) <= 7561, `${Buffer.byteLength(body)} bytes`);
+  // Its size is not pinned here: tests/plugin/prompt-budget.test.js (skill/displacement).
 });
 
 test('displacement skill: the key sentences are pinned; a changed one fails', () => {
