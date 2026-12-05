@@ -72,6 +72,8 @@ const { gateFailures } = require('../prop/promotion');
 const { decide } = require('../train/model-verifier');
 const { round4 } = require('../prop/stats');
 const combine = require('../trading/combine');
+const { familyRoot } = require('../trading/contracts');
+const { MAX_LOSS_MODES } = require('../trading/accounts');
 
 const TIERS = Object.freeze(['none', 'no-harm-screen', 'improves', 'promotable-evidence']);
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -88,7 +90,7 @@ const refuse = why => { throw new Refusal(why); };
 
 const thresholds = account => {
   const t = training();
-  return { screenMinSessions: t.screen.minPairs, fullDaySessions: (t.keepRule.minBlocks + 1) * Number(account && account.sessions), maxDrawdownWorsePctOfMll: t.lessonAcceptance.maxDrawdownWorsePctOfMll, minWorsenedToReject: t.lessonAcceptance.minWorsenedToReject };
+  return { screenMinSessions: t.screen.minPairs, fullDaySessions: (t.keepRule.minBlocks + 1) * Number(account && account.sessions), maxDrawdownWorsePctOfMll: t.lessonAcceptance.maxDrawdownWorsePctOfMll, minWorsenedToReject: t.lessonAcceptance.minWorsenedToReject, exposureTolerancePct: t.lessonAcceptance.exposureTolerancePct, matchSeconds: t.lessonAcceptance.matchSeconds };
 };
 
 function accountOf(account) {
@@ -96,8 +98,13 @@ function accountOf(account) {
   if (!isObj(account) || !pos(account.max_loss) || !Number.isInteger(account.sessions) || !(account.sessions > 0) || !pos(account.starting_balance) || !pos(account.profit_target)) {
     refuse('the account profile has no max_loss, sessions, starting_balance and profit_target (read from its account file): the drawdown, the floor and the full-day window can\'t be judged');
   }
+  if (!MAX_LOSS_MODES.includes(account.max_loss_mode)) refuse(`the account's max_loss_mode is ${String(account.max_loss_mode)}: one of ${MAX_LOSS_MODES.join(', ')} (the floor can't be derived)`);
+  if (!pos(account.daily_loss_soft) && !pos(account.daily_loss_limit)) refuse('the account has no daily_loss_soft (its rulebook) or daily_loss_limit: a day\'s exposure has no bound to be held to');
   return account;
 }
+
+/** The most initial risk a day may carry: the soft daily stop (the rulebook's), else the firm's daily limit. */
+const dayCapOf = account => (num(account.daily_loss_soft) && account.daily_loss_soft > 0 ? account.daily_loss_soft : account.daily_loss_limit);
 
 /** Days validated: [{ day, net, blown }], ISO and unique, a net that is a number, a blown flag that is a boolean. */
 function daysOf(arm, who) {
@@ -143,6 +150,9 @@ function windowChecks(window, lessons) {
 
 const keyOf = r => `${r.day}|${r.side}|${r.contractId ?? ''}|${r.entryAt}`;
 const maxOf = (rows, k) => rows.reduce((m, r) => Math.max(m, r[k]), 0);
+const medianOf = (rows, k) => { const v = rows.map(r => r[k]).sort((x, y) => x - y); const m = Math.floor(v.length / 2); return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; };
+/** The contract a row traded, by its root (a standard name `MNQ:2021-12` or a bare root), its family's micro. */
+const rootOf = r => familyRoot(String(r.root ?? String(r.contractId ?? '').split(':')[0]));
 
 /** A side's ledger: valid rows only, no repeated key, each day's rows summing to its day net; else a refusal (never estimated). */
 function ledgerOf(arm, who, days) {
@@ -153,7 +163,7 @@ function ledgerOf(arm, who, days) {
   const dayset = new Set(days.map(d => d.day));
   const seen = new Set();
   for (const r of l.rows) {
-    const ok = isObj(r) && ISO.test(String(r.day)) && dayset.has(r.day) && typeof r.entryAt === 'string' && typeof r.side === 'string' && num(r.net)
+    const ok = isObj(r) && ISO.test(String(r.day)) && dayset.has(r.day) && typeof r.entryAt === 'string' && Number.isFinite(Date.parse(r.entryAt)) && typeof r.side === 'string' && num(r.net)
       && Number.isInteger(r.size) && r.size > 0 && num(r.riskPerContract) && r.riskPerContract > 0 && num(r.risk) && r.risk > 0;
     if (!ok) refuse(`${who}: a trade with no usable initial risk, size, net or day inside the window (${JSON.stringify(r)}): never estimated`);
     if (seen.has(keyOf(r))) refuse(`${who}: a duplicate entry (${keyOf(r)}): one trade, one row`);
@@ -167,61 +177,90 @@ function ledgerOf(arm, who, days) {
 }
 
 /**
- * The candidate's risk against the baseline's. Per matched entry (the same day, side, contract and entry time): a larger
- * size, or a larger initial risk. An entry the baseline did not take: no larger a size or initial risk than the baseline's
- * largest. Per day: the candidate's summed initial risk and its trade count no more than the baseline's worst day (the
- * exposure bound). Trading a day or side the baseline sat out is allowed inside them; a baseline with no trade at all
- * bounds nothing, so any candidate trade is refused. `raised` lists the matched raises alone (what a bucket counts, once each).
+ * The candidate's risk against the baseline's. Entries match on (day, side, contract root) with entry times within
+ * lessonAcceptance.matchSeconds, each baseline row once (a shifted time or a renamed contract is no new entry). A matched
+ * entry: no larger size, no larger initial risk. An unmatched candidate entry is held to the baseline's largest on the same
+ * day and side, or, on a day or side the baseline sat out, to the baseline's median per-trade size and risk. Then the whole
+ * window: its total initial risk and its mean per trade at most the baseline's x (1 + exposureTolerancePct), and no day
+ * above the account's daily stop. A day with more trades than the baseline's busiest, with those inside tolerance, is a
+ * named CAP (`caps`), not a veto. A baseline with no trade bounds nothing: any candidate trade is refused. `raised` lists
+ * the matched raises alone (what a bucket counts, once each).
  */
-function riskCheck(base, cand) {
-  const by = new Map(base.map(r => [keyOf(r), r]));
+function riskCheck(base, cand, { dayCap }) {
+  const T = training().lessonAcceptance;
+  const tol = 1 + T.exposureTolerancePct / 100;
+  const matchMs = T.matchSeconds * 1000;
+  const groups = new Map();
+  base.forEach((r, i) => { const k = `${r.day}|${r.side}|${rootOf(r)}`; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(i); });
+  const used = new Set();
   const raised = [];
   const bad = [];
+  const caps = [];
   let matched = 0;
   const extra = [];
-  for (const r of cand) {
-    const b = by.get(keyOf(r));
-    if (!b) { extra.push(r); continue; }
+  const ordered = [...cand].sort((x, y) => Date.parse(x.entryAt) - Date.parse(y.entryAt));
+  for (const r of ordered) {
+    let best = -1;
+    let gap = Infinity;
+    for (const i of groups.get(`${r.day}|${r.side}|${rootOf(r)}`) || []) {
+      const d = Math.abs(Date.parse(base[i].entryAt) - Date.parse(r.entryAt));
+      if (!used.has(i) && d <= matchMs && d < gap) { best = i; gap = d; }
+    }
+    if (best < 0) { extra.push(r); continue; }
+    used.add(best);
+    const b = base[best];
     matched += 1;
     let why = null;
     if (r.size > b.size) why = `size ${r.size} against the baseline's ${b.size}`;
     else if (r.riskPerContract > b.riskPerContract || r.risk > b.risk) why = `initial risk $${r.risk} ($${r.riskPerContract} a contract) against the baseline's $${b.risk} ($${b.riskPerContract})`;
     if (why) { raised.push({ day: r.day, side: r.side }); bad.push(`risk raised on matched entry ${r.day} ${r.side} ${r.entryAt}: ${why}`); }
   }
-  const largest = { size: maxOf(base, 'size'), riskPerContract: maxOf(base, 'riskPerContract'), risk: maxOf(base, 'risk') };
   const perDay = rows => { const m = new Map(); for (const r of rows) { const x = m.get(r.day) || { risk: 0, n: 0 }; x.risk += r.risk; x.n += 1; m.set(r.day, x); } return m; };
-  const bd = perDay(base);
-  const cd = perDay(cand);
-  const worst = { risk: Math.max(0, ...[...bd.values()].map(x => x.risk)), n: Math.max(0, ...[...bd.values()].map(x => x.n)) };
+  const sumB = round4(sum(base.map(r => r.risk)));
+  const sumC = round4(sum(cand.map(r => r.risk)));
+  const medians = { size: base.length ? medianOf(base, 'size') : 0, riskPerContract: base.length ? medianOf(base, 'riskPerContract') : 0, risk: base.length ? medianOf(base, 'risk') : 0 };
   if (!base.length && cand.length) bad.push(`the baseline took no trade, so the candidate's ${cand.length} entr${plural(cand.length, 'y has', 'ies have')} no size, initial risk or day to be held to: nothing bounds them`);
-  else {
+  else if (base.length) {
+    const sameDaySide = new Map();
+    for (const x of base) { const k = `${x.day}|${x.side}`; if (!sameDaySide.has(k)) sameDaySide.set(k, []); sameDaySide.get(k).push(x); }
     for (const r of extra) {
-      const over = ['size', 'riskPerContract', 'risk'].filter(k => r[k] > largest[k]);
-      if (over.length) bad.push(`an entry the baseline did not take (${r.day} ${r.side} ${r.entryAt}) has a ${over.join(' and ')} larger than the baseline's largest (size ${largest.size}, initial risk $${largest.risk})`);
+      const same = sameDaySide.get(`${r.day}|${r.side}`) || [];
+      const ref = same.length ? { size: maxOf(same, 'size'), riskPerContract: maxOf(same, 'riskPerContract'), risk: maxOf(same, 'risk') } : medians;
+      const over = ['size', 'riskPerContract', 'risk'].filter(k => r[k] > ref[k]);
+      if (over.length) bad.push(`an entry the baseline did not take (${r.day} ${r.side} ${r.entryAt}) has a ${over.join(' and ')} larger than the baseline's ${same.length ? 'largest on that day and side' : 'median on a day or side it sat out'} (size ${ref.size}, initial risk $${ref.risk})`);
     }
-    const dayRisk = [...cd.entries()].find(([, x]) => round4(x.risk) > round4(worst.risk));
-    if (dayRisk) bad.push(`risk raised: a day's initial risk $${round4(dayRisk[1].risk)} (${dayRisk[0]}) against the baseline's worst day $${round4(worst.risk)}`);
-    const dayN = [...cd.entries()].find(([, x]) => x.n > worst.n);
-    if (dayN) bad.push(`risk raised: ${dayN[1].n} trades a day against the baseline's busiest day of ${worst.n} (first on ${dayN[0]})`);
+    if (sumC > sumB * tol + 1e-9) bad.push(`risk raised: the window's total initial risk $${sumC} against the baseline's $${sumB} (more than the allowed +${T.exposureTolerancePct}%)`);
+    if (cand.length && sumC / cand.length > (sumB / base.length) * tol + 1e-9) bad.push(`risk raised: the mean initial risk per trade $${round4(sumC / cand.length)} against the baseline's $${round4(sumB / base.length)} (more than the allowed +${T.exposureTolerancePct}%): the risk is concentrated`);
+    const cd = perDay(cand);
+    const worstB = Math.max(0, ...[...perDay(base).values()].map(x => x.n));
+    const over = [...cd.entries()].find(([, x]) => round4(x.risk) > dayCap);
+    if (over) bad.push(`risk raised: a day's initial risk $${round4(over[1].risk)} (${over[0]}) above the account's daily stop $${dayCap}`);
+    const busiest = [...cd.entries()].find(([, x]) => x.n > worstB);
+    if (busiest) caps.push(`(a) ${busiest[1].n} trades a day against the baseline's busiest day of ${worstB} (first on ${busiest[0]}): at most a screen`);
   }
-  return { bad, raised, measures: { matched, extra: extra.length, base: { trades: base.length, ...largest, worstDayRisk: round4(worst.risk), busiestDay: worst.n }, cand: { trades: cand.length, size: maxOf(cand, 'size'), riskPerContract: maxOf(cand, 'riskPerContract'), risk: maxOf(cand, 'risk') } } };
+  return { bad, caps, raised, measures: { matched, extra: extra.length, base: { trades: base.length, totalRisk: sumB, ...medians }, cand: { trades: cand.length, totalRisk: sumC, size: maxOf(cand, 'size'), riskPerContract: maxOf(cand, 'riskPerContract'), risk: maxOf(cand, 'risk') } } };
 }
 
 /**
- * The days the account's own rules count as blown over a side's day nets in order (trading/combine.js, the one rule
- * engine: the trailing floor at each close; a fresh attempt after a blow, a pass or a timeout), with the side's own
- * blown flags. A closing view: an intraday touch is the attempts' own (pairRuns).
+ * The days the account's own rules count as blown over an arm's day nets in order (trading/combine.js, the one rule
+ * engine: the trailing floor at each close; a fresh attempt after a blow, a pass or a timeout). A closing view: an
+ * intraday touch is the attempts' own (pairRuns). A `blown` flag the nets do not support counts only when the arm says it
+ * came from the run's own record (`blownSource: 'run'`); otherwise it refuses, so no flag can cancel a blow the nets show.
  */
-function blownDays(days, account) {
+function blownDays(arm, days, who, account) {
   let s = combine.start(account);
-  const out = new Set(days.filter(d => d.blown).map(d => d.day));
+  const derived = new Set();
   for (const d of days) {
     s = combine.applyClose(s, d.net);
-    if (s.status === 'blown') { out.add(d.day); s = combine.start(account); continue; }
+    if (s.status === 'blown') { derived.add(d.day); s = combine.start(account); continue; }
     s = combine.endDay(s);
     if (s.status !== 'active') s = combine.start(account);
   }
-  return out;
+  const flagged = days.filter(d => d.blown).map(d => d.day);
+  if (arm.blownSource === 'run') return new Set([...derived, ...flagged]);
+  const unsupported = flagged.filter(d => !derived.has(d));
+  if (unsupported.length) refuse(`${who}: a blown flag on ${unsupported[0]} the day nets do not support, and the arm has no blownSource 'run' (the run's own record): a flag cannot stand in for the nets`);
+  return derived;
 }
 const minus = (a, b) => [...a].filter(d => !b.has(d)).sort();
 
@@ -235,9 +274,7 @@ function tableOf(read, account, buckets) {
   const out = new Map();
   const slot = k => { if (!out.has(k)) out.set(k, { sessions: 0, bb: new Set(), cb: new Set(), riskRaised: 0, net: { base: 0, cand: 0 } }); return out.get(k); };
   for (const r of read) {
-    const bb = blownDays(r.bd, account);
-    const cb = blownDays(r.cd, account);
-    const check = riskCheck(r.brows, r.crows);
+    const { bb, cb, check } = r;
     r.bd.forEach((d, i) => {
       for (const k of buckets.ofDay(d, r)) {
         const x = slot(k);
@@ -266,8 +303,8 @@ const regimeBuckets = {
 };
 const sideBuckets = {
   // a side's sessions: the days either arm traded it; its net the rows' on that side
-  ofDay: (d, r) => SIDES.filter(side => [...r.brows, ...r.crows].some(x => x.day === d.day && x.side === side)),
-  netOf: (k, d, r, which) => sum((which === 'b' ? r.brows : r.crows).filter(x => x.day === d.day && x.side === k).map(x => x.net)),
+  ofDay: (d, r) => SIDES.filter(side => r.sidesOn.has(`${d.day}|${side}`)),
+  netOf: (k, d, r, which) => (which === 'b' ? r.bNet : r.cNet).get(`${d.day}|${k}`) || 0,
   ofRaise: m => [m.side],
 };
 const touchedBuckets = set => ({
@@ -275,6 +312,26 @@ const touchedBuckets = set => ({
   ofRaise: m => [set.has(m.day) ? 'touched' : 'untouched'],
 });
 const tablesOf = (read, account) => ({ byRegime: tableOf(read, account, regimeBuckets), bySide: tableOf(read, account, sideBuckets) });
+/**
+ * The regime buckets too small to judge, pooled into one `other` bucket (sessions, blows, net, risk summed; `pooled` names
+ * them), judged on its own total: splitting the losing days into many small labels cannot hide them. The small buckets
+ * stay in the table as reported, and still veto on their own blows and risk.
+ */
+function poolSmall(table) {
+  const small = Object.entries(table).filter(([, v]) => v.status !== 'judged');
+  if (!small.length) return table;
+  const min = training().screen.minPairs;
+  const sessions = sum(small.map(([, v]) => v.sessions));
+  const net = { base: round4(sum(small.map(([, v]) => v.net.base))), cand: round4(sum(small.map(([, v]) => v.net.cand))) };
+  const uni = k => [...new Set(small.flatMap(([, v]) => v[k]))].sort();
+  const other = {
+    sessions, status: sessions >= min ? 'judged' : 'insufficient', minSessions: min, pooled: small.map(([k]) => k).sort(),
+    blows: { base: sum(small.map(([, v]) => v.blows.base)), cand: sum(small.map(([, v]) => v.blows.cand)) },
+    newBlownDays: uni('newBlownDays'), fixedBlownDays: uni('fixedBlownDays'), riskRaised: sum(small.map(([, v]) => v.riskRaised)), net, effect: round4(net.cand - net.base),
+  };
+  return { ...table, other };
+}
+
 function touchedTables(read, account, set) {
   const t = tableOf(read, account, touchedBuckets(set));
   const empty = { sessions: 0, status: 'insufficient', minSessions: training().screen.minPairs, blows: { base: 0, cand: 0 }, newBlownDays: [], fixedBlownDays: [], riskRaised: 0, net: { base: 0, cand: 0 }, effect: 0 };
@@ -350,11 +407,19 @@ function mcChecks(label, m, days, account) {
   const every = m.inputs.every === undefined ? 1 : m.inputs.every;
   if (!Number.isInteger(every) || every < 1) refuse(`${label}: the attempts' start spacing is not a whole number of days`);
   const expected = days.filter((_, i) => i < days.length - account.sessions && i % every === 0);
+  if (!['a', 'b'].every(k => Number.isInteger(m.blows[k]) && m.blows[k] >= 0)) refuse(`${label}: the attempts' blows are not whole numbers (0 or more) for each side`);
   if (m.starts.length !== expected.length || m.starts.some((x, i) => !isObj(x) || x.start !== expected[i])) refuse(`${label}: the attempts' start days are not the arms' days (expected ${expected.length} start(s) from ${expected[0] || 'none'}, got ${m.starts.length}): not derived from these runs`);
+  const OUTCOMES = ['passed', 'blown', 'timeout'];
+  for (const x of m.starts) if (!OUTCOMES.includes(x.a) || !OUTCOMES.includes(x.b)) refuse(`${label}: the attempts' outcome of the start ${x.start} is not one of ${OUTCOMES.join(', ')}`);
+  for (const k of ['a', 'b']) {
+    const blown = m.starts.filter(x => x[k] === 'blown').length;
+    if (blown > m.blows[k]) refuse(`${label}: the attempts have ${blown} blown start(s) on the ${k === 'a' ? 'baseline' : 'candidate'}'s side but blows counts ${m.blows[k]}: internally inconsistent`);
+  }
 }
 
 /** One pair, validated; its days, rows and paired figures. */
 function readPair(p, account, lessons, lessonDays, calendar) {
+  const dayCap = dayCapOf(account);
   const label = isObj(p) && p.label ? String(p.label) : 'window';
   if (!isObj(p) || !isObj(p.base) || !isObj(p.cand)) refuse(`${label}: a pair has a baseline arm and a candidate arm`);
   windowChecks(p.window, lessons);
@@ -371,7 +436,7 @@ function readPair(p, account, lessons, lessonDays, calendar) {
   const missing = cal.filter(d => !have.has(d) && d >= p.window.from && d < p.window.to);
   if (missing.length) refuse(`${label}: calendar: ${missing.length} session(s) in the window are missing from the arms (first ${missing[0]}): a skipped day could hide a blow`);
   if (bd.some((d, i) => regimeOf(d) !== regimeOf(cd[i]))) refuse(`${label}: the two sides label a day with different regimes: one regime label per day`);
-  if (lessons && typeof lessons.lessonDay === 'function') {
+  if (lessons) {
     for (const d of bd) { const use = lessons.lessonDay(d.day); if (use !== 'judge') refuse(`${label}: ${d.day} is a ${use} day for the schedule, not a judge day`); }
   }
   if (lessonDays) {
@@ -381,7 +446,14 @@ function readPair(p, account, lessons, lessonDays, calendar) {
   const brows = ledgerOf(p.base, `${label} baseline`, bd);
   const crows = ledgerOf(p.cand, `${label} candidate`, cd);
   if (p.mc !== undefined) mcChecks(label, p.mc, bd.map(d => d.day), account);
-  return { label, p, bd, cd, brows, crows };
+  const bb = blownDays(p.base, bd, `${label} baseline`, account);
+  const cb = blownDays(p.cand, cd, `${label} candidate`, account);
+  const check = riskCheck(brows, crows, { dayCap });
+  const sums = rows => { const m = new Map(); for (const r of rows) m.set(`${r.day}|${r.side}`, (m.get(`${r.day}|${r.side}`) || 0) + r.net); return m; };
+  const bNet = sums(brows);
+  const cNet = sums(crows);
+  const sidesOn = new Set([...bNet.keys(), ...cNet.keys()]);
+  return { label, p, bd, cd, brows, crows, bb, cb, check, bNet, cNet, sidesOn };
 }
 
 /** The touched days of a window from the adapter: [{ day, sources }], else a refusal; null when the adapter has no touchedDays. */
@@ -389,16 +461,32 @@ function touchedFrom(lessons, window) {
   if (!lessons || typeof lessons.touchedDays !== 'function') return null;
   const got = lessons.touchedDays({ from: window.from, to: window.to }, { strength: 'any' });
   if (!Array.isArray(got) || got.some(x => !isObj(x) || typeof x.day !== 'string' || !ISO.test(x.day))) refuse('touched: the schedule adapter\'s touchedDays gave no list of { day, sources }');
+  const outside = got.find(x => !(x.day >= window.from && x.day < window.to));
+  if (outside) refuse(`touched: the schedule adapter named ${outside.day}, outside the window ${window.from}..${window.to}`);
   return got.map(x => x.day);
 }
 
-/** An out-of-sample result's look: its lookId is a sealed look in the look ledger (the lines of learning/looks.js). */
-function oosCheck(oos, looks) {
+/**
+ * An out-of-sample result's look (the lines of learning/looks.js): its lookId is a judging look at a sealed role, taken for
+ * THIS candidate on the window the result names, and a test look has a recorded pass (a result line of the candidate's);
+ * a final look needs none (its own gate asks for a test pass before it can be taken). The figures in `oos` are the
+ * caller's until PR 4's loader derives them from the run.
+ */
+function oosCheck(oos, looks, candidate) {
+  if (typeof candidate !== 'string' || !candidate) refuse('oos: the candidate under judgment is not named (candidate), so no look can be bound to it');
   if (!isObj(oos) || typeof oos.lookId !== 'string' || !oos.lookId) refuse('oos: no lookId: an out-of-sample result must name its recorded look');
+  if (oos.candidate !== candidate) refuse(`oos names ${String(oos.candidate)}, not the candidate ${candidate}`);
   if (!Array.isArray(looks)) refuse('oos: no look ledger given to verify the lookId against');
-  const found = looks.filter(l => isObj(l) && l.kind === 'look' && l.evaluation === oos.lookId);
-  if (!found.length) refuse(`oos: no look ${oos.lookId} in the look ledger`);
-  if (!found.some(l => SEALED.includes(l.role))) refuse(`oos: look ${oos.lookId} is not an out-of-sample look (its role is ${found[0].role})`);
+  const found = looks.filter(l => isObj(l) && l.kind === 'look' && l.evaluation === oos.lookId && l.purpose === 'judging');
+  if (!found.length) refuse(`oos: no judging look ${oos.lookId} in the look ledger`);
+  const sealed = found.filter(l => SEALED.includes(l.role));
+  if (!sealed.length) refuse(`oos: look ${oos.lookId} is not an out-of-sample look (its role is ${found[0].role})`);
+  const mine = sealed.filter(l => l.candidate === candidate);
+  if (!mine.length) refuse(`oos: look ${oos.lookId} belongs to another candidate (${sealed[0].candidate})`);
+  const w = isObj(oos.window) ? oos.window : null;
+  const look = w && mine.find(l => l.from === w.from && l.to === w.to);
+  if (!look) refuse(`oos: the window ${w ? `${w.from}..${w.to}` : 'is not named'} is not the window of look ${oos.lookId} (${mine[0].from}..${mine[0].to})`);
+  if (look.role === 'test' && !looks.some(l => isObj(l) && l.kind === 'result' && l.evaluation === oos.lookId && l.candidate === candidate && l.role === 'test' && l.result === 'pass')) refuse(`oos: the test look ${oos.lookId} has no recorded pass for ${candidate}`);
 }
 
 function judge(input) {
@@ -407,7 +495,7 @@ function judge(input) {
   const { pairs, oos = null, looks, lessonDays: rawLessonDays } = inp;
   const lessons = isObj(inp.lessons) ? inp.lessons : null;
   if (inp.lessons !== undefined && inp.lessons !== null && !lessons) refuse('lessons: the schedule adapter must be an object');
-  if (lessons && typeof lessons.judgeWindowsOk !== 'function') refuse('lessons: the schedule adapter has no judgeWindowsOk(window)');
+  if (lessons && (typeof lessons.judgeWindowsOk !== 'function' || typeof lessons.lessonDay !== 'function')) refuse('lessons: the schedule adapter has no judgeWindowsOk(window) and lessonDay(day)');
   const calendar = inp.calendar === undefined ? exchangeSessions : inp.calendar;
   if (typeof calendar !== 'function') refuse('calendar: a function (from, to) -> session days');
   const lessonDays = rawLessonDays === undefined || rawLessonDays === null ? null : dateList(rawLessonDays, 'lessonDays');
@@ -426,7 +514,7 @@ function judge(input) {
     const lists = read.map(r => touchedFrom(lessons, r.p.window));
     if (lists.every(l => l !== null)) touchedSet = new Set(lists.flat());
   }
-  if (oos !== null) oosCheck(oos, looks);
+  if (oos !== null) oosCheck(oos, looks, inp.candidate);
   const T = thresholds(account);
   const sessions = all.size;
   const reasons = [];
@@ -435,15 +523,16 @@ function judge(input) {
   const measures = { sessions, windows: read.map(r => ({ label: r.label, from: r.p.window.from, to: r.p.window.to, sessions: r.bd.length })), thresholds: T };
 
   // (a) hard vetoes: blows (total and per day), risk.
-  const bbDays = new Set(read.flatMap(r => [...blownDays(r.bd, account)]));
-  const cbDays = new Set(read.flatMap(r => [...blownDays(r.cd, account)]));
+  const bbDays = new Set(read.flatMap(r => [...r.bb]));
+  const cbDays = new Set(read.flatMap(r => [...r.cb]));
   const blows = { base: bbDays.size, cand: cbDays.size };
   const newBlownDays = minus(cbDays, bbDays);
   const fixedBlownDays = minus(bbDays, cbDays);
   measures.blows = blows;
   if (newBlownDays.length) rejected.push(`(a) new blown day(s) ${newBlownDays.join(', ')}: ${blows.cand} blow(s) against the baseline's ${blows.base}; the candidate blows a day the baseline did not, whatever else it gains`);
-  const riskParts = read.map(r => riskCheck(r.brows, r.crows));
+  const riskParts = read.map(r => r.check);
   const bad = riskParts.flatMap(x => x.bad);
+  caps.push(...riskParts.flatMap(x => x.caps));
   measures.risk = { matched: sum(riskParts.map(x => x.measures.matched)), extra: sum(riskParts.map(x => x.measures.extra)), windows: riskParts.map(x => x.measures) };
   if (bad.length) rejected.push(`(a) risk raised: ${bad[0].replace(/^risk raised:? ?/, '')}${bad.length > 1 ? `; and ${bad.length - 1} more` : ''}: a lesson never changes a size, a stop, a trail or a target`);
 
@@ -481,14 +570,16 @@ function judge(input) {
 
   // The per-regime and per-side tables: a blow or raised risk in any bucket rejects, whatever the total does.
   const tables = tablesOf(read, account);
-  const buckets = [...Object.entries(tables.byRegime).map(([k, v]) => [`regime ${k}`, v]), ...Object.entries(tables.bySide).map(([k, v]) => [`side ${k}`, v])];
+  const rawRegimes = tables.byRegime;
+  tables.byRegime = poolSmall(rawRegimes);
+  const buckets = [...Object.entries(rawRegimes).map(([k, v]) => [`regime ${k}`, v]), ...Object.entries(tables.bySide).map(([k, v]) => [`side ${k}`, v])];
   for (const [name, b] of buckets) {
     if (b.blows.cand > b.blows.base) rejected.push(`(a) blows up in ${name} (${b.blows.cand} against ${b.blows.base}, ${b.sessions} session(s)): a bucket where blows rise rejects, even if the total improves`);
     if (b.riskRaised) rejected.push(`(a) risk raised in ${name} (${b.riskRaised} matched entr${plural(b.riskRaised, 'y', 'ies')}): a bucket where risk rises rejects`);
   }
   const judgedIn = t => Object.entries(t).filter(([, v]) => v.status === 'judged');
   const coverage = {
-    regimes: { judged: judgedIn(tables.byRegime).map(([k]) => k), insufficient: Object.entries(tables.byRegime).filter(([, v]) => v.status !== 'judged').map(([k, v]) => ({ regime: k, sessions: v.sessions })) },
+    regimes: { judged: judgedIn(tables.byRegime).map(([k]) => k), insufficient: Object.entries(rawRegimes).filter(([, v]) => v.status !== 'judged').map(([k, v]) => ({ regime: k, sessions: v.sessions })) },
     sides: { judged: judgedIn(tables.bySide).map(([k]) => k), insufficient: Object.entries(tables.bySide).filter(([, v]) => v.status !== 'judged').map(([k, v]) => ({ side: k, sessions: v.sessions })) },
     era: { windows: measures.windows.map(w => `${w.from}..${w.to}`), schedule: lessons ? 'adapter' : 'unavailable' },
   };
@@ -515,13 +606,13 @@ function judge(input) {
   let tier = 'no-harm-screen';
   // Breadth and provenance: improves needs a non-negative effect in every judged bucket and the gain in at least minHelpedRegimes regimes and both sides.
   const breadth = [...caps];
-  const need = Math.min(training().lessonAcceptance.minHelpedRegimes, judgedIn(tables.byRegime).length);
+  const need = training().lessonAcceptance.minHelpedRegimes;
   for (const [dim, t] of [['regime', tables.byRegime], ['side', tables.bySide]]) {
     const j = judgedIn(t);
     const neg = j.filter(([, v]) => v.effect < 0).map(([k, v]) => `${k} ${v.effect}`);
     if (neg.length) breadth.push(`net $ is worse in ${dim} ${neg.join(', ')}`);
     const helped = j.filter(([, v]) => v.effect > 0).map(([k]) => k);
-    if (dim === 'regime' && j.length && helped.length < need) breadth.push(`it helps ${helped.length ? `only ${helped.join(', ')}` : 'no judged regime'} (${j.length} judged)`);
+    if (dim === 'regime' && helped.length < need) breadth.push(`it helps ${helped.length ? `only ${helped.join(', ')}` : 'no judged regime'} (${j.length} judged)`);
     if (dim === 'side') {
       if (j.length < SIDES.length) breadth.push(`a side is not judged (${SIDES.filter(k => !j.some(([n]) => n === k)).map(k => `${k} ${t[k] ? t[k].sessions : 0} session(s)`).join(', ')}): it must work long and short`);
       else if (helped.length < SIDES.length) breadth.push(`it helps only ${helped.join(', ') || 'neither side'}: it must work long and short`);

@@ -4,10 +4,12 @@
  * blows and risk first, then the combine attempts, net $ and drawdown, the leading read measures, the four outcomes last.
  *
  *   node scripts/lesson-accept.js --input <pairs.json> --account <name> [--json]
- *       --input    { pairs: [{ label, window: { from, to }, base, cand, mc? }], oos? } (the shapes the module's head
- *                  states). ONLY `pairs` (and an `oos` result, verified against the look ledger by its lookId) are read
- *                  from the file: the touched days, the window and each day's use are the schedule's, never the file's,
- *                  and the prior-judgment count is the ledger's (PR 5)
+ *       --input    { pairs: [{ label, window: { from, to }, base, cand, mc? }], oos?, candidate? } (the shapes the
+ *                  module's head states). Only these are read from the file. A pairs[].window is the file's and is
+ *                  guarded by the schedule (assertUse('lessons') now, the adapter's judgeWindowsOk after PR 3); the
+ *                  touched days and each day's use are the schedule's, never the file's, and the prior-judgment count is
+ *                  the ledger's (PR 5). An `oos` result (with `candidate`) is verified against the look ledger by its
+ *                  lookId. The regime labels, day nets, ledger rows and mc outcomes are the file's until PR 4's loader builds them from the run
  *       --account  the account profile (accounts/<name>/ACCOUNT.md): its max loss and sessions are read from it
  *       --json     print the verdict as JSON
  *   Until PR 3 (the schedule adapter, learning/lesson-days.js) merges and is wired here, the schedule adapter is absent:
@@ -49,7 +51,7 @@ function main(argv, env = process.env) {
   const account = accountNamed(ROOT, opts.account, env);
   // The look ledger verifies an out-of-sample result's lookId; nothing else of the file is read but the pairs.
   const looks = input.oos === undefined ? undefined : readLedger(ledgerPath(env));
-  const verdict = accept({ pairs: input.pairs, account, ...(input.oos === undefined ? {} : { oos: input.oos, looks }) });
+  const verdict = accept({ pairs: input.pairs, account, ...(input.oos === undefined ? {} : { oos: input.oos, looks, candidate: input.candidate }) });
   return { verdict, text: opts.json ? JSON.stringify(verdict) : verdictText(verdict) };
 }
 

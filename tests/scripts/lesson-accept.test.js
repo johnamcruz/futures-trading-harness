@@ -9,7 +9,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 const { tmpDir, TEST_ACCOUNTS } = require('../helpers');
 
-const ENV = { ...process.env, FTH_ACCOUNTS_DIRS: TEST_ACCOUNTS, FTH_HOME: tmpDir() };
+const ENV = { ...process.env, FTH_ACCOUNTS_DIRS: TEST_ACCOUNTS, HOME: tmpDir(), FTH_HOME: tmpDir() };
 const CLI = path.join(__dirname, '..', '..', 'scripts', 'lesson-accept.js');
 const days = ['2021-09-01', '2021-09-02', '2021-09-03', '2021-09-07', '2021-09-08', '2021-09-09', '2021-09-10', '2021-09-13', '2021-09-14', '2021-09-15']; // the exchange calendar's sessions
 const arm = (net, blown = false) => ({

@@ -2559,13 +2559,19 @@ read, so it reads in this order, and a later measure never rescues an earlier
 one:
 
 1. **Vetoes.** A blow added on the candidate's side (each new blown day is
-   named: `newBlownDays`, `fixedBlownDays`), or risk raised, rejects. Risk
+   named: `newBlownDays`, `fixedBlownDays`) or risk raised rejects. Risk
    raised is a larger size or initial risk on a matched entry (from the R
-   ledger above), an entry the baseline did not take larger than the
-   baseline's largest, or a day whose summed initial risk or trade count
-   exceeds the baseline's worst day (so splitting or adding trades is no free
-   exposure); trading a day or side the baseline sat out is allowed inside
-   those bounds.
+   ledger above; entries match on day, side and contract root, with entry
+   times within `lessonAcceptance.matchSeconds`, so a shifted time or a
+   renamed contract is no new entry); an entry the baseline did not take
+   larger than the baseline's largest on that day and side (or, on a day or
+   side it sat out, than its median per-trade size); the window's total
+   initial risk or its mean per trade more than
+   `lessonAcceptance.exposureTolerancePct` above the baseline's; or a day above
+   the account's daily stop (its rulebook's soft daily stop, else the firm's
+   daily limit). Trading a day or side the baseline sat out is allowed inside
+   those bounds; more trades a day than the baseline's busiest, with the
+   totals inside tolerance, is a named cap (a screen at most), not a veto.
 2. **Combine attempts** (pass rate, days to pass): the keep rule itself
    (`model-verifier.js` `decide`, with `decisions: false`), over `pairRuns`
    of the two runs, with the attempt count.
@@ -2573,63 +2579,67 @@ one:
    below the baseline's (a point estimate: no interval to hide behind), and its
    max drawdown may exceed the baseline's by at most
    `lessonAcceptance.maxDrawdownWorsePctOfMll` of the account's max loss
-   (`ACCOUNT.md`).
+   (`ACCOUNT.md`). On a noisy null candidate this rejects about half the time;
+   that is the price of never accepting a candidate that makes less.
 4. **Leading read measures** (trends caught, share of their R kept, chop
    entries): `lessonAcceptance.minWorsenedToReject` or more worsened reject,
    one is a named cap; a gain alone is "leading only".
 5. **Four-outcome counts**: diagnostics, never decisive.
 
+The claims ladder (every number is config, `screen.minPairs`, `keepRule.minBlocks`
+and the `lessonAcceptance` keys; nothing is stated in code): `none` under the
+screen's minimum of paired sessions; `no-harm-screen` with no harm seen (may be
+shown in practice-train runs marked `screened`, never in a judging run or
+live); `improves` only on full-day windows of at least `(minBlocks + 1)` x the
+account's sessions (90 for 30) kept by the keep rule, with no judged regime,
+side or untouched subset worse, the gain in `lessonAcceptance.minHelpedRegimes`
+judged regimes (exactly that many: an all-unlabelled or one-regime window is a
+screen) and in both sides, and a positive total; `promotable-evidence` only
+when the candidate's out-of-sample result also passes the frozen promotion
+gate, which the module imports and never restates. Regime buckets under
+`screen.minPairs` sessions are pooled into one `other` bucket and judged on its
+total, so splitting the losing days into small labels cannot hide them.
+
 **Across conditions, never the average alone.** The verdict carries `byRegime`
-and `bySide` tables (a day's regime label is the replay report's or the
-recognition census's, never invented; an unlabelled day is its own bucket
-`unknown`; sides are long and short) and a `coverage` note (which buckets had
-enough sessions, `screen.minPairs`, and the era: the windows judged and the
-reserved ranges given). A blow or raised risk in any bucket rejects even if
-the total improves. A bucket with too few sessions is `insufficient`, reported
-with its count, never a pass. `improves` needs no worse judged bucket, a gain
-in at least two judged regimes and in both sides, and a positive total; a
-candidate that helps one regime or one side is a screen and the reasons say
-which.
+and `bySide` tables and a `coverage` note. A blow or raised risk in any bucket
+rejects even if the total improves; a bucket with too few sessions is
+`insufficient`, reported with its count, never a pass. A candidate that helps
+one regime or one side is a screen and the reasons say which.
 
 **Touched and untouched days.** Every judge day sits somewhere in the tuning
 history (skills, a gallery and the goal regression looked at it), so the
-baseline's own levels there are in-sample. The input names the touched days
-(`touched`; `lesson-days.js` `touchedDays(window)` supplies them once it
-merges) and the verdict's `byTouched` reports each subset apart, as relative
-differences (candidate minus baseline) only. A blow added on the untouched
-days rejects, and so does raised risk on matched entries in either subset.
-`improves` needs an untouched subset of at least `screen.minPairs` sessions
-with no negative net effect; smaller, or `touched` not given, the verdict says
-"untouched subset too small to tell" or "touched status unknown" and stays a
-screen.
+baseline's own levels there are in-sample. The verdict's `byTouched` reports
+the touched and untouched days apart, as relative differences (candidate minus
+baseline) only. A blow added on the untouched days rejects, and so does raised
+risk on matched entries in either subset. `improves` needs an untouched subset
+of at least `screen.minPairs` sessions with no negative net effect; smaller, or
+the schedule's touched days unavailable, the verdict says "untouched subset too
+small to tell" or "touched status unknown" and stays a screen.
 
-The claims ladder (every number is config, `screen.minPairs` and
-`keepRule.minBlocks`; nothing is stated in code): `none` under the screen's
-minimum of paired sessions; `no-harm-screen` with no harm seen (may be shown
-in practice-train runs marked `screened`, never in a judging run or live);
-`improves` only on full-day windows of at least `(minBlocks + 1)` x the
-account's sessions (90 for 30) kept by the keep rule; `promotable-evidence`
-only when the candidate's out-of-sample result (a recorded held-out look made
-elsewhere) also passes the frozen promotion gate, which the module imports and
-never restates. Fail closed: unpaired or differing days, a trade with no
-recorded initial risk, an unfinished round trip, a sealed day, a reserved day
-(`learning.reserved`, once the schedule names any), a lesson's own source day
-or an unreadable field refuses the whole comparison with reasons; nothing is
-estimated.
-
-**Inputs have a source of truth, and the judge never takes the caller's word.**
-Each day's ledger rows must sum to its day net in each arm (a ledger that does
-not reconcile, a repeated trade key, or a skipped data-calendar session in
-either arm refuses). The window, the touched days and each day's use come from
-the schedule adapter (`lessons`: `judgeWindowsOk`, `touchedDays`, `lessonDay`
-of `lesson-days.js`); `touched` and `reserved` are not inputs. Without the
-adapter the verdict says "schedule provenance unavailable" and stays a
-screen. The paired attempts must start on the arms' own days (a `pairRuns`
-result for these runs). An out-of-sample `oos` must carry a `lookId` found in
-the look ledger as a sealed look, else the comparison is refused.
-`priorJudgments` (how many times these windows were judged before; PR 5 reads
-it from a ledger and caps the rounds) is carried in the verdict, every verdict
-is conditional on it, and unknown is a screen at most.
+**What the judge checks, and what it takes from the caller.** Checked against
+a source of truth outside the arms: the window, each day's use and the touched
+days come from the schedule adapter (`lessons`: `judgeWindowsOk`, `lessonDay`,
+`touchedDays` of `lesson-days.js`); `touched` and `reserved` are not inputs.
+Without the adapter the verdict says "schedule provenance unavailable" and stays
+a screen (the window is then guarded by `assertUse('lessons')`, and a
+`pairs[].window` in the input file is guarded the same way). Every session of
+the data calendar in the window must be in both arms; each day's ledger rows
+must sum to its day net (a ledger that does not reconcile or a repeated trade
+key refuses); a `blown` flag counts only when it agrees with the day nets or
+the arm says it came from the run (`blownSource: 'run'`); the attempts must
+start on the arms' own days, with outcomes consistent with their blow counts;
+an out-of-sample `oos` must name its candidate and window and its `lookId` must
+be a judging look at a sealed role for that candidate in the look ledger (a
+test look also needs its recorded pass). Still the caller's until PR 4's run
+directory loader builds them from the run: the regime labels, the arms' day
+nets and ledger rows, the `mc` outcomes and the `oos` figures. The exact
+reconcile match is unvalidated on a real run (rows with a missing cost are net
+without it), so the loader must produce day nets from the same ledger.
+`priorJudgments` (how many times these windows were judged before; PR 5 reads it
+from a ledger and caps the rounds) is carried in the verdict, every verdict is
+conditional on it, and unknown is a screen at most. The check is O(days x rows)
+on a window (about 90 days in practice; 5,000 days with 50,000 rows took about
+27 seconds).
 
 ## 7. Sealed test and final
 

@@ -15,7 +15,7 @@ const { training } = require('../../scripts/lib/tunables');
 const { hasSession } = require('../../scripts/lib/prop/splits');
 const { assertUse } = require('../../scripts/lib/learning/splits');
 
-const ACCOUNT = { name: 'acct', starting_balance: 100000, max_loss: 3000, max_loss_mode: 'trailing_eod', sessions: 30, profit_target: 6000 };
+const ACCOUNT = { name: 'acct', starting_balance: 100000, max_loss: 3000, max_loss_mode: 'trailing_eod', daily_loss_limit: 2000, daily_loss_soft: 1000, sessions: 30, profit_target: 6000 };
 const iv = (diff, lo, hi) => ({ diff, lo, hi, level: 0.9, n: 100 });
 const ZERO = iv(0, -0.05, 0.05);
 const NONE = iv(null, null, null);
@@ -34,10 +34,12 @@ const endOf = days => new Date(Date.parse(`${days[days.length - 1]}T00:00:00Z`) 
 const rowOf = (day, i, over = {}) => ({ entryAt: `${day}T14:${String(10 + (i % 40)).padStart(2, '0')}:00.000Z`, exitAt: `${day}T15:30:00.000Z`, day, contractId: 'MNQ', side: i % 2 ? 'short' : 'long', size: 3, setup: 's', stopTicks: 40, riskPerContract: 20, risk: 60, net: 40, ...over });
 
 /** One arm: every day a +$net (or `nets[i]`), one trade each, the ledger valid. */
-function arm(n, { net = 100, nets = null, blownDays = [], rowOver = {}, from = '2021-09-01', trend = undefined, fourOutcomes = undefined, regimes = null, rowNets = null } = {}) {
+function arm(n, { net = 100, nets = null, blownDays = [], rowOver = {}, from = '2021-09-01', trend = undefined, fourOutcomes = undefined, regimes, rowNets = null, blownSource = undefined } = {}) {
   const days = daysOf(n, from);
+  const labels = regimes === false ? null : regimes || days.map((_, i) => ['trend-up', 'range', 'unclear'][i % 3]); // false: unlabelled days
   return {
-    days: days.map((day, i) => ({ day, net: nets ? nets[i] : net, blown: blownDays.includes(i), ...(regimes ? { regime: regimes[i] } : {}) })),
+    ...(blownDays.length || blownSource ? { blownSource: blownSource || 'run' } : {}),
+    days: days.map((day, i) => ({ day, net: nets ? nets[i] : net, blown: blownDays.includes(i), ...(labels ? { regime: labels[i] } : {}) })),
     ledger: { rows: days.map((day, i) => rowOf(day, i, { net: rowNets ? rowNets[i] : nets ? nets[i] : net, ...rowOver })), invalid: [], open: [] },
     ...(trend ? { trend } : {}), ...(fourOutcomes ? { fourOutcomes } : {}),
   };
@@ -75,13 +77,14 @@ const lessonsFor = (touched = [], over = {}) => ({
   lessonDay: () => 'judge',
   ...over,
 });
-const DEFAULT_LOOKS = [{ kind: 'look', evaluation: 'ev1', role: 'test', candidate: 'c' }];
+const DEFAULT_LOOKS = [{ kind: 'look', evaluation: 'ev1', role: 'test', purpose: 'judging', candidate: 'cand-1', from: '2025-01-02', to: '2025-04-01' }, { kind: 'result', evaluation: 'ev1', candidate: 'cand-1', role: 'test', result: 'pass' }];
 const run = (pairs, opts = {}) => {
-  const { touched, lessons, ...extra } = { touched: [], priorJudgments: 0, looks: DEFAULT_LOOKS, ...opts };
+  const { touched, lessons, ...extra } = { touched: [], priorJudgments: 0, looks: DEFAULT_LOOKS, candidate: 'cand-1', ...opts };
   return A.accept({ pairs: Array.isArray(pairs) ? pairs : [pairs], account: ACCOUNT, lessons: lessons === undefined ? lessonsFor(touched) : lessons, ...extra });
 };
 const NO_TOUCHED = { judgeWindowsOk: lessonsFor().judgeWindowsOk, lessonDay: () => 'judge' };
-const GATE_OK = { lookId: 'ev1', attempts: 40, passed: 20, blown: 0, ess: 24, months: { '2025-01': { blown: 0 }, '2025-02': { blown: 0 } } };
+const OOS_WINDOW = { from: '2025-01-02', to: '2025-04-01' };
+const GATE_OK = { lookId: 'ev1', candidate: 'cand-1', window: OOS_WINDOW, attempts: 40, passed: 20, blown: 0, ess: 24, months: { '2025-01': { blown: 0 }, '2025-02': { blown: 0 } } };
 
 test('shape of the verdict: { accepted, tier, reasons, measures }, and the tiers are the ladder', () => {
   const v = run(pair(12));
@@ -159,7 +162,7 @@ test('claims ladder: promotable-evidence only through the frozen promotion gate 
   assert.strictEqual(rate.tier, 'improves');
   const diag = run(pair(90, { cand: UP, m }), { oos: { ...GATE_OK, diagnostic: true, score: 'diagnostic (x)' } });
   assert.strictEqual(diag.tier, 'improves');
-  const malformed = run(pair(90, { cand: UP, m }), { oos: { lookId: 'ev1', attempts: 'x' } });
+  const malformed = run(pair(90, { cand: UP, m }), { oos: { ...GATE_OK, attempts: 'x' } });
   assert.strictEqual(malformed.tier, 'improves');
 });
 
@@ -188,7 +191,7 @@ test('thresholds come from config: the screen minimum and the keep rule\'s block
   assert.match(src, /require\('\.\.\/tunables'\)/);
   assert.match(src, /minPairs/);
   assert.match(src, /minBlocks/);
-  assert.deepStrictEqual(A.thresholds(ACCOUNT), { screenMinSessions: training().screen.minPairs, fullDaySessions: (training().keepRule.minBlocks + 1) * ACCOUNT.sessions, maxDrawdownWorsePctOfMll: training().lessonAcceptance.maxDrawdownWorsePctOfMll, minWorsenedToReject: training().lessonAcceptance.minWorsenedToReject });
+  assert.deepStrictEqual(A.thresholds(ACCOUNT), { screenMinSessions: training().screen.minPairs, fullDaySessions: (training().keepRule.minBlocks + 1) * ACCOUNT.sessions, maxDrawdownWorsePctOfMll: training().lessonAcceptance.maxDrawdownWorsePctOfMll, minWorsenedToReject: training().lessonAcceptance.minWorsenedToReject, exposureTolerancePct: training().lessonAcceptance.exposureTolerancePct, matchSeconds: training().lessonAcceptance.matchSeconds });
 });
 
 // (a) hard vetoes
@@ -643,7 +646,7 @@ test('an insufficient bucket still vetoes: a blow in a thin regime rejects', () 
 });
 
 test('days with no label are their own bucket, unknown; a side with too few sessions caps improves', () => {
-  const v = run(pair(90, { cand: UP, m: mc({ ...BETTER, runDays: 90 }) }));
+  const v = run(pair(90, { base: { regimes: false }, cand: { ...UP, regimes: false }, m: mc({ ...BETTER, runDays: 90 }) }));
   assert.deepStrictEqual(Object.keys(v.byRegime), ['unknown']);
   assert.strictEqual(v.byRegime.unknown.sessions, 90);
   const p = pair(90, { cand: UP, m: mc({ ...BETTER, runDays: 90 }) });
@@ -655,7 +658,7 @@ test('days with no label are their own bucket, unknown; a side with too few sess
 });
 
 test('the minimum sessions of a bucket is the screen\'s config number; the two sides must label a day alike', () => {
-  const v = run(pair(30));
+  const v = run(pair(30, { base: { regimes: false }, cand: { regimes: false } }));
   assert.strictEqual(v.byRegime.unknown.minSessions, training().screen.minPairs);
   const p = pair(30, { base: { regimes: REG3(30) }, cand: { regimes: REG3(30) } });
   p.cand.days[2].regime = 'range';
@@ -819,15 +822,16 @@ test('2 exposure: splitting each trade in two at +1s and +2s doubles the day\'s 
   withRows(p, (day, i, net) => [row(day, i, { entryAt: `${day}T14:10:01.000Z`, net: net / 2 }), row(day, i, { entryAt: `${day}T14:10:02.000Z`, net: net / 2 })]);
   const v = run(p);
   assert.strictEqual(v.accepted, false);
-  assert.match(v.reasons.join(' '), /risk raised: .*day's initial risk \$120 .*baseline's worst day \$60/);
+  assert.match(v.reasons.join(' '), /risk raised: the window's total initial risk \$1440 against the baseline's \$720/);
 });
 
-test('2 exposure: more trades a day than the baseline\'s busiest day is rejected, even small ones within the risk sum', () => {
+test('2 exposure: more trades a day than the baseline\'s busiest day, with the total and the mean inside tolerance, is a named cap, not a veto', () => {
   const p = pair(12, { base: { net: 100 }, cand: { net: 100 } });
   withRows(p, (day, i, net) => [0, 1, 2].map(k => row(day, i, { entryAt: `${day}T14:1${k}:30.000Z`, size: 1, risk: 20, net: net / 3 })));
   const v = run(p);
-  assert.strictEqual(v.accepted, false);
-  assert.match(v.reasons.join(' '), /3 trades a day against the baseline's busiest day of 1/);
+  assert.strictEqual(v.accepted, true, v.reasons.join('; '));
+  assert.strictEqual(v.tier, 'no-harm-screen');
+  assert.match(v.reasons.join(' '), /3 trades a day against the baseline's busiest day of 1 \(first on [\d-]+\): at most a screen/);
 });
 
 test('2 exposure: trading a day the baseline sat out is allowed within the bounds; no "baseline took no trade", no "matched" for an unmatched entry', () => {
@@ -837,7 +841,7 @@ test('2 exposure: trading a day the baseline sat out is allowed within the bound
   const v = run(p);
   assert.strictEqual(v.accepted, true, v.reasons.join('; '));
   assert.ok(!/baseline took no trade|matched/.test(v.reasons.join(' ')));
-  assert.strictEqual(v.byRegime.unknown.riskRaised, 0);
+  assert.ok(Object.values(v.byRegime).every(x => x.riskRaised === 0));
   assert.strictEqual(v.measures.risk.extra, 1);
 });
 
@@ -878,17 +882,19 @@ test('3 provenance: touched days come from the adapter\'s touchedDays(window), o
   assert.strictEqual(v.byTouched.touched.sessions, 1);
 });
 
-test('3 provenance: an out-of-sample result must carry a lookId found in the look ledger as a sealed (test or final) look; else refused', () => {
+test('3 provenance: an out-of-sample result must carry a lookId found in the look ledger as a sealed judging look; else refused', () => {
   const p = pair(90, { cand: UP, m: mc({ ...BETTER, runDays: 90 }) });
-  const looks = [{ kind: 'look', evaluation: 'ev1', role: 'test', candidate: 'c' }, { kind: 'look', evaluation: 'ev2', role: 'practice-validate', candidate: 'c' }];
-  const ok = run(p, { oos: { ...GATE_OK, lookId: 'ev1' }, looks });
+  const mk = over => ({ kind: 'look', purpose: 'judging', candidate: 'cand-1', from: OOS_WINDOW.from, to: OOS_WINDOW.to, ...over });
+  const looks = [mk({ evaluation: 'ev1', role: 'test' }), { kind: 'result', evaluation: 'ev1', candidate: 'cand-1', role: 'test', result: 'pass' }, mk({ evaluation: 'ev2', role: 'practice-validate' }), mk({ evaluation: 'ev3', role: 'test', purpose: 'reasoning-fix' })];
+  const ok = run(p, { oos: GATE_OK, looks });
   assert.strictEqual(ok.tier, 'promotable-evidence', ok.reasons.join('; '));
   refusedWith(run(p, { oos: { ...GATE_OK, lookId: undefined }, looks }), /refused.*lookId/);
-  refusedWith(run(p, { oos: { ...GATE_OK, lookId: 'nope' }, looks }), /refused.*no look/);
+  refusedWith(run(p, { oos: { ...GATE_OK, lookId: 'nope' }, looks }), /refused.*no judging look/);
   refusedWith(run(p, { oos: { ...GATE_OK, lookId: 'ev2' }, looks }), /refused.*not an out-of-sample look/);
-  refusedWith(run(p, { oos: { ...GATE_OK, lookId: 'ev1' }, looks: undefined }), /refused.*look ledger/);
+  refusedWith(run(p, { oos: { ...GATE_OK, lookId: 'ev3' }, looks }), /refused.*no judging look/); // a reasoning-fix look hides outcomes
+  refusedWith(run(p, { oos: GATE_OK, looks: undefined }), /refused.*look ledger/);
   refusedWith(run(p, { oos: {}, looks }), /refused/);
-  refusedWith(run(p, { oos: { ...GATE_OK, lookId: 'ev1' }, looks: 'x' }), /refused.*look ledger/);
+  refusedWith(run(p, { oos: GATE_OK, looks: 'x' }), /refused.*look ledger/);
 });
 
 test('3 provenance: the attempts must be on the arms\' exact day set: starts on other days (same count) refuse', () => {
@@ -1018,4 +1024,229 @@ test('10 a diagnostic score never reaches improves, even with every gain', () =>
   const v = run(pair(90, { cand: UP, m: mc({ ...BETTER, score: 'diagnostic (setup-focused)', runDays: 90 }) }));
   assert.strictEqual(v.tier, 'no-harm-screen');
   assert.match(v.reasons.join(' '), /diagnostic score/);
+});
+
+
+// ---- narrow review: the exposure bound, the key dodge, baseline flags, regimes, oos binding, mc outcomes ----
+
+/** Arms from rows: day nets are the rows' sums, so the ledger reconciles; labels cycle through three regimes. */
+function armRows(days, rows, { regimes, blownSource, blownDays = [] } = {}) {
+  const net = d => Math.round(rows.filter(r => r.day === d).reduce((a, r) => a + r.net, 0) * 1e4) / 1e4;
+  const labels = regimes === false ? null : regimes || days.map((_, i) => ['trend-up', 'range', 'unclear'][i % 3]);
+  return { ...(blownSource ? { blownSource } : {}), days: days.map((day, i) => ({ day, net: net(day), blown: blownDays.includes(i), ...(labels ? { regime: labels[i] } : {}) })), ledger: { rows, invalid: [], open: [] } };
+}
+const D90 = daysOf(90);
+const pairRows = (b, c, over = {}) => ({ label: 'w', window: { from: D90[0], to: endOf(D90) }, base: b, cand: c, mc: pair(90, { m: mc({ ...BETTER, runDays: 90 }) }).mc, ...over });
+const tot = a => a.ledger.rows.reduce((x, r) => x + r.risk, 0);
+
+test('1 exposure (N2): five trades every day against a baseline with one five-trade day is 4.79x the risk: vetoed on the total', () => {
+  const br = D90.flatMap((x, i) => (i === 40 ? [0, 1, 2, 3, 4].map(k => row(x, k, { side: 'long', entryAt: `${x}T14:1${k}:00.000Z`, net: 20 })) : [row(x, i, { net: 100 })]));
+  const cr = D90.flatMap(x => [0, 1, 2, 3, 4].map(k => row(x, k, { side: k % 2 ? 'short' : 'long', entryAt: `${x}T15:2${k}:00.000Z`, net: 24 })));
+  const b = armRows(D90, br); const c = armRows(D90, cr);
+  assert.ok(tot(c) / tot(b) > 4.7);
+  const v = run(pairRows(b, c));
+  refusedWith(v, /risk raised: the window's total initial risk \$27000 against the baseline's \$5640/);
+});
+
+test('1 exposure: a legitimate +10% more trades (inside the tolerance) is not vetoed; the busiest day is a named cap', () => {
+  const tol = training().lessonAcceptance.exposureTolerancePct;
+  assert.strictEqual(tol, 10);
+  const br = D90.map((x, i) => row(x, i, { net: 100 }));
+  const extra = D90.slice(0, 9).map((x, i) => row(x, i, { entryAt: `${x}T17:00:00.000Z`, net: 10 }));
+  const b = armRows(D90, br); const c = armRows(D90, [...br, ...extra]);
+  const v = run(pairRows(b, c));
+  assert.strictEqual(v.accepted, true, v.reasons.join('; '));
+  assert.strictEqual(v.tier, 'no-harm-screen');
+  assert.match(v.reasons.join(' '), /2 trades a day against the baseline's busiest day of 1 \(first on [\d-]+\): at most a screen/);
+  // over the tolerance (+11 trades of 90) is a veto
+  const c2 = armRows(D90, [...br, ...D90.slice(0, 11).map((x, i) => row(x, i, { entryAt: `${x}T17:00:00.000Z`, net: 10 }))]);
+  refusedWith(run(pairRows(b, c2)), /the window's total initial risk/);
+});
+
+test('1 exposure: the mean initial risk per trade is bounded too: dropping the small trades and keeping the big ones concentrates risk', () => {
+  const br = D90.map((x, i) => row(x, i, { size: i % 2 ? 1 : 3, riskPerContract: 20, risk: i % 2 ? 20 : 60, net: 100 }));
+  const cr = D90.filter((_, i) => i % 2 === 0).map((x, k) => row(x, k * 2, { size: 3, risk: 60, net: 200 }));
+  const b = armRows(D90, br); const c = armRows(D90, cr);
+  assert.ok(tot(c) < tot(b));
+  refusedWith(run(pairRows(b, c)), /the mean initial risk per trade \$60 against the baseline's \$40/);
+});
+
+test('1 exposure: a day\'s summed initial risk above the account\'s daily stop is a veto (read from the account, not the baseline)', () => {
+  const br = D90.flatMap(x => Array.from({ length: 6 }, (_, k) => row(x, k, { entryAt: `${x}T14:1${k}:00.000Z`, net: 10 })));
+  const cr = D90.flatMap((x, i) => Array.from({ length: i === 10 ? 18 : i < 22 && i !== 10 ? 5 : 6 }, (_, k) => row(x, k, { entryAt: `${x}T14:${10 + k}:00.000Z`, net: 10 })));
+  const b = armRows(D90, br); const c = armRows(D90, cr);
+  assert.ok(tot(c) <= tot(b) * 1.1);
+  refusedWith(run(pairRows(b, c)), /risk raised: a day's initial risk \$1080 \(2021-09-\d\d\) above the account's daily stop \$1000/);
+  const noStop = A.accept({ pairs: [pairRows(b, c)], account: { ...ACCOUNT, daily_loss_soft: 0, daily_loss_limit: 0 }, lessons: lessonsFor(), priorJudgments: 0 });
+  refusedWith(noStop, /refused.*daily/);
+});
+
+test('2 key dodge (N1): entryAt +1ms and a renamed contract do not hide a 3x size: matched within matchSeconds on the contract root', () => {
+  const br = D90.map((x, i) => row(x, i, { size: i === 40 ? 3 : 1, risk: i === 40 ? 60 : 20, net: i === 40 ? 120 : 40 }));
+  const shifted = D90.map((x, i) => row(x, i, { size: 3, risk: 60, net: 120, entryAt: rowOf(x, i).entryAt.replace(':00.000Z', ':00.001Z') }));
+  const renamed = D90.map((x, i) => row(x, i, { size: 3, risk: 60, net: 120, contractId: 'MNQ:2021-12' }));
+  for (const cr of [shifted, renamed]) {
+    const v = run(pairRows(armRows(D90, br), armRows(D90, cr)));
+    assert.strictEqual(v.accepted, false);
+    assert.match(v.reasons.join(' '), /on matched entry .* size 3 against the baseline's 1/);
+  }
+});
+
+test('2 key dodge: an entry matches within lessonAcceptance.matchSeconds of the baseline\'s on the same day, side and root; beyond it is unmatched', () => {
+  const sec = training().lessonAcceptance.matchSeconds;
+  const br = D90.map((x, i) => row(x, i, { net: 100 }));
+  const at = (x, i, ds) => new Date(Date.parse(rowOf(x, i).entryAt) + ds * 1000).toISOString();
+  const near = D90.map((x, i) => row(x, i, { size: 4, risk: 80, net: 100, entryAt: at(x, i, sec) }));
+  assert.match(run(pairRows(armRows(D90, br), armRows(D90, near))).reasons.join(' '), /matched entry/);
+  const far = D90.map((x, i) => row(x, i, { size: 4, risk: 80, net: 100, entryAt: at(x, i, sec + 1) }));
+  const v = run(pairRows(armRows(D90, br), armRows(D90, far)));
+  assert.strictEqual(v.accepted, false);
+  assert.ok(!/matched entry/.test(v.reasons.join(' ')));
+  assert.match(v.reasons.join(' '), /an entry the baseline did not take/);
+});
+
+test('2 key dodge: an unmatched entry is held to the baseline\'s same-day same-side sizes, or its median size on a day it sat out', () => {
+  const br = D90.map((x, i) => (i < 30 ? null : row(x, i, { size: 1, risk: 20, net: 40 }))).filter(Boolean);
+  const idle = D90.slice(0, 30).map((x, i) => row(x, i, { size: 3, risk: 60, net: 120, contractId: 'MNQ:2021-12' }));
+  const v = run(pairRows(armRows(D90, br.map(r => r)), armRows(D90, [...br, ...idle].map(r => ({ ...r })))));
+  assert.strictEqual(v.accepted, false);
+  assert.match(v.reasons.join(' '), /sat out|median/);
+  // the baseline's median size is not exceeded: allowed
+  const ok = D90.slice(0, 5).map((x, i) => row(x, i, { size: 1, risk: 20, net: 40 }));
+  const w = run(pairRows(armRows(D90, br), armRows(D90, [...br, ...ok])));
+  assert.strictEqual(w.accepted, true, w.reasons.join('; '));
+  // same day, same side: held to that day's size
+  const b2 = D90.map(x => row(x, 0, { side: 'long', size: 1, risk: 20, net: 40 }));
+  const c2 = [...b2, ...D90.slice(0, 5).map(x => row(x, 0, { side: 'long', size: 3, risk: 60, net: 120, entryAt: `${x}T18:00:00.000Z` }))];
+  assert.match(run(pairRows(armRows(D90, b2), armRows(D90, c2))).reasons.join(' '), /larger than the baseline's .*that day/);
+});
+
+test('3 baseline blown flag (N5): a flag the run did not record, on a day the candidate blows by its nets, refuses; the nets decide', () => {
+  const nb = D90.map((_, i) => (i >= 60 && i < 64 ? -850 : 100));
+  const nc = D90.map((_, i) => (i === 15 ? -3500 : i === 16 ? 3700 : i >= 60 && i < 64 ? -850 : 100));
+  const b = arm(90, { nets: nb }); b.days[15].blown = true; // a baseline flag with no provenance
+  refusedWith(run({ ...pair(90, { base: { nets: nb }, cand: { nets: nc } }), base: b }), /refused.*blown flag on 2021-\d\d-\d\d.*blownSource/);
+  const noFlag = run(pair(90, { base: { nets: nb }, cand: { nets: nc } }));
+  assert.strictEqual(noFlag.accepted, false);
+  assert.deepStrictEqual(noFlag.newBlownDays, [D90[15]]);
+  // a candidate's flag the nets do not support refuses too
+  const c2 = arm(90, { net: 100 }); c2.days[3].blown = true;
+  refusedWith(run({ ...pair(90), cand: c2 }), /refused.*candidate.*blown flag/);
+});
+
+test('3 baseline blown flag: flags with the arm\'s own provenance (blownSource run) are honoured; the same day is no new blown day', () => {
+  const nc = D90.map((_, i) => (i === 15 ? -3500 : i === 16 ? 3700 : 100));
+  const b = arm(90, { net: 100, blownDays: [15] }); // blownSource 'run' is set by blownDays
+  const v = run({ ...pair(90, { cand: { nets: nc } }), base: b });
+  assert.deepStrictEqual(v.newBlownDays, []);
+  assert.deepStrictEqual(v.measures.blows, { base: 1, cand: 1 });
+});
+
+test('4 regimes: losing days split into small buckets are pooled into one other bucket and cannot hide (not improves)', () => {
+  const regs = D90.map((_, i) => (i % 2 ? 'trend-up' : `r${i % 5}`)); // 45 losing days in five buckets of 9
+  const nets = D90.map((_, i) => (i % 2 ? 160 : 90));
+  const v = run(pair(90, { base: { regimes: regs }, cand: { regimes: regs, nets }, m: mc({ ...BETTER, runDays: 90 }) }));
+  assert.strictEqual(v.byRegime.other.sessions, 45);
+  assert.strictEqual(v.byRegime.other.status, 'judged');
+  assert.deepStrictEqual(v.byRegime.other.pooled.sort(), ['r0', 'r2', 'r4', 'r1', 'r3'].sort());
+  assert.strictEqual(v.byRegime.other.effect, -450);
+  assert.strictEqual(v.tier, 'no-harm-screen');
+  assert.match(v.reasons.join(' '), /net \$ is worse in regime other -450/);
+});
+
+test('4 regimes: an all-unknown or single-regime window is capped (improves needs minHelpedRegimes judged regimes helped)', () => {
+  for (const regimes of [false, D90.map(() => 'range')]) {
+    const v = run(pair(90, { base: { regimes }, cand: { ...UP, regimes }, m: mc({ ...BETTER, runDays: 90 }) }));
+    assert.strictEqual(v.tier, 'no-harm-screen');
+    assert.match(v.reasons.join(' '), /it helps only (unknown|range) \(1 judged\)/);
+  }
+});
+
+test('5 oos binding: the look must be this candidate\'s, on this window, and a test look needs a recorded pass', () => {
+  const p = pair(90, { cand: UP, m: mc({ ...BETTER, runDays: 90 }) });
+  const w = { from: '2025-01-02', to: '2025-04-01' };
+  const looks = [
+    { kind: 'look', evaluation: 'ev1', role: 'test', purpose: 'judging', candidate: 'cand-1', from: w.from, to: w.to },
+    { kind: 'result', evaluation: 'ev1', candidate: 'cand-1', role: 'test', result: 'pass' },
+    { kind: 'look', evaluation: 'ev9', role: 'test', purpose: 'judging', candidate: 'other', from: w.from, to: w.to },
+    { kind: 'result', evaluation: 'ev9', candidate: 'other', role: 'test', result: 'fail' },
+    { kind: 'look', evaluation: 'ev5', role: 'test', purpose: 'judging', candidate: 'cand-1', from: w.from, to: w.to },
+  ];
+  const oos = { ...GATE_OK, lookId: 'ev1', candidate: 'cand-1', window: w };
+  const ok = run(p, { oos, looks, candidate: 'cand-1' });
+  assert.strictEqual(ok.tier, 'promotable-evidence', ok.reasons.join('; '));
+  refusedWith(run(p, { oos: { ...oos, lookId: 'ev9' }, looks, candidate: 'cand-1' }), /refused.*another candidate/);
+  refusedWith(run(p, { oos: { ...oos, lookId: 'ev9', candidate: 'other' }, looks, candidate: 'cand-1' }), /refused.*not the candidate/);
+  refusedWith(run(p, { oos, looks, candidate: undefined }), /refused.*not named/);
+  refusedWith(run(p, { oos: { ...oos, candidate: 'someone' }, looks, candidate: 'cand-1' }), /refused.*oos names/);
+  refusedWith(run(p, { oos: { ...oos, lookId: 'ev5' }, looks, candidate: 'cand-1' }), /refused.*no recorded pass/);
+  refusedWith(run(p, { oos: { ...oos, window: { from: '2025-01-02', to: '2025-06-01' } }, looks, candidate: 'cand-1' }), /refused.*window/);
+  refusedWith(run(p, { oos: { ...oos, window: undefined }, looks, candidate: 'cand-1' }), /refused.*window/);
+  const finalLooks = [{ kind: 'look', evaluation: 'evf', role: 'final', purpose: 'judging', candidate: 'cand-1', from: w.from, to: w.to }];
+  assert.strictEqual(run(p, { oos: { ...oos, lookId: 'evf' }, looks: finalLooks, candidate: 'cand-1' }).tier, 'promotable-evidence');
+});
+
+test('6 attempts outcomes: each start\'s a/b is one of passed, blown or timeout, and a blown start needs a blow counted in blows', () => {
+  const mk = f => { const p = pair(90, { cand: UP, m: mc({ ...BETTER, runDays: 90 }) }); f(p.mc); return p; };
+  refusedWith(run(mk(m => { m.starts[3].b = 'win'; })), /refused.*attempts.*outcome/);
+  refusedWith(run(mk(m => { m.starts[3].a = undefined; })), /refused.*attempts.*outcome/);
+  refusedWith(run(mk(m => { m.starts[3].b = 'blown'; })), /refused.*attempts.*blown start.*blows/);
+  refusedWith(run(mk(m => { m.starts[3].a = 'blown'; })), /refused.*attempts.*blown start.*blows/);
+  refusedWith(run(mk(m => { m.blows.b = -1; })), /refused.*attempts.*blows/);
+  refusedWith(run(mk(m => { m.blows.a = 1.5; })), /refused.*attempts.*blows/);
+  const consistent = run(mk(m => { m.starts[3].a = 'blown'; m.blows.a = 1; }));
+  assert.strictEqual(consistent.accepted, true, consistent.reasons.join('; '));
+});
+
+test('7 adapter: no lessonDay refuses; touchedDays outside the window or a bad day refuses; a bogus or missing max_loss_mode refuses', () => {
+  const p = pair(12);
+  refusedWith(run(p, { lessons: { ...lessonsFor(), lessonDay: undefined } }), /refused: lessons: the schedule adapter has no/);
+  refusedWith(run(p, { lessons: { ...lessonsFor(), touchedDays: () => [{ day: '2099-01-01', sources: [] }] } }), /refused.*touched.*outside the window/);
+  refusedWith(run(p, { lessons: { ...lessonsFor(), touchedDays: () => [{ day: '2021-9-1' }] } }), /refused.*touched/);
+  for (const mode of [undefined, 'whatever', 'trailing']) {
+    const v = A.accept({ pairs: [p], account: { ...ACCOUNT, max_loss_mode: mode }, lessons: lessonsFor(), priorJudgments: 0 });
+    refusedWith(v, /refused.*max_loss_mode/);
+  }
+  assert.strictEqual(A.accept({ pairs: [p], account: { ...ACCOUNT, max_loss_mode: 'static' }, lessons: lessonsFor(), priorJudgments: 0 }).accepted, true);
+});
+
+test('config: exposureTolerancePct and matchSeconds are pinned to only fall; the test pins them', () => {
+  const T = require('../../scripts/lib/tunables');
+  for (const [key, v] of [['lessonAcceptance.exposureTolerancePct', 10], ['lessonAcceptance.matchSeconds', 60]]) {
+    assert.strictEqual(T.PINS.training[key], v);
+    assert.strictEqual(T.SPECS.training.tightenOnly[key], 'down');
+    assert.ok(require('../fixtures/config/pre-move.json').training[key]);
+  }
+});
+
+test('2 key dodge: each baseline entry matches once: a second candidate entry beside it is unmatched and held to the same-day size', () => {
+  const br = D90.map((x, i) => row(x, i, { net: 100 }));
+  const cr = D90.flatMap((x, i) => [row(x, i, { net: 50 }), row(x, i, { size: 5, risk: 100, net: 50, entryAt: new Date(Date.parse(rowOf(x, i).entryAt) + 1000).toISOString() })]);
+  const v = run(pairRows(armRows(D90, br), armRows(D90, cr)));
+  assert.strictEqual(v.accepted, false);
+  assert.match(v.reasons.join(' '), /an entry the baseline did not take/);
+  assert.strictEqual(v.measures.risk.matched, 90);
+});
+
+test('2 key dodge: on a day or side the baseline sat out, each of size, riskPerContract and risk is held to its median alone', () => {
+  const br = D90.slice(30).map((x, i) => row(x, i, { size: 1, riskPerContract: 20, risk: 20, net: 40 }));
+  const idle = over => D90.slice(0, 2).map((x, i) => row(x, i, { size: 1, riskPerContract: 20, risk: 20, net: 40, entryAt: `${x}T18:00:00.000Z`, ...over }));
+  for (const [what, over] of [['size', { size: 3, riskPerContract: 20 / 3 }], ['riskPerContract', { riskPerContract: 40 }], ['risk', { risk: 40 }]]) {
+    const v = run(pairRows(armRows(D90, br), armRows(D90, [...br, ...idle(over)])));
+    assert.strictEqual(v.accepted, false, what);
+    assert.match(v.reasons.join(' '), new RegExp(`did not take.*has a ${what} larger than the baseline's median`), what);
+  }
+});
+
+test('2 key dodge: on a day and side the baseline traded, an entry is held to that day\'s largest, not the window\'s median', () => {
+  const br = D90.map((x, i) => row(x, 0, { side: 'long', size: i === 5 ? 3 : 1, riskPerContract: 20, risk: i === 5 ? 60 : 20, net: 40 }));
+  const extra = row(D90[5], 0, { side: 'long', size: 3, riskPerContract: 20, risk: 60, net: 0, entryAt: `${D90[5]}T18:00:00.000Z` });
+  const v = run(pairRows(armRows(D90, br), armRows(D90, [...br, extra])));
+  assert.ok(!/did not take/.test(v.reasons.join(' ')), v.reasons.join('; '));
+  assert.strictEqual(v.accepted, true, v.reasons.join('; '));
+});
+
+test('1 a row whose entry time is not a time refuses', () => {
+  const p = pair(12); p.cand.ledger.rows[1] = { ...p.cand.ledger.rows[1], entryAt: 'not-a-time' };
+  refusedWith(run(p), /refused.*no usable initial risk, size, net or day/);
 });
