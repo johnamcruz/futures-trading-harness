@@ -19,13 +19,12 @@ const FILE = 'skills/take-profit/SKILL.md';
 
 test('take-profit: frontmatter, the sections in order, a short "Use when" description, small', () => {
   const text = read(FILE);
-  const { data, body } = parseFrontmatter(text);
+  const { data } = parseFrontmatter(text);
   assert.strictEqual(data.name, 'take-profit');
   assert.match(data.description, /^Use when choosing where to take profit/);
   assert.ok(data.description.length <= 160, `description ${data.description.length}`);
   const at = ['## When to Use', '## How It Works', '## Examples'].map(h => text.indexOf(`\n${h}\n`));
   assert.ok(at.every(i => i > 0) && at[0] < at[1] && at[1] < at[2]);
-  assert.ok(Buffer.byteLength(body) <= 3400, `${Buffer.byteLength(body)} bytes`);
 });
 
 test('take-profit: the target kinds, their weight by timeframe, the room in R; causal; a read, never a fixed combination', () => {

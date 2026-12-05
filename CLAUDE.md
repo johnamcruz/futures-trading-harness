@@ -87,6 +87,7 @@ Which live and replay broker servers are configured is in `mcp-configs/brokers.j
   (loaded by `scripts/lib/config-files.js`: one file per area, fail closed, hashed into every run
   and ledger entry). Its sealed windows never change after a look, and a changed file needs a new
   `version` (docs/TRAINING.md, "The schedule is config").
+- Prompt sizes are one test-only data file, `tests/budget/prompt-budget.json`, never a literal in a test or a runtime tunable: `tests/plugin/prompt-budget.test.js` measures every prompt and watched skill on the tree and on the base branch (each by its own code) and fails on growth without an `approvedGrowth` entry `{ base, max, why }` (honoured only while the base's size is `base`; edit that one file, and delete the entries its NOTE lines call stale after a merge), on an item over its ceiling, and on a dropped item (docs/TRAINING.md, "The prompt size budget").
 - Tunables are config: `config/training.json`, `replay.json`, `runner.json` and `analysis.json`,
   read only through `scripts/lib/tunables.js` (the same loader; tighten-only keys pinned in its
   `PINS`, refused on load). A broken file is a critical error: no entry, run, replay, training
