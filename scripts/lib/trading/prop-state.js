@@ -225,10 +225,8 @@ function sessionLossStreak(home, account, now = new Date()) {
 function stateFrom(account, record, balance, streak = recordStreak(record)) {
   let cs = combine.start(account);
   for (const d of record.days) {
-    cs = combine.endDay({ ...cs, balance: d.balance, dayPnl: d.pnl });
-    // `sessions` bounds training and evaluation attempts, not the firm's: a
-    // live attempt runs on (with its trailing floor) until it passes or blows.
-    if (cs.status === 'timeout') cs = { ...cs, status: 'active' };
+    // A live attempt runs on past `sessions` (combine.endDayLive) until it passes or blows.
+    cs = combine.endDayLive({ ...cs, balance: d.balance, dayPnl: d.pnl });
     if (cs.status !== 'active') return cs;
   }
   const lastEod = record.days.length ? record.days[record.days.length - 1].balance : account.starting_balance;

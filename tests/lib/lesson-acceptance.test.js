@@ -1285,3 +1285,57 @@ test('1 a row whose entry time is not a time refuses', () => {
   const p = pair(12); p.cand.ledger.rows[1] = { ...p.cand.ledger.rows[1], entryAt: 'not-a-time' };
   refusedWith(run(p), /refused.*no usable initial risk, size, net or day/);
 });
+
+test('an unreconciled arm (the loader found no attempt record of the run\'s own) caps the claim at the no-harm screen', () => {
+  const days = (training().keepRule.minBlocks + 1) * ACCOUNT.sessions;
+  const p = pair(days, { cand: UP, m: mc({ ...BETTER, runDays: days }) });
+  assert.strictEqual(run({ ...p, source: { reconciled: true } }).tier, 'improves');
+  const v = run({ ...p, source: { reconciled: false } });
+  assert.strictEqual(v.tier, 'no-harm-screen');
+  assert.match(v.reasons.join(' '), /not reconciled with the run's own account record/);
+});
+
+test('a blow after the account\'s `sessions` days counts: a timeout is no end of the attempt (the live rule, combine.endDayLive)', () => {
+  // sessions is 3: the 5th close takes the balance through the trailing floor of an attempt that ran on past its 3rd session
+  const nets = [39, -1000, 24, -1, -2200, 100, 100, 100, 100, 100];
+  const v = run(pair(nets.length, { base: { net: 100 }, cand: { nets } }), { account: { ...ACCOUNT, sessions: 3 } });
+  assert.strictEqual(v.accepted, false);
+  assert.deepStrictEqual(v.newBlownDays, [daysOf(nets.length)[4]]);
+});
+
+test('a day the run\'s own record flags blown starts a fresh attempt: the depleted balance makes no phantom blow that cancels a real one', () => {
+  const acct = { ...ACCOUNT, sessions: 3 };
+  const base = [-2900, 10, 10, 10, -200, 10, 10, 10, 10, 10, 10, 10];
+  const cand = [10, 10, 10, 10, -3100, 10, 10, 10, 10, 10, 10, 10];
+  const days = daysOf(base.length);
+  // the baseline's own record says day 0 was a blow (an intraday one): a real run began a fresh attempt the next day
+  const v = run(pair(base.length, { base: { nets: base, blownDays: [0] }, cand: { nets: cand } }), { account: acct });
+  assert.strictEqual(v.accepted, false, v.reasons.join('; '));
+  assert.deepStrictEqual(v.newBlownDays, [days[4]]);
+  // the mirror: the same flagged blow on both sides, the baseline's later -200 is no blow of a fresh attempt, so the candidate fixes nothing
+  const same = run(pair(base.length, { base: { nets: base, blownDays: [0] }, cand: { nets: [-2900, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10], blownDays: [0] } }), { account: acct });
+  assert.deepStrictEqual([same.newBlownDays, same.fixedBlownDays], [[], []]);
+});
+
+test('an unreconciled pair says so on every branch (a short window too) and in the verdict\'s measures', () => {
+  const min = training().screen.minPairs;
+  const short = run({ ...pair(min - 1), source: { reconciled: false } });
+  assert.strictEqual(short.tier, 'none');
+  assert.match(short.reasons.join(' '), /not reconciled with the run's own account record/);
+  assert.strictEqual(short.measures.reconciled, false);
+  assert.strictEqual(run(pair(min)).measures.reconciled, null);
+});
+
+test('the unreconciled reason is said once (screen path and kept path), and measures.reconciled is true, false, or null (no source, a refusal)', () => {
+  const count = v => v.reasons.filter(r => r.includes('not reconciled with the run\'s own account record')).length;
+  const days = (training().keepRule.minBlocks + 1) * ACCOUNT.sessions;
+  const kept = pair(days, { cand: UP, m: mc({ ...BETTER, runDays: days }) });
+  const k = run({ ...kept, source: { reconciled: false } });
+  assert.deepStrictEqual([count(k), k.measures.reconciled], [1, false]);
+  const screen = run({ ...pair(training().screen.minPairs), source: { reconciled: false } });
+  assert.deepStrictEqual([count(screen), screen.tier], [1, 'no-harm-screen']);
+  assert.strictEqual(run({ ...kept, source: { reconciled: true } }).measures.reconciled, true);
+  assert.strictEqual(run(kept).measures.reconciled, null, 'a hand-built pair says nothing');
+  const refused = run({ label: 'w', window: { from: 'x', to: 'y' } });
+  assert.strictEqual(refused.measures.reconciled, null);
+});
