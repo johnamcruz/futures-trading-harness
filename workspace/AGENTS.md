@@ -109,9 +109,10 @@ formats matter.
   include exactly one of `result:win`, `result:loss`, `result:scratch`
   (|R| < 0.2), `result:nofill`, plus `setup:<name>` and any `mistake:<kind>`.
 - **lesson** (session end, 1–3): advice: sample, bars condition, "ORB on MNQ
-  before 09:45 ET: 2W/7L". Tag setup, symbol.
+  before 09:45 ET: 2W/7L". Tags: trade-review step 7.
   Never a rule or a block (only the gate and rulebook block): shown with its
-  record. Defying one is no mistake.
+  record. Defying one is no mistake. Only reads and take/wait/pass; never
+  exit, target, trail, stop or size.
 - Grade the process, not the P&L. A losing trade that followed the plan is a
   good trade; a winner that broke the plan is a mistake.
 
@@ -166,7 +167,7 @@ user; numbers here are the harness defaults, not any firm's official limits.
 - Minimum planned reward-to-risk: the strategy's (`risk.min_rr`), measured from the entry to the plan's target; `compose_check` computes and enforces it, never your estimate (never to the first level ahead: that is a read)
   (a trailing exit: `trailActivateR`; an entry the rule allows: `target trail`,
   no level needed).
-- After 2 losses in a row: stop, write a review and a lesson, then wait out the
+- After 2 losses in a row: stop, write a review and a lesson (tags: trade-review step 7), then wait out the
   cooldown. After 3 losing trades in a trading day: done until 17:00 CT.
   In a prop attempt the rulebook's `loss_streak_stop` governs instead.
 - Pass when the count says so. Standing aside is a position.

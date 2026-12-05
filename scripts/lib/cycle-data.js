@@ -170,6 +170,13 @@ async function brokerRead(tool, args, { broker, now }) {
   const res = await broker.readText(tool, args);
   if (!res || res.isError) return { tool, args, why: `the broker answered with an error (${short(res && res.text)})` };
   if (typeof res.text !== 'string') return { tool, args, why: 'the reply is not one text' };
+  // A role's pre-read of the day's reviews carries tags only: a review's words are the reviewer's prose, and the cached
+  // phase-1 report reaches the head (trading/lesson-advice.js reviewTagView).
+  if (tool === 'journal_read' && args && args.kind === 'review') {
+    let parsed;
+    try { parsed = JSON.parse(res.text); } catch (_err) { return { tool, args, why: 'the reviews are not readable as tags (not JSON)' }; }
+    return { tool, args, asOf, text: JSON.stringify(require('./trading/lesson-advice').reviewTagView(Array.isArray(parsed) ? parsed : parsed && parsed.entries)) };
+  }
   return { tool, args, asOf, text: res.text };
 }
 
@@ -270,7 +277,9 @@ const footer = b => `--- end of ${b.tool} ${argsText(b.args)} (sha256 ${sha256(b
 const DESK_INTRO = 'This cycle\'s reads, already made: the runner called these tools for you before the desk ran, with this cycle\'s settings for your tools, and each block below holds exactly the text the tool returned (its arguments and as-of time in its header). Take them as your own reads of those tools; call a tool again only for anything more, or for anything newer than its as-of time.';
 // An analyst's adds its Data line: a block it rests on is named as its own read, so the report cache reads its versions.
 const ANALYST_DATA = ' Name a block you rest on in your Data line as your own read: `Data: bar_briefing <the versions you used>`.';
-const introOf = role => (role === RISK_MANAGER ? DESK_INTRO : `${DESK_INTRO}${ANALYST_DATA}`);
+// The risk manager's review block is the tags-only view of the day's reviews (trading/lesson-advice.js reviewTagView), not the raw reply.
+const REVIEW_NOTE = ' The block of the day\'s reviews holds their tags only, never their words.';
+const introOf = role => (role === RISK_MANAGER ? `${DESK_INTRO}${REVIEW_NOTE}` : `${DESK_INTRO}${ANALYST_DATA}`);
 
 /** The prompt's data section: the blocks, then a line for each read not made ('' with neither). */
 function render({ blocks = [], missing = [], note = null } = {}, { intro = INTRO } = {}) {

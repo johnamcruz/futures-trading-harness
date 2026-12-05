@@ -41,7 +41,7 @@
 const fs = require('fs');
 const path = require('path');
 const { reviewResult, contractRoot } = require('./journal');
-const { reviewR, graded, tradeLine } = require('./instincts');
+const { reviewR, graded, tradeLine, mistakeTags } = require('./instincts');
 const { tripExcursion } = require('../learning/experience-log');
 const { fromLifecycleRecord, formOf } = require('../learning/lifecycle-record');
 const { familyRoot } = require('./contracts');
@@ -135,7 +135,7 @@ function feedbackItem({ review, record = null, stateRead = null, bars = [], tfMs
     at: fin(at) ? at : null, root: contractRoot(review.contractId || (record && record.root) || '') || null, result: reviewResult(review),
     side: behaviour.side || (record ? record.side : null),
     reads: readsAt({ record, stateRead }), behaviour,
-    mistakes: (review.tags || []).map(String).filter(t => t.toLowerCase().startsWith('mistake:')),
+    mistakes: mistakeTags(review).map(String), // the closed vocabulary (lesson-advice.js): no exit or size mistake reaches the trader
   };
 }
 

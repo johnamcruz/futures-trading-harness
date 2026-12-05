@@ -67,7 +67,9 @@ test('unreviewedLine: today\'s closed entries with no review, as the gate counts
   const entry = (ts, contractId = 'MNQ:2026-06', text = 'setup:keltner short') => ({ ts, kind: 'order_placed', contractId, text, data: { result: { success: true } } });
   const review = (ts, contractId = 'MNQ:2026-06') => ({ ts, kind: 'review', contractId, tags: ['result:loss', 'setup:keltner'], text: 'stopped' });
   const e = entry('2026-06-01T14:00:30Z');
-  assert.strictEqual(unreviewedLine(['MNQ'], [e], [], now), 'Unreviewed: MNQ: 1 closed entry today with no review. Run trade-review (the trade-reviewer role) first: the gate refuses a new entry on that symbol until each is reviewed.');
+  assert.strictEqual(unreviewedLine(['MNQ'], [e], [], now), 'Unreviewed: MNQ: 1 closed entry today with no review. The gate refuses a new entry on that symbol until each is reviewed.');
+  // It promises nothing the runner may not do (it reviews only with an account configured, and when it is not waiting), and sends no one to run a role first.
+  assert.doesNotMatch(unreviewedLine(['MNQ'], [e], [], now), /runner reviews|Run trade-review|next bar/);
   assert.strictEqual(unreviewedLine(['MNQ'], [e, review('2026-06-01T14:20:00Z')], [], now), null, 'reviewed');
   assert.strictEqual(unreviewedLine(['MNQ'], [e], [{ contractId: 'MNQ:2026-06', size: 1 }], now), null, 'still open: managed, not reviewed yet');
   assert.strictEqual(unreviewedLine(['MNQ'], [entry('2026-05-29T14:00:30Z')], [], now), null, 'an earlier trading day');

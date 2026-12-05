@@ -32,6 +32,9 @@
  *                                      one pass: the reviews due, each through client.journalAdd; returns the
  *                                      written ids (a failed write is logged and tried again next pass)
  *   unreviewedFor(env, symbol)         unreviewedOn for the local journal now (the compose_check rule; local only)
+ *   exitSentence(exit)                 the runner's exit this run as one sentence for the reviewer's prompt, from an exit
+ *                                      record ({ mode, plan }), or null when the plan has more than the sentence says
+ *   exitOf(strategies)                 the exit record of the one composed strategy, null with none or several
  *   tickValueFor(root, contracts)      the tick value of the root's own contract, never its family's
  */
 
@@ -240,4 +243,38 @@ function unreviewedFor(env, symbol) {
   return unreviewedOn(day, contractRoot(symbol));
 }
 
-module.exports = { BY_RUNNER, coverage, unreviewedOn, reviewFor, writeReviews, unreviewedFor, tickValueFor, isRunnerReview: e => hasTag(e, BY_RUNNER) };
+/**
+ * The runner's exit this run, told to the reviewer (agents/trade-reviewer.md): what the runner does to the stop and the
+ * target by its own plan, so a leg it cancelled by that plan is read as the plan, not as the model's drift. From the
+ * exit's mode AND its plan: a plan with a piece the sentence would leave out (a trail activation, a bar limit, an early
+ * lock, a ratchet) says nothing (null), as does a mode this does not know and a run whose MTF entry closes at its
+ * previous high (`mtfExitMode` prev_high_or_trail). No number. The keys are the rulebook's
+ * EXIT_MODES and 'brackets' (a test keeps them equal).
+ */
+const EXIT_SENTENCES = Object.freeze({
+  target_then_trail: 'right after the fill the runner cancels the resting target order, by design, and keeps its price; from that price it trails the stop instead of closing (an entry with no usable target price is not trailed)',
+  trail: 'the runner trails the stop from its own activation and places no target order',
+  target: 'the stop and the target stay as the entry\'s own bracket legs, which the runner leaves',
+  brackets: 'the stop and the target stay as the entry\'s own bracket legs, which the runner leaves',
+});
+function exitSentence(exit, { mtfExitMode = null } = {}) {
+  if (mtfExitMode === 'prev_high_or_trail') return null; // an MTF entry closes at its previous high: not this plan's sentence
+  const mode = exit && typeof exit.mode === 'string' ? exit.mode : null;
+  if (!mode || !Object.prototype.hasOwnProperty.call(EXIT_SENTENCES, mode)) return null;
+  const plan = (exit && exit.plan) || {};
+  const after = plan.afterTarget || {};
+  const has = v => v !== undefined && v !== null;
+  const extra = (mode !== 'trail' && has(plan.trailActivateR)) || has(plan.maxBars) || has(after.lockAtR) || has(after.lockToTicks) || Boolean(after.ratchet);
+  return extra ? null : `The runner's exit this run (mode ${mode}): ${EXIT_SENTENCES[mode]}.`;
+}
+
+/**
+ * The run's exit from its loaded strategies: the one composed strategy's (evaluator.js composedExit), or null when there is
+ * none or more than one (which exit its trades get is then not one thing to state).
+ */
+function exitOf(strategies) {
+  const composed = (strategies || []).filter(s => s && s.valid && s.signal === 'composed');
+  return composed.length === 1 ? require('./evaluator').composedExit(composed[0], strategies) : null;
+}
+
+module.exports = { BY_RUNNER, exitSentence, exitOf, EXIT_SENTENCES, coverage, unreviewedOn, reviewFor, writeReviews, unreviewedFor, tickValueFor, isRunnerReview: e => hasTag(e, BY_RUNNER) };
