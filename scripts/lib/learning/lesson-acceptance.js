@@ -243,7 +243,9 @@ function riskCheck(base, cand, { dayCap }) {
 
 /**
  * The days the account's own rules count as blown over an arm's day nets in order (trading/combine.js, the one rule
- * engine: the trailing floor at each close; a fresh attempt after a blow, a pass or a timeout). A closing view: an
+ * engine: the trailing floor at each close; a fresh attempt after a blow (derived, or flagged by the run's own record) or a pass; a
+ * timeout is no end: combine.endDayLive). A flag resets the attempt only with `blownSource: 'run'` (a flag the nets do not support refuses
+ * otherwise); a hand-built pairs file's nets and flags are the caller's, trusted as before. A closing view: an
  * intraday touch is the attempts' own (pairRuns). A `blown` flag the nets do not support counts only when the arm says it
  * came from the run's own record (`blownSource: 'run'`); otherwise it refuses, so no flag can cancel a blow the nets show.
  */
@@ -253,7 +255,11 @@ function blownDays(arm, days, who, account) {
   for (const d of days) {
     s = combine.applyClose(s, d.net);
     if (s.status === 'blown') { derived.add(d.day); s = combine.start(account); continue; }
-    s = combine.endDay(s);
+    // The run's own record says this day ended its attempt (an intraday blow no close shows). A continuous-combine run began a fresh
+    // attempt then; a single-attempt run has nothing trading after the blow. Either way the depleted balance must not carry into a
+    // phantom blow on a later day.
+    if (arm.blownSource === 'run' && d.blown) { s = combine.start(account); continue; }
+    s = combine.endDayLive(s); // a live attempt runs on past `sessions` until it passes or blows (prop-state.js stateFrom)
     if (s.status !== 'active') s = combine.start(account);
   }
   const flagged = days.filter(d => d.blown).map(d => d.day);
@@ -422,6 +428,7 @@ function readPair(p, account, lessons, lessonDays, calendar) {
   const dayCap = dayCapOf(account);
   const label = isObj(p) && p.label ? String(p.label) : 'window';
   if (!isObj(p) || !isObj(p.base) || !isObj(p.cand)) refuse(`${label}: a pair has a baseline arm and a candidate arm`);
+  if (isObj(p.source) && p.source.plumbingOnly) refuse(`${label}: a pair read for a plumbing check only (the loader's test-only options skipped the schedule or the runs' binding) is never judged`);
   windowChecks(p.window, lessons);
   for (const side of ['base', 'cand']) if (p[side].window !== undefined && JSON.stringify(p[side].window) !== JSON.stringify(p.window)) refuse(`${label}: the ${side === 'base' ? 'baseline' : 'candidate'}'s window is not the pair's window: one window definition`);
   const bd = daysOf(p.base, `${label} baseline`);
@@ -597,9 +604,17 @@ function judge(input) {
   measures.coverage = coverage;
   measures.newBlownDays = newBlownDays;
   measures.fixedBlownDays = fixedBlownDays;
+  // A pair the loader read with no attempt record of a run's own: its nets are the fills' alone. Said on every branch, and a field.
+  const unreconciled = read.some(r => isObj(r.p.source) && r.p.source.reconciled === false);
+  const UNRECONCILED = 'an arm\'s day nets were not reconciled with the run\'s own account record (the loader found none): the nets are the fills\' alone, and the claim stops at the no-harm screen';
+  // true only when every pair says the loader reconciled it; false when one says not; null when no source says (a hand-built pairs file).
+  measures.reconciled = unreconciled ? false : read.every(r => isObj(r.p.source) && r.p.source.reconciled === true) ? true : null;
   const verdict = (tier, accepted, extra = []) => {
     if (measures.leading && measures.leading.gain && tier !== 'improves' && tier !== 'promotable-evidence') { measures.leading.leadingOnly = true; extra.push('(d) trends caught, share kept or chop avoided improved: leading only, not an improvement without the attempts or the net $'); }
-    return { accepted, tier, reasons: [...rejected, ...extra, ...reasons], measures, byRegime: tables.byRegime, bySide: tables.bySide, byTouched, newBlownDays, fixedBlownDays, priorJudgments: prior, coverage };
+    const all = [...rejected, ...extra, ...reasons];
+    // Said once: on the screen path the breadth line is a reason of its own, on the kept path it is inside the (b) line.
+    if (unreconciled && !all.some(r => r.includes(UNRECONCILED))) all.push(UNRECONCILED);
+    return { accepted, tier, reasons: all, measures, byRegime: tables.byRegime, bySide: tables.bySide, byTouched, newBlownDays, fixedBlownDays, priorJudgments: prior, coverage };
   };
   if (rejected.length) return verdict('none', false);
   if (sessions < T.screenMinSessions) return verdict('none', false, [`no claim: ${sessions} paired session(s), under the screen's minimum of ${T.screenMinSessions}`]);
@@ -619,6 +634,7 @@ function judge(input) {
     }
   }
   if (!(net.cand > net.base)) breadth.push('the total net $ is not positive against the baseline');
+  if (unreconciled) breadth.push(UNRECONCILED);
   if (!lessons) breadth.push('schedule provenance unavailable (no schedule adapter): the window, the touched days and each day\'s use were not checked against the schedule');
   if (!byTouched) breadth.push('touched status unknown (no touched days from the schedule): every judge day may be in-sample');
   else if (byTouched.untouched.status !== 'judged') breadth.push(`untouched subset too small to tell (${byTouched.untouched.sessions} session(s), under ${byTouched.untouched.minSessions})`);
@@ -645,7 +661,7 @@ function judge(input) {
 
 function accept(input) {
   try { return judge(input); } catch (err) {
-    return { accepted: false, tier: 'none', reasons: [`${err instanceof Refusal ? 'refused' : 'refused (unreadable input)'}: ${err.message}`], measures: { refused: true } };
+    return { accepted: false, tier: 'none', reasons: [`${err instanceof Refusal ? 'refused' : 'refused (unreadable input)'}: ${err.message}`], measures: { refused: true, reconciled: null } };
   }
 }
 

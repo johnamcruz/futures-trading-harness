@@ -85,14 +85,18 @@ function dayRegimes(bars, tfMs, lookback = 20) {
     ranges.set(k, r);
   }
   const out = new Map();
+  const depth = new Map();
   const past = [];
   for (const [k, r] of ranges) {
     const range = r.h - r.l;
     const recent = past.slice(-lookback);
     const mean = recent.length ? recent.reduce((a, x) => a + x, 0) / recent.length : null;
     out.set(k, !mean ? 'normal' : range >= REGIME_PARAMS.highVol * mean ? 'high' : range <= REGIME_PARAMS.lowVol * mean ? 'low' : 'normal');
+    depth.set(k, recent.length);
     past.push(range);
   }
+  // How many earlier days each label read (non-enumerable: the map is as it was): a label on a short history is the first days' 'normal'.
+  Object.defineProperty(out, 'depth', { value: depth });
   return out;
 }
 
