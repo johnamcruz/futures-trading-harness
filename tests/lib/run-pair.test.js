@@ -183,6 +183,8 @@ test('blown: dated from the run\'s own record (its closes replayed through the a
   // the combine log dates it
   const logged = makeRun(dir, 'e', { skills: 'v4', ended: [{ kind: 'start', attempt: 1, start: '2023-03-06' }, { kind: 'end', attempt: 1, outcome: 'blown', days: ['2023-03-06', '2023-03-07'] }] });
   assert.deepStrictEqual(load(base, logged).cand.days.filter(d => d.blown).map(d => d.day), ['2023-03-07']);
+  // a log end outside this record's own days dates nothing of it
+  assert.throws(() => load(base, makeRun(dir, 'w', { skills: 'v6', snapshotStatus: 'blown', ended: [{ kind: 'end', attempt: 1, outcome: 'blown', days: ['2023-03-20'] }] })), e => e.code === 'blown');
   const dated = makeRun(dir, 'd', { skills: 'v5', snapshotStatus: 'blown', ended: [{ kind: 'end', attempt: 1, outcome: 'blown', days: ['2023-03-09'] }] });
   assert.deepStrictEqual(load(base, dated).cand.days.filter(d => d.blown).map(d => d.day), ['2023-03-09']);
 });
@@ -263,9 +265,9 @@ test('regimes from the run\'s bars archive: the Monte Carlo\'s day regimes, only
   const dir = tmpDir();
   const base = makeRun(dir, 'b', {});
   const cand = makeRun(dir, 'c', { skills: 'v2' });
-  for (const [home, id] of [[base, 'b'], [cand, 'c']]) FX.writeBars(path.join(home, 'replay', id), { from: '2023-01-02', to: '2023-03-11', ranges: { '2023-03-08': 100 } });
+  for (const [home, id] of [[base, 'b'], [cand, 'c']]) FX.writeBars(path.join(home, 'replay', id), { from: '2023-01-02', to: '2023-03-11', late: { '2023-03-07': 100 } });
   const p = load(base, cand);
-  // a long calm history, one wide day: labelled high, the days after it low against the wider mean (the history reached the lookback)
+  // a long calm history, one wide day (a late bar closing at the 18:00 session start belongs to the next trading day: the bar length is read from the bars): labelled high, the days after it low against the wider mean (the history reached the lookback)
   assert.deepStrictEqual(p.base.days.map(d => d.regime), ['normal', 'normal', 'high', 'low', 'low']);
   assert.deepStrictEqual(p.cand.days.map(d => d.regime), p.base.days.map(d => d.regime));
   // too short a history (the first days' "normal" is no read): no label
@@ -322,4 +324,28 @@ test('ab-compare.bindRuns is what compareRuns refuses with: one binding, no copy
   const c = AB.compareRuns(base, cand, { env: {}, deps: { skillUsage: null, mc: null } });
   assert.strictEqual(c.refused, false);
   assert.strictEqual(typeof AB.defaultMc, 'function');
+});
+
+test('a blow after the account\'s `sessions` days is dated: a timeout is no end of the live attempt, snapshot active or blown', () => {
+  const dir = tmpDir();
+  const base = makeRun(dir, 'b', {});
+  for (const [i, snap] of ['active', 'blown'].entries()) {
+    const cand = makeRun(dir, `c${i}`, { skills: `v${i + 2}`, gross: [40, -2000, 25, 0, -1200], snapshotStatus: snap });
+    assert.deepStrictEqual(load(base, cand).cand.days.filter(d => d.blown).map(d => d.day), ['2023-03-10'], `snapshot ${snap}`);
+  }
+});
+
+test('the attempt records are the home\'s: a home holding more than one run, or a record of another run, is refused', () => {
+  const dir = tmpDir();
+  const base = makeRun(dir, 'b', {});
+  const cand = makeRun(dir, 'c', { skills: 'v2' });
+  // a second run in the candidate's home
+  const second = path.join(cand, 'replay', 'other');
+  fs.mkdirSync(second);
+  fs.writeFileSync(path.join(second, 'manifest.json'), JSON.stringify({ runId: 'other' }));
+  assert.throws(() => load(base, path.join(cand, 'replay', 'c')), e => e.code === 'home' && e.details.runs.length === 2);
+  fs.rmSync(second, { recursive: true });
+  const f = path.join(cand, 'combine', 'acct.json');
+  fs.writeFileSync(f, JSON.stringify({ ...JSON.parse(fs.readFileSync(f, 'utf8')), runId: 'someone-else' }));
+  assert.throws(() => load(base, cand), e => e.code === 'home' && /belongs to run someone-else/.test(e.message));
 });

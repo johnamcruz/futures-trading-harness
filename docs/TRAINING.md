@@ -2720,21 +2720,27 @@ run's record is a typed refusal (`PairRefusal`, with the days named), never an
 estimate. The account is the run's own: its setup record names the profile it
 traded, which must be `--account`; a run on another profile, a record of
 another account in its home, a prop run with no attempt record, or a record on
-a run that names no profile is refused (`account`), never read as "no record".
+a run that names no profile is refused (`account`), never read as "no record". The
+attempt and initial-risk records are the run home's, so a home holding more than one run
+is refused (`home`), as is a record that names another run.
 Every attempt record of the account is read (`combine/<account>.json` and the
 earlier `<account>.ended-<time>.json`), so a run of several attempts reconciles
 on every day. The blown flags are the run's own record
 (`blownSource: 'run'`): each attempt record's closes replayed through the
 account's rules, and a combine log's ended-as-blown attempts. A record whose
-snapshot says blown that no close or log dates is refused (`blown`): the last
-snapshot's day is not the blow day. An intraday blow the prop record never closed is
+snapshot says blown that no close or ended-as-blown log attempt within its own days dates is refused (`blown`): the last
+snapshot's day is not the blow day. The closes are replayed as a live attempt is
+(`combine.endDayLive`, the one rule `prop-state.js` `stateFrom` and the judge's own
+blown days share): a timeout at `sessions` is no end, the attempt runs on until it passes or blows. An intraday blow the prop record never closed is
 not in the record, so it is refused, not guessed. With no record and no log the
 arm carries no `blownSource` (and `source.reconciled` is false). The regime
 labels are `dayRegimes` (the Monte Carlo's day-regime function, `prop/trade-stream.js`) on the run's
 bars archive for the first symbol's root, and only for a day whose label read a full
 history of earlier complete days (a day with fewer bars than the archive's
 median day is partial: left out of the history, never labelled); any other day
-is unknown, an unreadable archive is refused (`regimes`), and the two runs must
+is unknown (the median is a definition, not a setting: no config or archive marker says
+which days are whole, and a day below the typical one is read as cut short, which only
+costs labels, never makes one), an unreadable archive is refused (`regimes`), and the two runs must
 agree. The trend totals are the report's
 `trend-capture.json` (only when both runs have them), and `mc` is `pairRuns` on
 the two run directories, its starts checked to be exactly the arms' days. The

@@ -243,7 +243,7 @@ function riskCheck(base, cand, { dayCap }) {
 
 /**
  * The days the account's own rules count as blown over an arm's day nets in order (trading/combine.js, the one rule
- * engine: the trailing floor at each close; a fresh attempt after a blow, a pass or a timeout). A closing view: an
+ * engine: the trailing floor at each close; a fresh attempt after a blow or a pass; a timeout is no end: combine.endDayLive). A closing view: an
  * intraday touch is the attempts' own (pairRuns). A `blown` flag the nets do not support counts only when the arm says it
  * came from the run's own record (`blownSource: 'run'`); otherwise it refuses, so no flag can cancel a blow the nets show.
  */
@@ -253,7 +253,7 @@ function blownDays(arm, days, who, account) {
   for (const d of days) {
     s = combine.applyClose(s, d.net);
     if (s.status === 'blown') { derived.add(d.day); s = combine.start(account); continue; }
-    s = combine.endDay(s);
+    s = combine.endDayLive(s); // a live attempt runs on past `sessions` until it passes or blows (prop-state.js stateFrom)
     if (s.status !== 'active') s = combine.start(account);
   }
   const flagged = days.filter(d => d.blown).map(d => d.day);
@@ -620,6 +620,7 @@ function judge(input) {
     }
   }
   if (!(net.cand > net.base)) breadth.push('the total net $ is not positive against the baseline');
+  if (read.some(r => isObj(r.p.source) && r.p.source.reconciled === false)) breadth.push('an arm\'s day nets were not reconciled with the run\'s own account record (the loader found none): the nets are the fills\' alone');
   if (!lessons) breadth.push('schedule provenance unavailable (no schedule adapter): the window, the touched days and each day\'s use were not checked against the schedule');
   if (!byTouched) breadth.push('touched status unknown (no touched days from the schedule): every judge day may be in-sample');
   else if (byTouched.untouched.status !== 'judged') breadth.push(`untouched subset too small to tell (${byTouched.untouched.sessions} session(s), under ${byTouched.untouched.minSessions})`);

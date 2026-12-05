@@ -52,16 +52,18 @@ const { readLog } = require('../replay/combine-run');
 const { readCapture } = require('../replay/trend-capture');
 const { dayRegimes } = require('../prop/trade-stream');
 const { tradingDayKey } = require('../trading/clock');
+const { DAY } = require('./splits');
 const { archivedBars } = require('../session/bars-archive');
 const lessonDays = require('./lesson-days');
 const { round4 } = require('../prop/stats');
 const combine = require('../trading/combine');
 const { familyRoot } = require('../trading/contracts');
 
-const CODES = Object.freeze(['window', 'schedule', 'unfinished', 'unbound', 'learning-run', 'hidden-outcomes', 'account', 'days', 'ledger', 'reconcile', 'regimes', 'blown', 'attempts']);
+const CODES = Object.freeze(['window', 'schedule', 'unfinished', 'unbound', 'learning-run', 'hidden-outcomes', 'account', 'days', 'ledger', 'reconcile', 'regimes', 'blown', 'home', 'attempts']);
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
-const ISO_LEN = 'YYYY-MM-DD'.length;
 const isObj = x => Boolean(x) && typeof x === 'object' && !Array.isArray(x);
+/** The ISO date of a time (a string or ms). */
+const dateOf = t => new Date(t).toISOString().split('T')[0];
 const cents = x => Math.round(x * 100);
 const sum = xs => xs.reduce((a, b) => a + b, 0);
 
@@ -119,6 +121,10 @@ function accountRecords(side, label, account) {
   try { declared = side.setup && side.setup.config && side.setup.config.prop ? JSON.parse(side.setup.config.prop) : null; } catch (_err) { declared = null; }
   const who = `${label} run ${side.runId}`;
   if (declared !== null && declared !== account.name) refuse('account', `${who} traded the account profile ${declared}, not ${account.name}`, { run: side.runId, declared });
+  // The attempt records and the initial-risk records are the HOME's, not the run's: a home that holds more than one run can't show whose they are.
+  let runsHere;
+  try { runsHere = fs.readdirSync(path.join(side.home, 'replay')).filter(n => fs.existsSync(path.join(side.home, 'replay', n, 'manifest.json'))); } catch (_err) { runsHere = []; }
+  if (runsHere.length > 1) refuse('home', `${who}: its home holds ${runsHere.length} runs (${runsHere.join(', ')}); its attempt and initial-risk records are the home's, so they can't be shown to be this run's: one run, one home`, { run: side.runId, runs: runsHere });
   const dir = path.join(side.home, 'combine');
   let names;
   try { names = fs.readdirSync(dir).filter(n => /\.json$/i.test(n)); } catch (_err) { names = []; }
@@ -127,6 +133,7 @@ function accountRecords(side, label, account) {
   if (other.length) refuse('account', `${who} has an attempt record of another account (combine/${other[0]}), not ${account.name}`, { run: side.runId, files: other });
   const records = names.filter(mine).sort().map(n => {
     const rec = readJson(path.join(dir, n));
+    if (isObj(rec) && rec.runId !== undefined && rec.runId !== side.runId) refuse('home', `${who}: combine/${n} belongs to run ${rec.runId}`, { run: side.runId, file: n });
     if (!isObj(rec) || (rec.account !== undefined && rec.account !== account.name)) refuse('account', `${who}: combine/${n} is not ${account.name}'s attempt record`, { run: side.runId, file: n });
     return rec;
   });
@@ -143,22 +150,27 @@ function accountRecords(side, label, account) {
  */
 function blownOf(records, log, account, label, run) {
   const out = new Set();
+  const logged = log.filter(x => x && x.kind === 'end' && x.outcome === 'blown' && Array.isArray(x.days) && x.days.length);
   for (const rec of records) {
+    const closes = Array.isArray(rec.days) ? rec.days : [];
     let s = combine.start(account);
     let found = null;
-    for (const d of Array.isArray(rec.days) ? rec.days : []) {
+    for (const d of closes) {
       s = combine.applyClose(s, d.pnl);
       if (s.status === 'blown') { found = d.day; break; }
-      s = combine.endDay(s);
+      s = combine.endDayLive(s); // the live rule: no timeout at `sessions` (prop-state.js stateFrom)
+      if (s.status !== 'active') break;
     }
     if (found) out.add(found);
     const snap = isObj(rec.snapshot) && isObj(rec.snapshot.summary) ? rec.snapshot.summary.status : null;
     if (snap === 'blown' && !found) {
-      const logged = log.filter(x => x && x.kind === 'end' && x.outcome === 'blown' && Array.isArray(x.days) && x.days.length);
-      if (!logged.length) refuse('blown', `${label} run ${run}: its attempt record says blown but no close of the record shows the blow and the combine log is silent: the blow day can't be dated (an intraday blow the record never closed is not shown by it)`, { run });
+      // Dated by an ended-as-blown attempt of the log whose days are this record's own days, else refused.
+      const own = new Set(closes.map(d => d.day));
+      const mine = logged.filter(e => e.days.every(d => own.has(d)));
+      if (!mine.length) refuse('blown', `${label} run ${run}: an attempt record says blown but no close of it shows the blow and no ended attempt of the combine log lies within its days: the blow day can't be dated (an intraday blow the record never closed is not shown by it)`, { run });
     }
   }
-  for (const e of log.filter(x => x && x.kind === 'end' && x.outcome === 'blown' && Array.isArray(x.days) && x.days.length)) out.add([...e.days].sort().pop());
+  for (const e of logged) out.add([...e.days].sort().pop());
   return out;
 }
 
@@ -173,9 +185,9 @@ function readArm(side, label, { account, window, deps }) {
   if (gate.hideOutcomes === true) refuse('hidden-outcomes', `${label} run ${side.runId} hides its outcomes (a reasoning-fix look)`, { run: side.runId });
   const records = accountRecords(side, label, account);
   const ran = [...(manifest.daysDone || [])].sort();
-  const span = replaySessions(dir, { from: manifest.start.slice(0, ISO_LEN), to: manifest.end.slice(0, ISO_LEN) });
-  const after = Date.parse(span[span.length - 1]) + (Date.parse('1970-01-02T00:00:00Z') - Date.parse('1970-01-01T00:00:00Z'));
-  if (!span.length || window.from !== span[0] || window.to !== new Date(after).toISOString().slice(0, ISO_LEN)) refuse('window', `${label} run ${side.runId}'s own calendar runs ${span[0]}..${span.length ? new Date(after).toISOString().slice(0, ISO_LEN) : '?'}, not the window ${window.from}..${window.to}: a pair is read on the runs' whole span, which is what the attempts cover`, { run: side.runId, span: [span[0], span[span.length - 1]] });
+  const span = replaySessions(dir, { from: dateOf(manifest.start), to: dateOf(manifest.end) });
+  const afterSpan = span.length ? dateOf(Date.parse(span[span.length - 1]) + DAY) : '?';
+  if (!span.length || window.from !== span[0] || window.to !== afterSpan) refuse('window', `${label} run ${side.runId}'s own calendar runs ${span[0]}..${afterSpan}, not the window ${window.from}..${window.to}: a pair is read on the runs' whole span, which is what the attempts cover`, { run: side.runId, span: [span[0], span[span.length - 1]] });
   const calendar = span;
   const days = ran.filter(d => d >= window.from && d < window.to);
   if (days.length !== ran.length) refuse('window', `${label} run ${side.runId} ran ${ran.length - days.length} day(s) outside the window ${window.from}..${window.to}: a pair is read on the runs' whole span`, { run: side.runId, outside: ran.filter(d => !days.includes(d)) });
@@ -229,8 +241,10 @@ function regimesOf(dir, label, run) {
   const byMs = new Map();
   for (const sym of new Set([...symbols.filter(x => familyRoot(x) === root), root])) for (const b of archive.series(sym, minutes)) if (!byMs.has(b.ms)) byMs.set(b.ms, b);
   const bars = [...byMs.values()].sort((a, b) => a.ms - b.ms);
-  if (!bars.length) return new Map();
-  const tfMs = minutes * (Date.parse('1970-01-01T00:01:00Z') - Date.parse('1970-01-01T00:00:00Z'));
+  // The bar length is the smallest gap between consecutive bars of the series (no unit literal; a series of one bar has none).
+  const gaps = bars.slice(1).map((b, i) => b.ms - bars[i].ms).filter(g => g > 0);
+  if (!gaps.length) return new Map();
+  const tfMs = Math.min(...gaps);
   const counts = new Map();
   for (const b of bars) { const k = tradingDayKey(new Date(b.ms + tfMs)); counts.set(k, (counts.get(k) || 0) + 1); }
   const sorted = [...counts.values()].sort((a, b) => a - b);

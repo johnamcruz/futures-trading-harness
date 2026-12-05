@@ -72,9 +72,9 @@ const zlib = require('zlib');
 
 /**
  * A run's bars archive (session/bars-archive.js's file shape: one gzip member per day, a line per bar): `history` weekdays of
- * `perDay` 3-minute bars before the run's days and on them, a day's range `ranges[day]` (default 10), `partial` days holding one bar.
+ * `perDay` 3-minute bars before the run's days and on them, a day's range `ranges[day]` (default 10), `partial` days holding one bar, `late` a bar closing at the session start.
  */
-function writeBars(runDir, { from, to, ranges = {}, partial = [], perDay = 6, symbol = 'MNQ' }) {
+function writeBars(runDir, { from, to, ranges = {}, late = {}, partial = [], perDay = 6, symbol = 'MNQ' }) {
   for (let t = Date.parse(`${from}T00:00:00Z`); t < Date.parse(`${to}T00:00:00Z`); t += Date.parse('1970-01-02T00:00:00Z')) {
     const day = new Date(t).toISOString().slice(0, 10);
     if ([0, 6].includes(new Date(t).getUTCDay())) continue;
@@ -83,6 +83,8 @@ function writeBars(runDir, { from, to, ranges = {}, partial = [], perDay = 6, sy
       const at = new Date(t + (14 * 60 + 30 + 3 * i) * 60000).toISOString();
       return JSON.stringify({ symbol, contractId: 'C', minutes: 3, bar: { t: at, o: 100, h: 100 + (i === 0 ? ranges[day] || 10 : 1), l: 100, c: 100 } });
     });
+    // a bar closing at the 18:00 New York session start belongs to the NEXT trading day (its range `late[day]`)
+    if (late[day]) lines.push(JSON.stringify({ symbol, contractId: 'C', minutes: 3, bar: { t: `${day}T22:57:00.000Z`, o: 100, h: 100 + late[day], l: 100, c: 100 } }));
     fs.writeFileSync(path.join(runDir, `bars-${day}.jsonl.gz`), zlib.gzipSync(`${lines.join('\n')}\n`));
   }
 }

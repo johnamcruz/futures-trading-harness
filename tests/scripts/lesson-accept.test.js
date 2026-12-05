@@ -134,6 +134,13 @@ test('--base mode: runs on another profile than --account are refused, not read 
   assert.ok(runs && r);
 });
 
+test('--base mode: runs with no attempt record of their own are judged on the fills alone, and the report says so up front', () => {
+  const r = runs({ prop: null, record: null }, { prop: null, record: null });
+  const out = CLIMOD.main(baseArgs(r), { ...ENV }, { mc: false });
+  assert.match(out.text, /^NOTE: a run has no attempt record of its own/);
+  assert.ok(!out.verdict.measures.refused);
+});
+
 test('--oos: only "oos" and "candidate" are read from it; a "pairs" (or any other key) in it is refused, never replacing the loaded pair', () => {
   const r = runs();
   const f = path.join(tmpDir(), 'oos.json');

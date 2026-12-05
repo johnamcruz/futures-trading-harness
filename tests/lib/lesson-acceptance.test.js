@@ -1285,3 +1285,20 @@ test('1 a row whose entry time is not a time refuses', () => {
   const p = pair(12); p.cand.ledger.rows[1] = { ...p.cand.ledger.rows[1], entryAt: 'not-a-time' };
   refusedWith(run(p), /refused.*no usable initial risk, size, net or day/);
 });
+
+test('an unreconciled arm (the loader found no attempt record of the run\'s own) caps the claim at the no-harm screen', () => {
+  const days = (training().keepRule.minBlocks + 1) * ACCOUNT.sessions;
+  const p = pair(days, { cand: UP, m: mc({ ...BETTER, runDays: days }) });
+  assert.strictEqual(run({ ...p, source: { reconciled: true } }).tier, 'improves');
+  const v = run({ ...p, source: { reconciled: false } });
+  assert.strictEqual(v.tier, 'no-harm-screen');
+  assert.match(v.reasons.join(' '), /not reconciled with the run's own account record/);
+});
+
+test('a blow after the account\'s `sessions` days counts: a timeout is no end of the attempt (the live rule, combine.endDayLive)', () => {
+  // sessions is 3: the 5th close takes the balance through the trailing floor of an attempt that ran on past its 3rd session
+  const nets = [39, -1000, 24, -1, -2200, 100, 100, 100, 100, 100];
+  const v = run(pair(nets.length, { base: { net: 100 }, cand: { nets } }), { account: { ...ACCOUNT, sessions: 3 } });
+  assert.strictEqual(v.accepted, false);
+  assert.deepStrictEqual(v.newBlownDays, [daysOf(nets.length)[4]]);
+});

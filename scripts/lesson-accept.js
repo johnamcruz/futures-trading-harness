@@ -77,6 +77,7 @@ function main(argv, env = process.env, deps = {}) {
   const account = accountNamed(ROOT, opts.account, env);
   let input;
   let calendar;
+  let note = '';
   if (opts.input !== undefined) input = readJson(opts.input);
   else {
     const [from, to] = opts.window.split('..');
@@ -89,11 +90,12 @@ function main(argv, env = process.env, deps = {}) {
       return { verdict, text: opts.json ? JSON.stringify(verdict) : verdictText(verdict) };
     }
     calendar = (a, b) => replaySessions(opts.base, { from: a, to: b });
+    if (input.pairs[0].source.reconciled === false) note = 'NOTE: a run has no attempt record of its own: its day nets are the fills\' alone, not reconciled (the claim is capped at the no-harm screen)\n';
   }
   // The look ledger verifies an out-of-sample result's lookId; nothing else of the file is read but the pairs.
   const looks = input.oos === undefined ? undefined : readLedger(ledgerPath(env));
   const verdict = accept({ pairs: input.pairs, account, lessons: LESSONS, ...(calendar ? { calendar } : {}), ...(input.oos === undefined ? {} : { oos: input.oos, looks, candidate: input.candidate }) });
-  return { verdict, text: opts.json ? JSON.stringify(verdict) : verdictText(verdict) };
+  return { verdict, text: opts.json ? JSON.stringify(verdict) : `${note}${verdictText(verdict)}` };
 }
 
 if (require.main === module) {
