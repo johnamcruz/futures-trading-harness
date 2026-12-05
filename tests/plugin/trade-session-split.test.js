@@ -350,6 +350,9 @@ const LATE = [
   { from: "**The priority order** (the `strategy-library` skill, \"The priority order\"): the rule for every setup, a policy verdict too.",
     to: "**The priority order** (the `strategy-library` skill, \"The priority order\"): the rule for every setup, a policy ceiling too.",
     reason: REASON_RM_VERDICT },
+  { from: "Flat after a successful reply (the broker reports the entry closed or not filled): journal its review with the broker's message: `result:nofill` only when nothing shows the order filled.",
+    to: "Flat after a successful reply (the broker reports the entry closed or not filled): journal its review (tags and the broker's message, no prose of your own): `result:nofill` only when nothing shows the order filled.",
+    reason: "fix/reviewer-knows-the-runners-exit: the head journals the structured fields and the broker's own words, no prose for the reviewer to learn from" },
 ];
 const LATE_STALE = (() => {
   const r = withLate(ALLOWED, LATE, units(require('fs').readFileSync(require('path').join(__dirname, '..', '..', BEFORE), 'utf8')));
