@@ -53,11 +53,11 @@ for (const [name, key] of Object.entries(LISTS.SECTIONS)) {
 }
 // Text blocks the skills carry and a cycle prompt adds: the PLAN and READ templates, the sentence that names the PLAN.
 const block = (rel, label) => { const m = new RegExp('```text\\n' + label + ':\\n([^`]*)```').exec(file(rel)); if (!m) throw new Error(`no ${label} block in ${rel}`); return m[1].trim().split('\n'); };
-item('block/plan-template', () => bytes(`PLAN:\n${block('skills/trader-process/SKILL.md', 'PLAN').filter(l => !l.startsWith('STATE: ')).join('\n')}`));
-item('block/read-template', () => bytes(`READ:\n${block('skills/trade-session/SKILL.md', 'READ').join('\n')}`));
+item('block/plan-template', () => bytes(`PLAN:\n${block(`skills/${LISTS.BLOCKS.plan}/SKILL.md`, 'PLAN').filter(l => !l.startsWith('STATE: ')).join('\n')}`));
+item('block/read-template', () => bytes(`READ:\n${block(`skills/${LISTS.BLOCKS.read}/SKILL.md`, 'READ').join('\n')}`));
 item('prompt-added/plan', () => {
   const A = lib('autotrader');
   const text = A.prompts(A.validateConfig({ harness: 'claude', premarketAt: '', account: '7' }), new Date('2026-04-27T14:33:05Z'), '/r').trade('MNQ');
-  return bytes(/( Write the trader-process skill's PLAN [^.]*\.)/.exec(text)[1]);
+  return bytes(/( Write the [\w-]+ skill's PLAN [^.]*\.)/.exec(text)[1]);
 });
 process.stdout.write(JSON.stringify({ items: out, unmeasured }));

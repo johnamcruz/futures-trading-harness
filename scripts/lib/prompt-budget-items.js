@@ -19,6 +19,8 @@ const LISTS = Object.freeze({
   CYCLE_LOAD: Object.freeze(['confluence-counting', 'htf-to-ltf', 'multi-timeframe-analysis', 'trade-lifecycle', 'trade-session', 'trader-process']),
   /** Watched skills: how each is measured (the whole file, or the body after the frontmatter). */
   SKILLS: Object.freeze({ 'trader-process': 'file', 'flow-reading': 'body', 'take-profit': 'body', 'gex-regime': 'body', 'broker-bar-fields': 'body', displacement: 'body' }),
+  /** The skills whose text blocks are measured: the PLAN template and the READ template. */
+  BLOCKS: Object.freeze({ plan: 'trader-process', read: 'trade-session' }),
   /** Skill sections a cycle's prompt quotes: item name -> situational-skills.js SECTIONS key. */
   SECTIONS: Object.freeze({ 'flow-reading': 'flow' }),
 });
