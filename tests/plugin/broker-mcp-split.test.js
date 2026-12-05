@@ -95,6 +95,8 @@ const ALLOWED = [
 // home to its edited text, and a late edit that matches nothing fails.
 const { withLate } = require('./skill-split-late');
 const LATE = [
+  { from: "End of session: at most 1–3 `lesson` entries.", to: "End of session: at most 1–3 `lesson` entries (tags: trade-review step 7).",
+    reason: "fix/reviewer-knows-the-runners-exit: a lesson without a read or decision tag is left out of what the trader sees; one pointer to the tag list" },
   { from: "place_order {accountId, contractId:\"MNQ\", side:\"buy\", type:\"market\", size:1,",
     to: "place_order {accountId, contractId:\"MNQ\", side:\"buy\", type:\"limit\", limitPrice:21540.25,",
     reason: "the example is a composed entry (orb is retired: strategies/retired.json): a limit at the record's reference, its stop and target ticks, tick-correct (fix/skills-stale-examples)" },

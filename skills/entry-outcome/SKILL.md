@@ -34,7 +34,7 @@ reply, a timeout, a message that a position may be open) is an unknown outcome, 
 the trade-executor reads positions and orders at once, protects or closes
 any position without a covering stop first, and never re-sends the entry.
 Flat after a successful reply (the broker reports the entry closed or not
-filled): journal its review with the broker's message: `result:nofill`
+filled): journal its review (tags and the broker's message, no prose of your own): `result:nofill`
 only when nothing shows the order filled. If the reply or the broker's
 message says a position was opened or closed, or `search_trades` shows any
 fill for the order, the usual review of a closed trade. If it can't be told

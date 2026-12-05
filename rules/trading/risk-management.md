@@ -25,7 +25,7 @@
 - Minimum planned reward-to-risk: the strategy's (`risk.min_rr`), measured from the entry to the plan's target; `compose_check` computes and enforces it, never your estimate (never to the first level ahead: that is a read)
   (a trailing exit: `trailActivateR`; an entry the rule allows: `target trail`,
   no level needed).
-- After 2 losses in a row: stop, write a review and a lesson, then wait out the
+- After 2 losses in a row: stop, write a review and a lesson (tags: trade-review step 7), then wait out the
   cooldown. After 3 losing trades in a trading day: done until 17:00 CT.
   In a prop attempt the rulebook's `loss_streak_stop` governs instead.
 - Pass when the count says so. Standing aside is a position.

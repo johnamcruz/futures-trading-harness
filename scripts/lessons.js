@@ -15,7 +15,10 @@ const { lessons, parseArgv } = require('./lib/harness-tools/lessons');
 const { runCli } = require('./lib/harness-tools/cli');
 
 /** Run with argv (after the script name): prints and sets the exit code. */
-const main = argv => runCli('lessons', () => lessons(parseArgv(argv)));
+// A person at a terminal: the reviewers' full text, each lesson labelled when the trader would not see it. Never inside a
+// trading run (its child environment carries FTH_AUTONOMOUS=1, whatever shell the harness gives it, Codex's included):
+// there it prints the tags-and-counts view the tool does.
+const main = argv => runCli('lessons', () => lessons({ ...parseArgv(argv), human: process.env.FTH_AUTONOMOUS !== '1' }));
 
 if (require.main === module) main(process.argv.slice(2));
 

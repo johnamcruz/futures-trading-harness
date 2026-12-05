@@ -25,13 +25,13 @@ skills `trade-review` and `setup-expectancy`.
 
 ## Method
 
-1. `journal_read` today's `plan`, `order_placed`, `order_blocked`, and `review`
-   entries. Find each entry order with no review, or only the runner's (`by:runner`).
+1. At end of day, `journal_read` today's `plan`, `order_placed`, `order_blocked`, and `review`
+   entries (in a trade cycle, the `lessons` tool alone). Find each entry order with no review, or only the runner's (`by:runner`).
 2. Look back first (the trade-review skill, step 2): the cycle record of the
    entry (what the model saw: the last 10 bars, the signals, its last 10
-   decisions) and the harness tool `lessons` (the form of the last 10
-   trades and the repeating mistakes). A mistake seen twice in the last 10
-   trades gets a lesson now.
+   decisions) and the harness tool `lessons` (the repeating mistakes, the
+   setup counts and the lessons). A mistake (not an exit or size one) seen
+   twice in the last 10 trades gets a lesson now.
 3. For each: `search_trades` / `search_orders` for the fills and changes;
    `get_contract` for tick value. Compute risk $ (stop held), net P&L after
    fees, and R.
@@ -40,7 +40,7 @@ skills `trade-review` and `setup-expectancy`.
    `[exit]`/`[protect]` that actually opened risk is `mistake:rule-break`.
 5. `journal_add {kind:"review", contractId, orderId, text, tags}` (tags as the
    trade-review skill lists them, `regime:` and `r:<R net of fees>` included:
-   they feed the instincts every later cycle sees) with exactly
+   they feed the instincts the `lessons` tool shows) with exactly
    one `result:win|loss|scratch|nofill` tag and the `setup:<name>` tag;
    on a `by:runner` one, only the grade (no `result:` or `r:`), unless the
    fills contradict it: then your own `result:` and `r:` (the worse counts).
@@ -50,7 +50,7 @@ skills `trade-review` and `setup-expectancy`.
    a block?
 7. At end of day only: compare with `get_performance` and earlier reviews of
    the same setup; write at most 1–3 `lesson` entries, each with its evidence
-   count. Don't write lessons from a single trade unless it's a rule break.
+   count (the trade-review skill, step 7). Don't write lessons from a single trade unless it's a rule break.
 
 ## Output
 

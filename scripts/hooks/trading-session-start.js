@@ -19,7 +19,7 @@ const { resolveJournalPath, readJournal, entriesSince } = require('../lib/tradin
 const { lossState, liveReviews } = require('../lib/trading/order-gate');
 const { runningAttempts, readAttempt, combineBlock } = require('../lib/trading/prop-state');
 const { sessionsText } = require('../lib/trading/combine');
-const { digest, graded } = require('../lib/trading/instincts');
+const { digest, graded, leftOut, leftOutText } = require('../lib/trading/instincts');
 const { scopedLessons, lessonRecord, adviceText } = require('../lib/trading/lesson-advice');
 const { readShadow } = require('../lib/trading/lesson-shadow');
 const { harnessNow } = require('../lib/trading/harness-now');
@@ -90,18 +90,19 @@ function buildBriefing(entries, now, config, root = null, home = null, { lessons
     lines.push('', 'Lessons and instincts: as at this session\'s start, above (a forked or resumed session: not repeated).');
     return lines.join('\n');
   }
-  lines.push('', '### Lessons (advice with their record, never rules: rules/trading/journaling.md)');
+  lines.push('', '### Lessons (their day, record and tags, never rules: rules/trading/journaling.md)');
+  const left = leftOutText(leftOut(entries, { now }));
   if (lessons.length === 0) {
     lines.push('- none yet');
   } else {
     const reviews = graded(entries);
     for (const l of lessons) {
-      const tags = Array.isArray(l.tags) && l.tags.length ? ` [${l.tags.join(', ')}]` : '';
-      lines.push(`- ${clip(adviceText(l, lessonRecord(l, { reviews, shadow, now })))}${tags}`);
+      lines.push(`- ${clip(adviceText(l, lessonRecord(l, { reviews, shadow, now })))}`); // its day, record and content tags, never its words
     }
   }
+  if (left) lines.push(`- ${left}`);
   // The reviews' instincts; the lessons are above, each once.
-  const learned = digest(entries, undefined, { kinds: ['setup', 'mistake'] }); // its default count
+  const learned = digest(entries, undefined, { kinds: ['mistake'] }); // its default count; the setup counts are in the track records
   lines.push('', '### Instincts from your reviews (confidence 0.3-0.9; notes, not rules)');
   lines.push(...(learned.length ? learned.map(x => `- ${clip(x)}`) : ['- none yet: they grow from reviewed trades']));
   lines.push('', 'Start sessions with /premarket or /trade-session. Orders are gated by the harness order gate.');

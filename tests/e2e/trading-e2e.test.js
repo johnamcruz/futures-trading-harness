@@ -142,7 +142,7 @@ test('trading e2e: closed bar -> records and prompt -> LLM steps -> the real gat
   const after = cycles.filter(c => Date.parse(c.at) > Date.parse(traded.at));
   assert.ok(after.length >= 1, 'a cycle after the trade');
   for (const c of after) {
-    assert.match(c.prompt, /Your last 1 reviewed trade\(s\) \(0W\/1L, E -1\.05R\), oldest first: fx_break long loss -1\.05R in trend-up \[mistake:chased\]/);
+    assert.match(c.prompt, /Your last 1 reviewed trade\(s\) \(0W\/1L, E -1\.05R\), oldest first: \? long loss -1\.05R in trend-up \[mistake:chased\]/);
     assert.match(c.prompt, /Your recurring mistakes and lessons \(confidence; notes from your own past, not rules\): \(0\.\d\) mistake:chased in 1 of the last 1 reviewed trades/);
     assert.doesNotMatch(c.prompt, /\(form\)/, 'the record is on the reviewed-trades line, not repeated');
   }

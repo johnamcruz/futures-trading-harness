@@ -6,6 +6,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const RR = require('../../scripts/lib/trading/runner-reviews');
 const { evaluateOrder } = require('../../scripts/lib/trading/order-gate');
@@ -252,4 +253,112 @@ test('the trip tags: a closed trade\'s review carries its facts for the trade fe
   const review = { ts: at(5), kind: 'review', contractId: 'MNQ', orderId: 101, tags: stop.tags };
   assert.deepStrictEqual(RR.coverage([...e, review]), []);
   assert.strictEqual(RR.unreviewedOn([...e, review], 'MNQ'), 0);
+});
+
+// The reviewer is told the runner's exit (the audit's defect 1: the runner cancels the target by design, and a reviewer
+// not told wrote `mistake:plan-drift` and target lessons about it). One sentence, from the run's exit record.
+test('exitSentence: the runner\'s exit as one sentence from the exit record; none for a record it does not know', () => {
+  const s = RR.exitSentence({ mode: 'target_then_trail', plan: { afterTarget: {} } });
+  assert.match(s, /^The runner's exit this run \(mode target_then_trail\): right after the fill the runner cancels the resting target order, by design, and keeps its price; from that price it trails the stop instead of closing \(an entry with no usable target price is not trailed\)\.$/);
+  assert.match(RR.exitSentence({ mode: 'trail' }), /trails the stop from its own activation and places no target order/);
+  assert.match(RR.exitSentence({ mode: 'brackets' }), /bracket legs, which the runner leaves/);
+  assert.match(RR.exitSentence({ mode: 'target' }), /bracket legs/);
+  for (const bad of [null, undefined, {}, { mode: 7 }, { mode: 'toString' }, { mode: 'invented' }]) assert.strictEqual(RR.exitSentence(bad), null);
+});
+
+test('the end-of-day prompt carries the exit sentence, between the instruction and the result line; none without one', () => {
+  const { prompts, validateConfig } = require('../../scripts/lib/autotrader');
+  const p = prompts(validateConfig({ harness: 'qwen', eodAt: '15:50@America/New_York' }), new Date('2026-10-08T19:00:00Z'), '/r');
+  const sentence = RR.exitSentence({ mode: 'target_then_trail' });
+  assert.match(p.eod({ exit: sentence }), /then review and summarize\. The runner's exit this run \(mode target_then_trail\): .*trails the stop instead of closing \(an entry with no usable target price is not trailed\)\.\s/);
+  assert.doesNotMatch(p.eod(), /The runner's exit/);
+  assert.doesNotMatch(p.eod({ exit: null }), /The runner's exit/);
+});
+
+// From the PLAN as well as the mode (audit review): a plan with a piece the sentence would leave out says nothing.
+test('exitSentence: a plan the plain sentence would misdescribe says nothing; every rulebook exit mode has a sentence', () => {
+  const { EXIT_MODES } = require('../../scripts/lib/trading/rulebook');
+  assert.deepStrictEqual(Object.keys(RR.EXIT_SENTENCES).sort(), [...EXIT_MODES, 'brackets'].sort(), 'a new mode needs its sentence (or an explicit decision)');
+  for (const mode of EXIT_MODES) assert.match(RR.exitSentence({ mode, plan: {} }), new RegExp(`mode ${mode}\\)`));
+  const plain = { afterTarget: { trailBy: 'structure' } };
+  assert.ok(RR.exitSentence({ mode: 'target_then_trail', plan: plain }));
+  const cases = {
+    'trail activation on a target_then_trail': { mode: 'target_then_trail', plan: { ...plain, trailActivateR: 1 } },
+    'a bar limit': { mode: 'trail', plan: { maxBars: 20 } },
+    'an early lock (R)': { mode: 'target_then_trail', plan: { afterTarget: { lockAtR: 1, lockToTicks: 2 } } },
+    'an early lock (ticks only)': { mode: 'target_then_trail', plan: { afterTarget: { lockToTicks: 2 } } },
+    'a ratchet': { mode: 'target_then_trail', plan: { afterTarget: { ratchet: true } } },
+    'brackets with a trail activation': { mode: 'brackets', plan: { trailActivateR: 2 } },
+    'target with a trail on top': { mode: 'target', plan: { trailActivateR: 2 } },
+  };
+  for (const [what, exit] of Object.entries(cases)) assert.strictEqual(RR.exitSentence(exit), null, what);
+  assert.ok(RR.exitSentence({ mode: 'trail', plan: { trailActivateR: 2, trailGivebackR: 0.5 } }), 'a trail mode is its activation');
+});
+
+test('exitOf: the one composed strategy\'s exit; null with none or several; the real strategies give target_then_trail', () => {
+  const { loadStrategies } = require('../../scripts/lib/trading/strategies');
+  const all = loadStrategies(path.resolve(__dirname, '..', '..'), process.env).strategies;
+  const composed = all.filter(s => s.valid && s.signal === 'composed');
+  assert.strictEqual(composed.length, 1, 'the harness has one composed strategy');
+  assert.strictEqual(RR.exitOf(all).mode, 'target_then_trail');
+  assert.match(RR.exitSentence(RR.exitOf(all)), /right after the fill the runner cancels the resting target order.*trails the stop instead of closing/);
+  assert.strictEqual(RR.exitOf(all.filter(s => s.signal !== 'composed')), null, 'none');
+  assert.strictEqual(RR.exitOf([...all, { ...composed[0], name: 'another' }]), null, 'several');
+  assert.strictEqual(RR.exitOf(null), null);
+  assert.strictEqual(RR.exitOf(all.filter(s => s.signal !== 'policy')).mode, 'brackets', 'no policy lists it: its brackets');
+});
+
+// The claim's source is the runner's behaviour, asserted by running it (tests/lib/runner.test.js: 'the target order is
+// cancelled right after the fill, before the target is reached'); here the sentence says what that test shows.
+test('the target_then_trail sentence states what the runner does: the cancel right after the fill, the trail from the target price', () => {
+  const s = RR.exitSentence({ mode: 'target_then_trail', plan: { afterTarget: {} } });
+  assert.match(s, /right after the fill the runner cancels the resting target order/);
+  assert.match(s, /from that price it trails the stop instead of closing/);
+  assert.doesNotMatch(s, /the stop holds until/);
+});
+
+test('exitSentence says nothing when the MTF entry closes at its previous high', () => {
+  assert.ok(RR.exitSentence({ mode: 'target_then_trail', plan: { afterTarget: {} } }, { mtfExitMode: 'trail' }));
+  assert.strictEqual(RR.exitSentence({ mode: 'target_then_trail', plan: { afterTarget: {} } }, { mtfExitMode: 'prev_high_or_trail' }), null);
+  const W = require('../../scripts/lib/runner-wiring');
+  const { loadStrategies } = require('../../scripts/lib/trading/strategies');
+  const list = loadStrategies(path.resolve(__dirname, '..', '..'), process.env).strategies;
+  assert.strictEqual(W.exitTextOf(list, 'prev_high_or_trail'), null);
+  assert.ok(W.exitTextOf(list, 'trail'));
+});
+
+// The wiring, behaviourally: the runner wireRunner builds puts its exit sentence in the end-of-day prompt it hands runCycle.
+async function eodPromptThroughWiring({ strategiesDirs = null } = {}) {
+  const W = require('../../scripts/lib/runner-wiring');
+  const { validateConfig } = require('../../scripts/lib/autotrader');
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'fth-eodwire-'));
+  const now = new Date('2026-03-04T20:55:00Z'); // 15:55 ET, past eodAt
+  const client = { async activeContract(symbol) { return { id: symbol, tickSize: 0.25 }; }, async closedBars() { return []; } };
+  const cfg = validateConfig({ harness: 'custom', command: ['x', '{prompt}'], symbols: ['MNQ'], timeframe: 3, premarketAt: '', eodAt: '15:50@America/New_York', trigger: 'bar' });
+  const seen = [];
+  const runner = W.wireRunner({ cfg, root: path.resolve(__dirname, '..', '..'), home, env: { FTH_HOME: home, ...(strategiesDirs ? { FTH_STRATEGIES_DIRS: strategiesDirs } : {}) }, client, dataDir: path.join(home, 'bars'), now: () => now,
+    runCycle: async (action, prompt) => { seen.push({ action, prompt }); return { ok: true }; }, loadState: () => null, saveState: () => {}, killSwitchFile: path.join(home, 'STOP'), log: () => {}, event: () => {} });
+  await runner.step();
+  return (seen.find(x => x.action === 'eod') || {}).prompt || null;
+}
+test('runner-wiring, end to end: the end-of-day prompt wireRunner builds carries the run\'s exit sentence', async () => {
+  const W = require('../../scripts/lib/runner-wiring');
+  const { loadStrategies } = require('../../scripts/lib/trading/strategies');
+  const list = loadStrategies(path.resolve(__dirname, '..', '..'), process.env).strategies;
+  assert.match(W.exitTextOf(list), /^The runner's exit this run \(mode target_then_trail\): .*trails the stop instead of closing \(an entry with no usable target price is not trailed\)\.$/);
+  assert.strictEqual(W.exitTextOf([]), null);
+  const prompt = await eodPromptThroughWiring();
+  assert.match(prompt, /then review and summarize\. The runner's exit this run \(mode target_then_trail\): right after the fill the runner cancels the resting target order/);
+});
+
+test('runner-wiring, end to end: with the MTF entry closing at its previous high (config/runner.json mtfEntry.exitMode) the end-of-day prompt carries no exit sentence', async () => {
+  const T = require('../../scripts/lib/tunables');
+  const real = T.runner;
+  T.runner = (...a) => { const c = real(...a); return { ...c, mtfEntry: { ...c.mtfEntry, exitMode: 'prev_high_or_trail' } }; };
+  try {
+    const prompt = await eodPromptThroughWiring();
+    assert.ok(prompt && /then review and summarize\./.test(prompt));
+    assert.doesNotMatch(prompt, /The runner's exit this run/);
+  } finally { T.runner = real; }
+  assert.match(await eodPromptThroughWiring(), /The runner's exit this run \(mode target_then_trail\)/, 'restored: the sentence is back');
 });

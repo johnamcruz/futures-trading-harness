@@ -30,7 +30,7 @@ guide resource once per session if it has one.
 8. `place_order` only when the plan's trigger has happened.
 9. Manage with `get_account_snapshot` / `get_quote` / `list_open_orders`.
 10. After the exit: `get_performance`, `journal_add {kind:"review"}`.
-11. End of session: at most 1–3 `lesson` entries.
+11. End of session: at most 1–3 `lesson` entries (tags: trade-review step 7).
 
 ### Tools
 
