@@ -2733,7 +2733,10 @@ snapshot's day is not the blow day. The closes are replayed as a live attempt is
 (`combine.endDayLive`, the one rule `prop-state.js` `stateFrom` and the judge's own
 blown days share): a timeout at `sessions` is no end, the attempt runs on until it passes or blows. An intraday blow the prop record never closed is
 not in the record, so it is refused, not guessed. With no record and no log the
-arm carries no `blownSource` (and `source.reconciled` is false). The regime
+arm carries no `blownSource` and `source.reconciled` is false: the CLI prints a NOTE, and the
+judge caps the claim at the no-harm screen, says so on every branch and carries `measures.reconciled`.
+A day the run's own record flags blown starts a fresh attempt in the judge's blown days, as the
+run's did. The regime
 labels are `dayRegimes` (the Monte Carlo's day-regime function, `prop/trade-stream.js`) on the run's
 bars archive for the first symbol's root, and only for a day whose label read a full
 history of earlier complete days (a day with fewer bars than the archive's
