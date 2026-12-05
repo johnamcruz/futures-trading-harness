@@ -68,8 +68,8 @@ const scans = [
 let hour = Date.parse('2026-10-01T14:00:00Z');
 const review = (result, tags) => ({ ts: new Date((hour += 3600000)).toISOString(), kind: 'review', text: '', tags: [`result:${result}`, ...tags] });
 const journal = [
-  ...Array.from({ length: 4 }, (_, i) => review(i < 3 ? 'win' : 'loss', ['setup:orb', 'regime:trend-up', `r:${i < 3 ? 1.5 : -1}`])),
-  ...Array.from({ length: 3 }, () => review('loss', ['setup:keltner', 'regime:range', 'mistake:chased-entry', 'r:-1'])),
+  ...Array.from({ length: 4 }, (_, i) => review(i < 3 ? 'win' : 'loss', ['setup:prop_portfolio', 'regime:trend-up', `r:${i < 3 ? 1.5 : -1}`])),
+  ...Array.from({ length: 3 }, () => review('loss', ['setup:trade_lifecycle', 'regime:range', 'mistake:chased', 'r:-1'])),
   { ts: '2026-10-07T14:04:30.000Z', kind: 'order_placed', contractId: 'MNQ', text: 'setup:orb long, stop 21480', data: { result: { success: true } } },
 ];
 
@@ -84,7 +84,11 @@ const oneLine = s => `${JSON.stringify(JSON.parse(s))}\n`;
  * Where a tool's message names its arguments rather than the script's flags, and the tools' compact
  * forms (harness-tools/compact.js): the same result as the script's, made smaller.
  */
+// The CLI is a person's view (scripts/lessons.js: the full text, labelled); the tool is the trader's and the roles' (tags and counts): the same text but for that label.
+const noHumanLabel = s => s.replace(/^\(for a person at a terminal[^\n]*\n/, '');
 const TOOL_WORDING = {
+  'lessons empty': noHumanLabel,
+  lessons: noHumanLabel,
   'strategies list json': oneLine,
   'strategies scan summary': s => scanSummary(JSON.parse(s), { symbol: 'MNQ', bar: lastBar(path.join(PARITY, 'NQ-3m.csv')) }),
   'strategies scan one': s => `${JSON.stringify(JSON.parse(s).find(r => r.name === 'fx_orb'), null, 2)}\n`,

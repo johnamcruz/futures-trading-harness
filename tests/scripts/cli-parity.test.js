@@ -56,9 +56,9 @@ const placed = (ts, text) => ({ ts, kind: 'order_placed', contractId: 'MNQ', tex
 let hour = Date.parse('2026-10-01T14:00:00Z');
 const review = (result, tags, text = '') => ({ ts: new Date((hour += 3600000)).toISOString(), kind: 'review', text, tags: [`result:${result}`, ...tags] });
 const journal = [
-  ...Array.from({ length: 4 }, (_, i) => review(i < 3 ? 'win' : 'loss', ['setup:orb', 'regime:trend-up', `r:${i < 3 ? 1.5 : -1}`])),
-  ...Array.from({ length: 3 }, () => review('loss', ['setup:keltner', 'regime:range', 'mistake:chased-entry', 'r:-1'], 'entered late')),
-  { ts: '2026-10-05T14:00:00.000Z', kind: 'lesson', text: 'Keltner in range: skip.', tags: ['setup:keltner'] },
+  ...Array.from({ length: 4 }, (_, i) => review(i < 3 ? 'win' : 'loss', ['setup:prop_portfolio', 'regime:trend-up', `r:${i < 3 ? 1.5 : -1}`])),
+  ...Array.from({ length: 3 }, () => review('loss', ['setup:trade_lifecycle', 'regime:range', 'mistake:chased', 'r:-1'], 'entered late')),
+  { ts: '2026-10-05T14:00:00.000Z', kind: 'lesson', text: 'Keltner in range: skip.', tags: ['setup:trade_lifecycle', 'decision:pass'] },
   placed('2026-10-07T14:04:30.000Z', 'setup:orb long, stop 21480'),
   { ts: '2026-10-07T15:04:00.000Z', kind: 'note', text: 'ema_cross short passed: relative volume 0.8x (skip rule)' },
   placed('2026-10-07T16:00:00.000Z', 'setup:vwap_reclaim long, stop 21490'),

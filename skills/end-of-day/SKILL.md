@@ -34,7 +34,8 @@ description: Use at the end of each session, from /eod, or at the runner's end-o
    report it in the journal note and the cycle result, and the runner keeps
    closing until it reads flat (interactively, close again and tell the user
    it is still open).
-4. Run trade-review with end-of-day lessons (the trade-reviewer role): it
+4. Run trade-review with end-of-day lessons (the trade-reviewer role; pass
+   it the prompt's "The runner's exit this run" line): it
    grades the runner's factual reviews (`by:runner`) and reviews any entry
    that has none.
 5. Prop attempt running: the autonomous runner records the day's closing
@@ -50,8 +51,9 @@ description: Use at the end of each session, from /eod, or at the runner's end-o
    runner saw: how many were taken, passed (with the note that says why), and
    entries with no signal behind them. Quote its first line.
 7. The harness tool `lessons`: the instincts the reviews add up to
-   (setups to favour or avoid by regime, recurring mistakes). Write a lesson
-   only when one has the evidence (the trade-review rules).
+   (setup counts by regime, recurring mistakes, the lessons with their
+   record). Write a lesson only when one has the evidence (the trade-review
+   rules).
 8. `journal_add {kind:"note", tags:["eod"]}`: net P&L after fees, trades, R
    total, rule breaks, blocked orders (journal `order_blocked` and
    `<FTH_HOME>/logs/gate-log.jsonl`), signals taken vs passed, lessons, and
