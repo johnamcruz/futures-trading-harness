@@ -23,7 +23,7 @@ const GROSS = [40, -30, 25, 0, 55];
 function makeRun(dir, runId, o = {}) {
   const {
     gross = GROSS, skills = 'v1', gate = { learning: false, role: null, look: null, hideOutcomes: false }, finished = true, days = DAYS, fees = 0.5,
-    record = undefined, risk = true, openTrip = false, ended = null, snapshotStatus = 'active', accountName = 'acct', prop = accountName, recordAccount = accountName, split = null, runner = RUNNER, end = '2023-03-11T00:00:00.000Z', daysDone = days,
+    record = undefined, risk = true, openTrip = false, ended = null, snapshotStatus = 'active', accountName = 'acct', prop = accountName, recordAccount = accountName, split = null, endedStatus = 'passed', runner = RUNNER, end = '2023-03-11T00:00:00.000Z', daysDone = days,
   } = o;
   const home = path.join(dir, runId);
   const runDir = path.join(home, 'replay', runId);
@@ -55,7 +55,7 @@ function makeRun(dir, runId, o = {}) {
   w(path.join(home, 'initial-risk.jsonl'), risks.map(r => `${JSON.stringify(r)}\n`).join(''));
   const attempt = (list, status) => ({ account: recordAccount, startedAt: `${list[0].day}T00:00:00.000Z`, startDay: list[0].day, days: list, snapshot: { day: list[list.length - 1].day, summary: { status } } });
   if (record !== null && split) {
-    w(path.join(home, 'combine', `${accountName}.ended-2023-03-08T00-00-00-000Z.json`), attempt(closes.slice(0, split), 'passed'));
+    w(path.join(home, 'combine', `${accountName}.ended-2023-03-08T00-00-00-000Z.json`), attempt(closes.slice(0, split), endedStatus));
     w(path.join(home, 'combine', `${accountName}.json`), attempt(closes.slice(split), snapshotStatus));
   } else if (record !== null) w(path.join(home, 'combine', `${accountName}.json`), record || attempt(closes, snapshotStatus));
   if (ended) w(path.join(runDir, 'combine.jsonl'), ended.map(l => `${JSON.stringify(l)}\n`).join(''));

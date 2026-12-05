@@ -1302,3 +1302,26 @@ test('a blow after the account\'s `sessions` days counts: a timeout is no end of
   assert.strictEqual(v.accepted, false);
   assert.deepStrictEqual(v.newBlownDays, [daysOf(nets.length)[4]]);
 });
+
+test('a day the run\'s own record flags blown starts a fresh attempt: the depleted balance makes no phantom blow that cancels a real one', () => {
+  const acct = { ...ACCOUNT, sessions: 3 };
+  const base = [-2900, 10, 10, 10, -200, 10, 10, 10, 10, 10, 10, 10];
+  const cand = [10, 10, 10, 10, -3100, 10, 10, 10, 10, 10, 10, 10];
+  const days = daysOf(base.length);
+  // the baseline's own record says day 0 was a blow (an intraday one): a real run began a fresh attempt the next day
+  const v = run(pair(base.length, { base: { nets: base, blownDays: [0] }, cand: { nets: cand } }), { account: acct });
+  assert.strictEqual(v.accepted, false, v.reasons.join('; '));
+  assert.deepStrictEqual(v.newBlownDays, [days[4]]);
+  // the mirror: the same flagged blow on both sides, the baseline's later -200 is no blow of a fresh attempt, so the candidate fixes nothing
+  const same = run(pair(base.length, { base: { nets: base, blownDays: [0] }, cand: { nets: [-2900, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10], blownDays: [0] } }), { account: acct });
+  assert.deepStrictEqual([same.newBlownDays, same.fixedBlownDays], [[], []]);
+});
+
+test('an unreconciled pair says so on every branch (a short window too) and in the verdict\'s measures', () => {
+  const min = training().screen.minPairs;
+  const short = run({ ...pair(min - 1), source: { reconciled: false } });
+  assert.strictEqual(short.tier, 'none');
+  assert.match(short.reasons.join(' '), /not reconciled with the run's own account record/);
+  assert.strictEqual(short.measures.reconciled, false);
+  assert.strictEqual(run(pair(min)).measures.reconciled, true);
+});

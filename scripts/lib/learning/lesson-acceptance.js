@@ -243,7 +243,7 @@ function riskCheck(base, cand, { dayCap }) {
 
 /**
  * The days the account's own rules count as blown over an arm's day nets in order (trading/combine.js, the one rule
- * engine: the trailing floor at each close; a fresh attempt after a blow or a pass; a timeout is no end: combine.endDayLive). A closing view: an
+ * engine: the trailing floor at each close; a fresh attempt after a blow (derived, or flagged by the run's own record) or a pass; a timeout is no end: combine.endDayLive). A closing view: an
  * intraday touch is the attempts' own (pairRuns). A `blown` flag the nets do not support counts only when the arm says it
  * came from the run's own record (`blownSource: 'run'`); otherwise it refuses, so no flag can cancel a blow the nets show.
  */
@@ -253,6 +253,9 @@ function blownDays(arm, days, who, account) {
   for (const d of days) {
     s = combine.applyClose(s, d.net);
     if (s.status === 'blown') { derived.add(d.day); s = combine.start(account); continue; }
+    // The run's own record says this day ended its attempt (an intraday blow no close shows): the real run began a fresh one, so the
+    // depleted balance must not carry into a phantom blow on a later day.
+    if (arm.blownSource === 'run' && d.blown) { s = combine.start(account); continue; }
     s = combine.endDayLive(s); // a live attempt runs on past `sessions` until it passes or blows (prop-state.js stateFrom)
     if (s.status !== 'active') s = combine.start(account);
   }
@@ -598,7 +601,12 @@ function judge(input) {
   measures.coverage = coverage;
   measures.newBlownDays = newBlownDays;
   measures.fixedBlownDays = fixedBlownDays;
+  // A pair the loader read with no attempt record of a run's own: its nets are the fills' alone. Said on every branch, and a field.
+  const unreconciled = read.some(r => isObj(r.p.source) && r.p.source.reconciled === false);
+  const UNRECONCILED = 'an arm\'s day nets were not reconciled with the run\'s own account record (the loader found none): the nets are the fills\' alone, and the claim stops at the no-harm screen';
+  measures.reconciled = !unreconciled;
   const verdict = (tier, accepted, extra = []) => {
+    if (unreconciled && !extra.includes(UNRECONCILED)) extra.push(UNRECONCILED);
     if (measures.leading && measures.leading.gain && tier !== 'improves' && tier !== 'promotable-evidence') { measures.leading.leadingOnly = true; extra.push('(d) trends caught, share kept or chop avoided improved: leading only, not an improvement without the attempts or the net $'); }
     return { accepted, tier, reasons: [...rejected, ...extra, ...reasons], measures, byRegime: tables.byRegime, bySide: tables.bySide, byTouched, newBlownDays, fixedBlownDays, priorJudgments: prior, coverage };
   };
@@ -620,7 +628,7 @@ function judge(input) {
     }
   }
   if (!(net.cand > net.base)) breadth.push('the total net $ is not positive against the baseline');
-  if (read.some(r => isObj(r.p.source) && r.p.source.reconciled === false)) breadth.push('an arm\'s day nets were not reconciled with the run\'s own account record (the loader found none): the nets are the fills\' alone');
+  if (unreconciled) breadth.push(UNRECONCILED);
   if (!lessons) breadth.push('schedule provenance unavailable (no schedule adapter): the window, the touched days and each day\'s use were not checked against the schedule');
   if (!byTouched) breadth.push('touched status unknown (no touched days from the schedule): every judge day may be in-sample');
   else if (byTouched.untouched.status !== 'judged') breadth.push(`untouched subset too small to tell (${byTouched.untouched.sessions} session(s), under ${byTouched.untouched.minSessions})`);

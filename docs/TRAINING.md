@@ -2722,7 +2722,7 @@ traded, which must be `--account`; a run on another profile, a record of
 another account in its home, a prop run with no attempt record, or a record on
 a run that names no profile is refused (`account`), never read as "no record". The
 attempt and initial-risk records are the run home's, so a home holding more than one run
-is refused (`home`), as is a record that names another run.
+is refused (`home`): no writer stamps a run on a record, so the home's run count is the only guard.
 Every attempt record of the account is read (`combine/<account>.json` and the
 earlier `<account>.ended-<time>.json`), so a run of several attempts reconciles
 on every day. The blown flags are the run's own record

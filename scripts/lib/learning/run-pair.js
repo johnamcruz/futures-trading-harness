@@ -133,7 +133,6 @@ function accountRecords(side, label, account) {
   if (other.length) refuse('account', `${who} has an attempt record of another account (combine/${other[0]}), not ${account.name}`, { run: side.runId, files: other });
   const records = names.filter(mine).sort().map(n => {
     const rec = readJson(path.join(dir, n));
-    if (isObj(rec) && rec.runId !== undefined && rec.runId !== side.runId) refuse('home', `${who}: combine/${n} belongs to run ${rec.runId}`, { run: side.runId, file: n });
     if (!isObj(rec) || (rec.account !== undefined && rec.account !== account.name)) refuse('account', `${who}: combine/${n} is not ${account.name}'s attempt record`, { run: side.runId, file: n });
     return rec;
   });

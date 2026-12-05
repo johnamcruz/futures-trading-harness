@@ -335,7 +335,7 @@ test('a blow after the account\'s `sessions` days is dated: a timeout is no end 
   }
 });
 
-test('the attempt records are the home\'s: a home holding more than one run, or a record of another run, is refused', () => {
+test('the attempt records are the home\'s: a home holding more than one run is refused', () => {
   const dir = tmpDir();
   const base = makeRun(dir, 'b', {});
   const cand = makeRun(dir, 'c', { skills: 'v2' });
@@ -344,8 +344,20 @@ test('the attempt records are the home\'s: a home holding more than one run, or 
   fs.mkdirSync(second);
   fs.writeFileSync(path.join(second, 'manifest.json'), JSON.stringify({ runId: 'other' }));
   assert.throws(() => load(base, path.join(cand, 'replay', 'c')), e => e.code === 'home' && e.details.runs.length === 2);
-  fs.rmSync(second, { recursive: true });
-  const f = path.join(cand, 'combine', 'acct.json');
-  fs.writeFileSync(f, JSON.stringify({ ...JSON.parse(fs.readFileSync(f, 'utf8')), runId: 'someone-else' }));
-  assert.throws(() => load(base, cand), e => e.code === 'home' && /belongs to run someone-else/.test(e.message));
+});
+
+test('through the loader: an attempt the run\'s own log ended on day 0 starts the next one fresh, so the judge sees no phantom blow and the candidate\'s real blow stands', () => {
+  const dir = tmpDir();
+  // baseline: an intraday blow on 03-06 (the log says so; no close shows it), a fresh attempt from 03-07
+  const base = makeRun(dir, 'b', { gross: [-2800, -300, 25, 0, 55], split: 1, endedStatus: 'blown', ended: [{ kind: 'start', attempt: 1, start: '2023-03-06' }, { kind: 'end', attempt: 1, outcome: 'blown', days: ['2023-03-06'] }] });
+  // candidate: blows at the close of 03-07
+  const cand = makeRun(dir, 'c', { skills: 'v2', gross: [40, -3100, 25, 0, 55], split: 2, endedStatus: 'blown' });
+  const p = load(base, cand);
+  assert.deepStrictEqual(p.base.days.filter(d => d.blown).map(d => d.day), ['2023-03-06']);
+  assert.deepStrictEqual(p.cand.days.filter(d => d.blown).map(d => d.day), ['2023-03-07']);
+  const lessons = { judgeWindowsOk: LD.judgeWindowsOk, lessonDay: LD.lessonDay, touchedDays: w => LD.touchedDays(w, { strength: 'strong' }) };
+  const v = A.accept({ pairs: [p], account: ACCOUNT, lessons, calendar: (from, to) => RP.replaySessions(base, { from, to }) });
+  assert.ok(!v.measures.refused, v.reasons.join('; '));
+  assert.deepStrictEqual(v.newBlownDays, ['2023-03-07']);
+  assert.strictEqual(v.accepted, false);
 });
