@@ -3120,24 +3120,32 @@ What the harness enforces: the reviewers' words never reach the head or a role t
   `shell_environment_policy` may never pass it. Codex has a shell (sandbox workspace-write) and NO guard here: it can run the
   script with the variable dropped and `cat` the journal and the logs.
 - The gateway shows a trading run the journal as tags and counts too (`scripts/lib/trading/journal-view.js`, in `scripts/mcp-gateway.js`; only
-  when `FTH_AUTONOMOUS=1` and not the runner's own gateway). A `journal_read` reply keeps every `review` and `lesson` entry as its time,
-  contract, order and its closed-vocabulary tags (`lesson-advice.js`: the same functions every other surface uses): the text, the data and
-  every free tag are gone, a lesson the vocabulary drops is counted in a closing `lessons-left-out` entry, and a reply that cannot be read as
+  when `FTH_AUTONOMOUS=1` and not the runner's own gateway: `childEnv` removes `FTH_RUNNER_GATEWAY` from every run, whatever the user's
+  environment or `.env` says). The view is an allow-list by kind, the kind written exactly. The server-written kinds (`order_placed`,
+  `order_blocked`, `order_sent`) pass raw: the runner and the gate read them. `plan`, `entry`, `exit` and `note` pass raw only when written
+  in the current trading day (the head's own plan of today; the clock is the gateway's, a replay's own, waited for), and an earlier day's
+  are rebuilt as tags. Every other kind (`review`, `lesson`, a kind in other case or with odd characters, none) is rebuilt from its time,
+  contract and order id and its closed-vocabulary tags (`lesson-advice.js`: the same functions every other surface uses): the text, the data and
+  every free tag are gone. A contract shows only as a standard name or an uppercase dotted broker id, an order id as an integer, a time as a timestamp
+  (`entryFacts`, used by `reviewTagView` too). A lesson the vocabulary drops is counted in a closing `lessons-left-out` entry, and a reply that cannot be read as
   entries is an error that shows none. The runner's own reviews (`by:runner`) are cut the same way: the tag is a model's to write, and their
-  facts are in their `result:`, `r:` and `setup:` tags. Every other kind (`order_placed`, `order_blocked`, `plan`, `entry`, `exit`,
-  `note`) passes unchanged: the runner, the gate and the trader's own plan read them. The gateway also rewrites the sentences in which
+  facts are in their `result:`, `r:` and `setup:` tags. The reply is rebuilt as `{ content }` alone (no `structuredContent`, `_meta` or sibling
+  key). `reconcile` (the head's `scripts/reconcile.js`, the reviewer's `reconcile` tool) reads the journal through the same view. The view is
+  applied to the messages that come from the server only. The gateway also rewrites the sentences in which
   the broker servers tell the head to start with raw lessons and reviews (their instructions, the `journal_read` description, the session
   prompt, the guide), by pattern: any other text is left as it is. A person's own session (no `FTH_AUTONOMOUS`) sees the server's reply as it is.
-- The end-of-day run's transcript (the trade-reviewer's output, its journal reads, its lessons) is written under `<FTH_HOME>/private/`
-  (`scripts/lib/private-logs.js`), outside every Read grant (the grants read `<FTH_HOME>/logs/`): `logs/autotrader-<day>.log` keeps that
-  run's header only, and `logs/cycles/<day>/<time>-eod.json` keeps its prompt, context and summary with the transcript replaced by a
-  pointer. The trade and manage cycles' records and the cycles index stay in `logs/`: the trade-review and runner-logs skills and the
-  replay readers read them. The grants are not narrowed by file (opencode checks a file's parent directory).
+- The end-of-day run's transcript (the trade-reviewer's output, its journal reads, its lessons), its live stream and the reason of its result
+  line are kept under `<FTH_HOME>/private/` (`scripts/lib/private-logs.js`; the directory is the owner's alone), under no Read grant (the grants read
+  `<FTH_HOME>/logs/`): `logs/autotrader-<day>.log`, `logs/cycles-<day>.jsonl`, `logs/events-<day>.jsonl` and `logs/cycles/<day>/<time>-eod.json`
+  keep that run's header, summary, prompt, context and its outcome word only. The trade and manage cycles' records and the cycles index stay in `logs/`: the
+  trade-review and runner-logs skills and the replay readers read them. The grants are not narrowed by file (opencode checks a file's parent
+  directory). Files written to `logs/` before this change still hold prose and are not migrated.
 
 Not closed. Until then reviewer prose can reach a trader or a role by these routes:
 
-- A model's free prose in another journal kind: a `note` or a `plan` the trade-reviewer writes passes the gateway unchanged (the head's own
-  plan and the runner's notes are the same kinds, and nothing in the journal says who wrote an entry).
+- A model's free prose in a plan or a note of the current trading day: the head's own plan of today passes, and nothing in the journal says who
+  wrote an entry, so a `note` the trade-reviewer writes during the trading day shows as words to the head of the same day (one the end-of-day run
+  writes is an earlier day's to the next head).
 - The Codex shell is not gated: it can read `<FTH_HOME>/private/`, the logs and the journal file with `cat`, and run `scripts/lessons.js`
   with `FTH_AUTONOMOUS` dropped. Codex's MCP traffic does go through the gateway.
 - The trade-reviewer is not off the desk (only `strategy-researcher` is): a head can launch it, and its output block (a one-line why,

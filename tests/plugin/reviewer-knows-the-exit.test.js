@@ -114,8 +114,8 @@ test('the docs say what FTH_AUTONOMOUS does (a speed bump: it prints the tags vi
   assert.match(t, /Codex has a shell \(sandbox workspace-write\) and NO guard here/);
   assert.doesNotMatch(t, /refuses it when `FTH_AUTONOMOUS/);
   assert.match(t, /The gateway shows a trading run the journal as tags and counts too/);
-  assert.match(t, /The end-of-day run's transcript .* is written under `<FTH_HOME>\/private\/`/);
-  for (const route of ['A model\'s free prose in another journal kind', 'The Codex shell is not gated', 'The trade-reviewer is not off the desk', 'paraphrase text into the desk, the report cache and a trade cycle\'s record',
+  assert.match(t, /The end-of-day run's transcript .* are kept under `<FTH_HOME>\/private\/`/);
+  for (const route of ['A model\'s free prose in a plan or a note of the current trading day', 'The Codex shell is not gated', 'The trade-reviewer is not off the desk', 'paraphrase text into the desk, the report cache and a trade cycle\'s record',
     'The live transcript file of a running cycle', '`logs/events-*`']) assert.ok(t.includes(route), route);
   assert.doesNotMatch(t, /LOG_READS/, 'the log-read narrowing is not part of this change');
 });
@@ -130,4 +130,9 @@ test('the reviewer role and its skill agree: a trade cycle reads the lessons too
   assert.match(skill, /an off-scan, no-trigger or unconfirmed entry is confirm or late-entry/);
   const { DECISIONS } = require('../../scripts/lib/trading/lesson-advice');
   assert.ok(DECISIONS.includes('confirm') && DECISIONS.includes('late-entry'));
+});
+
+test('the docs name the allow-list, reconcile, the outcome word, the live stream and the files not migrated', () => {
+  const t = flat('docs/TRAINING.md');
+  for (const part of ['The view is an allow-list by kind', '`reconcile` (the head\'s `scripts/reconcile.js`', 'its outcome word only', 'its live stream', 'are not migrated', '`childEnv` removes `FTH_RUNNER_GATEWAY`']) assert.ok(t.includes(part), part);
 });

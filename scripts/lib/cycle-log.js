@@ -290,6 +290,14 @@ const promptFormatOf = doc => (doc && typeof doc.promptFormat === 'string' && do
 function writeCycleLog(home, { at = new Date(), env = null, action, harness, prompt, context = null, argv = [], output = '', result = null, reportedResult = null, resultNote = null, ok = null, timedOut = false, durationMs = null, transcript = null, roleSkills = null, headPrompt = null, timing = null, desk = null, entry = null, overlap = null }) {
   const { cycleAt, laneBars } = cycleClock(env, at);
   const day = tradingDayKey(cycleAt);
+  // The end-of-day run's result line carries the reviewers' words (its reason): logs/ keeps its outcome word only, the full line
+  // goes with the transcript under <home>/private/ (private-logs.js).
+  const full = { result, reportedResult, resultNote };
+  if (PRIVATE.keepsPrivate(action)) {
+    result = PRIVATE.outcomeLine(result);
+    reportedResult = reportedResult ? PRIVATE.outcomeLine(reportedResult) : null;
+    resultNote = null;
+  }
   // The head trader's embedded skills as the runner attested them (FTH_HEAD_PROMPT; the gate checks them per entry).
   const att = headPrompt ? require('./head-prompt').parseAttestation(headPrompt) : null;
   // `env`: the cycle's environment (cycle-run.js), whose gate log holds the orders the cycle's calls sent through the
@@ -370,11 +378,8 @@ function writeCycleLog(home, { at = new Date(), env = null, action, harness, pro
         file = path.join(dir, `${stamp}-${action}-${n}.json`);
       }
     }
-    if (PRIVATE.keepsPrivate(action)) {
-      const own = PRIVATE.privateCycleFile(home, file);
-      fs.mkdirSync(path.dirname(own), { recursive: true, mode: 0o700 });
-      fs.writeFileSync(own, JSON.stringify(record, null, 2), { mode: 0o600 });
-    }
+    // Best effort: the index below is written whether or not the private copy is.
+    if (PRIVATE.keepsPrivate(action)) PRIVATE.writePrivate(home, PRIVATE.privateCycleFile(home, file), JSON.stringify({ ...record, ...(full.result ? { result: full.result } : {}), ...(full.reportedResult ? { reportedResult: full.reportedResult } : {}), ...(full.resultNote ? { resultNote: full.resultNote } : {}) }, null, 2));
     fs.appendFileSync(path.join(home, 'logs', `cycles-${day}.jsonl`), `${JSON.stringify({
       at: at.toISOString(), cycleAt: cycleAt.toISOString(), action, harness, promptFormat: PROMPT_FORMAT, ok, timedOut, durationMs, result, ...(reportedResult ? { reportedResult } : {}), ...(resultNote ? { resultNote } : {}), file,
       promptChars: String(prompt || '').length, ...summary, commands: summary.commands.length,
