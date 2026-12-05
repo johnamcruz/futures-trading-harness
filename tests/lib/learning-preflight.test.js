@@ -531,7 +531,7 @@ test('schedule: FAILs on a schedule that can\'t load, a broken sealed rule (eith
   assert.strictEqual(one(P.scheduleCheck, ctx({ ...state({ learning: [evalLook] }), gate: { evaluation: 'other' } })).status, P.PASS, 'another evaluation');
   const warn = one(P.scheduleCheck, ctx(state({ run: { schedule: prev } })));
   assert.strictEqual(warn.status, P.WARN);
-  assert.match(warn.detail, /started under schedule v0 .* resumes under v2/);
+  assert.match(warn.detail, /started under schedule v0 .* resumes under v3/);
   // In the report, between curated-source and split-window.
   const names = P.runChecks(ctx()).results.map(x => x.check);
   assert.strictEqual(names[names.indexOf('schedule') + 1], 'split-window');

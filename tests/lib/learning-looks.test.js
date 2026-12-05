@@ -68,10 +68,10 @@ test('validate: counted, never budgeted; purposes per window; refusals', () => {
   assert.match(K.checkLook(look(...TEST, { purpose: 'tuning' }), []).refusals.join(), /purpose/);
   assert.match(K.checkLook(look(...TEST), null).refusals.join(), /ledger is required/);
   const usage = K.lookUsage([{ kind: 'look', ...look('2024-08-01', '2024-09-03', { purpose: 'validate' }), role: 'practice-validate' }, { kind: 'look', ...look(...TEST), role: 'test' }, { kind: 'look', ...look(...TEST, { runId: 'r2' }), role: 'test' }]);
-  // versions: the schedule version each look was taken under (these under the committed v2; a line without a
+  // versions: the schedule version each look was taken under (these under the committed v3; a line without a
   // fingerprint, as the recorded June 2026 replay: the first, v1).
-  assert.deepStrictEqual(usage['practice-validate'], { looks: 1, runs: 1, evaluations: 0, versions: { v2: 1 } });
-  assert.deepStrictEqual(usage.test, { looks: 2, runs: 2, evaluations: 1, versions: { v2: 2 } });
+  assert.deepStrictEqual(usage['practice-validate'], { looks: 1, runs: 1, evaluations: 0, versions: { v3: 1 } });
+  assert.deepStrictEqual(usage.test, { looks: 2, runs: 2, evaluations: 1, versions: { v3: 2 } });
   assert.deepStrictEqual(usage.final, { looks: 1, runs: 1, evaluations: 0, versions: { v1: 1 } }, 'the recorded June 2026 replay');
 });
 

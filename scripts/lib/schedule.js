@@ -8,7 +8,9 @@
  *              scan or the training loop's trend set may start: the replay store's first bar plus the 4h and 1h reads'
  *              history window, mtf.historyHours; warmupRefusal) and flowCoverage ([from, to) of the replay server's flow
  *              fields)
- *   learning   the learning loop's split (learning/splits.js): open { practice-train, practice-validate } and sealed
+ *   learning   the learning loop's split (learning/splits.js): open { practice-train, practice-validate }, reserved (the
+ *              lessons' days: named teach, judge and held ranges, each judge range with its touched list; learning/lesson-days.js; in the file's hash, not in
+ *              sealed.learning; clipped to practice-train when read, and the committed ones are tested to lie inside it) and sealed
  *              { windows { test, final }, lookBudgets { test, final }, finalNeedsTestPass, validateRunsPerCandidate,
  *              recordedLooks } (learning/looks.js)
  *   prop       the promotion schedule (prop/splits.js): open { train, select } and sealed { blocks { oos, recent },
@@ -60,6 +62,9 @@ const LEARNING_SEALED = Object.freeze(['test', 'final']);
 const PROP_OPEN = Object.freeze(['train', 'select']);
 const PROP_SEALED = Object.freeze(['oos', 'recent']);
 const DOMAINS = Object.freeze(['learning', 'prop']);
+const RESERVED_USES = Object.freeze(['teach', 'judge', 'held']);
+/** What named a judge day before (learning.reserved[].touched): the closed list of sources. */
+const SOURCES = Object.freeze(['replay', 'tuning-ledger', 'gallery', 'census', 'goal-regression', 'skill-example', 'quiz-pilot', 'study', 'fixture', 'research']);
 
 /**
  * The first schedule (config/schedule.json version v1, the windows the code held before it): what every ledger entry
@@ -71,6 +76,8 @@ const LEGACY = Object.freeze({
   sealed: Object.freeze({ learning: '529046373e1b038034c7b81861c7ddc3dded28d7e4f8c770ed77b680925ecc38', prop: '612e72a551796cc9caac44f50c4923978fea5cb810de4d876b2bd41dcfbb9b41' }),
 });
 
+/** A Monday to Friday session date (a date string; no time zone shifts it). */
+const isWeekday = d => !['Sat', 'Sun'].includes(new Date(`${d}T00:00:00Z`).toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' }));
 const isObj = v => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
 const isDate = v => typeof v === 'string' && ISO.test(v) && (() => { const t = Date.parse(`${v}T00:00:00Z`); return Number.isFinite(t) && new Date(t).toISOString().slice(0, 10) === v; })();
 const firstOfMonth = v => isDate(v) && v.endsWith('-01');
@@ -112,6 +119,65 @@ function recordedOk(errors, where, list, windowOf, roleKey) {
   });
 }
 
+/**
+ * A judge range's touched list: what named its days before (a replay, the tuning ledger, a gallery card, ...), each entry
+ * { source, what, days } (sorted weekdays inside the range) or { source, what, window } (a [from, to) inside it): data, so a
+ * judge can split touched from untouched days (learning/lesson-days.js touchedDays).
+ */
+function touchedOk(errors, where, list, range) {
+  if (!Array.isArray(list)) { errors.push(`${where}: a list of touched entries (empty if none)`); return; }
+  // Bounded: no more entries than the range has weekdays (each entry names at least one day or a window).
+  let weekdays = 0;
+  for (let t = new Date(`${range[0]}T00:00:00Z`); t.toISOString().slice(0, 10) < range[1]; t.setUTCDate(t.getUTCDate() + 1)) if (isWeekday(t.toISOString().slice(0, 10))) weekdays += 1;
+  if (list.length > weekdays) errors.push(`${where}: ${list.length} entries, more than the range's ${weekdays} weekdays`);
+  list.forEach((e, i) => {
+    const at = `${where}[${i}]`;
+    if (!isObj(e)) { errors.push(`${at}: an entry { source, what, days | window }`); return; }
+    for (const k of Object.keys(e)) if (!['source', 'what', 'days', 'window'].includes(k)) errors.push(`${at}.${k}: not a schedule key`);
+    if (!SOURCES.includes(e.source)) errors.push(`${at}.source: one of ${SOURCES.join(', ')}`);
+    if (typeof e.what !== 'string' || !e.what.trim()) errors.push(`${at}.what: what named these days`);
+    if (Object.hasOwn(e, 'days') === Object.hasOwn(e, 'window')) { errors.push(`${at}: exactly one of days or a window`); return; }
+    if (Object.hasOwn(e, 'days')) {
+      if (!Array.isArray(e.days) || !e.days.length || !e.days.every(isDate)) { errors.push(`${at}.days: a list of session dates`); return; }
+      e.days.forEach((d, j) => {
+        if (!isWeekday(d)) errors.push(`${at}.days[${j}]: ${d} is not a weekday`);
+        if (!(d >= range[0] && d < range[1])) errors.push(`${at}.days[${j}]: ${d} is not inside [${range[0]}, ${range[1]})`);
+        if (j && !(e.days[j - 1] < d)) errors.push(`${at}.days[${j}]: ${d} is not after ${e.days[j - 1]} (sorted, no repeats)`);
+      });
+    } else if (windowOk(errors, `${at}.window`, e.window) && !(e.window[0] >= range[0] && e.window[1] <= range[1])) {
+      errors.push(`${at}.window: [${e.window[0]}, ${e.window[1]}) is not inside [${range[0]}, ${range[1]})`);
+    }
+  });
+}
+
+/**
+ * learning.reserved: the lessons' days, named ranges in order (a day of one that is not practice-train is no lesson day). use teach (a lesson may be learned
+ * from them), judge (a lesson is judged on them, never learned from them), held (tuned something or kept unopened: no
+ * lesson learns from or is judged on them). A day in none of them, and every day outside practice-train, is no lesson
+ * day (learning/lesson-days.js). Both a teach and a judge range are required: lessons need days to learn and to be judged.
+ */
+function reservedOk(errors, list) {
+  const where = 'learning.reserved';
+  if (!Array.isArray(list) || !list.length) { errors.push(`${where}: a list of named ranges, with a teach and a judge range`); return; }
+  const named = [];
+  const seen = new Set();
+  list.forEach((r, i) => {
+    const at = `${where}[${i}]`;
+    if (!keys(errors, at, r, isObj(r) && r.use === 'judge' ? ['name', 'use', 'window', 'reason', 'touched'] : ['name', 'use', 'window', 'reason'])) return;
+    if (typeof r.name !== 'string' || !ID.test(r.name)) errors.push(`${at}.name: a name (letters, digits, ".", "_", "-")`);
+    else if (seen.has(r.name)) errors.push(`${at}.name: duplicate name ${r.name}; names are unique`);
+    else seen.add(r.name);
+    if (!RESERVED_USES.includes(r.use)) errors.push(`${at}.use: one of ${RESERVED_USES.join(', ')}`);
+    if (typeof r.reason !== 'string' || !r.reason.trim()) errors.push(`${at}.reason: why these days are reserved for this use`);
+    if (windowOk(errors, `${at}.window`, r.window)) {
+      named.push([r.name, r.window]);
+      if (r.use === 'judge') touchedOk(errors, `${at}.touched`, r.touched, r.window);
+    }
+  });
+  if (named.length === list.length) ordered(errors, where, named);
+  for (const u of ['teach', 'judge']) if (!list.some(r => isObj(r) && r.use === u)) errors.push(`${where}: no ${u} range (lessons need days to be learned from and days to be judged on)`);
+}
+
 /** Every reason a schedule document is refused (empty = valid). */
 function validate(v) {
   const errors = [];
@@ -124,7 +190,8 @@ function validate(v) {
     windowOk(errors, 'data.flowCoverage', v.data.flowCoverage);
   }
   const L = v.learning;
-  if (keys(errors, 'learning', L, ['open', 'sealed'])) {
+  if (keys(errors, 'learning', L, ['open', 'reserved', 'sealed'])) {
+    if (L && Object.hasOwn(L, 'reserved')) reservedOk(errors, L.reserved);
     const okOpen = keys(errors, 'learning.open', L.open, LEARNING_OPEN);
     const okSealed = keys(errors, 'learning.sealed', L.sealed, ['windows', 'lookBudgets', 'finalNeedsTestPass', 'validateRunsPerCandidate', 'recordedLooks']);
     const okWin = okSealed && keys(errors, 'learning.sealed.windows', L.sealed.windows, LEARNING_SEALED);
@@ -198,6 +265,7 @@ function build(loaded) {
     data: v.data,
     learning: Object.freeze({
       windows: Object.freeze({ ...L.open, ...L.sealed.windows }),
+      reserved: Object.freeze(L.reserved.map(r => Object.freeze({ name: r.name, use: r.use, window: Object.freeze([...r.window]), reason: r.reason, ...(r.touched ? { touched: Object.freeze(r.touched.map(e => Object.freeze({ ...e }))) } : {}) }))),
       lookBudgets: L.sealed.lookBudgets,
       finalNeedsTestPass: L.sealed.finalNeedsTestPass,
       validateRunsPerCandidate: L.sealed.validateRunsPerCandidate,
@@ -325,6 +393,6 @@ function warmupRefusal(day, s = current()) {
 module.exports = {
   warmupRefusal,
   NAME, SPEC, LEGACY, DOMAINS, LEARNING_OPEN, LEARNING_SEALED, PROP_OPEN, PROP_SEALED,
-  validate, load, current, fingerprint, resolve, sealedRefusals, assertSealed, isSealedLook, scheduleVersion,
+  SOURCES, isWeekday, validate, load, current, fingerprint, resolve, sealedRefusals, assertSealed, isSealedLook, scheduleVersion,
   entryFingerprint, versionsOf,
 };

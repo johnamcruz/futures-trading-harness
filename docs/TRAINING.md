@@ -33,6 +33,78 @@ The data split (`config/schedule.json`, read through
 A learning run lies inside one window. A replay outside the split declares
 `"learning": false`.
 
+**Lessons use days of their own** (`learning.reserved` in the schedule,
+`scripts/lib/learning/lesson-days.js`). Inside practice-train a lesson is
+learned (the reviewer proposes it) only from teach days, 2021-05-24 to
+2022-07-01 (287 sessions: the setup gallery's teach split, where the skills
+were tuned, so a lesson learned there is judged elsewhere), and judged only on
+the reserved judging days, 2023-02-01 to 2023-12-01 (two windows, 107 and 109
+sessions; the keep rule's floor is 90). Everything between and after is never:
+the gallery's dev and test months (2022-07 to 2023-02: its rows were never
+opened, though replays and checks ran on some days), and the buffer and the 2024
+paired-replay days with the rest of 2024-H1 (2023-12-01 to 2024-07-01), then
+practice-validate, test and final. The embargo: the 4h and 1h reads in a
+briefing look back about 21 days (504 hours, 514 with the runner's margin, `mtf` `HISTORY_HOURS`), so no judge day sits
+within that of a learn day (7 months apart) or of the first paired day,
+2024-01-02 (32 days); a test holds both gaps.
+
+The judging windows are not virgin days, and no day in the open history is.
+Each judge range lists in the schedule, in a machine-readable `touched` list,
+what named its days before, and every source has a strength (one map,
+`STRENGTH` in `lesson-days.js`, kept equal to the schedule's list of sources).
+A STRONG source put a model, a skill text or a read check on the day: a replay,
+a gallery card (with a model answer), a goal-regression fixture run, a skill's
+worked example, the stage-1 quiz pilot, a study. A WEAK source never did:
+`census` (the setup gallery's candidate scoring, outcome fields), `fixture` (a
+test of code on real bars, the alignment census bars among them), `research`
+(the research documents' aggregate censuses over every bar of a window; weak, not
+`study`, because they read no day by itself and would otherwise mark every day
+strong) and `tuning-ledger` (planned tuning looks that name a window; the keep
+replays behind them never ran: each such loop's iteration is not done, and no
+2023 cycle day is in their logs; the loops that finished tuned 2022-09 to
+2022-11). A day with only weak touches counts as untouched. The ledger and the
+research censuses name whole windows, so the counts below are day by day.
+`touchedDays(range | window, { strength })` returns the days with their sources
+(`'strong'` keeps the strong ones) and `cleanDays(window, { sessions })` the
+judge days with no strong touch; `sessions` (the data-store session dates of the
+window) is required, with no weekday fallback, so PR 2 must pass its list. The
+judge takes the strong list as its `touched` and lists every source in the verdict.
+A later schedule may never remove a strong touch of a judge day or relabel it to
+a weak source, and a source that is strong stays strong (tests against the base
+branch).
+Counts (data-store sessions 107 and 109; weekdays 108 and 109, the store having
+a holiday session or two that weekdays do not): `judge-1` has 37 strong-touched
+sessions, 57 weak-only, 13 named by nothing, so 70 clean (no strong touch; 71 of
+the weekdays); its whole window is also named by 38 planned ledger looks and the
+research censuses. `judge-2` has 51 strong, 53 weak-only (36 census only, 4
+fixture only, 13 both), 5 named by nothing, so 58 clean; no ledger look.
+The stage-1 quiz pool (2023-03 to 2023-12), pre-registered, overlaps both
+windows: once a quiz result selects skill text these days are used by it, a real
+conflict. Research documents and the entry-rule alignment fixture read these
+days too: the claim is that no lesson was learned from them, not that no skill
+read them. What a verdict means: lessons are clean (learned only on learn days,
+embargoed from the judge days), and a lesson is judged by the paired comparison
+with and without it on the same skills; absolute levels are not claims. The
+windows are an older regime than today's market, said on every verdict.
+
+`lessonDay(day)` and `lessonUse(from, to)` answer `learn`, `judge` or `never`
+(a window with no end is refused, never a one-day window), one answer per day, so the two sets never meet;
+`assertUse('lessons', from, to, 'learn' | 'judge')` refuses any other use with the
+reason; `reservedRanges()` lists the learn and held ranges, and `judgeWindowsOk(from, to)`
+says whether a window may judge. A test compares
+the schedule with the base branch: a changed file has a new version, the sealed
+parts are identical, and (once a base has `reserved`) held days are final (never
+teach, judge or unlisted), a teach or judge day is never unlisted (a judge or
+teach day may become held), and teach and judge never swap; days the base left
+unlisted may take any use. Known gaps, scheduled: practice and index runs on
+judge or held days are not refused (`assertUse('practice' | 'index')` checks the
+role only; the curated practice list and the early `s1-sonnet-01` run read these
+days), and nothing calls `assertUse('lessons', ...)`, `lessonUse`,
+`judgeWindowsOk`, `touchedDays` or `cleanDays` in production yet (PR 1b, 4 and 5 wire them).
+Judging rounds on the two windows are to be counted and capped in PR 5, the cap
+read from config. The reserved ranges are clipped to
+practice-train when read, and the committed ones are tested to lie inside it.
+
 ## 2. One-time setup
 
 Set up the harness, the replay broker and the model server as `docs/OPERATING.md`
@@ -2601,6 +2673,12 @@ What you can and can't change:
   pick its own test.
 - **Keep the ledgers.** The ledger files are the evidence of sealed looks, so
   keep them backed up and never delete them.
+- **The reserved part follows the same rule.** `learning.reserved` is outside
+  `sealed`, so it may change under a new version (v3 added it), but held days
+  stay held, a teach or judge day is never dropped (it may become held), and
+  teach and judge never swap; its ranges never overlap, a judge range lists
+  what touched its days, and a schedule without a teach and a judge range is
+  refused.
 - **A changed file needs a new `version`.** If you edit the file and keep
   its version name, the change is refused.
 - **Budgets only tighten.** A test refuses a higher look budget or validate
