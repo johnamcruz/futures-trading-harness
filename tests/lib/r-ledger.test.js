@@ -172,7 +172,7 @@ test('the CLI: needs one fills source; a home picks its initial-risk file; --jso
   assert.match(cli.main(['--fills', path.join(FX, 'fills.json'), '--home', tmpDir()]), /^0 valid trades, 5 INVALID/);
 });
 
-test('report only: no gate, sizing, exit, screen or prompt module imports the ledger', () => {
+test('report only: no gate, sizing, exit, screen or prompt module imports the ledger (the report CLI and the lesson judge\'s loader do)', () => {
   const importers = [];
   const walk = d => fs.readdirSync(d, { withFileTypes: true }).forEach(e => {
     const p = path.join(d, e.name);

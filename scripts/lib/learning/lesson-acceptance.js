@@ -422,6 +422,7 @@ function readPair(p, account, lessons, lessonDays, calendar) {
   const dayCap = dayCapOf(account);
   const label = isObj(p) && p.label ? String(p.label) : 'window';
   if (!isObj(p) || !isObj(p.base) || !isObj(p.cand)) refuse(`${label}: a pair has a baseline arm and a candidate arm`);
+  if (isObj(p.source) && p.source.plumbingOnly) refuse(`${label}: a pair read for a plumbing check only (the loader's test-only options skipped the schedule or the runs' binding) is never judged`);
   windowChecks(p.window, lessons);
   for (const side of ['base', 'cand']) if (p[side].window !== undefined && JSON.stringify(p[side].window) !== JSON.stringify(p.window)) refuse(`${label}: the ${side === 'base' ? 'baseline' : 'candidate'}'s window is not the pair's window: one window definition`);
   const bd = daysOf(p.base, `${label} baseline`);

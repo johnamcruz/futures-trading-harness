@@ -2717,22 +2717,45 @@ day's net is the sum of its rows) and must also equal the run's own account
 record's day P&L, to the cent; a row with a missing cost, a trade with no
 recorded initial risk, an open round trip, or a ledger that disagrees with the
 run's record is a typed refusal (`PairRefusal`, with the days named), never an
-estimate. The blown flags are the run's own record (`blownSource: 'run'`: the
-account record's closed status and the combine log's ended attempts; with none,
-no `blownSource`), the regime labels are the Monte Carlo's day regimes on the
-run's own bars archive (else unknown), the trend totals are the report's
+estimate. The account is the run's own: its setup record names the profile it
+traded, which must be `--account`; a run on another profile, a record of
+another account in its home, a prop run with no attempt record, or a record on
+a run that names no profile is refused (`account`), never read as "no record".
+Every attempt record of the account is read (`combine/<account>.json` and the
+earlier `<account>.ended-<time>.json`), so a run of several attempts reconciles
+on every day. The blown flags are the run's own record
+(`blownSource: 'run'`): each attempt record's closes replayed through the
+account's rules, and a combine log's ended-as-blown attempts. A record whose
+snapshot says blown that no close or log dates is refused (`blown`): the last
+snapshot's day is not the blow day. An intraday blow the prop record never closed is
+not in the record, so it is refused, not guessed. With no record and no log the
+arm carries no `blownSource` (and `source.reconciled` is false). The regime
+labels are `dayRegimes` (the Monte Carlo's day-regime function, `prop/trade-stream.js`) on the run's
+bars archive for the first symbol's root, and only for a day whose label read a full
+history of earlier complete days (a day with fewer bars than the archive's
+median day is partial: left out of the history, never labelled); any other day
+is unknown, an unreadable archive is refused (`regimes`), and the two runs must
+agree. The trend totals are the report's
 `trend-capture.json` (only when both runs have them), and `mc` is `pairRuns` on
 the two run directories, its starts checked to be exactly the arms' days. The
 session calendar is the runs' own (`replaySessions`: the recorded window, the
 closed dates and the data gaps pinned in the manifest), not the exchange
-calendar, so a day the replay data lacks is no session. Refused as well: a run
+calendar, so a day the replay data lacks is no session. The window must equal
+each run's own calendar span (its first session to the day after its last):
+the attempts cover whole runs. A continuous-combine run steps only its
+attempts' days, so it has no full-window ledger and is refused (`days`). Refused as well: a run
 not finished, a learning run (declared, or with no learning decision), a run
 that hides its outcomes, runs on other accounts, windows or days, and a window
-or day the schedule does not allow (`lessonDay`, `judgeWindowsOk`). Still the
-caller's: the `oos` result and its `candidate` (`--oos <file>`), and the
-four-outcome counts. The exact reconcile holds on the real pair runs (the
-2024 paired windows): each day's ledger rows sum to the account record's day
-P&L, every cent, because the broker's costs are all reported.
+or day the schedule does not allow (`lessonDay`, `judgeWindowsOk`). A pair read
+with the loader's two test-only options (`skipScheduleForPlumbing`,
+`skipBindingForPlumbing`) is marked `plumbingOnly` and the judge refuses it.
+Still the caller's: the `oos` result and its `candidate` (`--oos <file>`, which
+may hold nothing else: a `pairs` in it is refused), and the four-outcome counts.
+The exact reconcile holds on the real 2024 pair runs, but reading them took the
+two test-only options (their windows are not judge days and the two runs differ
+in code, so the real pair is neither judgeable nor bindable): each day's ledger
+rows sum to the account record's day P&L, every cent, because the broker's
+costs are all reported.
 `priorJudgments` (how many times these windows were judged before; PR 5 reads it
 from a ledger and caps the rounds) is carried in the verdict, every verdict is
 conditional on it, and unknown is a screen at most. The check is O(days x rows)

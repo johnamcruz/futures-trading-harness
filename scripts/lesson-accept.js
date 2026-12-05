@@ -64,6 +64,14 @@ function parse(argv) {
 
 const readJson = file => JSON.parse(fs.readFileSync(path.resolve(file), 'utf8'));
 
+/** The --oos file: only `oos` and `candidate`; the pairs are the loader's, so any other key (a `pairs` among them) is refused. */
+function oosFile(file) {
+  const x = readJson(file);
+  const extra = x && typeof x === 'object' && !Array.isArray(x) ? Object.keys(x).filter(k => k !== 'oos' && k !== 'candidate') : ['(not an object)'];
+  if (extra.length) throw new Error(`--oos: only "oos" and "candidate" are read from it, not ${extra.join(', ')}: the pairs come from the runs`);
+  return x;
+}
+
 function main(argv, env = process.env, deps = {}) {
   const opts = parse(argv);
   const account = accountNamed(ROOT, opts.account, env);
@@ -72,8 +80,9 @@ function main(argv, env = process.env, deps = {}) {
   if (opts.input !== undefined) input = readJson(opts.input);
   else {
     const [from, to] = opts.window.split('..');
+    const caller = opts.oos ? oosFile(opts.oos) : {};
     try {
-      input = { pairs: [loadPair({ baseRunDir: opts.base, candRunDir: opts.cand, window: { from, to }, account, field: opts.field || null, env, root: ROOT, deps })], ...(opts.oos ? readJson(opts.oos) : {}) };
+      input = { pairs: [loadPair({ baseRunDir: opts.base, candRunDir: opts.cand, window: { from, to }, account, field: opts.field || null, env, root: ROOT, deps })], ...caller };
     } catch (err) {
       if (!(err instanceof PairRefusal)) throw err;
       const verdict = { accepted: false, tier: 'none', reasons: [`refused: ${err.message}`], refusal: { code: err.code, why: err.message, details: err.details }, measures: { refused: true } };

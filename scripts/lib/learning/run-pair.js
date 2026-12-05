@@ -10,7 +10,7 @@
  *       { label, window, base, cand, mc?, source }  (the entry of `accept({ pairs })`)
  *       baseRunDir, candRunDir  a run dir or a run home (train/ab-compare.js readSide: the one that binds two runs)
  *       window                  { from, to } session dates, `to` exclusive: the judging window (the schedule's judge guard:
- *                               lesson-days.js judgeWindowsOk and lessonDay), and exactly the runs' own span
+ *                               lesson-days.js judgeWindowsOk and lessonDay), and exactly the runs' own calendar span (refused otherwise)
  *       account                 the account profile (trading/accounts.js): the runs must be on it; its sessions set the attempts
  *       field                   the one config field the arms differ in, when it is one (ab-compare.js compareSetups)
  *       deps                    { mc(sideA, sideB), regimes(runDir) -> Map day -> label } (tests; the defaults are pairRuns and
@@ -32,8 +32,10 @@
  * AND equal to the run's own account record's day P&L, to the cent; the regime label of a day the same on both arms; the
  * combine attempts' starts exactly the arms' days (the judge re-checks).
  *
- * Blown flags (`blownSource: 'run'`) are read from the run's own record only: its account record's closed status and its combine
- * log's ended attempts. With neither record the arm carries no blownSource, and the judge derives blows from the day nets alone.
+ * Blown flags (`blownSource: 'run'`) are read from the run's own record only: every attempt record of the account (the running
+ * <account>.json and the ended-*.json ones), their closes replayed through the account's rules, and the combine log's blown
+ * attempts; a blown snapshot nothing dates is refused (blownOf). With no record and no log the arm carries no blownSource.
+ * Regime labels: prop/trade-stream.js dayRegimes on the run's bars archive, only on a full history of complete days (regimesOf).
  * Trend totals (the `report`'s trend-capture.json totals.ride) go in when both runs have them. The four-outcome counts are
  * left to the caller (a diagnostic, never read by a decision).
  */
@@ -49,12 +51,16 @@ const { validateConfig } = require('../autotrader');
 const { readLog } = require('../replay/combine-run');
 const { readCapture } = require('../replay/trend-capture');
 const { dayRegimes } = require('../prop/trade-stream');
+const { tradingDayKey } = require('../trading/clock');
 const { archivedBars } = require('../session/bars-archive');
 const lessonDays = require('./lesson-days');
 const { round4 } = require('../prop/stats');
+const combine = require('../trading/combine');
+const { familyRoot } = require('../trading/contracts');
 
-const CODES = Object.freeze(['window', 'schedule', 'unfinished', 'unbound', 'learning-run', 'hidden-outcomes', 'account', 'days', 'ledger', 'reconcile', 'regimes', 'attempts']);
+const CODES = Object.freeze(['window', 'schedule', 'unfinished', 'unbound', 'learning-run', 'hidden-outcomes', 'account', 'days', 'ledger', 'reconcile', 'regimes', 'blown', 'attempts']);
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
+const ISO_LEN = 'YYYY-MM-DD'.length;
 const isObj = x => Boolean(x) && typeof x === 'object' && !Array.isArray(x);
 const cents = x => Math.round(x * 100);
 const sum = xs => xs.reduce((a, b) => a + b, 0);
@@ -102,6 +108,60 @@ function dayGuard(days) {
   if (bad.length) refuse('schedule', `${bad.length} day(s) are not judge days for the schedule (first ${bad[0]})`, { days: bad });
 }
 
+/**
+ * The attempt records of the account the run traded on: <account>.json (the running or last attempt) and every
+ * <account>.ended-<time>.json (an earlier attempt, renamed when it ended). The account is the run's own: its setup record names the
+ * profile it traded (`prop`); a run on another profile, a record of another account, a prop run with no record, or a record on a
+ * run that declares no profile is refused, never read as "no record".
+ */
+function accountRecords(side, label, account) {
+  let declared;
+  try { declared = side.setup && side.setup.config && side.setup.config.prop ? JSON.parse(side.setup.config.prop) : null; } catch (_err) { declared = null; }
+  const who = `${label} run ${side.runId}`;
+  if (declared !== null && declared !== account.name) refuse('account', `${who} traded the account profile ${declared}, not ${account.name}`, { run: side.runId, declared });
+  const dir = path.join(side.home, 'combine');
+  let names;
+  try { names = fs.readdirSync(dir).filter(n => /\.json$/i.test(n)); } catch (_err) { names = []; }
+  const mine = n => n === `${account.name}.json` || (n.startsWith(`${account.name}.ended-`) && n.endsWith('.json'));
+  const other = names.filter(n => !mine(n));
+  if (other.length) refuse('account', `${who} has an attempt record of another account (combine/${other[0]}), not ${account.name}`, { run: side.runId, files: other });
+  const records = names.filter(mine).sort().map(n => {
+    const rec = readJson(path.join(dir, n));
+    if (!isObj(rec) || (rec.account !== undefined && rec.account !== account.name)) refuse('account', `${who}: combine/${n} is not ${account.name}'s attempt record`, { run: side.runId, file: n });
+    return rec;
+  });
+  if (declared === null && records.length) refuse('account', `${who} declares no account profile but has an attempt record (combine/${names.filter(mine)[0]})`, { run: side.runId });
+  if (declared !== null && !records.length) refuse('account', `${who} traded ${declared} but has no attempt record (combine/${account.name}.json): its day P&L and blows can't be read from the run`, { run: side.runId });
+  return records;
+}
+
+/**
+ * The days the run's own records show blown: each attempt record's closes replayed through the account's rules (the first close
+ * the rules end), an attempt the combine log ended as blown (its last day), and a record whose closed snapshot says blown, which
+ * must be dated by its closes or the log: its last snapshot's day is not the blow day. An intraday blow the prop record never
+ * closed (no close shows it, no log says it) is not in the run's record, so it is refused here, never guessed.
+ */
+function blownOf(records, log, account, label, run) {
+  const out = new Set();
+  for (const rec of records) {
+    let s = combine.start(account);
+    let found = null;
+    for (const d of Array.isArray(rec.days) ? rec.days : []) {
+      s = combine.applyClose(s, d.pnl);
+      if (s.status === 'blown') { found = d.day; break; }
+      s = combine.endDay(s);
+    }
+    if (found) out.add(found);
+    const snap = isObj(rec.snapshot) && isObj(rec.snapshot.summary) ? rec.snapshot.summary.status : null;
+    if (snap === 'blown' && !found) {
+      const logged = log.filter(x => x && x.kind === 'end' && x.outcome === 'blown' && Array.isArray(x.days) && x.days.length);
+      if (!logged.length) refuse('blown', `${label} run ${run}: its attempt record says blown but no close of the record shows the blow and the combine log is silent: the blow day can't be dated (an intraday blow the record never closed is not shown by it)`, { run });
+    }
+  }
+  for (const e of log.filter(x => x && x.kind === 'end' && x.outcome === 'blown' && Array.isArray(x.days) && x.days.length)) out.add([...e.days].sort().pop());
+  return out;
+}
+
 /** One side's own files, read once: its ledger, record and calendar. */
 function readArm(side, label, { account, window, deps }) {
   const dir = side.runDir;
@@ -111,15 +171,18 @@ function readArm(side, label, { account, window, deps }) {
   if (!gate) refuse('learning-run', `${label} run ${side.runId} has no learning decision (learning-run.json): it can't be shown not to be a learning run`, { run: side.runId });
   if (gate.learning === true) refuse('learning-run', `${label} run ${side.runId} is a learning run: a run that learns never judges`, { run: side.runId });
   if (gate.hideOutcomes === true) refuse('hidden-outcomes', `${label} run ${side.runId} hides its outcomes (a reasoning-fix look)`, { run: side.runId });
-  const record = readJson(path.join(side.home, 'combine', `${account.name}.json`));
-  if (record && record.account !== undefined && record.account !== account.name) refuse('account', `${label} run ${side.runId}'s account record is ${record.account}, not ${account.name}`, { run: side.runId });
+  const records = accountRecords(side, label, account);
   const ran = [...(manifest.daysDone || [])].sort();
-  const calendar = replaySessions(dir, window);
+  const span = replaySessions(dir, { from: manifest.start.slice(0, ISO_LEN), to: manifest.end.slice(0, ISO_LEN) });
+  const after = Date.parse(span[span.length - 1]) + (Date.parse('1970-01-02T00:00:00Z') - Date.parse('1970-01-01T00:00:00Z'));
+  if (!span.length || window.from !== span[0] || window.to !== new Date(after).toISOString().slice(0, ISO_LEN)) refuse('window', `${label} run ${side.runId}'s own calendar runs ${span[0]}..${span.length ? new Date(after).toISOString().slice(0, ISO_LEN) : '?'}, not the window ${window.from}..${window.to}: a pair is read on the runs' whole span, which is what the attempts cover`, { run: side.runId, span: [span[0], span[span.length - 1]] });
+  const calendar = span;
   const days = ran.filter(d => d >= window.from && d < window.to);
   if (days.length !== ran.length) refuse('window', `${label} run ${side.runId} ran ${ran.length - days.length} day(s) outside the window ${window.from}..${window.to}: a pair is read on the runs' whole span`, { run: side.runId, outside: ran.filter(d => !days.includes(d)) });
   const unexpected = days.filter(d => !calendar.includes(d));
   const missing = calendar.filter(d => !days.includes(d));
-  if (unexpected.length || missing.length) refuse('days', `${label} run ${side.runId}'s recorded days are not its calendar's sessions (${missing.length} missing${missing.length ? `, first ${missing[0]}` : ''}; ${unexpected.length} not a session${unexpected.length ? `, first ${unexpected[0]}` : ''})`, { run: side.runId, missing, unexpected });
+  const stepped = fs.existsSync(path.join(dir, 'combine.jsonl'));
+  if (unexpected.length || missing.length) refuse('days', `${label} run ${side.runId}'s recorded days are not its calendar's sessions (${missing.length} missing${missing.length ? `, first ${missing[0]}` : ''}; ${unexpected.length} not a session${unexpected.length ? `, first ${unexpected[0]}` : ''})${stepped && missing.length ? ': a continuous-combine run steps only its attempts\' days, so it has no full-window ledger to pair' : ''}`, { run: side.runId, missing, unexpected, combineRun: stepped });
   const ledger = buildLedger({ fills: fillsOfRun(readRun(dir).days), records: readInitialRisk(path.join(side.home, 'initial-risk.jsonl')) });
   if (ledger.invalid.length) refuse('ledger', `${label} run ${side.runId}: ${ledger.invalid.length} trade(s) with no usable recorded initial risk (${ledger.invalid[0].reason}): never estimated`, { run: side.runId, invalid: ledger.invalid });
   if (ledger.open.length) refuse('ledger', `${label} run ${side.runId}: ${ledger.open.length} round trip(s) still open`, { run: side.runId, open: ledger.open });
@@ -129,37 +192,55 @@ function readArm(side, label, { account, window, deps }) {
   if (costless.length) refuse('reconcile', `${label} run ${side.runId}: the broker reported no cost for trades on ${costless.length} day(s) (first ${costless[0]}): the day net would be without it, so it is not estimated`, { run: side.runId, days: costless, missing: 'costs' });
   // One ledger: a day's net is the sum of its rows; it must also be the run's own account record's day P&L, to the cent.
   const net = new Map(days.map(d => [d, round4(sum(ledger.rows.filter(r => r.day === d).map(r => r.net)))]));
-  if (record && Array.isArray(record.days)) {
-    const own = new Map(record.days.map(d => [d.day, d.pnl]));
+  const own = new Map();
+  for (const rec of records) for (const d of Array.isArray(rec.days) ? rec.days : []) own.set(d.day, round4((own.get(d.day) || 0) + d.pnl));
+  const reconciled = records.length > 0;
+  if (reconciled) {
     const off = days.filter(d => own.has(d) && cents(own.get(d)) !== cents(net.get(d))).map(d => ({ day: d, ledger: net.get(d), record: own.get(d) }));
     const absent = days.filter(d => !own.has(d) && net.get(d) !== 0);
     if (off.length || absent.length) refuse('reconcile', `${label} run ${side.runId}: the ledger does not reconcile with the run's own day P&L on ${off.length + absent.length} day(s), first ${[...off.map(x => x.day), ...absent].sort()[0]}: not estimated`, { run: side.runId, differs: off, absent });
   }
-  const blownDays = new Set();
-  if (record && isObj(record.snapshot) && isObj(record.snapshot.summary) && record.snapshot.summary.status === 'blown' && record.snapshot.day) blownDays.add(record.snapshot.day);
-  const ended = readLog(dir).filter(x => x && x.kind === 'end' && x.outcome === 'blown' && Array.isArray(x.days) && x.days.length);
-  for (const e of ended) blownDays.add([...e.days].sort().pop());
-  const fromRun = Boolean(record) || fs.existsSync(path.join(dir, 'combine.jsonl'));
-  const regimes = deps.regimes ? deps.regimes(dir) : regimesOf(dir);
+  const blownDays = blownOf(records, readLog(dir), account, label, side.runId);
+  const fromRun = reconciled || fs.existsSync(path.join(dir, 'combine.jsonl'));
+  const regimes = deps.regimes ? deps.regimes(dir) : regimesOf(dir, label, side.runId);
   const capture = readCapture(dir);
   return {
-    runDir: dir, days, ledger, net, record, fromRun, blownDays, regimes,
+    runDir: dir, days, ledger, net, records, reconciled, fromRun, blownDays, regimes,
     trend: capture && isObj(capture.totals) && isObj(capture.totals.ride) ? capture.totals.ride : undefined,
   };
 }
 
-/** Day regime labels from the run's own bars archive, by the Monte Carlo's day-regime function; absent when it can't be read. */
-function regimesOf(dir) { // the run's bars archive
+/**
+ * Day regime labels from the run's own bars archive, by the Monte Carlo's day-regime function (prop/trade-stream.js dayRegimes: a
+ * day's range against its earlier days'), on the first symbol's root as the model stream reads it (model-stream.js). A day is
+ * labelled only when the label read a full history of earlier COMPLETE days (a day with fewer bars than the archive's median day is
+ * partial: left out of the history and never labelled); any other day has no label (unknown). An archive that can't be read is a
+ * refusal. No archive, no bars: no labels.
+ */
+function regimesOf(dir, label, run) {
   const raw = readJson(path.join(dir, 'autotrader.json')) || {};
-  const symbol = Array.isArray(raw.symbols) ? raw.symbols[0] : null;
+  const symbols = Array.isArray(raw.symbols) ? raw.symbols : [];
+  const root = symbols[0] ? familyRoot(symbols[0]) : null;
   const minutes = Number(raw.timeframe);
-  if (!symbol || !(minutes > 0)) return new Map();
-  try {
-    const bars = archivedBars(dir).series(symbol, minutes);
-    return bars.length ? dayRegimes(bars, minutes * 60000) : new Map();
-  } catch (_err) {
-    return new Map();
-  }
+  if (!root || !(minutes > 0)) return new Map();
+  const archive = archivedBars(dir);
+  const bad = Object.entries(archive.errors);
+  if (bad.length) refuse('regimes', `${label} run ${run}: its bars archive can't be read (${bad[0][1]}): the day regimes would be partial`, { run, errors: archive.errors });
+  const byMs = new Map();
+  for (const sym of new Set([...symbols.filter(x => familyRoot(x) === root), root])) for (const b of archive.series(sym, minutes)) if (!byMs.has(b.ms)) byMs.set(b.ms, b);
+  const bars = [...byMs.values()].sort((a, b) => a.ms - b.ms);
+  if (!bars.length) return new Map();
+  const tfMs = minutes * (Date.parse('1970-01-01T00:01:00Z') - Date.parse('1970-01-01T00:00:00Z'));
+  const counts = new Map();
+  for (const b of bars) { const k = tradingDayKey(new Date(b.ms + tfMs)); counts.set(k, (counts.get(k) || 0) + 1); }
+  const sorted = [...counts.values()].sort((a, b) => a - b);
+  const median = sorted[Math.floor(sorted.length / 2)];
+  const complete = new Set([...counts].filter(([, n]) => n >= median).map(([k]) => k));
+  const all = dayRegimes(bars.filter(b => complete.has(tradingDayKey(new Date(b.ms + tfMs)))), tfMs);
+  const top = Math.max(...all.depth.values());
+  // The lookback is the depth the history saturates at: reached by two days at least, else the history was too short to tell.
+  const full = [...all.depth.values()].filter(d => d === top).length > 1;
+  return new Map(full ? [...all].filter(([k]) => all.depth.get(k) === top) : []);
 }
 
 function armOf(a) {
@@ -178,7 +259,8 @@ function loadPair({ baseRunDir, candRunDir, window, account, label = null, field
   const cand = readArm(bound.b, 'candidate', { account, window: w, deps });
   if (bound.refusals.length && !skipBindingForPlumbing) refuse('unbound', `the two runs are not a pair: ${bound.refusals.join('; ')}`, { refusals: bound.refusals, differs: bound.setups.differs });
   if (bound.looks.hide && !skipBindingForPlumbing) refuse('hidden-outcomes', 'a run of the pair hides its outcomes (a reasoning-fix look)');
-  if (base.record && cand.record && base.record.startDay !== cand.record.startDay) refuse('account', `the runs' account records start on ${base.record.startDay} and ${cand.record.startDay}`);
+  const startOf = a => a.records.map(r => r.startDay).sort()[0];
+  if (base.records.length && cand.records.length && startOf(base) !== startOf(cand)) refuse('account', `the runs' account records start on ${startOf(base)} and ${startOf(cand)}`);
   if (base.days.join() !== cand.days.join()) refuse('days', `the two runs are not on the same days (${base.days.length} and ${cand.days.length}): paired means identical day sets`, { base: base.days, cand: cand.days });
   if (!skipScheduleForPlumbing) dayGuard(base.days);
   const differing = base.days.filter(d => (base.regimes.get(d) || null) !== (cand.regimes.get(d) || null));
@@ -198,7 +280,7 @@ function loadPair({ baseRunDir, candRunDir, window, account, label = null, field
       pair.mc = mc;
     }
   }
-  pair.source = { base: bound.a.runId, cand: bound.b.runId, differs: bound.setups.differs, reconciled: Boolean(base.record && cand.record), calendar: 'the run\'s own (replaySessions)', ...(skipScheduleForPlumbing || skipBindingForPlumbing ? { plumbingOnly: true } : {}) };
+  pair.source = { base: bound.a.runId, cand: bound.b.runId, differs: bound.setups.differs, reconciled: base.reconciled && cand.reconciled, calendar: 'the run\'s own (replaySessions)', ...(skipScheduleForPlumbing || skipBindingForPlumbing ? { plumbingOnly: true } : {}) };
   return pair;
 }
 

@@ -89,37 +89,74 @@ test('an oos result is verified against the look ledger: with no ledger the run 
 const FX = require('../fixtures/run-pair-runs');
 const CLIMOD = require('../../scripts/lesson-accept');
 
-function runs(over = {}) {
+const ACCT = 'test_100k';
+const WHOLE = '2023-03-06..2023-03-11'; // the runs' whole span (the window's end is exclusive)
+function runs(over = {}, baseOver = {}) {
   const dir = tmpDir();
-  return { base: FX.makeRun(dir, 'b', {}), cand: FX.makeRun(dir, 'c', { skills: 'v2', gross: [60, -30, 25, 10, 55], ...over }) };
+  return { base: FX.makeRun(dir, 'b', { accountName: ACCT, ...baseOver }), cand: FX.makeRun(dir, 'c', { accountName: ACCT, skills: 'v2', gross: [60, -30, 25, 10, 55], ...over }) };
 }
-const baseArgs = (r, extra = []) => ['--base', r.base, '--cand', r.cand, '--window', `${FX.WINDOW.from}..2023-03-10`, '--account', 'test_100k', ...extra];
+const baseArgs = (r, extra = []) => ['--base', r.base, '--cand', r.cand, '--window', WHOLE, '--account', ACCT, ...extra];
 
-test('--base/--cand/--window: the pair is loaded from the runs and judged on the runs\' own calendar; a result is printed, not a refusal', () => {
+test('--base/--cand/--window: the pair is loaded from the runs (reconciled to their own records) and judged on the runs\' own calendar', () => {
   const r = runs();
-  const env = { ...ENV };
-  // the window's `to` is exclusive: the runs' whole span ends 2023-03-11, so give it
-  const argv = ['--base', r.base, '--cand', r.cand, '--window', '2023-03-06..2023-03-11', '--account', 'test_100k', '--json'];
-  const { verdict } = CLIMOD.main(argv, env, { mc: false });
+  const { verdict } = CLIMOD.main([...baseArgs(r), '--json'], { ...ENV }, { mc: false });
   assert.ok(!verdict.measures.refused, verdict.reasons.join('; '));
   assert.strictEqual(verdict.measures.sessions, 5);
   assert.strictEqual(verdict.coverage.era.schedule, 'adapter');
 });
 
+test('--base mode: a blow in the candidate run\'s own record vetoes it (read from the run, not from a file)', () => {
+  const r = runs({ gross: [-3100, -30, 25, 10, 55], snapshotStatus: 'blown' });
+  const { verdict } = CLIMOD.main([...baseArgs(r), '--json'], { ...ENV }, { mc: false });
+  assert.strictEqual(verdict.accepted, false);
+  assert.ok(!verdict.measures.refused, verdict.reasons.join('; '));
+  assert.match(verdict.reasons.join(' '), /blow/);
+  assert.deepStrictEqual(verdict.newBlownDays, ['2023-03-06']);
+});
+
 test('--base mode: a run that cannot be read whole is a typed refusal on the verdict (exit 1), not a crash or a guess', () => {
   const r = runs({ risk: false });
-  const out = CLIMOD.main(['--base', r.base, '--cand', r.cand, '--window', '2023-03-06..2023-03-11', '--account', 'test_100k', '--json'], { ...ENV }, { mc: false });
+  const out = CLIMOD.main([...baseArgs(r), '--json'], { ...ENV }, { mc: false });
   assert.strictEqual(out.verdict.accepted, false);
   assert.strictEqual(out.verdict.refusal.code, 'ledger');
   assert.match(JSON.parse(out.text).reasons[0], /^refused: ledger:/);
   const cli = spawnSync(process.execPath, [CLI, ...baseArgs(r)], { encoding: 'utf8', env: ENV });
   assert.strictEqual(cli.status, 1);
-  assert.match(cli.stdout, /refused/);
+  assert.match(cli.stdout, /refused: ledger:/);
+});
+
+test('--base mode: runs on another profile than --account are refused, not read without their record', () => {
+  const r = runs({}, {});
+  const dir = tmpDir();
+  const other = { base: FX.makeRun(dir, 'b', { accountName: 'other' }), cand: FX.makeRun(dir, 'c', { accountName: 'other', skills: 'v2' }) };
+  const out = CLIMOD.main([...baseArgs(other), '--json'], { ...ENV }, { mc: false });
+  assert.strictEqual(out.verdict.refusal.code, 'account');
+  assert.ok(runs && r);
+});
+
+test('--oos: only "oos" and "candidate" are read from it; a "pairs" (or any other key) in it is refused, never replacing the loaded pair', () => {
+  const r = runs();
+  const f = path.join(tmpDir(), 'oos.json');
+  fs.writeFileSync(f, JSON.stringify({ pairs: pairOf(arm(500, true)).pairs }));
+  assert.throws(() => CLIMOD.main([...baseArgs(r), '--oos', f], { ...ENV }, { mc: false }), /only "oos" and "candidate".*pairs/);
+  fs.writeFileSync(f, JSON.stringify({ oos: { lookId: 'x' }, candidate: 'c', touched: [] }));
+  assert.throws(() => CLIMOD.main([...baseArgs(r), '--oos', f], { ...ENV }, { mc: false }), /touched/);
+  const s = spawnSync(process.execPath, [CLI, ...baseArgs(r), '--oos', f], { encoding: 'utf8', env: ENV });
+  assert.strictEqual(s.status, 1);
+  assert.match(s.stderr, /^lesson-accept: --oos/);
+});
+
+test('a pair read for plumbing only is never judged (the judge refuses it, from a file too)', () => {
+  const input = pairOf(arm(120));
+  input.pairs[0].source = { plumbingOnly: true };
+  const r = run(input, ['--json']);
+  assert.strictEqual(r.status, 1);
+  assert.match(JSON.parse(r.stdout).reasons[0], /plumbing check only/);
 });
 
 test('--base mode: the 2023-03 window of these runs is allowed, a window in the teach range or the sealed days is not; the flags go together', () => {
   const r = runs();
-  const out = CLIMOD.main(['--base', r.base, '--cand', r.cand, '--window', '2021-09-01..2021-09-15', '--account', 'test_100k'], { ...ENV }, { mc: false });
+  const out = CLIMOD.main(['--base', r.base, '--cand', r.cand, '--window', '2021-09-01..2021-09-15', '--account', ACCT], { ...ENV }, { mc: false });
   assert.strictEqual(out.verdict.refusal.code, 'schedule');
   for (const bad of [['--base', r.base], ['--base', r.base, '--cand', r.cand], ['--base', r.base, '--cand', r.cand, '--window', 'x..y']]) {
     const s = spawnSync(process.execPath, [CLI, ...bad, '--account', 'test_100k'], { encoding: 'utf8', env: ENV });

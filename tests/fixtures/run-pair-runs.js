@@ -23,7 +23,7 @@ const GROSS = [40, -30, 25, 0, 55];
 function makeRun(dir, runId, o = {}) {
   const {
     gross = GROSS, skills = 'v1', gate = { learning: false, role: null, look: null, hideOutcomes: false }, finished = true, days = DAYS, fees = 0.5,
-    record = undefined, risk = true, openTrip = false, ended = null, snapshotStatus = 'active', recordAccount = 'acct', runner = RUNNER, end = '2023-03-11T00:00:00.000Z', daysDone = days,
+    record = undefined, risk = true, openTrip = false, ended = null, snapshotStatus = 'active', accountName = 'acct', prop = accountName, recordAccount = accountName, split = null, runner = RUNNER, end = '2023-03-11T00:00:00.000Z', daysDone = days,
   } = o;
   const home = path.join(dir, runId);
   const runDir = path.join(home, 'replay', runId);
@@ -31,7 +31,7 @@ function makeRun(dir, runId, o = {}) {
   fs.mkdirSync(runDir, { recursive: true });
   const w = (f, x) => fs.writeFileSync(f, typeof x === 'string' ? x : JSON.stringify(x));
   w(path.join(runDir, 'manifest.json'), { v: 1, runId, hash: `h-${runId}`, start: '2023-03-06T00:00:00.000Z', end, finished, daysDone });
-  w(path.join(runDir, 'setup.json'), { v: 1, runId, configHash: `h-${runId}`, setup: `s-${skills}`, base: `s-${skills}`, fixed: 'f', arm: 'without', pinned: PINNED, documents: { harness: 'H', skills }, code: 'C', config: {}, resumes: [] });
+  w(path.join(runDir, 'setup.json'), { v: 1, runId, configHash: `h-${runId}`, setup: `s-${skills}`, base: `s-${skills}`, fixed: 'f', arm: 'without', pinned: PINNED, documents: { harness: 'H', skills }, code: 'C', config: prop === null ? {} : { prop: JSON.stringify(prop) }, resumes: [] });
   w(path.join(runDir, 'autotrader.json'), runner);
   if (gate) w(path.join(runDir, 'learning-run.json'), gate);
   const risks = [];
@@ -53,7 +53,11 @@ function makeRun(dir, runId, o = {}) {
     closes.push({ day, balance: Math.round(balance * 100) / 100, pnl });
   });
   w(path.join(home, 'initial-risk.jsonl'), risks.map(r => `${JSON.stringify(r)}\n`).join(''));
-  if (record !== null) w(path.join(home, 'combine', 'acct.json'), record || { account: recordAccount, startedAt: '2023-03-06T00:00:00.000Z', startDay: '2023-03-06', days: closes, snapshot: { day: days[days.length - 1], summary: { status: snapshotStatus } } });
+  const attempt = (list, status) => ({ account: recordAccount, startedAt: `${list[0].day}T00:00:00.000Z`, startDay: list[0].day, days: list, snapshot: { day: list[list.length - 1].day, summary: { status } } });
+  if (record !== null && split) {
+    w(path.join(home, 'combine', `${accountName}.ended-2023-03-08T00-00-00-000Z.json`), attempt(closes.slice(0, split), 'passed'));
+    w(path.join(home, 'combine', `${accountName}.json`), attempt(closes.slice(split), snapshotStatus));
+  } else if (record !== null) w(path.join(home, 'combine', `${accountName}.json`), record || attempt(closes, snapshotStatus));
   if (ended) w(path.join(runDir, 'combine.jsonl'), ended.map(l => `${JSON.stringify(l)}\n`).join(''));
   return home;
 }
@@ -64,4 +68,23 @@ const mcFor = (starts = null) => (a, b) => ({
   starts: (starts || DAYS.filter((_, i) => i < DAYS.length - ACCOUNT.sessions)).map(start => ({ start, a: 'timeout', b: 'timeout' })), inputs: { sessions: 3, days: DAYS.length, every: 1 },
 });
 
-module.exports = { DAYS, WINDOW, ACCOUNT, RUNNER, GROSS, makeRun, mcFor };
+const zlib = require('zlib');
+
+/**
+ * A run's bars archive (session/bars-archive.js's file shape: one gzip member per day, a line per bar): `history` weekdays of
+ * `perDay` 3-minute bars before the run's days and on them, a day's range `ranges[day]` (default 10), `partial` days holding one bar.
+ */
+function writeBars(runDir, { from, to, ranges = {}, partial = [], perDay = 6, symbol = 'MNQ' }) {
+  for (let t = Date.parse(`${from}T00:00:00Z`); t < Date.parse(`${to}T00:00:00Z`); t += Date.parse('1970-01-02T00:00:00Z')) {
+    const day = new Date(t).toISOString().slice(0, 10);
+    if ([0, 6].includes(new Date(t).getUTCDay())) continue;
+    const n = partial.includes(day) ? 1 : perDay;
+    const lines = Array.from({ length: n }, (_, i) => {
+      const at = new Date(t + (14 * 60 + 30 + 3 * i) * 60000).toISOString();
+      return JSON.stringify({ symbol, contractId: 'C', minutes: 3, bar: { t: at, o: 100, h: 100 + (i === 0 ? ranges[day] || 10 : 1), l: 100, c: 100 } });
+    });
+    fs.writeFileSync(path.join(runDir, `bars-${day}.jsonl.gz`), zlib.gzipSync(`${lines.join('\n')}\n`));
+  }
+}
+
+module.exports = { writeBars, DAYS, WINDOW, ACCOUNT, RUNNER, GROSS, makeRun, mcFor };

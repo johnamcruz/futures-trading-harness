@@ -14,7 +14,8 @@ const A = require('../../scripts/lib/learning/lesson-acceptance');
 const LD = require('../../scripts/lib/learning/lesson-days');
 const AB = require('../../scripts/lib/train/ab-compare');
 
-const { DAYS, WINDOW, ACCOUNT, GROSS, makeRun, mcFor } = require('../fixtures/run-pair-runs');
+const FX = require('../fixtures/run-pair-runs');
+const { DAYS, WINDOW, ACCOUNT, GROSS, makeRun, mcFor } = FX;
 const load = (base, cand, over = {}) => RP.loadPair({ baseRunDir: base, candRunDir: cand, window: WINDOW, account: ACCOUNT, env: {}, deps: { mc: mcFor() }, ...over });
 const refusal = (fn, code) => assert.throws(fn, e => e instanceof RP.PairRefusal && e.code === code, `refused as ${code}`);
 function pairOf(over = {}, candOver = {}) {
@@ -92,9 +93,11 @@ test('refused: unequal day sets, a run that is not finished, an unrecorded or an
   // a candidate that skipped a day inside its own calendar
   const skip = makeRun(dir, 'c3', { skills: 'v2', daysDone: DAYS.filter(d => d !== '2023-03-08') });
   assert.throws(() => load(base, skip), e => e.code === 'days' && e.details.missing.includes('2023-03-08'));
-  // a recorded day the run's calendar has no session on (a weekend)
-  const weekend = makeRun(dir, 'c4', { skills: 'v2', daysDone: [...DAYS, '2023-03-11'] });
-  assert.throws(() => load(base, weekend), e => e.code === 'window' || e.code === 'days');
+  // a recorded day the run's own calendar has no session on (a closed date)
+  const closed = makeRun(dir, 'c4', { skills: 'v2', runner: { ...FX.RUNNER, closedDates: ['2023-03-08'] } });
+  assert.throws(() => load(base, closed), e => e.code === 'days' && e.details.unexpected.includes('2023-03-08'));
+  // a recorded day outside the window
+  assert.throws(() => load(base, makeRun(dir, 'c5', { skills: 'v2', daysDone: [...DAYS, '2023-03-13'] })), e => e.code === 'window');
 });
 
 test('refused: arms each consistent with their own calendar but on different days (another pinned data gap): not paired', () => {
@@ -167,30 +170,121 @@ test('another account: the record of a run is another account\'s, or the runs st
   assert.throws(() => RP.loadPair({ baseRunDir: base, candRunDir: cand, window: WINDOW, account: null }), e => e.code === 'account');
 });
 
-test('blown: the flag comes from the run\'s own record (its closed status, its combine log\'s ended attempts); with no record, no blownSource', () => {
+test('blown: dated from the run\'s own record (its closes replayed through the account\'s rules, its combine log); a blown status that nothing dates is refused', () => {
   const dir = tmpDir();
   const base = makeRun(dir, 'b', {});
-  const cand = makeRun(dir, 'c', { skills: 'v2', snapshotStatus: 'blown' });
+  // a close that ends the attempt: dated by the closes, not by the snapshot's last day
+  const cand = makeRun(dir, 'c', { skills: 'v2', gross: [-3100, -30, 25, 10, 55], snapshotStatus: 'blown' });
   const p = load(base, cand);
-  assert.deepStrictEqual(p.cand.days.filter(d => d.blown).map(d => d.day), ['2023-03-10']);
-  assert.deepStrictEqual(p.base.days.filter(d => d.blown), [], 'the baseline\'s record says active');
-  const logged = makeRun(dir, 'e', { skills: 'v3', ended: [{ kind: 'start', attempt: 1, start: '2023-03-06' }, { kind: 'end', attempt: 1, outcome: 'blown', days: ['2023-03-06', '2023-03-07'] }] });
+  assert.deepStrictEqual(p.cand.days.filter(d => d.blown).map(d => d.day), ['2023-03-06']);
+  assert.deepStrictEqual(p.base.days.filter(d => d.blown), []);
+  // blown by the snapshot with no close showing it and no log: the day can't be dated
+  assert.throws(() => load(base, makeRun(dir, 'u', { skills: 'v3', snapshotStatus: 'blown' })), e => e.code === 'blown' && /can't be dated/.test(e.message));
+  // the combine log dates it
+  const logged = makeRun(dir, 'e', { skills: 'v4', ended: [{ kind: 'start', attempt: 1, start: '2023-03-06' }, { kind: 'end', attempt: 1, outcome: 'blown', days: ['2023-03-06', '2023-03-07'] }] });
   assert.deepStrictEqual(load(base, logged).cand.days.filter(d => d.blown).map(d => d.day), ['2023-03-07']);
-  const none = makeRun(dir, 'n', { skills: 'v4', record: null });
-  const q = load(base, none);
-  assert.strictEqual(q.cand.blownSource, undefined, 'a run with no record of its own is never marked as the run\'s record');
-  assert.strictEqual(q.source.reconciled, false);
-  assert.strictEqual(q.base.blownSource, 'run');
+  const dated = makeRun(dir, 'd', { skills: 'v5', snapshotStatus: 'blown', ended: [{ kind: 'end', attempt: 1, outcome: 'blown', days: ['2023-03-09'] }] });
+  assert.deepStrictEqual(load(base, dated).cand.days.filter(d => d.blown).map(d => d.day), ['2023-03-09']);
 });
 
-test('regimes: from the replay\'s own labels when it has them, else unknown (no label); the two runs must agree', () => {
+test('a run with no account profile and no record reads no blown flags and no reconcile; its combine log alone is the run\'s record of blows', () => {
+  const dir = tmpDir();
+  const base = makeRun(dir, 'b', { prop: null, record: null });
+  const none = makeRun(dir, 'n', { skills: 'v4', prop: null, record: null });
+  const q = load(base, none);
+  assert.strictEqual(q.cand.blownSource, undefined, 'a run with no record of its own is never marked as the run\'s record');
+  assert.strictEqual(q.source.reconciled, false, 'nothing was reconciled');
+  const logOnly = makeRun(dir, 'l', { skills: 'v5', prop: null, record: null, ended: [{ kind: 'end', attempt: 1, outcome: 'blown', days: ['2023-03-08'] }] });
+  const r = load(base, logOnly);
+  assert.strictEqual(r.cand.blownSource, 'run');
+  assert.deepStrictEqual(r.cand.days.filter(d => d.blown).map(d => d.day), ['2023-03-08']);
+  assert.strictEqual(r.base.blownSource, undefined);
+  assert.strictEqual(r.source.reconciled, false);
+});
+
+test('the account is the run\'s own: another profile, another account\'s record, a prop run without a record, a record on a run with no profile: refused', () => {
+  const dir = tmpDir();
+  const base = makeRun(dir, 'b', {});
+  // the run traded another profile: it has no acct.json, its own record is other.json
+  const other = makeRun(dir, 'o', { skills: 'v2', accountName: 'other' });
+  assert.throws(() => load(base, other), e => e.code === 'account' && /traded the account profile other/.test(e.message));
+  // a prop run whose record is gone
+  assert.throws(() => load(base, makeRun(dir, 'g', { skills: 'v2', record: null })), e => e.code === 'account' && /no attempt record/.test(e.message));
+  // a stray record of another account beside its own
+  const stray = makeRun(dir, 's', { skills: 'v2' });
+  fs.writeFileSync(path.join(stray, 'combine', 'other.json'), JSON.stringify({ account: 'other', days: [] }));
+  assert.throws(() => load(base, stray), e => e.code === 'account' && /another account/.test(e.message));
+  // a run that declares no profile but holds a record
+  const undeclared = makeRun(dir, 'u', { skills: 'v3', prop: null });
+  assert.throws(() => load(base, undeclared), e => e.code === 'account' && /declares no account profile/.test(e.message));
+});
+
+test('a run of several attempts: the ended attempts\' records (<account>.ended-*.json) and the running one are read together, every day reconciles', () => {
+  const dir = tmpDir();
+  const base = makeRun(dir, 'b', {});
+  const multi = makeRun(dir, 'm', { skills: 'v2', split: 2 });
+  assert.ok(fs.readdirSync(path.join(multi, 'combine')).some(n => n.includes('.ended-')));
+  const p = load(base, multi);
+  assert.strictEqual(p.source.reconciled, true);
+  assert.deepStrictEqual(p.cand.days.map(d => d.net), p.base.days.map(d => d.net));
+  // a day on neither record is still refused
+  const f = path.join(multi, 'combine', 'acct.json');
+  const rec = JSON.parse(fs.readFileSync(f, 'utf8'));
+  rec.days = rec.days.slice(1);
+  fs.writeFileSync(f, JSON.stringify(rec));
+  assert.throws(() => load(base, multi), e => e.code === 'reconcile' && e.details.absent.length === 1);
+});
+
+test('a continuous-combine run steps only its attempts\' days: refused as days, saying so', () => {
+  const dir = tmpDir();
+  const base = makeRun(dir, 'b', {});
+  const stepped = makeRun(dir, 's', { skills: 'v2', daysDone: DAYS.slice(0, 3), ended: [{ kind: 'start', attempt: 1, start: '2023-03-06' }] });
+  assert.throws(() => load(base, stepped), e => e.code === 'days' && e.details.combineRun === true && /continuous-combine run steps only/.test(e.message));
+});
+
+test('the window is exactly the runs\' own calendar span: a narrower or a later window is refused', () => {
+  const { base, cand } = pairOf();
+  assert.throws(() => load(base, cand, { window: { from: '2023-03-06', to: '2023-03-10' } }), e => e.code === 'window' && /whole span/.test(e.message));
+  assert.throws(() => load(base, cand, { window: { from: '2023-03-07', to: '2023-03-11' } }), e => e.code === 'window');
+  assert.throws(() => load(base, cand, { window: { from: '2023-03-06', to: '2023-03-12' } }), e => e.code === 'window');
+});
+
+test('regimes: injected labels are used; the two runs must agree', () => {
   const { base, cand } = pairOf();
   const p = load(base, cand);
-  assert.ok(p.base.days.every(d => d.regime === undefined), 'no bars archive here: the judge reads unknown');
+  assert.ok(p.base.days.every(d => d.regime === undefined), 'no bars archive here: unknown');
   const labels = new Map(DAYS.map((d, i) => [d, i % 2 ? 'high' : 'low']));
   const q = load(base, cand, { deps: { mc: mcFor(), regimes: () => labels } });
   assert.deepStrictEqual(q.base.days.map(d => d.regime), ['low', 'high', 'low', 'high', 'low']);
   refusal(() => load(base, cand, { deps: { mc: mcFor(), regimes: dir => (dir.includes('/cand/') ? new Map([...labels, ['2023-03-08', 'normal']]) : labels) } }), 'regimes');
+});
+
+test('regimes from the run\'s bars archive: the Monte Carlo\'s day regimes, only on a full history of complete days', () => {
+  const dir = tmpDir();
+  const base = makeRun(dir, 'b', {});
+  const cand = makeRun(dir, 'c', { skills: 'v2' });
+  for (const [home, id] of [[base, 'b'], [cand, 'c']]) FX.writeBars(path.join(home, 'replay', id), { from: '2023-01-02', to: '2023-03-11', ranges: { '2023-03-08': 100 } });
+  const p = load(base, cand);
+  // a long calm history, one wide day: labelled high, the days after it low against the wider mean (the history reached the lookback)
+  assert.deepStrictEqual(p.base.days.map(d => d.regime), ['normal', 'normal', 'high', 'low', 'low']);
+  assert.deepStrictEqual(p.cand.days.map(d => d.regime), p.base.days.map(d => d.regime));
+  // too short a history (the first days' "normal" is no read): no label
+  const short = makeRun(dir, 's', { skills: 'v3' });
+  FX.writeBars(path.join(short, 'replay', 's'), { from: '2023-03-01', to: '2023-03-11', ranges: { '2023-03-08': 100 } });
+  const shortBase = makeRun(dir, 't', {});
+  FX.writeBars(path.join(shortBase, 'replay', 't'), { from: '2023-03-01', to: '2023-03-11', ranges: { '2023-03-08': 100 } });
+  assert.ok(load(shortBase, short).base.days.every(d => d.regime === undefined), 'a history shorter than the lookback labels nothing');
+  // partial days are left out of the history and never labelled
+  const part = makeRun(dir, 'p', { skills: 'v4' });
+  FX.writeBars(path.join(part, 'replay', 'p'), { from: '2023-01-02', to: '2023-03-11', ranges: { '2023-03-08': 100 }, partial: ['2023-03-08'] });
+  const partBase = makeRun(dir, 'q', {});
+  FX.writeBars(path.join(partBase, 'replay', 'q'), { from: '2023-01-02', to: '2023-03-11', ranges: { '2023-03-08': 100 }, partial: ['2023-03-08'] });
+  assert.strictEqual(load(partBase, part).base.days.find(d => d.day === '2023-03-08').regime, undefined);
+  // an archive that can't be read is a refusal, never partial labels
+  const broken = makeRun(dir, 'x', { skills: 'v5' });
+  FX.writeBars(path.join(broken, 'replay', 'x'), { from: '2023-01-02', to: '2023-03-11' });
+  fs.writeFileSync(path.join(broken, 'replay', 'x', 'bars-2023-03-01.jsonl.gz'), 'not a gzip');
+  assert.throws(() => load(base, broken), e => e.code === 'regimes' && /archive can't be read/.test(e.message));
 });
 
 test('trend totals: from the report\'s trend-capture.json of both runs; only one run has them: neither carries them', () => {
