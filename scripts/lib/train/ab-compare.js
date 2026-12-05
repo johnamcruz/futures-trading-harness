@@ -398,15 +398,13 @@ function mcRows(r) {
 const na = (measure, why) => ({ measure, n: null, a: null, b: null, diff: null, lo: null, hi: null, verdict: 'N/A', test: why });
 
 /**
- * The comparison of two run dirs (or homes): refused (with what differs) unless their setups pair and their looks
- * allow it; else the rows and the one-line result. deps: { skillUsage(dir), mc(sideA, sideB) } (tests), defaults above.
+ * Two run dirs (or homes) bound for a comparison: both sides read (readSide), and every refusal: an unfinished run, a run with
+ * no setup record or a record that isn't its own, setups that don't pair (compareSetups: the code, the pins, one thing differs),
+ * and a look the ledger doesn't hold (checkLooks). { a, b, setups, looks, refusals }; refusals empty means they pair.
  */
-function compareRuns(dirA, dirB, { metrics = METRICS, field = null, env = process.env, root = null, account = null, deps = {} } = {}) {
-  const unknown = metrics.filter(m => !METRICS.includes(m));
-  if (unknown.length) throw new Error(`--metric: one of ${METRICS.join(', ')}; not ${unknown.join(', ')}`);
+function bindRuns(dirA, dirB, { field = null, env = process.env } = {}) {
   const a = readSide(dirA);
   const b = readSide(dirB);
-  const head = { a: a.runId, b: b.runId };
   const refusals = [];
   for (const s of [a, b]) {
     if (s.manifest.finished !== true) refusals.push(`run ${s.runId} is not finished: compare finished runs`);
@@ -416,6 +414,18 @@ function compareRuns(dirA, dirB, { metrics = METRICS, field = null, env = proces
   const setups = a.setup && b.setup ? compareSetups(a.setup, b.setup, { field }) : { refusals: [], differs: [] };
   const looks = checkLooks(a, b, { env });
   refusals.push(...setups.refusals, ...looks.refusals);
+  return { a, b, setups, looks, refusals };
+}
+
+/**
+ * The comparison of two run dirs (or homes): refused (with what differs) unless their setups pair and their looks
+ * allow it; else the rows and the one-line result. deps: { skillUsage(dir), mc(sideA, sideB) } (tests), defaults above.
+ */
+function compareRuns(dirA, dirB, { metrics = METRICS, field = null, env = process.env, root = null, account = null, deps = {} } = {}) {
+  const unknown = metrics.filter(m => !METRICS.includes(m));
+  if (unknown.length) throw new Error(`--metric: one of ${METRICS.join(', ')}; not ${unknown.join(', ')}`);
+  const { a, b, setups, looks, refusals } = bindRuns(dirA, dirB, { field, env });
+  const head = { a: a.runId, b: b.runId };
   if (refusals.length) return { ...head, refused: true, refusals, differs: setups.differs };
   const rows = [];
   const hidden = 'hidden: a reasoning-fix look hides outcomes';
@@ -466,4 +476,4 @@ function reportText(r) {
   return `${lines.join('\n')}\n`;
 }
 
-module.exports = { SETUP_FILE, PINNED, METRICS, BETTER, WORSE, NONE, setupRecord, recordSetup, compareSetups, readSide, checkLooks, pairedInterval, decisionsByKey, skillRows, compareRuns, reportText };
+module.exports = { SETUP_FILE, PINNED, METRICS, BETTER, WORSE, NONE, setupRecord, recordSetup, compareSetups, readSide, bindRuns, defaultMc, checkLooks, pairedInterval, decisionsByKey, skillRows, compareRuns, reportText };

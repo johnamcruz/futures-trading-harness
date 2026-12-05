@@ -170,6 +170,15 @@ function endDay(s) {
   return n;
 }
 
+/**
+ * endDay for a LIVE attempt (prop-state.js stateFrom, and every replay of a record's closes): `sessions` bounds training and
+ * evaluation attempts, not the firm's, so a timeout is no end: the attempt runs on, with its trailing floor, until it passes or blows.
+ */
+function endDayLive(s) {
+  const n = endDay(s);
+  return n.status === 'timeout' ? { ...n, status: 'active' } : n;
+}
+
 /** Why a new entry isn't allowed now, or null. */
 function entryBlock(s) {
   if (s.status === 'passed') return 'the challenge is passed: protect it, no new entries';
@@ -374,6 +383,6 @@ const sessionsText = m => (m.sessionsLeft > 0 || m.status !== 'active'
   : `${m.sessionsDone} sessions done, past the training length (the attempt runs on until it passes or blows)`);
 
 module.exports = {
-  SIZING_KEYS, MIN_STOP_SLIPPAGE_TICKS, sizingErrors, requireSizing, CONTRACT_MODES, start, applyClose, streakAfter, touches, blow, dailyBreached, endDay, entryBlock, budget, contracts, contractPlan, floorReason, room, summary, attemptFacts, neededOf, toTarget, nearTarget,
+  SIZING_KEYS, MIN_STOP_SLIPPAGE_TICKS, sizingErrors, requireSizing, CONTRACT_MODES, start, applyClose, streakAfter, touches, blow, dailyBreached, endDay, endDayLive, entryBlock, budget, contracts, contractPlan, floorReason, room, summary, attemptFacts, neededOf, toTarget, nearTarget,
   profit, cushion, sessionsLeft, profitNeeded, sessionsText,
 };

@@ -246,8 +246,7 @@ function drawPracticeStates(stream, { account, sizing = null, contracts = 'auto'
 function drawState(account, st) {
   let cs = combine.start(account);
   for (const pnl of st.days) {
-    cs = combine.endDay({ ...cs, balance: r2(cs.balance + pnl), dayPnl: pnl });
-    if (cs.status === 'timeout') cs = { ...cs, status: 'active' };
+    cs = combine.endDayLive({ ...cs, balance: r2(cs.balance + pnl), dayPnl: pnl });
   }
   return { ...cs, balance: st.balance, peak: Math.max(cs.peak, st.peak), dayPnl: st.dayPnl, lossStreak: st.lossStreak };
 }
