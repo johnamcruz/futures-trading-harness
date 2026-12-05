@@ -43,7 +43,7 @@ const FTH_ENV = [
   'FTH_ROLE_SKILLS',
 ];
 // The read-only (or append-only) scripts the skills tell an autonomous run to use.
-const HARNESS_SCRIPTS = ['strategies.js', 'market-snapshot.js', 'mtf.js', 'blackouts.js', 'bars.js', 'reconcile.js', 'lessons.js'];
+const HARNESS_SCRIPTS = ['strategies.js', 'market-snapshot.js', 'mtf.js', 'blackouts.js', 'bars.js', 'reconcile.js']; // lessons.js is a person's view (the reviewers' full text), never a trading run's
 
 // The gateway starts the server named in the broker config, so switching brokers is a config change.
 function gatewayArgs(root) {

@@ -458,7 +458,7 @@
   "scripts/lib/trading/fvg-frames.js": 2,
   "scripts/lib/trading/harness-now.js": 1,
   "scripts/lib/trading/indicators.js": 3,
-  "scripts/lib/trading/instincts.js": 16,
+  "scripts/lib/trading/instincts.js": 13,
   "scripts/lib/trading/lifecycle-gate.js": 1,
   "scripts/lib/trading/look-ahead.js": 1,
   "scripts/lib/trading/market-features.js": 2,

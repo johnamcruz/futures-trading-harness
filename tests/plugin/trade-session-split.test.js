@@ -350,6 +350,9 @@ const LATE = [
   { from: "**The priority order** (the `strategy-library` skill, \"The priority order\"): the rule for every setup, a policy verdict too.",
     to: "**The priority order** (the `strategy-library` skill, \"The priority order\"): the rule for every setup, a policy ceiling too.",
     reason: REASON_RM_VERDICT },
+  { from: "Flat after a successful reply (the broker reports the entry closed or not filled): journal its review with the broker's message: `result:nofill` only when nothing shows the order filled.",
+    to: "Flat after a successful reply (the broker reports the entry closed or not filled): journal its review (tags and the broker's message, no prose of your own): `result:nofill` only when nothing shows the order filled.",
+    reason: "fix/reviewer-knows-the-runners-exit: the head journals the structured fields and the broker's own words, no prose for the reviewer to learn from" },
 ];
 const LATE_STALE = (() => {
   const r = withLate(ALLOWED, LATE, units(require('fs').readFileSync(require('path').join(__dirname, '..', '..', BEFORE), 'utf8')));
@@ -426,306 +429,25 @@ test('trade-session split: trade-plan is step 4 byte for byte (tests/plugin/harn
 });
 
 // The head trader's reading per cycle, by path: workspace/AGENTS.md (its skill index), the skills it loads every cycle
-// (the order gate's REQUIRED_FOR_ENTRY with the trade-session core, trader-process, htf-to-ltf, autonomous-trading) and
-// the pieces the path reads. Before the split (main at 6ef8cd4c, batch B merged with its descriptions shortened):
-// AGENTS.md was 24466 bytes (27240 at batch B's head) and trade-session the fixture. The skills common to both sides
-// are read from the tree, so they cancel; in index mode the head trader's situational skills are the same on both
-// sides too, so each path's budget holds in both modes.
-const OLD_AGENTS_MD = 24466;
-// Raised pins (each by only the bytes its line needs): leftover-orders' [cancel-protection] line for a fill reported
-// late: the skill file grew 1272 -> 1427 bytes (+155); the budget's +154 (88394 -> 88548) is the measured need of the
-// worst path; owner-approved: improves context. Plus 130 for prepare-ahead's catalog line in AGENTS.md (PR C): raised
-// under the owner's standing rule (raise a skill size cap or pin when it improves context; never cut context to fit),
-// by only the measured need of the worst path (88669 -> 88799), no more. The skill itself is looked up by prepare
-// ahead's runs only and is on no list. Plus 1625 for day-context's Day so far and RTH volatility reads (feat/day-so-far,
-// the same rule): the skill file grew 1471 -> 3096 bytes, on every path that reads it (the worst path's 90424).
-// Plus 336 for trade-session step 3's STATE line (feat/state-read): the head trader's closed-form market-state read,
-// recorded and scored against the briefing's labels (trading/state-read.js), the measured need of the worst path, raised
-// under the same standing rule; the skill file grew 8624 -> 8960 bytes. Plus 382 for the line's place and its class word
-// (feat/class-word, same rule: the PLAN's last line, every PLAN, an open trade's too, and the model's own present read in
-// closed words, `class` and `cites`, recorded by equality, never scored; 8960 -> 9342 bytes, `none` for no supporting name included), the measured need of
-// the worst path (+382). Plus 916 for the decision following that read (feat/decision-follows-state, same rule, the owner's
-// approval of skill edits for it: taught, no code decides from it): trade-session 9342 -> 10167 (+825: read first, written
-// last, the head trader's own, the class follows the 4h and 1h, a take on its side, compose_check first, then chop, unclear or
-// an unsupported trend class a pass; Compose first names it) and the always-on decision rule's sentence in AGENTS.md (+114),
-// the measured need of the worst path (+939; trader-process and htf-to-ltf are common to both sides).
-// Plus 843 for feat/pullback-concept (same rule, owner-approved 2026-11-14): trade-session's class sentence names a 15m
-// `transition` beside its pullback and range, never chop or unclear for it (frames disagree too), its read chain for the
-// PLAN's 4 Setup line, the 15m turn and the late 15m BOS while a `Pullback` line is printed, and the always-on decision
-// rule's compose bullet in AGENTS.md scopes the entry timing (unless a `Pullback` line is printed), and the class rule's
-// range is not chop (the owner: chop is the movement's quality, range its geometry); htf-to-ltf and trader-process are
-// common to both sides.
-// Plus 1823 for feat/chop-read (same rule, owner-approved 2026-11-14): trade-session's class rule names the owner's chop
-// (repeated CHoCH both ways with rotational or many VWAP crosses, never one fact, aligned days too), the action (chop: sit
-// out; a lower-timeframe range inside the 4h + 1h trend: setups at the edge the side's way), the pause inside a Pullback
-// never chop (its 3m CHoCH against then back the watch; open defined: printed, not given back past its origin; round 5: the printed Class side line names the trend class, the rule reordered with no else chain, the pause gives the class, a rejection inside the zone is the reaction; round 6: the Class side line's provenance, the pause gives the class bullets' class; round 7: chop first, rotational is the printed word, the watch ends at the first 3m BOS or CISD, the live strong 15m CISD is the turn; day-context's printed word; round 8: the Class side line as the one source), and two worked examples (4h range, 1h up, smooth: unclear; close
-// to the level: enter); htf-to-ltf is common to both sides.
-// The Market state redesign (feat/chop-read, PREREG addendum 14) replaced the class rule's bullets with the state table:
-// the chop-read term falls 1823 -> 1621, the measured need of the worst path.
-// Round 15 (PREREG addendum 15, same rule): the table's forming row, the chop row's current 15m BOS and the strong 15m CISD
-// in the read chain and the setup sentence (+138, the measured need of the worst path).
-// Round 19 (PREREG addendum 25, same rule): the 15m frame read feeds the setup, not the class (q118), the 3m CISD is the
-// pullback entry as a 3m BOS is and the read chain's worked entry shows it (q102), and setup-judgment's regime is a read,
-// not the class (+146, the measured need of the worst path).
-// Round 20 (PREREG addendum 28, same rule): the setup rows for the layers' state words (range, in the up leg, transition)
-// and chop's end with displacement (+144, the measured need of the worst path).
-// feat/displacement (same rule): the `displacement` skill's index line in workspace/AGENTS.md, the head trader's catalog
-// (+202, the measured need of the worst path; the skill itself is looked up, never on the per-cycle load).
-// feat/p1-mtf-entries (the coordinator's decision 5, the one catalog line accepted): the `mtf-entry` skill's index line in
-// workspace/AGENTS.md (+188, the measured need: the line and its newline; the skill itself is embedded only in an MTF entry arm).
-// feat/gex-regime: the `gex-regime` catalog line in workspace/AGENTS.md (181 bytes with its newline; +179 is the measured
-// minimum, the worst path had 2 bytes left); the skill is read only in a cycle whose prompt prints the code's gamma line (a lookup), never embedded.
-// feat/order-flow-skill layer D (owner-approved: improves context): the `flow-reading` catalog line in workspace/AGENTS.md and trade-session's flow-in-the-decision paragraph (+636, the measured need of the worst path).
-// fix/day-character-one-vocabulary (owner rule: raise a pin when it improves context; +190 is the measured need of the worst path):
-// the READ Day slot's "opening type if printed", day-context's open-drive cue either way, "never your reading of the number" and the RTH
-// VWAP cross gloss, net of the bytes that branch cut from day-context's other sentences.
-// fix/read-lean-no-side (merged on #389, owner-approved: improves context): the READ's one-line Lean form for Bias `<side> only` / `no side` (+150 in trade-session, measured on main 7752d6cb6+#389).
-// feat/day-character-from-the-word (owner rule: raise a pin when it improves context; +292 is the measured need of the worst path): day-context's
-// `directional up|down` bullet says the printed word is the day's character from 10:15 and when it drops (+300), net of the example's "(a description, not a forecast)" (-8 on the file; +292 measured).
-// feat/head-sees-its-last-read (merged on #391, owner-approved: improves context): the carried read's trade-session text, +288 on the file, +253 on the worst path (#390 left 35 bytes of slack); measured.
-// feat/no-one-sided-call-on-weak-word (merged on #392, owner-approved: improves context): day-context's too early / rotational / mixed / 10:00-10:15 text, +318 on the file and on the worst path; measured.
-const RAISED = 154 + 130 + 1625 + 336 + 382 + 939 + 843 + 1621 + 138 + 146 + 144 + 202 + 188 + 179 + 636 + 1757 + 190 + 150 + 292 + 253 + 318;
-const EVERY_CYCLE = ['multi-timeframe-analysis', 'strategy-library', 'strategy-scan', 'strategy-gate-checks', 'trader-process', 'htf-to-ltf', 'autonomous-trading'];
-const PATHS = {
-  'full cycle, no candidate': ['role-round', 'setup-judgment', 'day-context'],
-  'lean cycle': ['lean-cycle'],
-  'managing a position': ['manage-position'],
-  'worst entry': ['leftover-orders', 'role-round', 'setup-judgment', 'day-context', 'trade-plan', 'entry-outcome'],
-};
-const bytes = rel => fs.statSync(path.join(ROOT, rel)).size;
+// and the pieces the path reads (prompt-budget.js PATHS). No path's size is pinned here: tests/plugin/prompt-budget.test.js
+// caps each over the base branch's.
+const PATHS = require('../../scripts/lib/prompt-budget').PATHS;
 
-test('trade-session split: no head-trader path reads more than the base\'s every-cycle load', () => {
-  const common = EVERY_CYCLE.reduce((n, s) => n + bytes(`skills/${s}/SKILL.md`), 0);
-  const before = OLD_AGENTS_MD + RAISED + bytes(BEFORE) + common;
-  const table = Object.entries(PATHS).map(([name, pieces]) => {
-    const now = bytes('workspace/AGENTS.md') + bytes('skills/trade-session/SKILL.md') + common + pieces.reduce((n, s) => n + bytes(`skills/${s}/SKILL.md`), 0);
-    return { name, now, before };
-  });
-  for (const r of table) assert.ok(r.now <= r.before, `${r.name}: ${r.now} bytes, over the base's ${r.before}`);
+test('trade-session split: the worst head-trader path is the entry path, and AGENTS.md lists every piece', () => {
+  const B = require('../../scripts/lib/prompt-budget');
+  const m = B.measure(ROOT);
+  // The paths' pieces are the split's pieces, no more and no fewer.
+  assert.deepStrictEqual([...new Set(Object.values(PATHS).flat())].sort(), [...PIECES].sort());
+  const table = Object.keys(PATHS).map(name => ({ name, now: m[`path/${name}`] }));
   // The worst path is the largest: every piece but the lean cycle's and an open position's.
   assert.strictEqual(table.reduce((a, b) => (b.now > a.now ? b : a)).name, 'worst entry');
   // AGENTS.md lists every piece (its index line is how the head trader finds one).
   for (const s of [...PIECES, 'gate-refusals-skills']) assert.match(read('workspace/AGENTS.md'), new RegExp(`^- \`${s}\` \\(skills/${s}/SKILL\\.md\\): Use `, 'm'), s);
 });
 
-// Each role's generated prompt (opencode's, the only adapter that embeds skills) in bytes, at main 6ef8cd4c (batch B
-// merged; each at most batch B's own but risk-manager and trend-momentum-analyst in full mode, which main's merge
-// review grew by 6 bytes); the risk manager lowered since (its order pieces indexed or dropped, its situational
-// skills in its core: perf/replay-fixes); then raised by the owner-approved prop rules (feat/prop-portfolio-missing: the loss
-// streak stop, the exit modes and pacing in prop-challenge-pacing, position-sizing and gate-refusals-limits: +1526 bytes each
-// mode; strategy-researcher +141, strategy-authoring's policy exit modes); then +433 bytes each mode for the risk manager
-// on merging feat/prop-mc-model (#196, owner-approved) with it: prop-challenge-pacing's reading of the attempt line's facts
-// to stand down before the gate refuses (the session's losing streak among them), both sides' text kept; then +577 bytes
-// each mode for the risk manager (feat/practice-account-states, owner-approved): prop-challenge-pacing's counts carried
-// from before the first cycle and its judgment from the attempt line (near the floor, after a loss, near the target).
-// Then tightened to the exact sizes when the skills were matched to the code (fix/skills-match-code): every role shrank.
-// Then tightened again with the soft reads made reads in the count (fix/confluence-not-vetoes): every role shrank or held.
-// Then the analysts' reports as reads for or against, never advice, and the count's context with its evidence: +85 to
-// +146 bytes for the three analysts, +38 for the risk manager (the owner's OK while performance holds).
-// Then the count of independent categories (the owner's duplicated-evidence principle), its wording tightened: every role
-// shrank or held against that.
-// Then the pullback neutral in the count and the margin's size (full at 2+, half at 1): the risk manager +140, the
-// market-structure analyst +28 (htf-to-ltf), under main's pins (the owner's OK while performance holds).
-// Then a valid setup is the trade (the owner, 2026-10-21), the against setting its size: the risk manager +303 and the
-// analysts +51 to +60 (trader-process's decision line; the owner's OK while performance holds).
-// Then compose first (the plan, never the model, works out R:R), its wording tightened: every role shrank or held but the
-// strategy researcher (+2, strategy-library's R:R line).
-// Then decisive is a 1h CHoCH against (a 15m swing broken is serious, a sweep a read for) and the briefing's Standard plan
-// line is named: the risk manager +211 (confluence-counting; the owner's OK while performance holds).
-// Then the gate's [prop-account-attempt] refusal (feat/prop-account-marker, owner-approved 2026-10-22): the risk manager's
-// prompt +454 bytes each mode (its row in gate-refusals-limits; 90222 and 76099 on main), the pin +432 (22 bytes of its
-// slack absorbed).
-// Then phase 2's report format and its size (fix/phase2-verdict-format, owner-approved 2026-10-22): the risk manager
-// +995 each mode over main's 90676 and 76553 (its agent's format rules, headings included, the phrasings that read as a
-// veto, a Size line in the example and the cut rule, approve the smaller size; gate-refusals-cycle's new [phase2-size]
-// row), so a looser model's APPROVE isn't read as a veto and no entry exceeds the size phase 2 approved; trader-process's
-// step-8 line, now take or pass first, shrank every role it is embedded in. With #258, the risk manager +1449 over 90222.
-// Then the prop sizing floor and the size translation (feat/prop-min-contracts, owner-approved 2026-10-23), against
-// main's prompts: the risk manager +1027 each mode (gate-refusals-limits' [min-contracts] row; position-sizing's sentence
-// that the size stated in an attempt is a suggestion translated at entry, and its half; the agent's translated size to
-// approve, half its cut, under min_contracts a VETO), the market-structure, trend-momentum analysts and the strategy
-// researcher +96 (strategy-library's half in an attempt); every other role unchanged.
-// Then the compression setup (feat/compression, the owner's "Create this new compression skill and let's use it",
-// 2026-10-24): the market-structure analyst carries it in its index (looked up as needed in index mode, one line there:
-// +286 with its load sentence and its step-3 pointer; embedded in full mode: +3630), candle-reading's displacement line
-// and inside-bar stack held to its size (trimmed to fit), breakout's pointer within those; the risk manager +64 each mode
-// (invalidation's box stop source, the one home of stops); every other role unchanged or
-// shrank a few bytes.
-// Then the bracket rule (fix/orphan-orders, the owner's "always manage risk using stop loss brackets and adjust it
-// accordingly using modify order", 2026-10-26): the trade-executor +525 each mode (gate-refusals-positions'
-// [bracket-leg] and [bracket-only] rows); every other role unchanged.
-// Then the reaction at a level (feat/sweep-candle-control, owner-approved 2026-10-31: "This will provide useful context.
-// Not used in isolation for decision"): bar-briefing's field list names each relation's `reaction` and `confirmed`
-// (+270 in every role that embeds it); the market-structure analyst +3529 in full mode over main's 88956 (that, and
-// candle-reading's reaction section, rejection's and breakout's reaction pointers, embedded there, with the owner's "understand the context at that particular time" line; the pin +2307; +91 of it the owner rule "higher timeframe is stronger confirmation over lower timeframe"; then 92506, owner: rejection relies on candle-reading; the side is the candle's (q30): candle-reading's side rule, rejection's and breakout's own reads now a pointer to it, net +21; then 92524, owner: no bare rejection (plain is no rejection read); sweeps need candle-reading too: candle-reading's plain line, +18; then 92715, owner: q30 side confusion; side rule first: the side rule first, the `rejected` relation only the fact, +191), the
-// volume-liquidity analyst +270 each mode over main's 48336 and 32968 (the pins +111 and +263); every other role within
-// its pin. Then fix/trail-swing-side-capture on it (the owner's 2026-10-30 decision: the setup is the entry): breakout's
-// retest-entry evidence, htf-to-ltf's next-3m-bar line, and no skill left saying the next 3m close times the entry ("on
-// the next 3m bar"): the market-structure analyst +25 in full mode (92740), the volume-liquidity analyst +18 each mode
-// (trader-process's step-6 line: 48624 and 33256); every other role within its pin.
-// Then the owner's 2026-10-31 wording (the entry is a limit at the last close when you compose, filled within valid_bars;
-// the examples' entries at that limit; cisd's OTE is support, never a wait): the market-structure analyst +216 in full
-// mode (92956); then 92960 (review: cisd's and candle-reading's examples enter at the setup's close, top-down-entry's
-// compose says its cycle; +4); every other role within its pin.
-// Then 93989 (fix/quiz-side-doji, owner: q29/q30/q33 answered correctly): candle-reading's side never from the bias, the
-// briefing's side, a stall decides nothing, the four side and trend-rule cases, a paired side example (+1029); every other role within its pin.
-// Then feat/stable-first-prompt (owner rule: raise a pin when it improves context): gate-refusals' [phase1-cache] row, the
-// gateway's refusal of a cached phase 1 its reads no longer match: the row costs 182 bytes, and the trade-executor's prompt
-// sat 4 under its pins, so they move +178 each mode (30670, 30659); every other role within its pin.
-// Then feat/sweep-volume-facts (owner rule: raise a pin when it improves context): breakout-vs-fakeout names `wickShare` and its
-// measured evidence: full mode only, the market-structure analyst +391 (94380); every other role within its pin.
-// Then feat/day-so-far (owner rule: raise a pin when it improves context; the day so far was never stated by code):
-// bar-briefing's Day so far paragraph, +455 bytes in every role that embeds it: full mode the market-structure analyst
-// 94835 (the pin +455), the risk manager 93175 (+413), the trend-momentum analyst 54847 (+307), the volume-liquidity
-// analyst 49079 (+455); index mode the market-structure analyst 43263 (+88), the risk manager 79063 (+424), the
-// trend-momentum analyst 40457 (+434), the volume-liquidity analyst 33711 (+455); every other role unchanged.
-// Then feat/pullback-read (owner rule: raise a pin when it improves context; a flat cycle had no computed pullback facts):
-// bar-briefing's Pullback line paragraph (+454 bytes in every role that embeds it) and pullback-vs-reversal's rows naming
-// the line (+279, full mode, the two analysts that embed it): full mode the market-structure analyst +733 (95113), the
-// trend-momentum analyst +733 (55125, the pin +585), the risk manager +454 (93174, the pin +412), the volume-liquidity
-// analyst +454 (49078); index mode +454 each (the market-structure analyst 43262, the pin +87; the risk manager 79062, the
-// pin +423; the trend-momentum analyst 40456, the pin +433; the volume-liquidity analyst 33710); every other role unchanged.
-// Then the owner's review of it: the paragraph says a leg given back past its origin or under the ATR floor shows no
-// depth, and that a missing volume or range phrase means not computable (+55 in every role that embeds bar-briefing).
-// Then its review: no line in the ~30 min before a top's 15m swing confirms (absence is no read), a swing is broken by a
-// close since the extreme, the bars counted since the extreme, the volume ratio not time-of-day adjusted (+124 each).
-// Then pullback-vs-reversal's Swing row names each source's rule (the line: closes since the extreme; htfLevels: since
-// the swing formed): +52, full mode, the two analysts that embed it (95344, 55356).
-// Then fix/standdown-basis (owner rule: raise a pin when it improves context): strategy-library's step 1 says what a
-// phase-1 stand-down rests on (the account's facts and the stops on them, never a lesson: a replay vetoed 42 times on
-// one), +483 bytes in every role that carries strategy-library, both modes: the market-structure analyst 94380 -> 94863
-// full (base 94380), 43175 -> 43291 index (base 42808); the risk manager 92762 -> 93203 (base 92720), 78639 -> 79091
-// (base 78608); the trend-momentum analyst 54540 -> 54875 (base 54392), 40023 -> 40485 (base 40002); the strategy researcher 25650 -> 25728 both
-// modes (base 25245); every other role within its pin.
-// Then feat/class-word (owner rule: raise a pin when it improves context; the STATE line lived in prose and was written on
-// few cycles, and it gains the model's own present read in closed words): trader-process's PLAN template and example end
-// with the STATE line, `class` and `cites` included, and one sentence says it is the head trader's, +321 in every role
-// that embeds it, both modes (news-calendar-analyst +306 over its pin, which had 15 bytes of slack); every other role within its pin.
-// Then feat/decision-follows-state (same rule, the owner's approval of skill edits for it): trader-process says the head
-// trader's own STATE read can end a plan (its step 8, the opening bullet, the scorecard line), +250 in every role that embeds
-// it, both modes (+318 after review round 2: the scorecard line says what the scorecard records); htf-to-ltf points from the side rule (main's text) to it and says the briefing's Bias/Trend rule lines are the gate's floor, +396 (the market-structure analyst); the risk manager's phase 2
-// says it checks what its file lists, never the STATE line, +211; every other role unchanged.
-// Then feat/pullback-concept (same rule, owner-approved 2026-11-14): pullback-vs-reversal's pullback to a broken level
-// (2979 -> 9518 bytes: the sequence, BOS or CISD confirms and CHoCH or CISD warns, the displacement and fib depth, its 3m entry, the deep case, close to the picture a read, the examples; full mode, the
-// two analysts that embed it), htf-to-ltf's head core (+593, the market-structure analyst), candle-reading's unlabeled names
-// (+205, full mode, the market-structure analyst), the pullback scope pointers in trader-process, bos-vs-choch, breakout,
-// confluence-counting, cisd and the decision rule (every role that embeds them): the market-structure analyst 97317 ->
-// 105053 full, 45414 -> 46207 index; the trend-momentum analyst 56933 -> 63594 full, 42212 -> 42334 index; the risk
-// manager 95141 -> 95294 full, 81029 -> 81182 index; the news-calendar and volume-liquidity analysts +62 both modes;
-// every other role within its pin.
-// Then feat/chop-read (same rule, owner-approved 2026-11-14): trend-vs-range's chop definition and chop is not range
-// (+1666, the two analysts that embed it), bos-vs-choch's core rule, pullback-vs-reversal's pause vs chop, cisd's transition
-// unclear, htf-to-ltf's class sentence, vwap-volume-profile's range-day edge (+108): the market-structure analyst 105053 ->
-// 107114 full, 46207 -> 46376 index; the trend-momentum analyst 63594 -> 65664 full, 42334 -> 42514 index; the
-// volume-liquidity analyst 50413 -> 50521 full, 35045 -> 35153 index; every other role within its pin.
-// Then the Market state redesign (feat/chop-read, PREREG addendum 14), at the measured need: bos-vs-choch's labelling rule
-// and the owner's trending and chop definitions in trend-vs-range, the class sentences that named the dropped rule now
-// pointing to the Market state line: the market-structure analyst 107114 -> 107352 full, 46376 -> 46370 index; the
-// trend-momentum analyst 65664 -> 66039 full, 42514 -> 42645 index; the trade reviewer 9454 -> 9400 both modes (with the
-// owner's 15m CHoCH back as a 15m turn in pullback-vs-reversal step 4 and the 3m pair's chop reading in bos-vs-choch).
-// Then round 15 (PREREG addendum 15, same rule), at the measured need: bos-vs-choch's protected swing line, its fields and
-// the current 15m BOS, pullback-vs-reversal's and htf-to-ltf's strong 15m CISD: the market-structure analyst 107352 ->
-// 107830 full (with pvr's Depth row clause, Fable round 16), 46370 -> 46657 index; the trend-momentum analyst 66039 ->
-// 66510 full, 42645 -> 42925 index.
-// Then round 17 (one authority for the class word), at the measured need: bos-vs-choch's line that a BOS keeps its label
-// after its protected swing breaks (+96 in each role that embeds it in index mode; its CHoCH-pair sentence now points to the
-// line), trend-vs-range's and pullback-vs-reversal's class sentences replaced by pointers: the market-structure analyst
-// 107830 -> 107817 full, 46657 -> 46753 index; the trend-momentum analyst 66510 -> 66501 full, 42925 -> 43021 index.
-// Then round 18 (the line prints the class), at the measured need: htf-to-ltf's side rule says it decides the side only and
-// its no-Pullback 15m break far past value is late (q119, q92): the market-structure analyst 107817 -> 107925 full,
-// 46753 -> 46864 index; every other role falls or stays.
-// Then round 20 (the owner's three layers in bos-vs-choch, his chop checklist, behavioral list and classes in
-// trend-vs-range, one home each), at the measured need: the market-structure analyst 107925 -> 110333 full, 46864 -> 47963
-// index; the trend-momentum analyst 66501 -> 68877 full, 43021 -> 44094 index; every other role falls or stays.
-// Then the follow-up to #340 (round 20c: a CHoCH then BOS confirms a transition, a reversal only through the protected
-// level, in bos-vs-choch and trend-vs-range), at the measured need: the market-structure analyst 110333 -> 110750 full,
-// 47963 -> 48148 index; the trend-momentum analyst 68877 -> 69294 full, 44094 -> 44279 index; every other role falls or stays.
-// Then feat/displacement (the owner's one strength rule for BOS, CHoCH, CISD and the invalidating close: the `displacement`
-// skill in the two analysts' index, embedded in full mode, one index line otherwise; bos-vs-choch's Fields name the last
-// break's `quality` and the 15m last break's `protected`), at the measured need: the market-structure analyst 110750 ->
-// 118394 full, 48148 -> 48429 index; the trend-momentum analyst 69294 -> 77016 full, 44279 -> 44560 index; every other
-// role falls or stays.
-// Then the entry/exit PR (feat/entry-exit, the measured need): gate-refusals-positions' [modify-stop] row (the hook's new
-// tighten-only refusal of a model's stop move), the trade-executor 30670 -> 30768 full, 30659 -> 30757 index.
-// Then swing-holds (fix/protected-status: bos-vs-choch's two broken-word lines, the failed break and the new protected
-// swing, the measured need, +324 bytes): the market-structure analyst 118394 -> 118718 full, 48429 -> 48753 index; the
-// trend-momentum analyst 77016 -> 77340 full, 44560 -> 44884 index; every other role falls or stays.
-// After its review (owner-approved 2026-11-17: bos-vs-choch's closed-back line in every state, trend-vs-range's chop example
-// in the new form): the market-structure analyst 118718 -> 118837 full, 48753 -> 48815 index; the trend-momentum analyst
-// 77340 -> 77459 full, 44884 -> 44946 index.
-// Then feat/mtf-structure (raised with the owner's approval, 2026-11-17, at the measured need: bos-vs-choch's
-// "Multi-timeframe structure" section, +3104 bytes, where it is embedded; bar-briefing's `MTF structure` paragraph, +583,
-// in every role that embeds bar-briefing; pullback-vs-reversal's pointer, +103): the market-structure analyst 118837 ->
-// 122627 full, 48815 -> 52502 index; the trend-momentum analyst 77459 -> 81249 full, 44946 -> 48633 index; the
-// risk-manager 95294 -> 95855 full, 81182 -> 81743 index; the volume-liquidity analyst 50521 -> 51082 full, 35153 -> 35714
-// index; every other role stays. Then SPEC v3 (owner-approved 2026-11-18, at the measured need: bos-vs-choch's v3 bullets,
-// +1185, where it is embedded; bar-briefing's pullback-phrase clause, +73, in every role that embeds bar-briefing): the
-// market-structure analyst 122627 -> 123885 full, 52502 -> 53760 index; the trend-momentum analyst 81249 -> 82507 full,
-// 48633 -> 49891 index; the risk-manager 95855 -> 95928 full, 81743 -> 81816 index; the volume-liquidity analyst 51082 ->
-// 51155 full, 35714 -> 35787 index. Then SPEC v4 (owner-approved 2026-11-18, at the measured need: bar-briefing's four
-// reading rules and the below line's frame named, +665, in every role that embeds bar-briefing; bos-vs-choch's Above bullet
-// removed and the frame named, -209, where it is embedded): the market-structure analyst 123885 -> 124341 full, 53760 ->
-// 54216 index; the trend-momentum analyst 82507 -> 82963 full, 49891 -> 50347 index; the risk-manager 95928 -> 96593 full,
-// 81816 -> 82481 index; the volume-liquidity analyst 51155 -> 51820 full, 35787 -> 36452 index.
-// Then the order-flow repair (feat/order-flow-readable, at the measured need: broker-bar-fields on the volume analyst's index, which
-// full mode embeds in full, +3704 bytes; absorption's flow reading-order item (full mode only: it is indexed otherwise);
-// confluence-counting's delta only with its meaning printed, +64 in every role that embeds it): the volume-liquidity analyst 51820 -> 55384 full, 36452 -> 36556
-// index; the risk-manager 96593 -> 96657 full, 82481 -> 82545 index.
-// Then the review fixes (feat/order-flow-readable): the evidence sentences (broker-bar-fields, absorption, the confluence row) say what was
-// measured, and cisd and fib-retracement say absorption counts with the setup, never alone: the risk manager 96657 -> 96661 full, 82545 -> 82549
-// index; the volume analyst 55384 -> 55618 full (index unchanged); the market-structure analyst unchanged (the cisd and fib-retracement edits are byte-neutral).
-// Then the review's one phrase for the vote ("one participation vote, never decisive" in confluence-counting, absorption, broker-bar-fields) and absorption's evidence line: the risk manager
-// 96661 -> 96678 full, 82549 -> 82566 index (the confluence row, +17); the volume analyst 55618 -> 55640 full (index unchanged).
-// Then feat/context-skills (owner-approved 2026-11-26: the harness must know the context it reads): daily-bias's one line that who is aggressive may back the bias,
-// levels-and-reactions' first touch or a later one, vwap-volume-profile's 80% rule at the measured 45%, its not-shown node line and moving-session line, absorption's who-is-aggressive read,
-// broker-bar-fields' one line: the market-structure analyst 124295 measured on main (the pin held 46 bytes of slack at 124341) -> 124441 full (index unchanged); the volume analyst 55640 -> 56866 full, 36556 -> 37048 index.
-// Then feat/level-state-flow-values (owner-approved 2026-11-28): broker-bar-fields' one line that a Level line's values are its probe bar's,
-// read with the Broker bar fields line's words: the volume analyst 56866 -> 56945 full (+79, the measured need; index unchanged).
-// Then owner-approved 2026-11-28 (Level line states), measured: levels-and-reactions' Level lines bullet (+177 embedded) and
-// broker-bar-fields' sentence shortened to 77 bytes: the market-structure analyst 124441 -> 124615 full (124438 measured before
-// it), the volume analyst 56945 -> 57120 full; index unchanged.
-// Then feat/log-confluence-votes (owner-approved 2026-11-28 (six-votes line), measured on main ac1c5b81a: trader-process step 5 names the six votes, +99 bytes in every role embedding it,
-// confluence-counting's line -16 in the risk manager's; each pin set to the measured size: the trend analyst held 38 bytes of slack, +61, the market-structure analyst 3, +96, the risk manager +83).
-// Merged with main f9ae09d96 (both owner-approved 2026-11-28 at the measured size; measured on the merged tree, the sum of
-// both): the market-structure analyst 124615 + 99 = 124714 full, the volume analyst 57120 + 99 = 57219 full; the rest as the
-// six-votes line set them (its index pins unchanged by the Level lines).
-// Then fix/context-quiz-misses (owner-approved 2026-11-28, the context quiz q10), measured: htf-to-ltf's no-Pullback-line entry: the market-structure analyst 124714 -> 124885 full (+171),
-// 54312 -> 54486 index (+174); the rest unchanged.
-// Then fix/risk-manager-verdict-wording (owner-approved 2026-11-29: a policy's sizing call is its ceiling), every changed role
-// lowered to its measured size: full market-structure 124885 -> 124824, news 10967 -> 10959, risk manager 96761 -> 96715,
-// researcher 25728 -> 25726, trend 83024 -> 82960, volume 57219 -> 57211; index market-structure 54486 -> 54476, news
-// 10967 -> 10959, risk manager 82649 -> 82603, researcher 25728 -> 25726, trend 50446 -> 50436, volume 37147 -> 37139.
-// Then its review's wording ("a limit", "the policy's"), lowered again to the measured size: full market-structure 124824 -> 124823,
-// risk manager 96715 -> 96713, trend 82960 -> 82959; index risk manager 82603 -> 82601.
-// feat/flow-read (owner-approved 2026-12-01): the broker-bar-fields skill teaches the order-flow reading order (session, entry candle,
-// swings, point of most volume): volume analyst, full mode only, 57211 -> 58567 (+1356, measured: the skill's reading order and the session-profile entry read). Index mode 37139 -> 37288 (+149: the levels-and-reactions
-// Level lines bullet, the POC's states). The head trader's paths are unchanged.
-// feat/order-flow-skill layer D (owner-approved: improves context; one skill holds all order-flow knowledge, measured on main 6a2e11acc): the new flow-reading skill
-// is embedded in the volume analyst's prompt (role-skills) and broker-bar-fields shrinks to its generic mechanism: volume analyst 58567 -> 62794 full (+4227, pin +4227 over the
-// pin's 58567), 37288 -> 45878 index (+8590: in index mode broker-bar-fields was only an index line); the confluence-counting row and absorption's trimmed flow sections leave every
-// other role within its pin.
-// feat/order-flow-skill layer E (owner-approved: improves context): the Session path line in flow-reading (where it is carried, the running value's slope): volume analyst +331 (62794 -> 63125 full, 45878 -> 46209 index); every other role unchanged.
-// feat/order-flow-skill layer H (owner-approved: improves context): flow-reading composed (footprint, delta divergence and flip, the procedure, four worked examples), reworded as hint, confirm or weaken, and the analyst reads the latest closed bar in its order: volume analyst 63125 -> 65895 full (+2770), 46209 -> 48979 index (+2770); every other role unchanged.
-// feat/order-flow-skill re-review fixes (owner-approved: improves context): the reading order's header says it never moves a stop or sizes a trade and the broker-words wording: volume analyst 65895 -> 66131 full (+236), 48979 -> 49215 index (+236); every other role unchanged.
-// feat/order-flow-skill review fixes (owner-approved: improves context): flow-reading says it never sizes a trade on its own (its vote counts in confluence-counting): volume analyst +20 (66131 -> 66151 full, 49215 -> 49235 index).
-// fix/flow-reading-gallery (owner delegated: improves context), measured on fix/situational-fill-reading-order: trader-process's quote-as-printed sentence (+112 in every prompt that embeds it), flow-reading's failed-breakout line, progress test and stacked cut (+273, the volume analyst only) and breakout-vs-fakeout's sweep-alone wording (+109, the structure role, full mode): full MS 124823 -> 125033, news 10959 -> 11071, risk 96713 -> 96814, trend 82959 -> 83071, volume 66151 -> 66536; index MS 54476 -> 54588, news 10959 -> 11071, risk 82601 -> 82702, trend 50436 -> 50548, volume 49235 -> 49620 (deltas over the base: trader-process +112, flow-reading +273, breakout-vs-fakeout +109).
-// fix/day-character-one-vocabulary (lowered, never raised): bar-briefing -1 in every prompt that embeds it; the volume analyst -315 full / -315 index
-// (the Day type line removed, step 3 trimmed to what its Bias line uses). Each pin is the measured size.
-// fix/decisive-against-one-wording (merged on #388/#389): the risk-manager and market-structure prompts carry the one decisive-against rule (risk-manager +34, measured).
-const ROLE_PROMPTS = {
-  full: { 'market-structure-analyst': 125210, 'news-calendar-analyst': 11093, 'risk-manager': 96869, 'strategy-researcher': 25726, 'trade-executor': 30751, 'trade-reviewer': 9400, 'trend-momentum-analyst': 83255, 'volume-liquidity-analyst': 66416 },
-  index: { 'market-structure-analyst': 54771, 'news-calendar-analyst': 11093, 'risk-manager': 82757, 'strategy-researcher': 25726, 'trade-executor': 30740, 'trade-reviewer': 9400, 'trend-momentum-analyst': 50738, 'volume-liquidity-analyst': 49500 },
-};
-
-test('trade-session split: no role prompt grows, in full or index mode, and no role lists a piece', () => {
-  const { opencodeJson } = require('../../scripts/lib/harness-sync');
-  for (const mode of ['full', 'index']) {
-    const agents = JSON.parse(opencodeJson(ROOT, { mode })).agent;
-    for (const [role, max] of Object.entries(ROLE_PROMPTS[mode])) {
-      const n = Buffer.byteLength(agents[role].prompt);
-      assert.ok(n <= max, `${mode}: ${role}'s prompt is ${n} bytes, over the base's ${max}`);
-    }
-  }
+// Each role's prompt size is not pinned here: tests/plugin/prompt-budget.test.js caps its growth over the base, in full and
+// index mode, and holds it under prompt.rolesMaxBytes.
+test('trade-session split: no role lists a piece', () => {
   const { loadRoles } = require('../../scripts/lib/role-skills');
   for (const r of loadRoles(ROOT)) for (const s of [...PIECES, 'gate-refusals-skills']) assert.ok(![...r.skills, ...r.index].includes(s), `${r.name}: ${s}`);
 });

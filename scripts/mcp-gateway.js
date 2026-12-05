@@ -89,10 +89,10 @@ function main(argv) {
 
   sayCritical(process.env); // a refused config file: the gateway still starts (exits are never held), says it and logs it
   const child = spawn(command[0], command.slice(1), { stdio: ['pipe', 'pipe', 'inherit'], env: process.env });
-  // EPIPE after the server exits must not crash the gateway; 'close' handles the exit.
-  child.stdin.on('error', err => process.stderr.write(`[mcp-gateway] server stdin: ${err.message}\n`));
+  child.stdin.on('error', err => process.stderr.write(`[mcp-gateway] server stdin: ${err.message}\n`)); // EPIPE after the server exits must not crash the gateway; 'close' handles the exit
+  const view = require('./lib/trading/journal-view').createServerView({ env: process.env, now: () => clock.now(), ready: () => clock.ready() }); // a trading run: the server's replies as tags only
   const write = line => process.stdout.write(`${line}\n`);
-  const toChild = line => { if (child.stdin.writable) child.stdin.write(`${line}\n`); };
+  const toChild = line => { view.noteRequest(line); if (child.stdin.writable) child.stdin.write(`${line}\n`); };
   const caller = childCaller(toChild);
   const clock = createGatewayClock(process.env, { broker, fromArgv: !broker, call: (n, a) => caller.call(n, a) }); // pinned once (harness-now.js)
   const attest = createServerAttestation({ env: process.env, broker, call: (n, a) => caller.call(n, a) }); // live entries vs get_server_config
@@ -210,7 +210,7 @@ function main(argv) {
   // Server → client: whole lines only; responses to the gateway's own calls are consumed.
   const fromServer = lineSplitter(line => {
     if (caller.consume(line)) return;
-    try { noteResponse(line); } finally { write(line); } // bookkeeping never hides a broker reply
+    try { noteResponse(line); } finally { view.forward(line, write); } // bookkeeping never hides a broker reply
   });
   child.stdout.setEncoding('utf8');
   child.stdout.on('data', chunk => fromServer.push(chunk));

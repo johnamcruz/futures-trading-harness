@@ -609,7 +609,7 @@ test('CLI start: a harness tools server that does not offer the registry\'s tool
   const eod = spawnSync(process.execPath, [cli, '--config', config, '--once', 'eod'], { encoding: 'utf8', env });
   assert.strictEqual(eod.status, 0, eod.stderr);
   assert.match(eod.stderr, /\[autotrader\] warning: the harness tools server/);
-  assert.match(eod.stdout, /CYCLE RESULT: no-trade - fake harness/, 'flattening needs only the broker: the end of day runs');
+  assert.match(eod.stdout, /CYCLE RESULT: no-trade\n/, 'flattening needs only the broker: the end of day runs (its result reaches the runner by its outcome word alone)');
   // A replay step is a pass of the live loop: trading turns off (kill switch), the step itself runs.
   const home = path.join(dir, 'replay-home');
   fs.mkdirSync(home);

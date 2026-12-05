@@ -145,4 +145,4 @@ function holidayDates(start, end) {
   return { closed, early };
 }
 
-module.exports = { decisionPoints, laneCloses, tradingDays, holidayDates, isTradeTime, NO_SOURCE_DATA };
+module.exports = { decisionPoints, laneCloses, tradingDays, holidayDates, isTradeTime, NO_SOURCE_DATA, HOUR };

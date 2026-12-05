@@ -33,6 +33,78 @@ The data split (`config/schedule.json`, read through
 A learning run lies inside one window. A replay outside the split declares
 `"learning": false`.
 
+**Lessons use days of their own** (`learning.reserved` in the schedule,
+`scripts/lib/learning/lesson-days.js`). Inside practice-train a lesson is
+learned (the reviewer proposes it) only from teach days, 2021-05-24 to
+2022-07-01 (287 sessions: the setup gallery's teach split, where the skills
+were tuned, so a lesson learned there is judged elsewhere), and judged only on
+the reserved judging days, 2023-02-01 to 2023-12-01 (two windows, 107 and 109
+sessions; the keep rule's floor is 90). Everything between and after is never:
+the gallery's dev and test months (2022-07 to 2023-02: its rows were never
+opened, though replays and checks ran on some days), and the buffer and the 2024
+paired-replay days with the rest of 2024-H1 (2023-12-01 to 2024-07-01), then
+practice-validate, test and final. The embargo: the 4h and 1h reads in a
+briefing look back about 21 days (504 hours, 514 with the runner's margin, `mtf` `HISTORY_HOURS`), so no judge day sits
+within that of a learn day (7 months apart) or of the first paired day,
+2024-01-02 (32 days); a test holds both gaps.
+
+The judging windows are not virgin days, and no day in the open history is.
+Each judge range lists in the schedule, in a machine-readable `touched` list,
+what named its days before, and every source has a strength (one map,
+`STRENGTH` in `lesson-days.js`, kept equal to the schedule's list of sources).
+A STRONG source put a model, a skill text or a read check on the day: a replay,
+a gallery card (with a model answer), a goal-regression fixture run, a skill's
+worked example, the stage-1 quiz pilot, a study. A WEAK source never did:
+`census` (the setup gallery's candidate scoring, outcome fields), `fixture` (a
+test of code on real bars, the alignment census bars among them), `research`
+(the research documents' aggregate censuses over every bar of a window; weak, not
+`study`, because they read no day by itself and would otherwise mark every day
+strong) and `tuning-ledger` (planned tuning looks that name a window; the keep
+replays behind them never ran: each such loop's iteration is not done, and no
+2023 cycle day is in their logs; the loops that finished tuned 2022-09 to
+2022-11). A day with only weak touches counts as untouched. The ledger and the
+research censuses name whole windows, so the counts below are day by day.
+`touchedDays(range | window, { strength })` returns the days with their sources
+(`'strong'` keeps the strong ones) and `cleanDays(window, { sessions })` the
+judge days with no strong touch; `sessions` (the data-store session dates of the
+window) is required, with no weekday fallback, so PR 2 must pass its list. The
+judge takes the strong list as its `touched` and lists every source in the verdict.
+A later schedule may never remove a strong touch of a judge day or relabel it to
+a weak source, and a source that is strong stays strong (tests against the base
+branch).
+Counts (data-store sessions 107 and 109; weekdays 108 and 109, the store having
+a holiday session or two that weekdays do not): `judge-1` has 37 strong-touched
+sessions, 57 weak-only, 13 named by nothing, so 70 clean (no strong touch; 71 of
+the weekdays); its whole window is also named by 38 planned ledger looks and the
+research censuses. `judge-2` has 51 strong, 53 weak-only (36 census only, 4
+fixture only, 13 both), 5 named by nothing, so 58 clean; no ledger look.
+The stage-1 quiz pool (2023-03 to 2023-12), pre-registered, overlaps both
+windows: once a quiz result selects skill text these days are used by it, a real
+conflict. Research documents and the entry-rule alignment fixture read these
+days too: the claim is that no lesson was learned from them, not that no skill
+read them. What a verdict means: lessons are clean (learned only on learn days,
+embargoed from the judge days), and a lesson is judged by the paired comparison
+with and without it on the same skills; absolute levels are not claims. The
+windows are an older regime than today's market, said on every verdict.
+
+`lessonDay(day)` and `lessonUse(from, to)` answer `learn`, `judge` or `never`
+(a window with no end is refused, never a one-day window), one answer per day, so the two sets never meet;
+`assertUse('lessons', from, to, 'learn' | 'judge')` refuses any other use with the
+reason; `reservedRanges()` lists the learn and held ranges, and `judgeWindowsOk(from, to)`
+says whether a window may judge. A test compares
+the schedule with the base branch: a changed file has a new version, the sealed
+parts are identical, and (once a base has `reserved`) held days are final (never
+teach, judge or unlisted), a teach or judge day is never unlisted (a judge or
+teach day may become held), and teach and judge never swap; days the base left
+unlisted may take any use. Known gaps, scheduled: practice and index runs on
+judge or held days are not refused (`assertUse('practice' | 'index')` checks the
+role only; the curated practice list and the early `s1-sonnet-01` run read these
+days), and nothing calls `assertUse('lessons', ...)`, `lessonUse`,
+`judgeWindowsOk`, `touchedDays` or `cleanDays` in production yet (PR 1b, 4 and 5 wire them).
+Judging rounds on the two windows are to be counted and capped in PR 5, the cap
+read from config. The reserved ranges are clipped to
+practice-train when read, and the committed ones are tested to lie inside it.
+
 ## 2. One-time setup
 
 Set up the harness, the replay broker and the model server as `docs/OPERATING.md`
@@ -2694,6 +2766,12 @@ What you can and can't change:
   pick its own test.
 - **Keep the ledgers.** The ledger files are the evidence of sealed looks, so
   keep them backed up and never delete them.
+- **The reserved part follows the same rule.** `learning.reserved` is outside
+  `sealed`, so it may change under a new version (v3 added it), but held days
+  stay held, a teach or judge day is never dropped (it may become held), and
+  teach and judge never swap; its ranges never overlap, a judge range lists
+  what touched its days, and a schedule without a teach and a judge range is
+  refused.
 - **A changed file needs a new `version`.** If you edit the file and keep
   its version name, the change is refused.
 - **Budgets only tighten.** A test refuses a higher look budget or validate
@@ -2776,6 +2854,43 @@ How it's enforced:
 - **Fingerprints.** Every ledger entry, `learning-run.json` and replay
   manifest records each config file's version and hash (`configFiles`),
   beside the schedule's.
+
+### The prompt size budget
+
+No prompt or skill size is written in a test, and none is a runtime tunable. The
+budget is one test-only data file, `tests/budget/prompt-budget.json`
+(`{ ceilings, approvedGrowth, retired }`), read only by
+`tests/plugin/prompt-budget.test.js` through `scripts/lib/prompt-budget.js`; the
+runner's config and fingerprint are untouched. The module measures the head
+trader's prompt (opencode's index mode), each role's prompt in full and index
+mode, the head trader's reading paths and per-cycle load, the watched skills, the
+quoted flow section and the PLAN and READ blocks (with the sentence a cycle prompt
+adds to name the PLAN), on the working tree and on the base branch's tree:
+`git archive` of `git merge-base HEAD origin/main`, each measured in a child
+process by that tree's own code and its own item lists
+(`scripts/lib/prompt-measure.js`, `prompt-budget-items.js`), so a change to the
+code that builds a prompt (the head's `CORE` list, a generator) is seen. An
+unreadable base, or one whose prompts cannot be generated, fails closed (CI
+fetches full history); a smaller item the base cannot produce (a file it lacks,
+a function it names differently) is absent there: a new item, listed in the
+test's output, with only its ceiling to meet. The test fails when:
+
+- **An item grows over the base without approval.** There is no tolerance. Add to
+  `approvedGrowth` in the data file: `"<item>": { "base": <the base's size>,
+  "max": <the new size>, "why": "<one line>" }` (the failure message prints it).
+  It is honoured only while the base's size is exactly `base`, so it expires once
+  the change merges. After a merge, delete the entries the test's `NOTE ...
+  stale` lines name. An entry for an item that is not measured fails.
+- **An item passes its ceiling**, or has none (`ceilings`, one per item; a
+  ceiling for an item that is not measured fails). Each is the measured size
+  plus 2%, rounded up to 10 bytes: a context budget, not a history (about 1.8 KB
+  on the head prompt, up to 2.6 KB on the largest role). A change that needs
+  more than its headroom raises that ceiling in the same file.
+- **An item the base measured is gone** and is not listed in `retired` (item:
+  why), a removed guard.
+
+So an approval or a ceiling raise is one edit in one file. Two branches that each
+add an entry conflict in that file; the second re-approves against the new base.
 
 ## Tuning plan (stages 1 and 2)
 
@@ -3198,6 +3313,57 @@ and use an adapter. In short:
    - FAILs on a pending validation outside practice-validate.
 
 `adapters/` is the one folder that may name a model.
+
+## Reviewer prose and the learning loop: what is guarded, and what is not
+
+What the harness enforces: the reviewers' words never reach the head or a role through the harness's own surfaces.
+
+- A lesson or mistake shows as tags and counts from a closed vocabulary (`scripts/lib/trading/lesson-advice.js`; taught once in the
+  `trade-review` skill, steps 6 and 7): `read:<name>` from the state read's cites and the stop run, `decision:<x>` from a short list of
+  entry words, a loaded strategy's `setup:`, a regime word, number-form evidence. Anything else is dropped and counted ("Not shown").
+- The risk manager's pre-read of the day's reviews is their tags only (`reviewTagView`).
+- `lessons.js` is in no Claude Code or Qwen Code tool grant. `scripts/lessons.js` (a person's view: the full text) prints the
+  tags-and-counts view instead when `FTH_AUTONOMOUS=1` is set. That is a speed bump, not a guard: the variable is the runner's child
+  environment, and a shell can drop it (`env -u FTH_AUTONOMOUS`, `FTH_AUTONOMOUS= node ...`), or a user's `~/.codex/config.toml`
+  `shell_environment_policy` may never pass it. Codex has a shell (sandbox workspace-write) and NO guard here: it can run the
+  script with the variable dropped and `cat` the journal and the logs.
+- The gateway shows a trading run the journal as tags and counts too (`scripts/lib/trading/journal-view.js`, in `scripts/mcp-gateway.js`; only
+  when `FTH_AUTONOMOUS=1` and not the runner's own gateway: `childEnv` removes `FTH_RUNNER_GATEWAY` from every run, whatever the user's
+  environment or `.env` says). The view is an allow-list by kind, the kind written exactly. The server-written kinds (`order_placed`,
+  `order_blocked`, `order_sent`) pass raw: the runner and the gate read them. `plan`, `entry`, `exit` and `note` pass raw only when written
+  in the current trading day (the head's own plan of today; the clock is the gateway's, a replay's own, waited for), and an earlier day's
+  are rebuilt as tags. Every other kind (`review`, `lesson`, a kind in other case or with odd characters, none) is rebuilt from its time,
+  contract and order id and its closed-vocabulary tags (`lesson-advice.js`: the same functions every other surface uses): the text, the data and
+  every free tag are gone. A contract shows only as a standard name or an uppercase dotted broker id, an order id as an integer, a time as a timestamp
+  (`entryFacts`, used by `reviewTagView` too). A lesson the vocabulary drops is counted in a closing `lessons-left-out` entry, and a reply that cannot be read as
+  entries is an error that shows none. The runner's own reviews (`by:runner`) are cut the same way: the tag is a model's to write, and their
+  facts are in their `result:`, `r:` and `setup:` tags. The reply is rebuilt as `{ content }` alone (no `structuredContent`, `_meta` or sibling
+  key). `reconcile` (the head's `scripts/reconcile.js`, the reviewer's `reconcile` tool) reads the journal through the same view. The view is
+  applied to the messages that come from the server only. The gateway also rewrites the sentences in which
+  the broker servers tell the head to start with raw lessons and reviews (their instructions, the `journal_read` description, the session
+  prompt, the guide), by pattern: any other text is left as it is. A person's own session (no `FTH_AUTONOMOUS`) sees the server's reply as it is.
+- The end-of-day run's transcript (the trade-reviewer's output, its journal reads, its lessons), its live stream and the reason of its result
+  line are kept under `<FTH_HOME>/private/` (`scripts/lib/private-logs.js`; the directory is the owner's alone), under no Read grant (the grants read
+  `<FTH_HOME>/logs/`): `logs/autotrader-<day>.log`, `logs/cycles-<day>.jsonl`, `logs/events-<day>.jsonl` and `logs/cycles/<day>/<time>-eod.json`
+  keep that run's header, summary, prompt, context and its outcome word only. The trade and manage cycles' records and the cycles index stay in `logs/`: the
+  trade-review and runner-logs skills and the replay readers read them. The grants are not narrowed by file (opencode checks a file's parent
+  directory). Files written to `logs/` before this change still hold prose and are not migrated.
+
+Not closed. Until then reviewer prose can reach a trader or a role by these routes:
+
+- A model's free prose in a plan or a note of the current trading day: the head's own plan of today passes, and nothing in the journal says who
+  wrote an entry, so a `note` the trade-reviewer writes during the trading day shows as words to the head of the same day (one the end-of-day run
+  writes is an earlier day's to the next head).
+- The Codex shell is not gated: it can read `<FTH_HOME>/private/`, the logs and the journal file with `cat`, and run `scripts/lessons.js`
+  with `FTH_AUTONOMOUS` dropped. Codex's MCP traffic does go through the gateway.
+- The trade-reviewer is not off the desk (only `strategy-researcher` is): a head can launch it, and its output block (a one-line why,
+  "Lessons written") is prose. That output is in the transcript of the cycle that launched it (`logs/cycles/*/*-trade.json`, the runner log,
+  both under the grants); only the end-of-day run's transcript is private.
+- The risk manager's report can paraphrase text into the desk, the report cache and a trade cycle's record (`*-trade.json`); what it reads of
+  reviews through `journal_read` is tags only now, its step 4 stays as the mitigation for any prose it meets.
+- The live transcript file of a running cycle (`FTH_CYCLE_TRANSCRIPT`, under `logs/`) holds the run's stream while it runs, and `logs/events-*`
+  the runner's events: both read by the grants.
+- A broker server that adds its own text to a reply, in a field the gateway's patterns do not know, shows it as it is.
 
 ## 10. Troubleshooting
 

@@ -76,7 +76,7 @@ const DEFAULTS = {
 };
 const HARNESSES = ['claude', 'codex', 'qwen', 'opencode', 'custom'];
 // The read-only (or append-only) scripts the skills tell an autonomous run to use.
-const SCRIPTS = ['strategies.js', 'market-snapshot.js', 'mtf.js', 'blackouts.js', 'bars.js', 'reconcile.js', 'lessons.js'];
+const SCRIPTS = ['strategies.js', 'market-snapshot.js', 'mtf.js', 'blackouts.js', 'bars.js', 'reconcile.js']; // lessons.js is a person's view (the reviewers' full text), never a trading run's
 /** Economic-calendar and exchange sites the news analyst may fetch; nothing else. */
 const NEWS_DOMAINS = ['bls.gov', 'bea.gov', 'federalreserve.gov', 'eia.gov', 'treasurydirect.gov', 'cmegroup.com', 'census.gov', 'dol.gov'];
 
@@ -910,10 +910,10 @@ function prompts(cfg, now, root = '') {
       if (raw) return parts;
       return tradeOrder(cfg).map(k => parts[k]).join('');
     },
-    eod: ({ state = null, day = null } = {}) => {
+    eod: ({ state = null, day = null, exit = null } = {}) => {
       const d = day || dayKey(now);
       const catchUp = d !== dayKey(now) ? ` (a catch-up: that day's end of day did not run; review and reconcile ${d}, not today)` : '';
-      return `${head}${accountText(state)} Run the end-of-day skill${acct} for the trading day ending ${d}${catchUp}, on ${cfg.timeframe}-minute bars (the reconcile tool with day ${d} and timeframe ${cfg.timeframe}): flatten every position and cancel working orders without asking, then review and summarize.${RESULT_LINE}`;
+      return `${head}${accountText(state)} Run the end-of-day skill${acct} for the trading day ending ${d}${catchUp}, on ${cfg.timeframe}-minute bars (the reconcile tool with day ${d} and timeframe ${cfg.timeframe}): flatten every position and cancel working orders without asking, then review and summarize.${exit ? ` ${exit}` : ''}${RESULT_LINE}`;
     },
   };
 }
@@ -949,13 +949,18 @@ function childEnv(cfg, root, base = process.env, context = null) {
   const env = { ...base, FTH_ROOT: root, FTH_AUTONOMOUS: '1', FTH_CLOSED_DATES: cfg.closedDates.join(','), FTH_EARLY_CLOSE_DATES: cfg.earlyCloseDates.join(',') };
   // The selected contracts (its symbols, one per index): the gate, order_plan and the scan trade only these legs.
   env.FTH_SYMBOLS = cfg.symbols.join(',');
+  // The runner's own gateway is the runner's alone (broker/adapter.js sets it on that process): a run never carries it, so no
+  // setting of the user's (the environment, a .env) turns the journal view off (journal-view.js).
+  delete env.FTH_RUNNER_GATEWAY;
   // The harness tools read bars files from the runner's bar directory (harness-tools/paths.js).
   env.FTH_BARS_DIR = resolveDataDir(cfg, os.homedir(), base);
   // The cycle's kind and, for a harness that streams its transcript, where the runner writes it as it
   // streams: the gateway reads which skills loaded and which roles ran from it (roles-ran.js).
   env.FTH_CYCLE = cfg.cycle;
   // A file of this run's own (a concurrent --once run never shares it), removed when the run ends (harness-run.js).
-  if (STREAMED_TRANSCRIPT.has(cfg.harness)) env.FTH_CYCLE_TRANSCRIPT = path.join(harnessHome(base), 'logs', `cycle-transcript-${process.pid}-${crypto.randomBytes(6).toString('hex')}.jsonl`);
+  // The end-of-day run's stream holds the reviewers' words: under <home>/private/, never under the logs the roles read (private-logs.js).
+  const streamDir = require('./private-logs').keepsPrivate(context && context.action) ? require('./private-logs').privateDir(harnessHome(base)) : path.join(harnessHome(base), 'logs');
+  if (STREAMED_TRANSCRIPT.has(cfg.harness)) env.FTH_CYCLE_TRANSCRIPT = path.join(streamDir, `cycle-transcript-${process.pid}-${crypto.randomBytes(6).toString('hex')}.jsonl`);
   else delete env.FTH_CYCLE_TRANSCRIPT;
   // The bar each symbol's cycle decides ({"MNQ": "<bar open time>"}): the bar briefing for that bar is this cycle's,
   // however long the cycle runs (harness-tools/briefing.js).

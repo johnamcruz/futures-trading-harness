@@ -26,7 +26,8 @@
  */
 
 const path = require('path');
-const { buildCommand, childEnv, scoreRun, cycleOutcome, outcomeOf, withCycleData, writeRolePrompt, claudeRolesOn, ROLES_CHECKED, ROLE_RUNS } = require('./autotrader');
+const { buildCommand, childEnv, scoreRun, cycleOutcome, outcomeOf, withCycleData, writeRolePrompt, claudeRolesOn, ROLES_CHECKED, ROLE_RUNS, dayKey } = require('./autotrader');
+const PRIVATE = require('./private-logs');
 const { harnessHome } = require('./paths');
 const { roleSkills, withSkillsMissing, missingLine, reloadedLine } = require('./role-skills-record');
 const CD = require('./cycle-data');
@@ -230,8 +231,17 @@ async function runCycle(cfg, action, prompt, opts, limits = {}, deps = {}) {
   // A listed setup neither composed nor skipped with a reason (setup-skips.js): a process miss, logged, never refused.
   const unexplained = require('./setup-skips').misses(summary.setupSkips);
   if (unexplained.length) err(`[autotrader] process miss: listed setup(s) neither composed nor skipped with a reason: ${unexplained.map(s => `"${s.setup}"`).join(', ')}\n`);
-  if (deps.appendLog) deps.appendLog(now, `\n===== ${now.toISOString()} ${action} ${cfg.harness}\n$ ${argv.map(a => JSON.stringify(a)).join(' ')}\n${res.output}\n`);
-  out(`[autotrader] ${result}\n`);
+  // An end-of-day run's output holds the reviewers' words: the runner's log (logs/, read by the trading runs) keeps its header
+  // only, the output goes under <home>/private/ (private-logs.js).
+  const head = `\n===== ${now.toISOString()} ${action} ${cfg.harness}\n$ ${argv.map(a => JSON.stringify(a)).join(' ')}\n`;
+  if (PRIVATE.keepsPrivate(action)) {
+    const kept = PRIVATE.appendPrivate(deps.home, `autotrader-${dayKey(now)}.log`, `${head}${res.output}\n`);
+    if (deps.appendLog) deps.appendLog(now, `${head}${kept ? PRIVATE.MOVED : 'the output of this run is not kept (the private log could not be written)'}\n`);
+  } else if (deps.appendLog) deps.appendLog(now, `${head}${res.output}\n`);
+  // An end-of-day run reaches the runner (its events, its log lines, its terminal) by its outcome word alone: its reason is the
+  // reviewers' words (private-logs.js; the full line is in the run's private record).
+  const shown = PRIVATE.keepsPrivate(action) ? { result: PRIVATE.outcomeLine(result), reportedResult: reportedResult ? PRIVATE.outcomeLine(reportedResult) : undefined, resultNote: undefined } : { result, reportedResult, resultNote };
+  out(`[autotrader] ${shown.result}\n`);
   const intact = guard(killSwitchFile, `during a ${action} run`);
   // End of day did its job if the run succeeded; the guard's verdict is in the kill switch.
   // lookups: the cycle's skill_lookup records, for the report cache (runner-wiring.js record).
@@ -251,7 +261,7 @@ async function runCycle(cfg, action, prompt, opts, limits = {}, deps = {}) {
   // count needs the subagents' calls in the head's stream: Claude Code's stream carries them (parent_tool_use_id); the
   // other harnesses' head streams are not known to, so their count is unknown (null), never a 0 after a real modify.
   const modifyOrders = cfg.harness === 'claude' ? Object.entries(summary.tools || {}).filter(([name]) => /modify_order$/.test(name)).reduce((n, [, k]) => n + k, 0) : null;
-  return { ...cycleOutcome(res, { result, intact, action, lookups, reportedResult, resultNote }), ...(stopText === null ? {} : { stopText, modifyOrders }), ...(phase1Refused ? { phase1Refused: true } : {}), ...confirmed };
+  return { ...cycleOutcome(res, { result: shown.result, intact, action, lookups, reportedResult: shown.reportedResult, resultNote: shown.resultNote }), ...(stopText === null ? {} : { stopText, modifyOrders }), ...(phase1Refused ? { phase1Refused: true } : {}), ...confirmed };
 }
 
 /** A confirm's own turn (cycle-timing.js confirmTurn) from its run's stream and line times; nulls when unreadable. */

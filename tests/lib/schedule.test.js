@@ -46,7 +46,7 @@ test('the committed schedule loads, and its first version is the one the code pi
 
 test('the warm-up rule: no session before data.sessionsFrom (the store\'s first bar plus the 4h and 1h reads\' window); validated', () => {
   const s = S.current();
-  assert.strictEqual(s.version, 'v2', 'data.sessionsFrom added: a new version');
+  assert.strictEqual(s.version, 'v3', 'learning.reserved added (v2 added data.sessionsFrom): a new version each');
   assert.strictEqual(s.data.sessionsFrom, '2021-05-24');
   assert.match(S.warmupRefusal('2021-05-03'), /2021-05-03 is before 2021-05-24 \(config\/schedule\.json data\.sessionsFrom: the replay store's first bar plus the 4h and 1h reads' 504-hour history window\): its 4h and 1h would read from short history; start on or after 2021-05-24/);
   assert.match(S.warmupRefusal('2021-05-21'), /2021-05-21 is before 2021-05-24/);
