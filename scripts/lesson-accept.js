@@ -86,7 +86,7 @@ function main(argv, env = process.env, deps = {}) {
       input = { pairs: [loadPair({ baseRunDir: opts.base, candRunDir: opts.cand, window: { from, to }, account, field: opts.field || null, env, root: ROOT, deps })], ...caller };
     } catch (err) {
       if (!(err instanceof PairRefusal)) throw err;
-      const verdict = { accepted: false, tier: 'none', reasons: [`refused: ${err.message}`], refusal: { code: err.code, why: err.message, details: err.details }, measures: { refused: true } };
+      const verdict = { accepted: false, tier: 'none', reasons: [`refused: ${err.message}`], refusal: { code: err.code, why: err.message, details: err.details }, measures: { refused: true, reconciled: null } };
       return { verdict, text: opts.json ? JSON.stringify(verdict) : verdictText(verdict) };
     }
     calendar = (a, b) => replaySessions(opts.base, { from: a, to: b });

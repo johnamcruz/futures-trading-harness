@@ -1323,5 +1323,19 @@ test('an unreconciled pair says so on every branch (a short window too) and in t
   assert.strictEqual(short.tier, 'none');
   assert.match(short.reasons.join(' '), /not reconciled with the run's own account record/);
   assert.strictEqual(short.measures.reconciled, false);
-  assert.strictEqual(run(pair(min)).measures.reconciled, true);
+  assert.strictEqual(run(pair(min)).measures.reconciled, null);
+});
+
+test('the unreconciled reason is said once (screen path and kept path), and measures.reconciled is true, false, or null (no source, a refusal)', () => {
+  const count = v => v.reasons.filter(r => r.includes('not reconciled with the run\'s own account record')).length;
+  const days = (training().keepRule.minBlocks + 1) * ACCOUNT.sessions;
+  const kept = pair(days, { cand: UP, m: mc({ ...BETTER, runDays: days }) });
+  const k = run({ ...kept, source: { reconciled: false } });
+  assert.deepStrictEqual([count(k), k.measures.reconciled], [1, false]);
+  const screen = run({ ...pair(training().screen.minPairs), source: { reconciled: false } });
+  assert.deepStrictEqual([count(screen), screen.tier], [1, 'no-harm-screen']);
+  assert.strictEqual(run({ ...kept, source: { reconciled: true } }).measures.reconciled, true);
+  assert.strictEqual(run(kept).measures.reconciled, null, 'a hand-built pair says nothing');
+  const refused = run({ label: 'w', window: { from: 'x', to: 'y' } });
+  assert.strictEqual(refused.measures.reconciled, null);
 });
