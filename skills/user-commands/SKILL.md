@@ -25,6 +25,8 @@ backtest itself (the `strategy-backtest` skill); no trading role does.
 | `lessons` | `lessons.js [--top 10] [--json]` |
 | `reconcile` | `reconcile.js --day <day> [--timeframe 3] [--json]` |
 
+`lessons.js` is a person's command: it prints the reviewers' full text. No trading role runs it.
+
 ## Examples
 
 A person does the same at a terminal: `node <root>/scripts/bars.js --symbol

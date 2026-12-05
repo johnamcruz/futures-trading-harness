@@ -131,6 +131,21 @@ test('kill switch stops trade cycles at once; end of day still runs', async () =
   assert.strictEqual(cycles.filter(c => c.action === 'eod').length, 1);
 });
 
+test('the end-of-day prompt the runner builds carries the exit sentence its exitText gives; an exitText that throws or says nothing leaves it out, the review still runs', async () => {
+  const eodPrompt = async deps => {
+    const { cycles } = await simulate({ cfg: { timeframe: 3 }, from: et(15, 40), to: et(16, 0), market: fakeMarket({ minutes: 3 }), deps });
+    const eod = cycles.filter(c => c.action === 'eod');
+    assert.strictEqual(eod.length, 1);
+    return eod[0].prompt;
+  };
+  assert.match(await eodPrompt({ exitText: () => "The runner's exit this run (mode stub): STUB." }), /then review and summarize\. The runner's exit this run \(mode stub\): STUB\./);
+  assert.doesNotMatch(await eodPrompt({}), /The runner's exit/);
+  assert.doesNotMatch(await eodPrompt({ exitText: () => null }), /The runner's exit/);
+  const logged = [];
+  assert.doesNotMatch(await eodPrompt({ exitText: () => { throw new Error('strategies unreadable'); }, log: (m) => logged.push(m) }), /The runner's exit/);
+  assert.ok(logged.some(m => /the runner's exit for the review is unavailable \(strategies unreadable\)/.test(m)));
+});
+
 test('past the daily cap, cycles only run to manage an open position', async () => {
   const market = fakeMarket({ minutes: 3 });
   const flat = await simulate({ cfg: { timeframe: 3, maxCyclesPerDay: 5, account: '1' }, from: et(10, 0), to: et(11, 0), market, positions: { net: 0, working: 0 } });
@@ -656,6 +671,16 @@ test('P1 exit option prev_high_or_trail: an MTF entry closes at market on a 3m r
     assert.ok(managed && !managed.prevHigh, JSON.stringify(managed));
     assert.ok(!n.prompts.some(p => /target 0 \(previous|\(previous high\)/.test(p)), `${prevHigh}: no previous-high clause`);
   }
+});
+
+test('the target order is cancelled right after the fill, before the target is reached; nothing trails yet (what the end-of-day exit sentence says)', async () => {
+  const exit = { mode: 'target_then_trail', lock_giveback_r: 0.5, trail_by: 'r', trail_r: 1 };
+  // The same long as below; the price stays under its 21600 target the whole time.
+  const r = await trailSim({ tape: { 0: [21590, 21560, 21580] }, exit, record: { targetTicks: 400 }, until: et(10, 6) });
+  assert.ok(r.cancelled.includes(10), `the target order (10) is cancelled at the fill: ${r.cancelled}`);
+  assert.ok(!r.cancelled.includes(9), 'the stop stays');
+  assert.deepStrictEqual(r.modified, [], 'under the target nothing is trailed');
+  assert.ok(r.logs.some(l => /cancelled the target order 10 at 21600: past its target trendy is trailed, not closed/.test(l)), r.logs.join('\n'));
 });
 
 test('exit mode target_then_trail, live: the target order is cancelled, the stop holds to the target, then locks and trails past it; never loosened', async () => {

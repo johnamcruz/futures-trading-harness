@@ -25,36 +25,56 @@ description: Use after every closed or cancelled entry (the gate blocks the next
      decisions) and what you did. Interactive: the plan entry. Then the bars
      after the entry (the harness tool `bars_fetch` with `name`: "review", or the runner's file): was the read wrong,
      or the execution?
-   - **Your last 10 trades.** The harness tool `lessons` (it starts
-     with the form of the last 10: record, expectancy, repeated mistakes)
-     and `journal_read {kind:"review", tag:"setup:<name>"}` for this
-     setup's last reviews. If the same
-     `mistake:*` tag appears twice in the last 10 trades, write the lesson
-     **now** (with the trades as evidence), not at end of day.
+   - **Your recent trades.** The harness tool `lessons` (repeated mistakes,
+     setup counts, lessons); in a trade cycle that is the only read of them
+     (no `journal_read` of reviews; only the end-of-day review reads them). If the same
+     `mistake:*` tag (not an exit or size one: review only)
+     appears twice in the last 10 trades, write the lesson **now** (with the
+     trades as evidence), not at end of day.
 3. **Compute.** Risk $ = |fill − stop held| ÷ tickSize × tickValue × size
    (after `[protect]`, the plan's; the round trip's `r` uses the
    bracket's). R = net P&L ÷ risk. MAE <= 0, MFE >= 0 (R) from `get_bars` over
    the hold: MAE near -1R on a win = poor entry; high MFE on a loss = good
    setup, wasted exit; MAE near 0, MFE >= 2R = clean trend setup.
-4. **Grade the process (A–F)** independently of the result:
+4. **The runner's exit is the plan.** The end-of-day prompt states it ("The
+   runner's exit this run ..."; the head passes it to you). What the runner
+   does to the stop and the target by that plan, or a tighten per
+   manage-position, is the plan: no remark. A stop the model moved looser, or
+   a stop or target it cancelled outside the plan, is a note in the review
+   text, never a tag. With no exit line given, note no exit, target or
+   cancelled-stop move at all.
+5. **Grade the process (A–F)** independently of the result:
    - Was the trigger real (the plan's condition actually happened)?
    - Entry at the planned price ± slippage? Stop placed at the exchange at once?
-   - Managed per the plan (no widened stop, no early panic exit, no moved target)?
+   - Managed per the plan?
    - Size per the position-sizing rules?
-5. **Write the review** with `journal_add {kind:"review", contractId, orderId, text, tags}`
+6. **Write the review** with `journal_add {kind:"review", contractId, orderId, text, tags}`
    (on the runner's, `by:runner`: no `result:` or `r:` unless the fills contradict it):
    - text: plan vs. actual, R, grade, what to repeat or change.
    - tags: exactly one of `result:win | result:loss | result:scratch (|R| < 0.2) |
-     result:nofill`; `setup:<name>`; `regime:<primary>` (from the plan); the
-     symbol; `r:<R net of fees>` (e.g. `r:-1.11`); any `mistake:<kind>`
-     (`mistake:chased`, `mistake:no-stop`, `mistake:moved-stop`,
-     `mistake:early-exit`, `mistake:oversize`, `mistake:rule-break`).
-   The `lessons` tool turns these tags into instincts each later cycle
-   sees: without them a review teaches nothing.
-6. **Lessons** (end of session) with `journal_add {kind:"lesson", tags}`:
-   advice, its evidence count and condition. No lesson from a single
-   trade unless it's a rule break.
-7. Also review blocked orders: the server's (`order_blocked` journal
+     result:nofill`; `setup:<name>` (a strategy); `regime:<primary>` (from the plan); the
+     symbol; `r:<R net of fees>` (e.g. `r:-1.11`); any
+     `mistake:<kind>`: `mistake:chased`, `mistake:no-stop`,
+     `mistake:rule-break`, a read mistake `mistake:read:<name>` (name one of
+     4h-trend, 1h-trend, 15m-trend, trend-rule, regime, day-type, day-so-far,
+     pullback, 1h-break, 15m-break, 3m-break, stop-run, stop-hunt) or a
+     decision mistake `mistake:decision:<x>` (x one of take, wait, pass,
+     re-entry, early-entry, late-entry, fade, retest, reclaim, confirm); an
+     off-scan, no-trigger or unconfirmed entry is confirm or late-entry. An
+     exit or size mistake, or any other name, is prose in the text, never a
+     tag.
+   The `lessons` tool turns these tags into instincts: without them a
+   review teaches nothing.
+7. **Lessons** (end of session) with `journal_add {kind:"lesson", tags}`:
+   advice about a read or a take/wait/pass decision, its sample in trades
+   and days, and its condition in the briefing's own words. Tags: `setup:<name>`,
+   the symbol, `regime:<primary>`, evidence (`n:6`, `sample:8`, `E:-0.3R`:
+   numbers only) and at least one of `read:<name>` or `decision:<x>` (as above)
+   or, after a loss streak, `loss-streak-pass` / `loss-streak-stop`. The trader
+   sees a lesson's tags and record, never its words; one with no such tag is
+   left out. Never about the exit, target, trail, stop or size. No lesson from
+   a single trade unless it's a rule break.
+8. Also review blocked orders: the server's (`order_blocked` journal
    entries) and the harness gate's (`<FTH_HOME>/logs/gate-log.jsonl`, FTH_HOME defaulting to `~/.futures-trading-harness`, with the
    checks that refused each). A block means the plan or sizing was wrong
    before a guardrail had to say so.
@@ -70,5 +90,5 @@ but the 15m candle's volume was 0.6x."
 tags: ["result:loss", "setup:trade_lifecycle", "MNQ", "regime:trend-up", "r:-1.01"]
 
 lesson: "trade_lifecycle 15m rejection on 15m volume under 1x: 1W/5L over 6 trades."
-tags: ["setup:trade_lifecycle", "MNQ"]
+tags: ["setup:trade_lifecycle", "MNQ", "decision:pass", "n:6"]
 ```
