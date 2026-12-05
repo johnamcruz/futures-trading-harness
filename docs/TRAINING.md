@@ -2622,8 +2622,8 @@ merged, and no document is edited outside the candidate's own tree.
 
 ### Judging a lesson on the combine first
 
-`node scripts/lesson-accept.js --input <pairs.json> --account <name> [--json]`
-(`scripts/lib/learning/lesson-acceptance.js`) is the acceptance function of a
+`node scripts/lesson-accept.js --base <run> --cand <run> --window <from>..<to> --account <name> [--json]`
+(and `--input <pairs.json>` for a pairs file; `scripts/lib/learning/lesson-acceptance.js`) is the acceptance function of a
 candidate change (a lesson set, a skill edit, a policy variant) against its
 baseline on the same full days. It is a report for the loop and a person: no
 gate that trades reads it. The objective is passing a combine by a profitable
@@ -2706,11 +2706,33 @@ the arm says it came from the run (`blownSource: 'run'`); the attempts must
 start on the arms' own days, with outcomes consistent with their blow counts;
 an out-of-sample `oos` must name its candidate and window and its `lookId` must
 be a judging look at a sealed role for that candidate in the look ledger (a
-test look also needs its recorded pass). Still the caller's until PR 4's run
-directory loader builds them from the run: the regime labels, the arms' day
-nets and ledger rows, the `mc` outcomes and the `oos` figures. The exact
-reconcile match is unvalidated on a real run (rows with a missing cost are net
-without it), so the loader must produce day nets from the same ledger.
+test look also needs its recorded pass). With `--input` the regime labels, the
+arms' day nets and ledger rows, the `mc` outcomes and the `oos` figures are the
+file's: a caller's digest. With `--base`, `--cand` and `--window` the loader
+(`scripts/lib/learning/run-pair.js` `loadPair`) builds them from two replay run
+directories (a baseline run and a candidate run, read whole, bound by the A/B
+comparison's own binding: `train/ab-compare.js` `bindRuns`, so the setups and
+looks must pair): the day nets and the ledger rows come from ONE R ledger (a
+day's net is the sum of its rows) and must also equal the run's own account
+record's day P&L, to the cent; a row with a missing cost, a trade with no
+recorded initial risk, an open round trip, or a ledger that disagrees with the
+run's record is a typed refusal (`PairRefusal`, with the days named), never an
+estimate. The blown flags are the run's own record (`blownSource: 'run'`: the
+account record's closed status and the combine log's ended attempts; with none,
+no `blownSource`), the regime labels are the Monte Carlo's day regimes on the
+run's own bars archive (else unknown), the trend totals are the report's
+`trend-capture.json` (only when both runs have them), and `mc` is `pairRuns` on
+the two run directories, its starts checked to be exactly the arms' days. The
+session calendar is the runs' own (`replaySessions`: the recorded window, the
+closed dates and the data gaps pinned in the manifest), not the exchange
+calendar, so a day the replay data lacks is no session. Refused as well: a run
+not finished, a learning run (declared, or with no learning decision), a run
+that hides its outcomes, runs on other accounts, windows or days, and a window
+or day the schedule does not allow (`lessonDay`, `judgeWindowsOk`). Still the
+caller's: the `oos` result and its `candidate` (`--oos <file>`), and the
+four-outcome counts. The exact reconcile holds on the real pair runs (the
+2024 paired windows): each day's ledger rows sum to the account record's day
+P&L, every cent, because the broker's costs are all reported.
 `priorJudgments` (how many times these windows were judged before; PR 5 reads it
 from a ledger and caps the rounds) is carried in the verdict, every verdict is
 conditional on it, and unknown is a screen at most. The check is O(days x rows)

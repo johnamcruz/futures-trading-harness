@@ -84,3 +84,54 @@ test('an oos result is verified against the look ledger: with no ledger the run 
   assert.strictEqual(r.status, 1);
   assert.match(r.stderr, /no ledger/);
 });
+
+// The loader's mode (--base, --cand, --window): the judge's input built from two run directories, not a caller's digest.
+const FX = require('../fixtures/run-pair-runs');
+const CLIMOD = require('../../scripts/lesson-accept');
+
+function runs(over = {}) {
+  const dir = tmpDir();
+  return { base: FX.makeRun(dir, 'b', {}), cand: FX.makeRun(dir, 'c', { skills: 'v2', gross: [60, -30, 25, 10, 55], ...over }) };
+}
+const baseArgs = (r, extra = []) => ['--base', r.base, '--cand', r.cand, '--window', `${FX.WINDOW.from}..2023-03-10`, '--account', 'test_100k', ...extra];
+
+test('--base/--cand/--window: the pair is loaded from the runs and judged on the runs\' own calendar; a result is printed, not a refusal', () => {
+  const r = runs();
+  const env = { ...ENV };
+  // the window's `to` is exclusive: the runs' whole span ends 2023-03-11, so give it
+  const argv = ['--base', r.base, '--cand', r.cand, '--window', '2023-03-06..2023-03-11', '--account', 'test_100k', '--json'];
+  const { verdict } = CLIMOD.main(argv, env, { mc: false });
+  assert.ok(!verdict.measures.refused, verdict.reasons.join('; '));
+  assert.strictEqual(verdict.measures.sessions, 5);
+  assert.strictEqual(verdict.coverage.era.schedule, 'adapter');
+});
+
+test('--base mode: a run that cannot be read whole is a typed refusal on the verdict (exit 1), not a crash or a guess', () => {
+  const r = runs({ risk: false });
+  const out = CLIMOD.main(['--base', r.base, '--cand', r.cand, '--window', '2023-03-06..2023-03-11', '--account', 'test_100k', '--json'], { ...ENV }, { mc: false });
+  assert.strictEqual(out.verdict.accepted, false);
+  assert.strictEqual(out.verdict.refusal.code, 'ledger');
+  assert.match(JSON.parse(out.text).reasons[0], /^refused: ledger:/);
+  const cli = spawnSync(process.execPath, [CLI, ...baseArgs(r)], { encoding: 'utf8', env: ENV });
+  assert.strictEqual(cli.status, 1);
+  assert.match(cli.stdout, /refused/);
+});
+
+test('--base mode: the 2023-03 window of these runs is allowed, a window in the teach range or the sealed days is not; the flags go together', () => {
+  const r = runs();
+  const out = CLIMOD.main(['--base', r.base, '--cand', r.cand, '--window', '2021-09-01..2021-09-15', '--account', 'test_100k'], { ...ENV }, { mc: false });
+  assert.strictEqual(out.verdict.refusal.code, 'schedule');
+  for (const bad of [['--base', r.base], ['--base', r.base, '--cand', r.cand], ['--base', r.base, '--cand', r.cand, '--window', 'x..y']]) {
+    const s = spawnSync(process.execPath, [CLI, ...bad, '--account', 'test_100k'], { encoding: 'utf8', env: ENV });
+    assert.strictEqual(s.status, 1);
+    assert.match(s.stderr, /^lesson-accept: /);
+  }
+  const both = path.join(tmpDir(), 'p.json');
+  fs.writeFileSync(both, JSON.stringify(pairOf(arm(100))));
+  assert.strictEqual(spawnSync(process.execPath, [CLI, '--input', both, ...baseArgs(r)], { encoding: 'utf8', env: ENV }).status, 1);
+});
+
+test('the loader\'s test-only options are not reachable from the command line', () => {
+  const src = fs.readFileSync(CLI, 'utf8');
+  assert.doesNotMatch(src, /ForPlumbing/);
+});

@@ -4,12 +4,19 @@
  * blows and risk first, then the combine attempts, net $ and drawdown, the leading read measures, the four outcomes last.
  *
  *   node scripts/lesson-accept.js --input <pairs.json> --account <name> [--json]
+ *   node scripts/lesson-accept.js --base <run dir|home> --cand <run dir|home> --window <from>..<to> --account <name> [--field <name>] [--oos <oos.json>] [--json]
  *       --input    { pairs: [{ label, window: { from, to }, base, cand, mc? }], oos?, candidate? } (the shapes the
  *                  module's head states). Only these are read from the file. A pairs[].window is the file's and is
  *                  guarded by the schedule adapter (lesson-days.js judgeWindowsOk); the
  *                  touched days (strong touches) and each day's use are the schedule's, never the file's, and the prior-judgment count is
  *                  the ledger's (PR 5). An `oos` result (with `candidate`) is verified against the look ledger by its
- *                  lookId. The regime labels, day nets, ledger rows and mc outcomes are the file's until PR 4's loader builds them from the run
+ *                  lookId. In this mode the regime labels, day nets, ledger rows and mc outcomes are the file's: a caller's digest
+ *       --base, --cand, --window   the loader's mode (learning/run-pair.js loadPair): the baseline run and the candidate run, two
+ *                  replay run directories, read whole; every figure the judge reads (day nets and ledger rows from one ledger, blown
+ *                  flags from the run's own record, regimes, trend totals, the combine attempts from the runs) is built from the runs'
+ *                  files, and the session calendar is the runs' own (replaySessions), not the exchange's. A run that cannot be read
+ *                  whole is refused with a typed reason (exit 1). Only `oos` and `candidate` stay caller-supplied (--oos <file>)
+ *       --field    the one config field the runs differ in, when it is one (train/ab-compare.js)
  *       --account  the account profile (accounts/<name>/ACCOUNT.md): its max loss and sessions are read from it
  *       --json     print the verdict as JSON
  *   The schedule adapter is wired (lesson-days.js: judgeWindowsOk, lessonDay, touchedDays at strength 'strong'). Exit 0 when the candidate
@@ -26,36 +33,56 @@ const { accountNamed } = require('./lib/trading/accounts');
 const { readLedger } = require('./lib/prop/ledger-file');
 const { ledgerPath } = require('./lib/learning/looks');
 const lessonDays = require('./lib/learning/lesson-days');
+const { loadPair, replaySessions, PairRefusal } = require('./lib/learning/run-pair');
 
 // The schedule adapter (PR 3): the judge's window and each day's use are lesson-days.js's; its touched days are the strong
 // touches (the untouched subset is then cleanDays' set: the judge days with no strong touch).
 const LESSONS = Object.freeze({ judgeWindowsOk: lessonDays.judgeWindowsOk, lessonDay: lessonDays.lessonDay, touchedDays: w => lessonDays.touchedDays(w, { strength: 'strong' }) });
 
 const ROOT = path.resolve(__dirname, '..');
-const USAGE = 'usage: lesson-accept.js --input <pairs.json> --account <name> [--json]';
+const USAGE = 'usage: lesson-accept.js (--input <pairs.json> | --base <run> --cand <run> --window <from>..<to> [--field <name>] [--oos <oos.json>]) --account <name> [--json]';
+const VALUE_FLAGS = ['--input', '--account', '--base', '--cand', '--window', '--field', '--oos'];
 
 function parse(argv) {
-  const opts = { input: null, account: null, json: false };
+  const opts = { json: false };
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i];
     if (a === '--json') opts.json = true;
-    else if (a === '--input' || a === '--account') {
+    else if (VALUE_FLAGS.includes(a)) {
       if (argv[i + 1] === undefined || argv[i + 1].startsWith('--')) throw new Error(`${a}: give its value (${USAGE})`);
       opts[a.replace(/^--/, '')] = argv[i + 1];
       i += 1;
     } else throw new Error(`unknown argument ${a} (${USAGE})`);
   }
-  if (!opts.input || !opts.account) throw new Error(USAGE);
+  const runs = [opts.base, opts.cand, opts.window].filter(x => x !== undefined).length;
+  if (!opts.account || (opts.input !== undefined) === (runs > 0) || (runs > 0 && runs < 3)) throw new Error(USAGE);
+  if (opts.input === undefined && !/^\d{4}-\d{2}-\d{2}\.\.\d{4}-\d{2}-\d{2}$/.test(opts.window)) throw new Error(`--window: <from>..<to> session dates (${USAGE})`);
+  if (opts.input !== undefined && (opts.oos !== undefined || opts.field !== undefined)) throw new Error(`--oos and --field go with --base/--cand (${USAGE})`);
   return opts;
 }
 
-function main(argv, env = process.env) {
+const readJson = file => JSON.parse(fs.readFileSync(path.resolve(file), 'utf8'));
+
+function main(argv, env = process.env, deps = {}) {
   const opts = parse(argv);
-  const input = JSON.parse(fs.readFileSync(path.resolve(opts.input), 'utf8'));
   const account = accountNamed(ROOT, opts.account, env);
+  let input;
+  let calendar;
+  if (opts.input !== undefined) input = readJson(opts.input);
+  else {
+    const [from, to] = opts.window.split('..');
+    try {
+      input = { pairs: [loadPair({ baseRunDir: opts.base, candRunDir: opts.cand, window: { from, to }, account, field: opts.field || null, env, root: ROOT, deps })], ...(opts.oos ? readJson(opts.oos) : {}) };
+    } catch (err) {
+      if (!(err instanceof PairRefusal)) throw err;
+      const verdict = { accepted: false, tier: 'none', reasons: [`refused: ${err.message}`], refusal: { code: err.code, why: err.message, details: err.details }, measures: { refused: true } };
+      return { verdict, text: opts.json ? JSON.stringify(verdict) : verdictText(verdict) };
+    }
+    calendar = (a, b) => replaySessions(opts.base, { from: a, to: b });
+  }
   // The look ledger verifies an out-of-sample result's lookId; nothing else of the file is read but the pairs.
   const looks = input.oos === undefined ? undefined : readLedger(ledgerPath(env));
-  const verdict = accept({ pairs: input.pairs, account, lessons: LESSONS, ...(input.oos === undefined ? {} : { oos: input.oos, looks, candidate: input.candidate }) });
+  const verdict = accept({ pairs: input.pairs, account, lessons: LESSONS, ...(calendar ? { calendar } : {}), ...(input.oos === undefined ? {} : { oos: input.oos, looks, candidate: input.candidate }) });
   return { verdict, text: opts.json ? JSON.stringify(verdict) : verdictText(verdict) };
 }
 
