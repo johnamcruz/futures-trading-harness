@@ -376,7 +376,7 @@ test('preflight gamma: the session\'s gamma file must be there and complete (eve
   const dir = tmpDir();
   const inst = { net: -3100, gross: 10000, flip: 21650, callWall: 21900, putWall: 21200, netDelta: 338859, gammaPer1pct: -8987, sameDayStrike: 21500, sameDayShare: 0.15, impliedMove: 187, vannaPer1vol: 4544, charmPerHour: -211, atmIv30d: 16.3 };
   assert.match(P.gammaResult({ env: { FTH_GAMMA_DIR: dir }, now: at, cfg }).detail, /^GAMMA MISSING on 1 session day\(s\): 2026-03-05: no file/);
-  fs.writeFileSync(path.join(dir, '2026-03-05.json'), JSON.stringify({ day: '2026-03-05', asOf: '2026-03-04', instruments: { NQ: inst } }));
+  fs.writeFileSync(path.join(dir, '2026-03-05.json'), JSON.stringify({ day: '2026-03-05', asOf: '2026-03-04', positioning: 'unsigned-oi', instruments: { NQ: inst } }));
   assert.deepStrictEqual(P.gammaResult({ env: { FTH_GAMMA_DIR: dir }, now: at, cfg }), { check: 'gamma source', status: 'ok', detail: '1/1 session days complete (0 without a stable flip, 0 without a same-day expiry)' });
   // The optional intraday file: one quiet ok row, present or not.
   assert.deepStrictEqual(P.gammaIntradayResult({ env: { FTH_GAMMA_DIR: dir }, now: at, cfg }), { check: 'gamma intraday', status: 'ok', detail: 'not available (optional: the read says the intraday IV change is unknown)' });

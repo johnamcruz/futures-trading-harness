@@ -12,7 +12,7 @@ const C = require('../../scripts/lib/trading/gamma-coverage');
 const INST = { net: -3100, gross: 10000, flip: 21650, callWall: 21900, putWall: 21200, netDelta: 338859, gammaPer1pct: -8987, sameDayStrike: 21500, sameDayShare: 0.15, impliedMove: 187, vannaPer1vol: 4544, charmPerHour: -211, atmIv30d: 16.3 };
 function dirOf(days) {
   const dir = tmpDir();
-  for (const [day, asOf, inst = INST] of days) fs.writeFileSync(path.join(dir, `${day}.json`), JSON.stringify({ day, asOf, instruments: { NQ: inst } }));
+  for (const [day, asOf, inst = INST] of days) fs.writeFileSync(path.join(dir, `${day}.json`), JSON.stringify({ day, asOf, positioning: 'unsigned-oi', convention: 'c_ntm0', instruments: { NQ: inst } }));
   return dir;
 }
 

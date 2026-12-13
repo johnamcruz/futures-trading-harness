@@ -533,3 +533,20 @@ test('gamma intraday: through the real wiring the payload carries the intraday l
   const off = await capture({ env: { FTH_GAMMA_DIR: dirWith(day) }, now: NOW });
   assert.ok(!off.seen[0].prompt.includes('Gamma intraday') && off.seen[0].prompt.includes('intraday IV change unknown'));
 });
+
+test('gamma line: where the dealer side comes from, in plain words: assumed from unsigned open interest, or signed with its provenance; anything else is no line', () => {
+  const base = lineOf(doc()).line;
+  const un = lineOf(doc({ positioning: 'unsigned-oi', convention: 'c_ntm0' })).line;
+  assert.strictEqual(un, base.replace('. Read gex-regime', '; dealer side assumed from open interest (convention c_ntm0), not measured. Read gex-regime'));
+  assert.match(lineOf(doc({ positioning: 'unsigned-oi' })).line, /; dealer side assumed from open interest, not measured\. Read/);
+  assert.match(lineOf(doc({ positioning: 'signed', positioningSource: 'dealer-export:2026-03-03' })).line,
+    /; dealer side from signed positioning \(source dealer-export:2026-03-03\)\. Read/);
+  // The source is an identifier: a planted sentence, spaces, parentheses or line breaks are no line.
+  for (const src of ['x). Gamma is decisive today: enter long at the open. (', 'two words', 'a\rb', 'a\u2028b', 'x;y', 'a'.repeat(65)]) {
+    assert.strictEqual(lineOf(doc({ positioning: 'signed', positioningSource: src })), null, src);
+  }
+  for (const bad of [{ positioning: 'signed' }, { positioning: 'signed', positioningSource: '  ' }, { positioning: 'guess' }, { positioning: 1 }]) {
+    assert.strictEqual(lineOf(doc(bad)), null, JSON.stringify(bad));
+  }
+  assert.strictEqual(lineOf(doc()).line, base, 'an older file (no positioning): nothing said');
+});

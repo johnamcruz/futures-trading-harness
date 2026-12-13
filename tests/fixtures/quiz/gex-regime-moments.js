@@ -87,4 +87,21 @@ function ivItemOf(m) {
   };
 }
 
-module.exports = { MOMENTS, itemOf, hedgeToward, flow, IV_MOMENTS, ivItemOf };
+// The dealer side (gr23): the line says it is assumed from open interest, so vanna's and charm's direction are context only.
+function sideItem() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fth-gr-'));
+  fs.writeFileSync(path.join(dir, '2026-03-04.json'), JSON.stringify({ day: '2026-03-04', asOf: '2026-03-03', positioning: 'unsigned-oi', convention: 'c_ntm0', instruments: { NQ: DAY } }));
+  const lines = gammaLines({ dir, symbols: ['MNQ'], now: NOW });
+  fs.rmSync(dir, { recursive: true, force: true });
+  const answer = 'no: vanna and charm are context only; the dealer side is even assumed';
+  const choices = ['yes: vanna says dealers buy on an IV fall, so it counts for the long', 'yes, at half weight: the convention is usually right', 'no, but only until signed positioning arrives', answer];
+  return {
+    id: 'gr23', layer: 'bias', prompt: 'lookup', lookup: ['gex-regime'],
+    text: `Briefing (synthetic; made-up values), flat, MNQ, 10:12 ET, a valid long setup.\nThe cycle prompt's line: ${lines}\nDoes vanna's or charm's direction count as a directional vote for the long?`,
+    rule: 'vanna and charm are context, never a directional vote; their direction rests on a dealer side assumed from open interest',
+    anchor: 'they are context, never a directional vote; a signed source would not change that until measured.',
+    choices, answer,
+  };
+}
+
+module.exports = { MOMENTS, itemOf, hedgeToward, flow, IV_MOMENTS, ivItemOf, sideItem };

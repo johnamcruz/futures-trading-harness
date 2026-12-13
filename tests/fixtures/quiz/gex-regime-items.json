@@ -396,6 +396,24 @@
     "unchanged: the 30-day ATM IV is 17.5, so vanna adds nothing today"
    ],
    "answer": "unknown: no intraday line, so the exposure levels and charm only"
+  },
+  {
+   "id": "gr23",
+   "layer": "bias",
+   "prompt": "lookup",
+   "lookup": [
+    "gex-regime"
+   ],
+   "text": "Briefing (synthetic; made-up values), flat, MNQ, 10:12 ET, a valid long setup.\nThe cycle prompt's line: Gamma (code, as of prior close 2026-03-03; levels in NQ points): negative (soft); net/gross 0.31; flip 21650; call wall 21900; put wall 21200; gamma liquidity amplified: dealers short gamma, they buy 5200 NQ contracts per 1% rise and sell as many per 1% fall; vanna (no direction shown, never the side): if IV falls 1 point, dealers buy about 4545 NQ contracts; if it rises, they sell as many; charm (no direction shown, never the side; its size depends on the time model): at an unchanged price dealers buy about 210 NQ contracts per hour into the close; IV 30-day ATM 17.5; intraday IV change unknown; dealer side assumed from open interest (convention c_ntm0), not measured. Read gex-regime before an entry.\nDoes vanna's or charm's direction count as a directional vote for the long?",
+   "rule": "vanna and charm are context, never a directional vote; their direction rests on a dealer side assumed from open interest",
+   "anchor": "they are context, never a directional vote; a signed source would not change that until measured.",
+   "choices": [
+    "yes: vanna says dealers buy on an IV fall, so it counts for the long",
+    "yes, at half weight: the convention is usually right",
+    "no, but only until signed positioning arrives",
+    "no: vanna and charm are context only; the dealer side is even assumed"
+   ],
+   "answer": "no: vanna and charm are context only; the dealer side is even assumed"
   }
  ]
 }

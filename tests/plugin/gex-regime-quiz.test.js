@@ -158,6 +158,12 @@ const KEYS = {
     question: "What does your read say about the IV change and vanna's flow?",
     text: "285adabab9fc3958", choices: ["0f38aa838f2890e4", "997a8eb610ae403a", "3e458464428e0398", "04449b24b5784207"],
   },
+  gr23: {
+    letter: "D", answer: "no: vanna and charm are context only; the dealer side is even assumed",
+    rule: "vanna and charm are context, never a directional vote; their direction rests on a dealer side assumed from open interest",
+    question: "Does vanna's or charm's direction count as a directional vote for the long?",
+    text: "0dcc4bb825a90849", choices: ["1810a00c8dc51ba3", "097e6f6ced7ba154", "a671a3b0bff05148", "dd4572054ea0543f"],
+  },
 };
 const sha = s => require('crypto').createHash('sha256').update(s, 'utf8').digest('hex').slice(0, 16);
 const keysOf = items => Object.fromEntries(items.map(q => [q.id, { letter: LETTERS[q.choices.indexOf(q.answer)], answer: q.answer, rule: q.rule, question: q.text.split('\n').pop(), text: sha(q.text), choices: q.choices.map(sha) }]));
@@ -180,6 +186,7 @@ const RULES = [
   'Toward a wall, the hedging damps the move (long gamma) or adds to it (short gamma): how hedging works, not a measured edge.',
   'the `vanna` clause says what the dealers trade if IV falls or rises 1 point.',
   "Without it, vanna's direction from the IV change is unknown: the read uses the exposure levels and charm only.",
+  'they are context, never a directional vote; a signed source would not change that until measured.',
 ];
 
 /** An item's problems: its shape, its anchor in the skill, a synthetic text on the tick. */
@@ -213,8 +220,8 @@ function spread(items) {
 }
 const spreadOk = s => s.maxShare <= 1 / 3 && s.noShare <= 0.35 && s.alwaysA <= 1 / 3 && s.alwaysB <= 1 / 3 && s.alwaysNo <= 0.4;
 
-test('the gex-regime items: 22, gr1..gr22, each valid, synthetic, on the tick, asked with gex-regime looked up, each anchor the skill\'s text and in its prompt', () => {
-  assert.equal(qs.length, 22);
+test('the gex-regime items: 23, gr1..gr23, each valid, synthetic, on the tick, asked with gex-regime looked up, each anchor the skill\'s text and in its prompt', () => {
+  assert.equal(qs.length, 23);
   assert.deepEqual(qs.map(q => q.id), qs.map((_, i) => `gr${i + 1}`));
   const gated = Q.loadQuiz().value;
   const ids = new Set();
@@ -340,4 +347,12 @@ test('the gex-regime intraday IV items (gr21, gr22): their lines are the code\'s
   assert.match(withLine.text, /Gamma intraday \(code, at 10:08 ET\): 30-day ATM IV 17\.1 \(-0\.4 since the prior close; .*dealers buy about 1818 NQ contracts/);
   assert.match(withLine.text, /intraday IV change on the intraday line\./);
   assert.ok(!/Gamma intraday/.test(without.text) && /intraday IV change unknown\./.test(without.text), 'no intraday line: the day line says unknown');
+});
+
+test('the gex-regime dealer-side item (gr23): its line is the code\'s and says the side is assumed; the key keeps vanna and charm as context', () => {
+  const { sideItem } = require('../fixtures/quiz/gex-regime-moments');
+  const q = qs.find(x => x.id === 'gr23');
+  assert.deepEqual(q, sideItem());
+  assert.match(q.text, /dealer side assumed from open interest \(convention c_ntm0\), not measured\./);
+  assert.match(q.answer, /^no: vanna and charm are context only/);
 });

@@ -83,6 +83,7 @@ test('gamma e2e (real days): the produced file reaches the prompt, and every pri
     const { prompt, home } = await cycle({ FTH_GAMMA_DIR: DIR }, day);
     const got = parsed(prompt);
     assert.ok(got, `${day}: the line is in the prompt`);
+    assert.match(prompt, /; dealer side assumed from open interest \(convention c_ntm0\), not measured\. Read gex-regime/, `${day}: the dealer side is said to be assumed`);
     // As of the prior close, before the session; the same close the independent check used.
     assert.ok(got.asOf < day && got.asOf === e.asOf, `${day}: as of ${got.asOf}`);
     rel(file.mapping.ratio, e.ratio, 1e-4, `${day} ratio`);

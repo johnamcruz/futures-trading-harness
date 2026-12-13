@@ -27,8 +27,12 @@ work one out from the others.
 - `negative (soft)`, `gamma liquidity amplified`: it trades with the
   move. It tends to amplify: a wider day.
 - `unclear`: neither.
-- `implied move`, `IV`: the options' one-day expected move (about one
-  standard deviation, often exceeded) and the implied vol level.
+- `implied move`: the options' one-day expected move (about one
+  standard deviation, often exceeded).
+- IV: the 30-day ATM IV and the slope (same-day vs 30-day) are the
+  state; same-day IV is noisy near expiry, so never over-read it; skew,
+  when a line prints it, is demand for downside cover, never a side;
+  the intraday change drives vanna.
 
 **The dealer flow reads (no direction shown, never the side):**
 
@@ -36,6 +40,10 @@ work one out from the others.
   rises 1 point.
 - Charm: the `charm` clause says what they trade per hour into the
   close at an unchanged price; it grows near the close and into expiry.
+- Their direction rests on the dealer side, assumed from open interest
+  unless the line says signed positioning: they are context, never a
+  directional vote; a signed source would not change that until
+  measured.
 - Neither picks the side, triggers, or turns a read against into for.
 - The intraday IV change is `unknown` unless the `Gamma intraday` line
   prints it (its vanna clause is the flow for the change so far).

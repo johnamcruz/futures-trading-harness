@@ -61,7 +61,7 @@ test('preflight e2e: ready (allow-list, broker through the translator, account, 
   const day = GC.dayToCheck(new Date(), closed);
   const gammaDir = path.join(w.home, 'gamma');
   fs.mkdirSync(gammaDir);
-  fs.writeFileSync(path.join(gammaDir, `${day}.json`), JSON.stringify({ day, asOf: GC.priorSession(day, closed), instruments: { NQ: { net: -3100, gross: 10000, flip: 21650, callWall: 21900, putWall: 21200, netDelta: 338859, gammaPer1pct: -8987, impliedMove: 187, vannaPer1vol: 4544, charmPerHour: -211, atmIv30d: 16.3 } } }));
+  fs.writeFileSync(path.join(gammaDir, `${day}.json`), JSON.stringify({ day, asOf: GC.priorSession(day, closed), positioning: 'unsigned-oi', instruments: { NQ: { net: -3100, gross: 10000, flip: 21650, callWall: 21900, putWall: 21200, netDelta: 338859, gammaPer1pct: -8987, impliedMove: 187, vannaPer1vol: 4544, charmPerHour: -211, atmIv30d: 16.3 } } }));
   const r = run(w, { FAKE_BARS: path.join(w.home, 'bars.json'), FTH_GAMMA_DIR: gammaDir });
   assert.strictEqual(r.code, 0, r.out + r.err);
   assert.match(r.out, /preflight passed/);

@@ -585,6 +585,15 @@ about 211 NQ contracts per hour into the close; implied move 187 points; IV 30-d
 ATM 16.3, same-day ATM 14.1 (slope -2.2 points); intraday IV change unknown. Read
 gex-regime before an entry.`
 
+The file may say where the dealer side comes from: `"positioning": "unsigned-oi"`
+(assumed from open interest under its `convention`; the line ends `dealer side
+assumed from open interest (convention c_ntm0), not measured`), or `"positioning":
+"signed"` with `"positioningSource"` (an identifier of its provenance: letters,
+digits and `. : / - _`, at most 64; the line ends `dealer side from signed
+positioning (source <id>)`). It may also leave it out,
+as an older file does, and then nothing is said. Any other value, or `signed` without
+a provenance, prints no line. No signed source exists today; the slot is for one.
+
 The intraday line is optional everywhere (the mock, the replay and any run without
 an intraday feed have none: nothing prints, the day line says `intraday IV change
 unknown`, and the preflight reports `gamma intraday: not available` as one ok row).

@@ -25,7 +25,7 @@
     "skill/trader-process": 5470,
     "skill/flow-reading": 11560,
     "skill/take-profit": 3470,
-    "skill/gex-regime": 4150,
+    "skill/gex-regime": 4600,
     "skill/broker-bar-fields": 1560,
     "skill/displacement": 7720,
     "section/flow-reading": 2040,
@@ -34,7 +34,7 @@
     "prompt-added/plan": 90
   },
   "approvedGrowth": {
-    "skill/gex-regime": {"base": 3922, "max": 4139, "why": "the owner's 2026-12-13 rulings: gamma read as liquidity and range with one context vote, vanna and charm as the dealer flow, the intraday IV change unknown without its line, the evidence stated; replaces the recorded-only text; the flow reads say no direction shown, never the side (ceiling 4010 -> 4150)"},
+    "skill/gex-regime": {"base": 3922, "max": 4567, "why": "the owner's 2026-12-13 rulings: gamma read as liquidity and range with one context vote, vanna and charm as the dealer flow, the intraday IV change unknown without its line, the evidence stated; replaces the recorded-only text; the flow reads say no direction shown, never the side; their direction rests on the assumed dealer side; where to read IV (ceiling 4010 -> 4600)"},
     "head-prompt": {"base": 90190, "max": 90228, "why": "confluence-counting's context row names the code's gamma line (gex-regime) as one of its reads: the owner's 2026-12-13 decision that gamma is part of the read (+38 bytes)"},
     "role-full/risk-manager": {"base": 97043, "max": 97081, "why": "confluence-counting's context row names the code's gamma line (gex-regime) as one of its reads: the owner's 2026-12-13 decision that gamma is part of the read (+38 bytes)"},
     "role-index/risk-manager": {"base": 82931, "max": 82969, "why": "confluence-counting's context row names the code's gamma line (gex-regime) as one of its reads: the owner's 2026-12-13 decision that gamma is part of the read (+38 bytes)"},

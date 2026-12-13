@@ -8,7 +8,7 @@
  *
  * A day is
  *   complete   the line prints, asOf is the prior session (no weekday between that the closed dates or the rule-based
- *              exchange holidays leave open), and netDelta, gammaPer1pct, impliedMove, vannaPer1vol, charmPerHour and atmIv30d are present
+ *              exchange holidays leave open), it says where the dealer side comes from (positioning), and netDelta, gammaPer1pct, impliedMove, vannaPer1vol, charmPerHour and atmIv30d are present
  *              (flip and the same-day strike may be absent by the data: an unstable flip, no same-day expiry; counted)
  *   missing    with its reason: no file or no line (gammaFor refuses it), asOf not the prior session, a field absent
  *
@@ -117,7 +117,7 @@ function dayStatus({ dir, day, symbol = 'MNQ', closed = [] }) {
   if (skipped.length) return { day, complete: false, reason: `asOf ${doc.asOf}, not the prior close (${skipped[0]} was a session)` };
   const fam = familyOf(String(symbol).split(':')[0].toUpperCase());
   const inst = (doc.instruments || {})[fam ? fam.mini : symbol] || {};
-  const absent = ALWAYS.filter(k => inst[k] === undefined || inst[k] === null);
+  const absent = [...(doc.positioning ? [] : ['positioning']), ...ALWAYS.filter(k => inst[k] === undefined || inst[k] === null)];
   if (absent.length) return { day, complete: false, reason: `no ${absent.join(', ')}` };
   return { day, complete: true, flip: inst.flip !== undefined && inst.flip !== null, sameDay: inst.sameDayStrike !== undefined && inst.sameDayStrike !== null };
 }

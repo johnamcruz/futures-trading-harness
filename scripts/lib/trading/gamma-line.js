@@ -26,6 +26,10 @@
  *                  expiry's part, checked, not printed)
  *   charmPerHour   the dealers' delta change per RTH hour at an unchanged price, in contracts (finite); printed as their
  *                  hedge into the close: < 0 they buy, > 0 they sell (charmSameDayPerHour: the same-day part, not printed)
+ *   positioning    (top level) 'unsigned-oi': the dealer side assumed from open interest under `convention`, said at the
+ *                  line's end; 'signed' with `positioningSource` (an identifier: [\w.:/-], at most 64): said with it;
+ *                  absent: nothing said (the skill assumes open interest);
+ *                  anything else: no line
  *   atmIv30d, sameDayIv   the ATM implied vol as of the prior close, in vol points (above 0); ivSlope (finite) same-day minus
  *                  30-day. With either IV, the line says the intraday IV change is unknown (no source for it)
  * The walls, the flip and the same-day strike are also returned as named levels on the tick (`levels`), for the briefing's
@@ -109,6 +113,21 @@ function extraText(inst, lv, root, word, ivKnown = false) {
   return out.map(x => `; ${x}`).join('');
 }
 
+/**
+ * Where the dealer side comes from (the file's `positioning`): 'unsigned-oi' (assumed from open interest under its
+ * `convention`), or 'signed' with a `positioningSource` (its provenance). Absent: '' (an older file, nothing said); anything
+ * else, or 'signed' without a provenance: false (no line).
+ */
+function positioningText(doc) {
+  if (doc.positioning === undefined || doc.positioning === null) return '';
+  const conv = typeof doc.convention === 'string' && /^[\w-]{1,32}$/.test(doc.convention) ? ` (convention ${doc.convention})` : '';
+  if (doc.positioning === 'unsigned-oi') return `dealer side assumed from open interest${conv}, not measured`;
+  const src = typeof doc.positioningSource === 'string' ? doc.positioningSource.trim() : '';
+  // An identifier, never prose (no spaces or sentences reach the prompt): letters, digits and . : / - _ only.
+  if (doc.positioning === 'signed' && /^[\w.:/-]{1,64}$/.test(src)) return `dealer side from signed positioning (source ${src})`;
+  return false;
+}
+
 const etDate = now => new Intl.DateTimeFormat('en-CA', { timeZone: MARKET_TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
 
 /** { word, ratio } for a valid instrument entry, else null. flip is optional (absent: null); every other field is required. */
@@ -150,9 +169,11 @@ function gammaFor({ dir, symbol, now, cutoff, maxGap, ivKnown = false } = {}) {
   const inst = instruments && Object.prototype.hasOwnProperty.call(instruments, key) ? instruments[key] : null;
   const w = wordFor(inst, cutoff);
   if (!w) return null;
+  const side = positioningText(doc);
+  if (side === false) return null;
   const lv = x => String(levelOnTick(x, tick));
   const flip = inst.flip === undefined || inst.flip === null ? 'none' : lv(inst.flip);
-  const line = `Gamma (code, as of prior close ${doc.asOf}; levels in ${key} points): ${WORDS[w.word]}; net/gross ${w.ratio.toFixed(2)}; flip ${flip}; call wall ${lv(inst.callWall)}; put wall ${lv(inst.putWall)}${extraText(inst, lv, key, w.word, ivKnown)}. ${POINTER}`;
+  const line = `Gamma (code, as of prior close ${doc.asOf}; levels in ${key} points): ${WORDS[w.word]}; net/gross ${w.ratio.toFixed(2)}; flip ${flip}; call wall ${lv(inst.callWall)}; put wall ${lv(inst.putWall)}${extraText(inst, lv, key, w.word, ivKnown)}${side ? `; ${side}` : ''}. ${POINTER}`;
   const on = x => levelOnTick(x, tick);
   const levels = [['call wall', on(inst.callWall)], ['put wall', on(inst.putWall)],
     ...(given(inst.flip) ? [['gamma flip', on(inst.flip)]] : []), ...(given(inst.sameDayStrike) ? [['same-day gamma strike', on(inst.sameDayStrike)]] : [])];
