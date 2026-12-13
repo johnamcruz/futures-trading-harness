@@ -74,7 +74,7 @@ const { readShadow, recordShadow } = require('./trading/lesson-shadow');
 const LR = require('./trading/lifecycle-runner');
 const { recordsAt } = require('./trading/lifecycle-gate');
 const { resolveJournalPath, readJournal } = require('./trading/journal');
-const { barsArchiver, oneMinuteArchiver } = require('./session/bars-archive');
+const { barsArchiver } = require('./session/bars-archive');
 const { fieldValues } = require('./session/record');
 const { levelOnTick } = require('./trading/contracts');
 
@@ -224,18 +224,14 @@ function runnerScan(strategies, cfg, symbol, bars, now, lane = lanesOf(cfg)[0]) 
 
 /**
  * The session record's side of the runner's bars (R35). `closed(symbol, info)`: a closed bar the runner polled,
- * its window archived with every field (session/bars-archive.js), passed on to onBarClosed without the bars; in a replay
- * step the run's one-minute bars too, read from `client` (oneMinuteArchiver), so it returns a promise the runner awaits.
+ * its window archived with every field (session/bars-archive.js), passed on to onBarClosed without the bars.
  * `scanned(symbol, bars, strategies, results)`: the bar's scan ran; the broker field values of exactly the
  * strategies it scanned (by name, from its results: a disabled one, one that doesn't trade the symbol, or one
  * outside the lane is never there) go to onBarClosed as `values` (session/record.js fieldValues), joined to
  * the bar's entry by the pass tap. Neither ever throws.
  */
-function barRecorder({ cfg, home, env, now, log, onBarClosed, client = null }) {
+function barRecorder({ cfg, home, env, now, log, onBarClosed }) {
   const archive = barsArchiver({ home, env, minutes: cfg.timeframe, now, log });
-  // A replay step also archives the run's one-minute bars (the entry accuracy's touch and extreme read them), from the
-  // broker as the run's bars are read (the runner's client: in a replay, none after the clock); null live.
-  const fine = oneMinuteArchiver({ home, env, timeframe: cfg.timeframe, limit: cfg.bars, now, log, client });
   const contracts = new Map();
   return {
     closed(symbol, info = {}) {
@@ -244,9 +240,7 @@ function barRecorder({ cfg, home, env, now, log, onBarClosed, client = null }) {
       // The archive is the runner's timeframe: the first lane's bars (`minutes`: several lanes, the bar's lane).
       const first = !info.minutes || info.minutes === cfg.timeframe;
       if (first && Array.isArray(bars) && bars.length) archive(symbol, { bars, contractId: info.contractId || null });
-      const heard = onBarClosed(symbol, rest);
-      // A replay step is one process: the runner awaits this before the pass ends (it never rejects).
-      return fine && first && info.contractId ? fine(symbol, info.contractId).then(() => heard) : heard;
+      return onBarClosed(symbol, rest);
     },
     // `minutes`: several lanes, the lane scanned (its values join that lane's bar).
     scanned(symbol, bars, strategies, results, minutes) {
@@ -797,7 +791,7 @@ function wireRunner({ cfg, root, home, env = process.env, client, prop = null, d
   // A refused config file (CRITICAL, tunables.js): exits-only, as under the kill switch, without writing it: no cycle (no
   // new entry), while housekeeping closes what no cycle can protect and end of day flattens, on the built-in values.
   const critical = exitsOnly(env, log, configCritical); // configCritical: the error (tests); undefined: tunables.js critical()
-  const record = barRecorder({ cfg, home, env, now, log, onBarClosed, client });
+  const record = barRecorder({ cfg, home, env, now, log, onBarClosed });
   const recorder = briefingRecorder(home, cfg, now, env, { frames, dataDir, log, barFieldDocs: (client && client.barFieldDocs) || null });
   return createRunner({
     cfg,

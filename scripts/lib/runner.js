@@ -2090,7 +2090,7 @@ function createRunner(deps) {
       await factualReviews();
       // Then the session record hears each closed bar (its values taken, its bars archived): after the risk work.
       for (const x of traded) {
-        try { await barClosed(x.symbol, { bar: x.bar.t, stale: Boolean(x.stale), action: d.action, contractId: x.contractId, bars: x.bars, ...(multi ? { minutes: x.minutes } : {}) }); } catch (_err) { /* recording never stops the pass */ }
+        try { barClosed(x.symbol, { bar: x.bar.t, stale: Boolean(x.stale), action: d.action, contractId: x.contractId, bars: x.bars, ...(multi ? { minutes: x.minutes } : {}) }); } catch (_err) { /* recording never stops the pass */ }
       }
       if (state.trails) saveState(state);
       // The account balance for the gate's prop-challenge checks, before any cycle. `snapshotAt`: this pass's
