@@ -446,4 +446,10 @@ test('trend capture: each filled entry carries its accuracy against the level it
   const fine = x.bars.flatMap(b => [0, 1, 2].map(k => ({ t: new Date(Date.parse(b.t) + k * 60000).toISOString(), o: b.o, h: b.h, l: b.l, c: b.c })));
   const f = tc.captureReport({ runDir: x.runDir, days: x.days, accuracyBars: fine, accuracyMinutes: 1 }).entries[0].accuracy;
   assert.deepStrictEqual([f.resolutionSeconds, f.secondsFromEpisode], [60, 540]);
+  // The run's own one-minute bars in its archive: read with none given.
+  appendBars(x.runDir, '2026-04-23', { symbol: 'MNQ', contractId: 'MNQ', minutes: 1, bars: fine });
+  const own = tc.captureReport({ runDir: x.runDir, days: x.days }).entries[0].accuracy;
+  assert.deepStrictEqual([own.resolutionSeconds, own.secondsFromEpisode], [60, 540]);
+  // The legs stay on the base bars.
+  assert.deepStrictEqual(tc.captureReport({ runDir: x.runDir, days: x.days }).legs.map(l => l.start), doc.legs.map(l => l.start));
 });

@@ -45,7 +45,8 @@
  *   captureReport({ runDir, home, days, manifest, legs, context, accuracyBars, accuracyMinutes })   the trend-capture document
  *                                            (see writeCapture); legs: given ones (the census's, for a stepped-windows run)
  *                                            instead of the detector's; accuracyBars: finer bars (accuracyMinutes each, on the
- *                                            run's prices) for the entry accuracy's touch and extreme, else the served ones
+ *                                            run's prices) for the entry accuracy's touch and extreme, else the run's served
+ *                                            one-minute bars when its archive holds them, else its served base bars
  *   cyclesOf(home)                            the run home's trade and manage cycle logs (the trend facts read them too)
  *   servedBars(runDir, minutes)               the run's served bars of that timeframe (its bars archive), by time
  *   writeCapture(runDir, doc), readCapture(runDir)   trend-capture.json in the run's folder
@@ -339,7 +340,10 @@ function captureReport({ runDir, home = path.resolve(runDir, '..', '..'), days =
   // Each filled entry's accuracy (entry-accuracy.js): its fill against the level its plan cited, the reaction's extreme and
   // the first touch, the R left after it, LATE or not; on the finer bars when given (accuracyBars: aligned to the run's
   // prices), else the served base bars.
-  const fine = Array.isArray(accuracyBars) && accuracyBars.length && num(accuracyMinutes) > 0 ? { bars: accuracyBars, stepMs: accuracyMinutes * 60000 } : { bars, stepMs };
+  // The finest bars at hand: the given ones, else the run's served one-minute bars when it archived them, else its base bars.
+  const served1 = minutes && minutes > 1 ? servedBars(runDir, 1) : [];
+  const fine = Array.isArray(accuracyBars) && accuracyBars.length && num(accuracyMinutes) > 0 ? { bars: accuracyBars, stepMs: accuracyMinutes * 60000 }
+    : served1.length ? { bars: served1, stepMs: 60000 } : { bars, stepMs };
   const bounds = EA.sessionBounds(session);
   const accuracyOf = (o, t, h) => {
     const f = filled(o.orderId);
