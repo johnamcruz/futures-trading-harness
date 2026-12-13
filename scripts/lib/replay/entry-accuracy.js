@@ -15,24 +15,30 @@
  *                    first, else a setup or location read naming a price (its value, its form, or for a candle relation
  *                    its fact when that names exactly one price). Never the stop or a level in the way. An entry whose
  *                    plan cites no priced level (a momentum or market setup) has none: counted apart, never guessed.
- *   touch            a bar of the fill's session (the run's session window holding the fill), by the fill's bar, whose range
- *                    holds the level (within touchTicks). The touch EPISODE the fill belongs to starts at a touch after
+ *   seen             the bars the fill had seen: those that closed at or before the fill, and the bar holding it only when
+ *                    the fill is strictly inside it. The replay stamps a resting fill at its one-minute bar's close and a
+ *                    market fill at a bar's open, both on a boundary: the bar that opens at the fill is after it, never read
+ *                    for the touch or the extreme.
+ *   touch            a seen bar of the fill's session (the run's session window holding the fill) whose range holds the
+ *                    level (within touchTicks). The touch EPISODE the fill belongs to starts at a touch after
  *                    price was away from the level (a bar wholly more than late.awayTicks from it), or at the session's
  *                    first touch: repeated touches of a level price keeps returning to (VWAP, a POC) are one episode only
  *                    while price stays near it. secondsFromEpisode is the fill time minus that episode's first bar's OPEN:
- *                    an upper bound, exact to the bars' resolution (`resolutionSeconds`, 180 on 3m bars); null when the
- *                    level was not touched by the fill (a resting order filled first, or a gap). Diagnostics beside it:
- *                    secondsFromTouch from the session's first touch, secondsFromLastTouch from the latest bar holding it.
- *                    The replay's own fills are stamped to the minute (a resting fill at its one-minute bar's close), so no
- *                    finer bars make these better than a minute.
+ *                    an upper bound, exact to the bars' resolution (`resolutionSeconds`, 180 on 3m bars); null (and
+ *                    touchAt null) when no seen bar touched the level (a resting order filled first, or a gap). Diagnostics
+ *                    beside it: secondsFromTouch from the session's first touch, secondsFromLastTouch from the latest seen
+ *                    bar holding it. The replay's own fills are stamped to the minute, so no finer bars make these better
+ *                    than a minute.
  *   extreme          the reaction's extreme by the fill: the most adverse price (a long's lowest low, a short's highest
- *                    high) from the episode's first bar (no touch or no level: the plan's bar) through the fill's bar, so
+ *                    high) on the seen bars from the episode's first bar (no touch or no level: the plan's bar), so
  *                    extremeTicks/extremeR say how much of the turn was gone when the entry filled. extremeWhen: 'before'
- *                    the fill's bar, or in it ('fill bar': the order inside the bar is unknown). What price did against the
- *                    trade after the fill is adverseR (the round trip's maeR on the stop it held, negative), never the extreme.
+ *                    the fill, or in the bar holding it ('fill bar': the order inside the bar is unknown). What price did
+ *                    against the trade after the fill is adverseR (the round trip's maeR on the stop it held), never the
+ *                    extreme.
  *   leftR            the R left after entry: the favourable excursion before the stop or the exit (the round trip's mfeR on
  *                    the stop it held: what the trade could have banked as managed).
- *   leftToStopR      the same with no exit: the best excursion on the bars after the fill's bar until a bar touches the held
+ *   leftToStopR      the same with no exit: the best excursion on the bars from the first that opens at or after the fill
+ *                    (the bar holding a mid-bar fill is never read: its high may have come first) until a bar touches the held
  *                    stop (that bar's excursion not counted) or the session window ends (the design's L3 measure: the room
  *                    the reaction gave, whoever exited).
  *   roomR            the room known AT entry: the plan's first opposing level in the way (the compose record's inTheWay)
@@ -149,34 +155,39 @@ function entryAccuracy({ side, fill, fillMs, riskPts, tick, record = null, bars 
   const inR = d => (risk === null || num(d) === null ? null : round2(d / risk));
   const secs = ms => (fillMs > ms ? Math.round((fillMs - ms) / 1000) : 0);
   const all = sorted(bars);
-  const fillBar = all.find(b => barMs(b) <= fillMs && fillMs < barMs(b) + stepMs) || null;
-  const fillBarMs = fillBar ? barMs(fillBar) : Math.floor(fillMs / stepMs) * stepMs;
+  // What the fill had seen: the bars that closed at or before it, and the bar holding it only when it is strictly inside
+  // (its range then counted whole: the order inside the bar is unknown). The replay stamps a resting fill at its one-minute
+  // bar's close and a market fill at a bar's open: on that boundary, the bar opening at the fill is after it.
+  const closesBy = b => barMs(b) + stepMs <= fillMs;
+  const holdsFill = b => barMs(b) < fillMs && fillMs < barMs(b) + stepMs;
+  const seen = all.filter(b => closesBy(b) || holdsFill(b));
   const level = citedLevel(record);
   const from = num(sessionStartMs) !== null ? sessionStartMs : -Infinity;
   const tol = (params.touchTicks || 0) * (tk || 0);
   const holds = b => b.l - tol <= level.price && b.h + tol >= level.price;
-  const touch = level ? firstTouch(all, { level: level.price, fromMs: from, toMs: fillBarMs, tolerance: tol }) : null;
-  // The latest bar by the fill's that held the level, and the start of the touch episode the fill belongs to.
-  const lastTouch = touch ? [...all].reverse().find(b => barMs(b) <= fillBarMs && barMs(b) >= touch.ms && holds(b)) : null;
-  const episode = touch ? episodeStart(all, { level: level.price, fromMs: from, toMs: fillBarMs, tolerance: tol, away: params.late.awayTicks * (tk || 0) }) : null;
+  const touch = level ? firstTouch(seen, { level: level.price, fromMs: from, toMs: Infinity, tolerance: tol }) : null;
+  // The latest bar the fill had seen that held the level, and the start of the touch episode the fill belongs to.
+  const lastTouch = touch ? [...seen].reverse().find(b => barMs(b) >= touch.ms && holds(b)) : null;
+  const episode = touch ? episodeStart(seen, { level: level.price, fromMs: from, toMs: Infinity, tolerance: tol, away: params.late.awayTicks * (tk || 0) }) : null;
   const past = level && num(fill) !== null ? s * (fill - level.price) : null;
-  // The reaction's extreme: the most adverse price from the episode's start (else the plan's bar) through the fill's bar:
-  // how much of the turn was gone when the entry filled. Never past the fill (that is the trade's adverse excursion, adverseR).
-  const planBarMs = isObj(record) && Number.isFinite(Date.parse(record.bar)) ? Date.parse(record.bar) : fillBarMs;
-  const xFrom = episode ? episode.ms : Math.min(planBarMs, fillBarMs);
+  // The reaction's extreme: the most adverse price the fill had seen from the episode's start (else the plan's bar): how
+  // much of the turn was gone when the entry filled. Never past the fill (that is the trade's adverse excursion, adverseR).
+  const planBarMs = isObj(record) && Number.isFinite(Date.parse(record.bar)) ? Date.parse(record.bar) : fillMs;
+  const xFrom = episode ? episode.ms : Math.min(planBarMs, fillMs);
   let extreme = null;
-  for (const b of all.filter(x => barMs(x) >= xFrom && barMs(x) <= fillBarMs)) {
+  for (const b of seen.filter(x => barMs(x) >= xFrom)) {
     const p = s > 0 ? b.l : b.h;
-    if (!extreme || s * (extreme.price - p) > 0) extreme = { price: p, ms: barMs(b) };
+    if (!extreme || s * (extreme.price - p) > 0) extreme = { price: p, bar: b };
   }
-  const extremeWhen = extreme ? (extreme.ms < fillBarMs ? 'before' : 'fill bar') : null;
-  // The room the reaction gave: the bars after the fill's bar until one touches the held stop or the session ends.
+  const extremeWhen = extreme ? (holdsFill(extreme.bar) ? 'fill bar' : 'before') : null;
+  // The room the reaction gave: the bars from the first that opens at or after the fill, until one touches the held stop or
+  // the session ends.
   let leftToStopR = null;
   if (risk !== null && num(fill) !== null) {
     const stop = fill - s * risk;
     const end = num(sessionEndMs) !== null ? sessionEndMs : Infinity;
     let best = null;
-    for (const b of all.filter(x => barMs(x) >= fillBarMs + stepMs && barMs(x) < end)) {
+    for (const b of all.filter(x => barMs(x) >= fillMs && barMs(x) < end)) {
       if (s > 0 ? b.l <= stop : b.h >= stop) { best = best === null ? 0 : best; break; }
       best = Math.max(best === null ? 0 : best, s > 0 ? b.h - fill : fill - b.l);
     }

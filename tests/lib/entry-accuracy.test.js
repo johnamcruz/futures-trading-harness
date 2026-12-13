@@ -65,6 +65,10 @@ test('entry accuracy: a long filled 6 ticks above the support it cited, 4 minute
   // Left: as managed (the round trip's mfeR), and to the stop on the bars after the fill's (best high 21515: 2.35R).
   assert.deepStrictEqual([a.leftR, a.leftToStopR, a.roomR, a.roomLevel, a.crowded], [2.3, 2.35, 3.85, 'day high', false]);
   assert.deepStrictEqual([a.late, a.lateWhy], [true, ['after-touch']]);
+  // The replay's boundary stamp (09:36:00, the 09:35 bar's close): the bars by the 09:35 one only; the room from 09:36.
+  const e = EA.entryAccuracy({ side: 'long', fill: 21491.5, fillMs: T0 + 6 * MIN, riskPts: 10, tick: 0.25, record: rec, bars: b, stepMs: MIN, sessionStartMs: T0, sessionEndMs: T0 + 150 * MIN, mfeR: 2.3, params: PARAMS });
+  assert.deepStrictEqual([e.touchAt, e.episodeAt, e.secondsFromEpisode, e.secondsFromLastTouch], [b[2].t, b[2].t, 240, 60]);
+  assert.deepStrictEqual([e.extreme, e.extremeWhen, e.extremeTicks, e.leftToStopR], [21488, 'before', 14, 2.35]);
 });
 
 test('entry accuracy: the extreme is the reaction\'s by the fill, never the trade\'s later adverse move (that is adverseR)', () => {
@@ -73,6 +77,9 @@ test('entry accuracy: the extreme is the reaction\'s by the fill, never the trad
   const rec = record([at('location', 'at', { value: 21490 })]);
   const a = EA.entryAccuracy({ side: 'long', fill: 21492, fillMs: T0 + 2 * MIN + 5000, riskPts: 10, tick: 0.25, record: rec, bars: b, stepMs: MIN, sessionStartMs: T0, mfeR: 0.8, maeR: 0.8, params: PARAMS });
   assert.deepStrictEqual([a.extreme, a.extremeWhen, a.extremeTicks, a.extremeR, a.adverseR], [21488, 'before', 16, 0.4, 0.8]);
+  // Stamped at 09:33:00 (the 09:32 bar's close): the 09:33 dip to 21484 opens at the fill, after it: never the extreme.
+  const e = EA.entryAccuracy({ side: 'long', fill: 21492, fillMs: T0 + 3 * MIN, riskPts: 10, tick: 0.25, record: rec, bars: b, stepMs: MIN, sessionStartMs: T0, mfeR: 0.8, maeR: 0.8, params: PARAMS });
+  assert.deepStrictEqual([e.extreme, e.extremeWhen, e.extremeTicks], [21488, 'before', 16]);
 });
 
 test('entry accuracy: a short is signed its own way; a fill better than the level is negative; the stop ends the room to the stop', () => {
@@ -87,6 +94,9 @@ test('entry accuracy: a short is signed its own way; a fill better than the leve
   assert.deepStrictEqual([a.leftR, a.leftToStopR], [null, 2.1]);
   // Room to the day low 21500: 1.1R, under 2R: CROWDED, its own flag; on time (4 ticks better, 30 s in): not LATE.
   assert.deepStrictEqual([a.roomR, a.roomLevel, a.crowded, a.late, a.lateWhy], [1.1, 'day low', true, false, []]);
+  // Stamped at 09:32:00 (the 09:31 bar's close): the 09:31 bar is before it whole, the room runs from the 09:32 bar.
+  const e = EA.entryAccuracy({ side: 'short', fill: 21511, fillMs: T0 + 2 * MIN, riskPts: 10, tick: 0.25, record: rec, bars: b, stepMs: MIN, sessionStartMs: T0, sessionEndMs: T0 + 150 * MIN, params: PARAMS });
+  assert.deepStrictEqual([e.touchAt, e.extreme, e.extremeWhen, e.leftToStopR], [b[1].t, 21512, 'before', 2.1]);
 });
 
 test('entry accuracy: no level cited is unmeasured (late null), never on time; no room named is not crowded (null); the extreme from the plan\'s bar', () => {
@@ -94,8 +104,12 @@ test('entry accuracy: no level cited is unmeasured (late null), never on time; n
   const a = EA.entryAccuracy({ side: 'long', fill: 21500, fillMs: T0 + 2 * MIN, riskPts: 8, tick: 0.25, record: record([at('entry', 'momentum', { form: '3m momentum up' })]), bars: b, stepMs: MIN, sessionStartMs: T0, mfeR: 0.5, params: PARAMS });
   assert.deepStrictEqual([a.level, a.levelTicks, a.touchAt, a.secondsFromEpisode, a.roomR, a.late, a.lateWhy, a.crowded], [null, null, null, null, null, null, [], null]);
   assert.deepStrictEqual([a.extreme, a.extremeWhen, a.extremeTicks], [21495, 'before', 20]);
-  // The fill's own bar is never read for the room to the stop (its high may have come before the fill): no bar after it.
-  assert.strictEqual(a.leftToStopR, null);
+  // Filled at 09:32:00, the 09:32 bar's open: that bar is after the fill, never its own. The room to the stop starts there
+  // (its high 21515: 15 points on an 8-point stop) and the extreme stops before it.
+  assert.strictEqual(a.leftToStopR, 1.88);
+  // Filled inside the 09:32 bar (09:32:30): that bar is the fill's, never read for the room (its high may have come first).
+  const inBar = EA.entryAccuracy({ side: 'long', fill: 21500, fillMs: T0 + 2 * MIN + 30000, riskPts: 8, tick: 0.25, record: record([at('entry', 'momentum', { form: '3m momentum up' })]), bars: b, stepMs: MIN, sessionStartMs: T0, params: PARAMS });
+  assert.deepStrictEqual([inBar.extreme, inBar.extremeWhen, inBar.leftToStopR], [21495, 'before', null]);
   // A level the fill came before (a resting order ahead of the touch): no touch, priced only.
   const ahead = EA.entryAccuracy({ side: 'long', fill: 21494, fillMs: T0 + MIN + 1000, riskPts: 8, tick: 0.25, record: record([at('location', 'at', { value: 21480 })]), bars: b, stepMs: MIN, sessionStartMs: T0, params: PARAMS });
   assert.deepStrictEqual([ahead.levelTicks, ahead.touchAt, ahead.secondsFromEpisode, ahead.late, ahead.lateWhy], [56, null, null, true, ['past-level']]);
@@ -124,6 +138,9 @@ test('entry accuracy: a new touch episode starts when price comes back after bei
   assert.deepStrictEqual([wide.episodeAt, wide.secondsFromEpisode, wide.lateWhy], [b[0].t, 310, ['after-touch']]);
   assert.deepStrictEqual(EA.episodeStart(b, { level: 21490, fromMs: T0, toMs: T0 + 3 * MIN, away: 4 }).at, b[0].t, 'not back yet by bar 3');
   assert.strictEqual(EA.episodeStart(b, { level: null, fromMs: T0, toMs: Infinity, away: 4 }), null);
+  // Stamped at 09:35:00 (the 09:34 bar's close): the latest touch the fill saw is the 09:34 bar, never the 09:35 one after it.
+  const e = EA.entryAccuracy({ side: 'long', fill: 21491, fillMs: T0 + 5 * MIN, riskPts: 10, tick: 0.25, record: rec, bars: b, stepMs: MIN, sessionStartMs: T0, params: PARAMS });
+  assert.deepStrictEqual([e.episodeAt, e.secondsFromTouch, e.secondsFromEpisode, e.secondsFromLastTouch, e.extreme, e.extremeWhen], [b[4].t, 300, 60, 60, 21488, 'before']);
 });
 
 test('entry accuracy: a touch before the session window is not this session\'s first touch', () => {
@@ -131,6 +148,9 @@ test('entry accuracy: a touch before the session window is not this session\'s f
   const rec = record([at('location', 'at', { value: 21490 })]);
   const a = EA.entryAccuracy({ side: 'long', fill: 21496, fillMs: T0 + 3 * MIN + 5000, riskPts: 10, tick: 0.25, record: rec, bars: b, stepMs: MIN, sessionStartMs: T0 + MIN, params: PARAMS });
   assert.deepStrictEqual([a.touchAt, a.episodeAt, a.secondsFromTouch, a.secondsFromEpisode], [b[2].t, b[2].t, 65, 65]);
+  // Stamped at 09:33:00 (the 09:32 bar's close).
+  const e = EA.entryAccuracy({ side: 'long', fill: 21496, fillMs: T0 + 3 * MIN, riskPts: 10, tick: 0.25, record: rec, bars: b, stepMs: MIN, sessionStartMs: T0 + MIN, params: PARAMS });
+  assert.deepStrictEqual([e.touchAt, e.episodeAt, e.secondsFromTouch, e.secondsFromEpisode], [b[2].t, b[2].t, 60, 60]);
 });
 
 test('entry accuracy: sessionBounds gives the window holding a moment, else the last one that ended before it', () => {
@@ -160,4 +180,53 @@ test('entry accuracy: summarize gives medians, the share within N ticks, the sha
   assert.ok(lines.includes('  LATE (> 8 ticks past the level, or > 180 s after the touch episode\'s start): 2 of 3 (67%): after-touch 2, past-level 1'), lines.join('\n'));
   assert.ok(lines.includes('  CROWDED (< 2R to the plan\'s first level in the way, at entry): 3 of 4 (75%), median room 0.75R: session POC 2, unnamed 1'), lines.join('\n'));
   assert.deepStrictEqual(EA.reportLines(EA.summarize([], PARAMS)), []);
+});
+
+// The replay's real stamps (the review's confirming scripts): a resting fill in touch mode is stamped at its one-minute
+// bar's close (bar.t + 1 minute, the next bar's open), a market fill at the open of the bar after the decision. A fill on
+// a boundary has seen only the bars that closed by it; the bar that opens at it is after it.
+const tunedP = EA.PARAMS;
+const recAt = record([at('location', 'at', { value: 21490 })]);
+
+test('entry accuracy (boundary stamp, 1m): a resting fill stamped at its bar\'s close never reads the bar after it', () => {
+  // The long limit at 21490 fills in the 09:31 bar (low 21489.75), stamped 09:32:00; the 09:32 bar (after it) dips to 21486.
+  const b = bars([[21495, 21500], [21489.75, 21494], [21486, 21491], [21488, 21500]]);
+  const a = EA.entryAccuracy({ side: 'long', fill: 21490, fillMs: T0 + 2 * MIN, riskPts: 10, tick: 0.25, record: recAt, bars: b, stepMs: MIN, sessionStartMs: T0, params: tunedP });
+  assert.deepStrictEqual([a.extreme, a.extremeWhen, a.extremeTicks], [21489.75, 'before', 1]);
+  assert.deepStrictEqual([a.touchAt, a.episodeAt], [b[1].t, b[1].t]);
+  // Timed from the touch bar (the 09:31 bar), never the bar after the fill.
+  assert.deepStrictEqual([a.secondsFromEpisode, a.secondsFromTouch, a.secondsFromLastTouch], [60, 60, 60]);
+});
+
+test('entry accuracy (boundary stamp, 1m): a market fill at a bar\'s open is never touched by that bar; the extreme stops before it', () => {
+  // Decided at the 09:30 close, filled at 09:31:00 at 21495; the 09:31 bar (after the fill) is the one that reaches 21490.
+  const b = bars([[21495, 21500], [21489, 21496]]);
+  const a = EA.entryAccuracy({ side: 'long', fill: 21495, fillMs: T0 + MIN, riskPts: 10, tick: 0.25, record: recAt, bars: b, stepMs: MIN, sessionStartMs: T0, params: tunedP });
+  assert.deepStrictEqual([a.touchAt, a.episodeAt, a.secondsFromEpisode, a.secondsFromTouch, a.secondsFromLastTouch], [null, null, null, null, null]);
+  assert.deepStrictEqual([a.extreme, a.extremeWhen, a.extremeTicks], [21495, 'before', 0]);
+  assert.deepStrictEqual([a.levelTicks, a.late, a.lateWhy], [20, true, ['past-level']]);
+});
+
+test('entry accuracy (boundary stamp, 1m): the room to the stop starts at the bar that opens at the fill', () => {
+  // Filled at 21490 stamped 09:31:00; the 09:31 bar takes the 21480 stop before the 09:32 run to 21530: no room.
+  const b = bars([[21489, 21495], [21479, 21495], [21500, 21530]]);
+  const a = EA.entryAccuracy({ side: 'long', fill: 21490, fillMs: T0 + MIN, riskPts: 10, tick: 0.25, record: recAt, bars: b, stepMs: MIN, sessionStartMs: T0, sessionEndMs: T0 + 150 * MIN, params: tunedP });
+  assert.strictEqual(a.leftToStopR, 0);
+  assert.deepStrictEqual([a.extreme, a.extremeWhen], [21489, 'before']);
+});
+
+test('entry accuracy (3m bars): a boundary stamp reads only the closed bars; a market fill at the open none of its bar; a mid-bar stamp keeps its bar', () => {
+  const MIN3 = 3 * MIN;
+  const b3 = [[21495, 21500, 21489], [21490, 21499, 21480], [21500, 21530, 21470]].map(([o, h, l], i) => ({ t: new Date(T0 + i * MIN3).toISOString(), o, h, l, c: o }));
+  // Resting fill stamped 09:33:00 (the 09:32 one-minute bar's close), the 3m 09:30 bar's close: the 09:33 bar is after it.
+  const a = EA.entryAccuracy({ side: 'long', fill: 21490, fillMs: T0 + MIN3, riskPts: 10, tick: 0.25, record: recAt, bars: b3, stepMs: MIN3, sessionStartMs: T0, sessionEndMs: T0 + 150 * MIN, params: tunedP });
+  assert.deepStrictEqual([a.extreme, a.extremeWhen, a.touchAt, a.secondsFromEpisode], [21489, 'before', b3[0].t, 180]);
+  // The 09:33 bar (opening at the fill) dips to 21480, the stop: no room.
+  assert.strictEqual(a.leftToStopR, 0);
+  // A market fill at the 09:36 open: the 09:36 bar is after it; the 09:33 bar touched 21490 before it.
+  const m = EA.entryAccuracy({ side: 'long', fill: 21500, fillMs: T0 + 2 * MIN3, riskPts: 10, tick: 0.25, record: recAt, bars: b3, stepMs: MIN3, sessionStartMs: T0, params: tunedP });
+  assert.deepStrictEqual([m.extreme, m.extremeWhen, m.touchAt, m.secondsFromTouch], [21480, 'before', b3[0].t, 360]);
+  // A one-minute stamp inside a 3m bar (09:31:00): that bar is the fill's, its range counted ('fill bar': the order unknown).
+  const mid = EA.entryAccuracy({ side: 'long', fill: 21490, fillMs: T0 + MIN, riskPts: 10, tick: 0.25, record: recAt, bars: b3, stepMs: MIN3, sessionStartMs: T0, params: tunedP });
+  assert.deepStrictEqual([mid.extreme, mid.extremeWhen, mid.secondsFromEpisode], [21489, 'fill bar', 60]);
 });
