@@ -229,9 +229,10 @@ request, every time, whatever the size of the change:
    (the training guide the replay's stages and the training preflight
    point to), `docs/TOOL-CALLS-AND-ORCHESTRATION.md` (the tool-call and
    orchestration design the workflows, the runner's desk and the tool-call
-   rules are built from), and `docs/PREPARE-AHEAD.md` (the prepare-ahead
+   rules are built from), `docs/PREPARE-AHEAD.md` (the prepare-ahead
    design the prepare briefing's "Possible at the next close" section is
-   built from).
+   built from), and `docs/EXPERT-READS.md` (the expert-reads design the
+   entry-accuracy report and the armed entries are built from).
 
 Never open a pull request with a failing regression or an unaddressed
 confirmed finding. The pull request description says what was run and what
