@@ -190,6 +190,10 @@ function loadConfig(env = process.env) {
     // Set by the autonomous runner for the harness it launches. In autonomous
     // runs nothing may switch gate checks off from inside the session.
     autonomous: env.FTH_AUTONOMOUS === '1',
+    // Armed entries (trading/armed-entry.js, docs/EXPERT-READS.md step 3): on only in a replay (FTH_REPLAY_NOW set) when the
+    // runner turns it on (FTH_ARMED_ENTRIES=1, its config's armedEntries); resting orders on a live account are the
+    // owner's decision. On, every composed entry also meets the chase refusal.
+    armedEntries: env.FTH_ARMED_ENTRIES === '1' && Boolean(env.FTH_REPLAY_NOW),
     // The autonomous cycle's kind (FTH_CYCLE, set by the runner): which roles must report before an entry (roles-ran.js).
     cycle: ['full', 'lean'].includes(env.FTH_CYCLE) ? env.FTH_CYCLE : null,
     // The cycle's transcript as the harness streams it (FTH_CYCLE_TRANSCRIPT, set by the runner): the gateway's

@@ -3435,6 +3435,35 @@ test('trade_lifecycle: phase 2\'s cut ([composed-reads], owner-approved 2026-10-
   }
 });
 
+test('armed entries on (a replay only), the chase refusal ([chase], armed-entry.js): a composed entry more than K ticks past the level its record cites is refused; off, or no priced level cited, not this rule; exits always go', () => {
+  // Scenario 1 citing the prior VAH it rejected (at prior VAH: 21530.13, inside the 3m bar): the limit 21540.25 is 40 ticks past it.
+  const reads = [...LC.READS.slice(0, 2), { step: 'location', skill: 'levels-and-reactions', read: 'at prior VAH', why: 'the bar traded at the prior VAH' }, ...LC.READS.slice(2)];
+  const home = lcHome({ reads });
+  const on = { armedEntries: true };
+  const r = lcEval(home, LC.order(), { config: on });
+  assert.deepStrictEqual(checks(r), ['chase']);
+  assert.match(r.violations[0].message, /^setup:trade_lifecycle: chase: the entry 21540\.25 is 40 ticks past the level it cites \(21530\.13\), over 8: the move has started\. Arm at the level before price arrives, or stand aside\. Exits, protective stops and stop moves still go\.$/);
+  // Off (the default, and outside a replay): the same order goes, as before.
+  assert.deepStrictEqual(lcEval(home).violations, []);
+  // A record citing no priced level (scenario 1's own reads): not this rule.
+  assert.deepStrictEqual(lcEval(lcHome(), LC.order(), { config: on }).violations, []);
+  // Not skippable.
+  assert.deepStrictEqual(checks(lcEval(home, LC.order(), { config: { ...on, skip: ['chase'] } })), ['chase']);
+  // Exits and protective orders never reach it.
+  for (const rationale of ['[exit] flatten the composed long', '[protect] stop for the composed long']) {
+    const x = lcEval(home, { accountId: 1, contractId: 'MNQ', side: 'sell', type: 'stop', stopPrice: 21512.5, size: 1, rationale }, { config: on });
+    assert.deepStrictEqual([x.intent, x.violations], ['risk-reducing', []], rationale);
+  }
+});
+
+test('armed entries are on only in a replay the runner turned them on for (FTH_ARMED_ENTRIES=1 and FTH_REPLAY_NOW)', () => {
+  const { loadConfig } = require('../../scripts/lib/trading/config');
+  assert.strictEqual(loadConfig({}).armedEntries, false);
+  assert.strictEqual(loadConfig({ FTH_ARMED_ENTRIES: '1' }).armedEntries, false, 'live: off');
+  assert.strictEqual(loadConfig({ FTH_ARMED_ENTRIES: '1', FTH_REPLAY_NOW: '2026-10-07T14:00:00Z' }).armedEntries, true);
+  assert.strictEqual(loadConfig({ FTH_REPLAY_NOW: '2026-10-07T14:00:00Z' }).armedEntries, false);
+});
+
 test('trade_lifecycle, no late entry ([late-entry], late-entry.js): the latest local price beyond the plan\'s stop, or past its entry against it over the share, refuses; the trade\'s way, or within the share, goes; exits always go', () => {
   const LE = require('../../scripts/lib/trading/late-entry');
   // Scenario 1: a long, limit 21540.25, stop 21512.5 (27.75 points): 0.25 of it = 6.9375 points below the entry.

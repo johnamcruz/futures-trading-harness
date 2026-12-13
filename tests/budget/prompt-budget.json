@@ -33,6 +33,17 @@
     "block/read-template": 380,
     "prompt-added/plan": 90
   },
-  "approvedGrowth": {},
+  "approvedGrowth": {
+    "head-prompt": {
+      "base": 90190,
+      "max": 90310,
+      "why": "feat/arm-level: trade-lifecycle teaches the [chase] refusal (armed replays: over 8 ticks past the cited level, arm at the level or pass), one line the gate's new refusal needs"
+    },
+    "head-cycle-load": {
+      "base": 41411,
+      "max": 41531,
+      "why": "feat/arm-level: trade-lifecycle teaches the [chase] refusal (armed replays: over 8 ticks past the cited level, arm at the level or pass), one line the gate's new refusal needs"
+    }
+  },
   "retired": {}
 }

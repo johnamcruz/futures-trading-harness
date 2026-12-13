@@ -41,7 +41,9 @@ const { checkOrderSize, checkRiskLimit, entryStopTicks } = require('./order-limi
 const { lockGateRefusal } = require('../account-lock');
 const { composedName, composedRefusal, policyRuleRefusal } = require('./lifecycle-gate');
 const { entryRuleOf } = require('./entry-rule');
-const { lateEntryCheck, ageLimitOf } = require('./late-entry');
+const { lateEntryCheck, ageLimitOf, latestPrice } = require('./late-entry');
+const { citedLevel } = require('./cited-level');
+const { chaseProblem } = require('./armed-entry');
 const { protectRefusal, restingExitRefusal } = require('./bracket-rule');
 const GATE = require('../tunables').runner().gate; // config/runner.json: the bracket tolerances (tighten-only)
 const RUNNER_CFG = require('../tunables').runner(); // config/runner.json mtfEntry (P1)
@@ -473,6 +475,24 @@ function evaluateOrder({ input = {}, entries = [], now = new Date(), config, bla
       const late = lateEntryCheck({ home: config.home, root: contractRoot(input.contractId), side: { buy: 'long', sell: 'short' }[String(input.side || '').toLowerCase()], entry: p.entry.price, stop: p.stop.price, target: p.target.price, briefing: composedCheck.briefing, now, share: GATE.lateEntryDriftShare, maxAgeMin: ageLimitOf(config), market: p.entry.type === 'market' });
       // `late`: the skip as logged (the plan's prices, the price at the skip): the replay report's counterfactual reads it.
       if (late) violations.push({ check: 'late-entry', message: `setup:${composed}: ${late.message}. Exits, protective stops and stop moves still go.`, late: { ...late.late, record: composedCheck.record ? composedCheck.record.id : null } });
+      // Armed entries on (a replay only): the chase refusal. A limit or market entry more than K ticks past the level its
+      // record cites (cited-level.js) is refused: arm at the level before price arrives, or stand aside. A tightening
+      // beside the drift rule above, never instead of it. The entry's price: a limit's own, a market order's the latest
+      // local price (late-entry.js latestPrice; none: refused, fails closed). A record citing no priced level: not this rule.
+      if (config.armedEntries) {
+        const side = { buy: 'long', sell: 'short' }[String(input.side || '').toLowerCase()];
+        const level = composedCheck.record ? citedLevel(composedCheck.record) : null;
+        const spec = specOf(contractRoot(input.contractId)) || {};
+        const tick = Number(spec.tickSize);
+        if (level) {
+          const isLimit = Number.isFinite(Number(input.limitPrice)) && String(input.type).toLowerCase() !== 'market' && Number(input.type) !== 2;
+          const now0 = isLimit ? { price: Number(input.limitPrice) } : latestPrice({ home: config.home, root: contractRoot(input.contractId), briefing: composedCheck.briefing, now, maxAgeMin: ageLimitOf(config) });
+          const chase = !(tick > 0) || now0.price === null || now0.price === undefined
+            ? `no price or tick to measure the entry against its level ${level.price}: refused (fails closed)`
+            : chaseProblem({ side, entry: now0.price, level: level.price, tick });
+          if (chase) violations.push({ check: 'chase', message: `setup:${composed}: ${chase} Exits, protective stops and stop moves still go.` });
+        }
+      }
     }
   }
   // P1: a VERIFIED MTF entry: the composed re-check above passed with a TRUE `mtf ready` read on the cycle bar's
