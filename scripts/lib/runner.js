@@ -536,10 +536,12 @@ function createRunner(deps) {
         }
         // Armed entries: the watcher runs during a cycle too, on the same poll (a push and its cancels never wait for
         // the cycle to end). One account read per poll.
-        if (armed) {
+        if (armed && armed.busy()) {
           try {
             const account = await client.accountState(cfg.account);
-            for (const item of items) await armed.pass(client, item, account, { noCycles: false });
+            // Cancels and fill checks only: no entry from the runner while a cycle that may enter runs (the role's
+            // gateway and the runner's each check the account alone; both could go). Placement waits for housekeeping.
+            for (const item of items) await armed.pass(client, item, account, { noCycles: false, noPlace: true });
           } catch (err) {
             log(`armed entry (in-cycle watch): ${err.message}`, 'error');
           }

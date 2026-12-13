@@ -891,12 +891,14 @@ function wireRunner({ cfg, root, home, env = process.env, client, prop = null, d
     armed: cfg.armedEntries === 'on' || cfg.armedEntries === 'shadow' ? {
       // The watcher reads closed 1m bars (the push extreme and the trigger at that resolution, not the lane's); a failed
       // read places nothing (cancels still run on the lane's bars).
-      pass: async (c, item, account, { noCycles = false } = {}) => {
+      // Any plan live or placed and unsettled in the local store (no broker read otherwise).
+      busy: () => [...require('./trading/armed-store').states(home).values()].some(s => !s.cancelled && !s.filled),
+      pass: async (c, item, account, { noCycles = false, noPlace = false } = {}) => {
         let bars = null;
-        try { bars = await c.closedBars(item.contractId, { minutes: 1, limit: 120, now: now() }); } catch (err) { log(`${item.symbol}: armed entry: the 1m bars could not be read (${err.message}); nothing placed this pass`, 'error'); }
-        const ok = Array.isArray(bars) && bars.length > 0;
+        try { bars = await c.closedBars(item.contractId, { minutes: 1, limit: require('./tunables').runner().gate.signalMaxAgeBars, now: now() }); } catch (err) { log(`${item.symbol}: armed entry: the 1m bars could not be read (${err.message}); nothing placed this pass`, 'error'); }
+        const ok = Array.isArray(bars) && Boolean(bars.length);
         return require('./trading/armed-runner').armedPass({
-          home, client: c, account: cfg.account, item: { ...item, bars: ok ? bars : item.bars }, orders: (account && account.orders) || [], positions: (account && account.positions) || [], now: now(), noCycles, noPlace: !ok, tick: item.tickSize, log, emit: event,
+          home, client: c, account: cfg.account, item: { ...item, bars: ok ? bars : item.bars }, orders: (account && account.orders) || [], positions: (account && account.positions) || [], now: now(), noCycles, noPlace: noPlace || !ok, tick: item.tickSize, log, emit: event,
         });
       },
     } : null,

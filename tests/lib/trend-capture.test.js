@@ -471,6 +471,6 @@ test('trend capture: an armed run\'s plans join the accuracy totals and the repo
   const auth = AE.authorize({ side: 'long', kind: 'confirm-stop', level: { name: 'x', price: 21500 }, size: 1, stop: 21490, target: 21520, invalidation: 21490, expiresAt: new Date(t + 600000).toISOString() }, { at: new Date(t).toISOString(), account: 1, root: 'MNQ' });
   AS.arm(x.home, auth, { now: new Date(t) });
   const doc = tc.captureReport({ runDir: x.runDir, days: x.days });
-  assert.deepStrictEqual(doc.totals.accuracy.armed, { authorized: 1, used: 0, cancelled: 0, expiredUnused: 1, filled: 0, filledPastInvalidation: 0, fillToExtremeTicks: null, live: 0 });
-  assert.ok(tc.reportLines(doc).includes('  armed plans: 1 armed, 0 placed, 0 filled (0 past invalidation, left to the bracket), 0 cancelled, 1 expired unused (the confirmation never came, a miss); fill to the push extreme: median - ticks (the target: <= K 8)'));
+  assert.deepStrictEqual(doc.totals.accuracy.armed, { authorized: 1, used: 0, cancelled: 0, expiredUnused: 1, filled: 0, filledPastInvalidation: 0, placedUnfilled: 0, fillToExtremeTicks: null, live: 0 });
+  assert.ok(tc.reportLines(doc).includes('  armed plans: 1 armed, 0 placed, 0 filled (0 past invalidation, left to the bracket), 0 cancelled, 1 expired unused and 0 placed unfilled (the confirmation never came, a miss); fill to the push extreme: median - ticks (the target: <= K 8)'));
 });

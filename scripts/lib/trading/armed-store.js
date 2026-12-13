@@ -77,7 +77,7 @@ function use(home, id, { at, orderId = null }) {
   try {
     fs.writeFileSync(path.join(dir, encodeURIComponent(id)), at, { flag: 'wx' });
   } catch (err) {
-    if (err.code === 'EEXIST') throw new Error(`armed authorization ${id} is not live (used, cancelled, expired or unknown)`);
+    if (err.code === 'EEXIST') throw new Error(`armed authorization ${id} is not live (used, cancelled, expired or unknown)`, { cause: err });
     throw err;
   }
   record(home, { kind: 'used', id, at, orderId });
@@ -98,6 +98,8 @@ function summary(home, { now }) {
     expiredUnused: all.filter(s => !s.used && !s.cancelled && Date.parse(s.auth.expiresAt) <= now.getTime()).length,
     filled: all.filter(s => s.filled).length,
     filledPastInvalidation: all.filter(s => s.filled && s.filled.pastInvalidation).length,
+    // Placed and never filled (settled by the runner: its order cancelled or gone): a miss, as an expired unused plan.
+    placedUnfilled: all.filter(s => s.used && s.cancelled && !s.filled).length,
     // The accuracy target (docs/EXPERT-READS.md step 3, the owner's ruling): the median fill-to-extreme in ticks over the
     // armed fills (the fill from the push's extreme by it, in the trade's favour), primary; null with none.
     fillToExtremeTicks: median(all.filter(s => s.filled && Number.isFinite(s.filled.extremeTicks)).map(s => s.filled.extremeTicks)),

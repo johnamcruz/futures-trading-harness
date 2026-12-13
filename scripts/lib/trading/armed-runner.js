@@ -30,6 +30,7 @@ const { contractRoot } = require('./journal');
 const { isOpen } = require('./positions');
 
 const TAG = 'fth-armed:';
+const { MINUTE } = require('../backtest/data'); // ms in a minute
 const famOf = id => familyRoot(contractRoot(String(id || '')));
 
 /** The armed plans of this account and family that were placed and are not yet settled (not cancelled, not filled-checked). */
@@ -63,7 +64,9 @@ async function armedPass({ home, client, account, item, orders = [], positions =
     const pos = (positions || []).find(p => p && famOf(p.contractId) === root && isOpen(p) && Number(p.type) === (s.auth.side === 'short' ? 2 : 1)
       && !(Date.parse(p.creationTimestamp) < usedMs - 1000));
     if (!pos) {
-      if (now.getTime() - usedMs >= 60000) {
+      // Only after the plan's expiry plus a minute: its order is cancelled by then, so a fill would show as a position
+      // (a lagging position read is never taken for a cancel).
+      if (now.getTime() >= Date.parse(s.auth.expiresAt) + MINUTE) {
         const why = 'its order is no longer working and no fill is matched to it (cancelled elsewhere, never sent in shadow, or filled and closed between passes)';
         AS.record(home, { kind: 'cancelled', id: s.auth.id, at: now.toISOString(), why });
         log(`${item.symbol}: the armed plan ${s.auth.id} is settled: ${why}`);

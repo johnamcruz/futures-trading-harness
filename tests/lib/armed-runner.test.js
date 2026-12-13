@@ -155,8 +155,10 @@ test('armed runner: a placed plan whose order went another way is settled, and a
   const d = day();
   await d.pass([[21500, 21505], [21489, 21494]], 2);
   d.orders.length = 0; // cancelled elsewhere (the composed expiry sweep, a leftover cancel): no order, no position
-  assert.strictEqual(await d.pass([[21500, 21505], [21489, 21494]], 2.5), null, 'within a pass of the placement: not yet settled');
-  await d.pass([[21500, 21505], [21489, 21494]], 4);
+  assert.strictEqual(await d.pass([[21500, 21505], [21489, 21494]], 10), null, 'before the plan\'s expiry: not settled (a lagging position read)');
+  assert.strictEqual(AS.states(d.home).get(d.auth.id).cancelled, null);
+  await d.pass([[21500, 21505], [21489, 21494]], 22);
+  assert.strictEqual(AS.summary(d.home, { now: new Date(T0 + 23 * MIN) }).placedUnfilled, 1, 'a miss on the scorecard');
   assert.match(AS.states(d.home).get(d.auth.id).cancelled.why, /no longer working and no fill is matched/);
   // An hour later an unrelated long opens: not this plan's fill.
   const r = await d.pass([[21500, 21505], [21489, 21494]], 60, { positions: [{ contractId: 'MNQ', size: 2, type: 1, averagePrice: 21600, creationTimestamp: new Date(T0 + 60 * MIN).toISOString() }] });
@@ -176,4 +178,13 @@ test('armed runner: no placement when the 1m bars could not be read (noPlace); c
   const d = day();
   const r = await AR.armedPass({ home: d.home, client: { placeArmed: async () => { throw new Error('never'); } }, account: 7, item: { symbol: 'MNQ', contractId: 'MNQ', bars: bars([[21500, 21505], [21489, 21494]]) }, orders: [], positions: [], now: new Date(T0 + 2 * MIN), noPlace: true, tick });
   assert.strictEqual(r, null);
+});
+
+test('armed runner: a fill whose position shows a pass late (the order gone first) is still counted as its fill', async () => {
+  const d = day();
+  await d.pass([[21500, 21505], [21489, 21494]], 2);
+  d.orders.length = 0;
+  assert.strictEqual(await d.pass([[21500, 21505], [21489, 21494]], 12), null);
+  const r = await d.pass([[21500, 21505], [21489, 21494], [21490, 21496]], 13, { positions: [{ contractId: 'MNQ', size: 2, type: 1, averagePrice: 21490.25, creationTimestamp: new Date(T0 + 12 * MIN).toISOString() }] });
+  assert.strictEqual(r.action, 'filled');
 });
