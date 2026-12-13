@@ -146,11 +146,21 @@ cycle. The plan is authorized before arrival, and code places it at the reaction
   authorization for exactly that plan (`trading/armed-entry.js` `authorize`,
   `trading/armed-store.js`). It is single use, one per account and family,
   dead at its expiry, and bound to the account, contract family, side, size,
-  kind, level and stop.
+  kind, level, stop and target. A trade closed or a loss taken after the arm
+  (a broker fill included) voids it.
 - **At the touch, by code.** The runner's watcher places the order the plan
-  describes once the push's extreme has formed inside the level's zone, and
-  trails the trigger as the extreme extends (`watchStep`). The trigger is the
-  extreme plus `confirmTicks`, at tick level.
+  describes once the push's extreme has formed inside the level's zone
+  (`watchStep`): a plain stop order (stop-market) at the extreme plus
+  `confirmTicks`, with the plan's stop and target as its broker bracket
+  (owner, 2026-12-13: no broker trailing stop). It is placed once and never
+  moved. It is only cancelled: at the expiry, when price crosses the
+  invalidation or the plan's stop, when the push leaves the zone (the level
+  broke), on the kill switch, and outside the sessions. A trigger at or
+  through the market is refused (wait, or miss): nothing on this path sends a
+  market order. A fill past the plan's stop is left to its bracket stop and
+  counted (`filledPastInvalidation`). A plain limit at the level, for a read
+  confirmed before arrival, arms only within `limitReachTicks` (8) of price and
+  is placed at once.
 - **At the placement, the gate checks it whole.**
   - Every term must equal the authorization (`placementProblems`).
   - Every price- and time-dependent rule runs then: position, daily loss,
@@ -167,10 +177,14 @@ cycle. The plan is authorized before arrival, and code places it at the reaction
 - **What K measures.** For a limit or market entry, K (8 ticks) is the
   distance from the cited level (the chase refusal, `[chase]`). For a stop-entry
   it is the distance from the push extreme. The accuracy target is the median
-  trigger- and fill-to-extreme in ticks; R from the extreme is a diagnostic.
+  fill-to-extreme of the armed fills, at most K ticks (the scorecard's
+  `fillToExtremeTicks`); R from the extreme is a diagnostic.
 - **Flag, same code everywhere.** `armedEntries` in the runner config: `off`
   (the default), `on`, or `shadow` (every step runs, the gateway sends
-  nothing). It is read the same live and in a replay; no code path differs by
+  nothing), or `{ "mode", "flowConfirm" }`: arm A off, arm B on with
+  `flowConfirm` off (price confirms alone), arm C on with `flowConfirm` on
+  (refused until step 4's at-level values exist). Both are in the run's
+  fingerprint. It is read the same live and in a replay; no code path differs by
   environment. Turning it on for a live account is the owner's choice;
   preflight states the mode for every run and leads with a warning when it is
   on against a live broker.
