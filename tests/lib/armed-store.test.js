@@ -30,7 +30,7 @@ test('armed store: one live authorization per account and family; single use; de
   AS.arm(home, b, { now: new Date(T0 + 4 * MIN) });
   assert.strictEqual(AS.live(home, { account: 7, root: 'MNQ', now: new Date(T0 + 10 * MIN) }), null, 'expired');
   assert.throws(() => AS.use(home, b.id, { at: new Date(T0 + 10 * MIN).toISOString() }), /is not live/);
-  assert.deepStrictEqual(AS.summary(home, { now: new Date(T0 + 30 * MIN) }), { authorized: 2, used: 1, cancelled: 0, expiredUnused: 1, filled: 0, filledPastInvalidation: 0, live: 0 });
+  assert.deepStrictEqual(AS.summary(home, { now: new Date(T0 + 30 * MIN) }), { authorized: 2, used: 1, cancelled: 0, expiredUnused: 1, filled: 0, filledPastInvalidation: 0, fillToExtremeTicks: null, live: 0 });
 });
 
 test('armed store: a cancelled plan is neither live nor an expired confirmation; a bad event is refused', () => {
@@ -39,7 +39,19 @@ test('armed store: a cancelled plan is neither live nor an expired confirmation;
   AS.arm(home, a, { now: new Date(T0) });
   AS.record(home, { kind: 'cancelled', id: a.id, at: new Date(T0 + MIN).toISOString(), why: 'invalidation crossed' });
   assert.strictEqual(AS.live(home, { account: 7, root: 'MNQ', now: new Date(T0 + 2 * MIN) }), null);
-  assert.deepStrictEqual(AS.summary(home, { now: new Date(T0 + 30 * MIN) }), { authorized: 1, used: 0, cancelled: 1, expiredUnused: 0, filled: 0, filledPastInvalidation: 0, live: 0 });
+  assert.deepStrictEqual(AS.summary(home, { now: new Date(T0 + 30 * MIN) }), { authorized: 1, used: 0, cancelled: 1, expiredUnused: 0, filled: 0, filledPastInvalidation: 0, fillToExtremeTicks: null, live: 0 });
   assert.throws(() => AS.record(home, { kind: 'armed', id: 'x', at: new Date(T0).toISOString() }), /not an armed-authorization event/);
-  assert.deepStrictEqual(AS.summary(tmpDir(), { now: new Date(T0) }), { authorized: 0, used: 0, cancelled: 0, expiredUnused: 0, filled: 0, filledPastInvalidation: 0, live: 0 });
+  assert.deepStrictEqual(AS.summary(tmpDir(), { now: new Date(T0) }), { authorized: 0, used: 0, cancelled: 0, expiredUnused: 0, filled: 0, filledPastInvalidation: 0, fillToExtremeTicks: null, live: 0 });
+});
+
+test('armed store: the scorecard\'s armed fills: filled, past invalidation, and the median fill-to-extreme in ticks (the accuracy target)', () => {
+  const home = tmpDir();
+  for (const [i, ticks, past] of [[1, 4, false], [2, 6, false], [3, 12, true]]) {
+    const id = `MNQ:1:${i}`;
+    AS.arm(home, { id, at: new Date(T0 + i * MIN).toISOString(), account: '1', root: `R${i}`, expiresAt: new Date(T0 + 30 * MIN).toISOString() }, { now: new Date(T0 + i * MIN) });
+    AS.use(home, id, { at: new Date(T0 + i * MIN + 1000).toISOString() });
+    AS.record(home, { kind: 'filled', id, at: new Date(T0 + i * MIN + 2000).toISOString(), fill: 1, extremeTicks: ticks, pastInvalidation: past });
+  }
+  const s = AS.summary(home, { now: new Date(T0 + 40 * MIN) });
+  assert.deepStrictEqual([s.filled, s.filledPastInvalidation, s.fillToExtremeTicks], [3, 1, 6]);
 });

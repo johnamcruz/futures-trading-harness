@@ -61,7 +61,8 @@ async function armedPass({ home, client, account, item, orders = [], positions =
     const fill = pos && Number.isFinite(Number(pos.averagePrice)) ? Number(pos.averagePrice) : null;
     const push = AE.pushExtreme(bars, { side: s.auth.side, level: s.auth.level.price, zoneTicks: Infinity, tick, from: Date.parse(s.auth.at) });
     const check = AE.fillCheck({ auth: s.auth, fill, extreme: push ? push.extreme : null });
-    AS.record(home, { kind: 'filled', id: s.auth.id, at: now.toISOString(), fill, pastInvalidation: check.pastInvalidation });
+    const extremeTicks = fill !== null && push && tick > 0 ? Math.round((s.auth.side === 'short' ? push.extreme - fill : fill - push.extreme) / tick) : null;
+    AS.record(home, { kind: 'filled', id: s.auth.id, at: now.toISOString(), fill, extremeTicks, pastInvalidation: check.pastInvalidation });
     if (!check.pastInvalidation) { emit('armed_filled', { symbol: item.symbol, id: s.auth.id, fill }); return { action: 'filled', id: s.auth.id, why: null }; }
     log(`${item.symbol}: the armed entry ${s.auth.id} filled past invalidation (${check.why}); its bracket stop protects it, no market order`, 'error');
     emit('armed_filled_past_invalidation', { symbol: item.symbol, id: s.auth.id, fill, why: check.why });

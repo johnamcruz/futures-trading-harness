@@ -16,13 +16,14 @@
  *   use(home, id, { at, orderId })            marks it used (single use), or throws when it is not live
  *   pushOf(home, id)                          the push extreme the runner last recorded for it ({ extreme }), or null
  *   summary(home, { now })                    { authorized, used, cancelled, expiredUnused, filled, filledPastInvalidation,
- *                                             live } over the file
+ *                                             fillToExtremeTicks (median), live } over the file
  */
 
 const fs = require('fs');
 const path = require('path');
 
 const FILE = 'armed-authorizations.jsonl';
+const median = xs => { if (!xs.length) return null; const v = [...xs].sort((a, b) => a - b); const m = Math.floor(v.length / 2); return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; };
 const isObj = x => Boolean(x) && typeof x === 'object' && !Array.isArray(x);
 
 function record(home, event) {
@@ -48,7 +49,7 @@ function states(home) {
     if (e.kind === 'used' && !s.used) s.used = { at: e.at, orderId: e.orderId ?? null };
     if (e.kind === 'cancelled' && !s.cancelled) s.cancelled = { at: e.at, why: e.why || null };
     if (e.kind === 'push' && Number.isFinite(e.extreme)) s.push = { extreme: e.extreme, at: e.at };
-    if (e.kind === 'filled' && !s.filled) s.filled = { at: e.at, pastInvalidation: e.pastInvalidation === true };
+    if (e.kind === 'filled' && !s.filled) s.filled = { at: e.at, pastInvalidation: e.pastInvalidation === true, fill: Number.isFinite(e.fill) ? e.fill : null, extremeTicks: Number.isFinite(e.extremeTicks) ? e.extremeTicks : null };
   }
   return out;
 }
@@ -87,6 +88,9 @@ function summary(home, { now }) {
     expiredUnused: all.filter(s => !s.used && !s.cancelled && Date.parse(s.auth.expiresAt) <= now.getTime()).length,
     filled: all.filter(s => s.filled).length,
     filledPastInvalidation: all.filter(s => s.filled && s.filled.pastInvalidation).length,
+    // The accuracy target (docs/EXPERT-READS.md step 3, the owner's ruling): the median fill-to-extreme in ticks over the
+    // armed fills (the fill from the push's extreme by it, in the trade's favour), primary; null with none.
+    fillToExtremeTicks: median(all.filter(s => s.filled && Number.isFinite(s.filled.extremeTicks)).map(s => s.filled.extremeTicks)),
     live: all.filter(s => alive(s, now)).length,
   };
 }
