@@ -61,16 +61,24 @@ test('armed entry: the push extreme is the lowest low since the zone was reached
   assert.deepStrictEqual([s.extreme], [21491]);
 });
 
-test('armed entry: the confirming stop-entry sits confirmTicks off the push extreme (tick level, not the bar); its stop is the plan\'s own', () => {
-  const push = { extreme: 21489, bar: { h: 21494, l: 21489 } };
-  assert.deepStrictEqual(A.confirmOrder(plan(), push, { tick, params }), { trigger: 21490, stop: 21485, stopTicks: 20 });
-  assert.deepStrictEqual(A.confirmOrder(plan({ side: 'short', stop: 21495 }), { extreme: 21491, bar: { h: 21491, l: 21487 } }, { tick, params }), { trigger: 21490, stop: 21495, stopTicks: 20 });
+test('armed entry: the chase refusal measures a limit or market entry from its cited level (K, strict)', () => {
+  assert.strictEqual(A.chaseProblem({ side: 'long', entry: 21492, level: 21490, tick, params }), null, '8 ticks: at K');
+  assert.match(A.chaseProblem({ side: 'long', entry: 21492.25, level: 21490, tick, params }), /9 ticks past the level it cites \(21490\), over 8.*Arm at the level before price arrives, or stand aside/);
+  assert.strictEqual(A.chaseProblem({ side: 'short', entry: 21488, level: 21490, tick, params }), null);
+  assert.match(A.chaseProblem({ side: 'short', entry: 21487.75, level: 21490, tick, params }), /9 ticks past/);
+  assert.strictEqual(A.chaseProblem({ side: 'long', entry: 21480, level: 21490, tick, params }), null, 'better than the level');
+  assert.strictEqual(A.chaseProblem({ side: 'long', entry: 21600, level: null, tick, params }), null, 'no level cited: not this rule');
+});
+
+test('armed entry: the confirming entry is a broker trailing stop confirmTicks off price; its bracket to the plan\'s stop', () => {
+  assert.deepStrictEqual(A.confirmOrder(plan(), { price: 21489.5, tick, params }), { type: 'trailing_stop', trailPrice: 21490.5, trailTicks: 4, stop: 21485, stopTicks: 22 });
+  assert.deepStrictEqual(A.confirmOrder(plan({ side: 'short', stop: 21495 }), { price: 21490.5, tick, params }), { type: 'trailing_stop', trailPrice: 21489.5, trailTicks: 4, stop: 21495, stopTicks: 22 });
 });
 
 test('armed entry: a placement goes only on its authorization, every term equal, and every price rule now', () => {
   const auth = A.authorize(plan(), { at: new Date(T0).toISOString(), account: 7, root: 'MNQ' });
   const push = { extreme: 21489, bar: { h: 21494, l: 21489 } };
-  const order = { side: 'long', size: 3, kind: 'confirm-stop', stopPrice: 21490, stopTicks: 20 };
+  const order = { side: 'long', size: 3, kind: 'confirm-stop', type: 'trailing_stop', trailPrice: 21490.5, stopTicks: 22 };
   const ctx = { now: new Date(T0 + 5 * MIN), price: 21489.5, push, tick, account: 7, root: 'MNQ', params };
   assert.deepStrictEqual(A.placementProblems(auth, order, ctx), []);
   const p = (a, o, c = {}) => A.placementProblems(a, o, { ...ctx, ...c }).join(' | ');
@@ -81,58 +89,48 @@ test('armed entry: a placement goes only on its authorization, every term equal,
   assert.match(p(auth, { ...order, side: 'short' }), /the side/);
   assert.match(p(auth, order, { account: 8 }), /the account "8"/);
   assert.match(p(auth, order, { root: 'MES' }), /the contract family/);
-  assert.match(p(auth, { ...order, stopPrice: 21496 }), /the trigger 21496 is not the rule's 21490/);
-  assert.match(p(auth, { ...order, stopTicks: 15 }), /the stop bracket 15 ticks is not the plan's 20/);
-  // The plan's stop must lie beyond the push extreme: a push to 21485 or under (still in the zone) leaves it inside.
-  assert.match(p(auth, order, { push: { extreme: 21485, bar: { h: 21494, l: 21485 } }, price: 21485.5 }), /outside the level's zone|the plan's stop 21485 is not beyond the push extreme 21485.*never widened/);
-  // A plan whose stop (21489.5, beyond the level) the push went past (to 21489): refused, never widened.
-  const tight = A.authorize(plan({ stop: 21489.5 }), { at: new Date(T0).toISOString(), account: 7, root: 'MNQ' });
-  assert.match(A.placementProblems(tight, { ...order, stopTicks: 2 }, ctx).join(), /the plan's stop 21489.5 is not beyond the push extreme 21489: the reaction went past the stop's level; refused, never widened/);
-  assert.deepStrictEqual(A.placementProblems(A.authorize(plan({ stop: 21488.75 }), { at: new Date(T0).toISOString(), account: 7, root: 'MNQ' }), { ...order, stopTicks: 5 }, ctx), [], 'a tick beyond it: placed');
-  assert.match(p(auth, order, { price: 21490 }), /not beyond price 21490 by a tick: it would fill at once, a chase/);
+  // The trail is the authorized confirmTicks exactly; the type a trailing stop; the bracket the plan's stop.
+  assert.match(p(auth, { ...order, trailPrice: 21491 }), /its trail is 6 ticks, not the authorized confirmTicks 4/);
+  assert.match(p(auth, { ...order, trailPrice: undefined }), /its trail is missing/);
+  assert.match(p(auth, { ...order, type: 'stop' }), /the confirming entry is a trailing stop, not "stop"/);
+  assert.match(p(auth, { ...order, stopTicks: 15 }), /the stop bracket 15 ticks is not the plan's 22/);
+  // Price beyond the invalidation or the plan's stop: void.
   assert.match(p(auth, order, { price: 21484 }), /crossed the invalidation 21484/);
+  assert.match(p(auth, { ...order, trailPrice: 21485.5, stopTicks: 2 }, { price: 21484.5 }), /beyond the plan's stop 21485: the plan is void/);
+  // No push in the zone, or out of it: nothing to confirm; the trigger too far from the extreme (price left the reaction).
   assert.match(p(auth, order, { push: null }), /no push extreme inside the level's zone yet/);
   assert.match(p(auth, order, { push: { extreme: 21487.5, bar: { h: 21494, l: 21487.5 } } }), /outside the level's zone/);
-  // The trigger's distance from the extreme is bounded (K for a stop-entry is measured from the push extreme).
-  assert.match(A.placementProblems(auth, { ...order, stopPrice: 21491.5, stopTicks: 26 }, { ...ctx, params: { ...params, confirmTicks: 10 } }).join(), /10 ticks from the push extreme, over 8/);
+  assert.match(p(auth, { ...order, trailPrice: 21492, stopTicks: 28 }, { price: 21491 }), /the trigger is 12 ticks from the push extreme, over 8: price has already left the reaction/);
+  // The plan's stop must lie beyond the push extreme: refused, never widened.
+  const tight = A.authorize(plan({ stop: 21489.5 }), { at: new Date(T0).toISOString(), account: 7, root: 'MNQ' });
+  assert.match(A.placementProblems(tight, { ...order, stopTicks: 4 }, { ...ctx, price: 21490 }).join(), /the plan's stop 21489.5 is not beyond the push extreme 21489: the reaction went past the stop's level; refused, never widened/);
   // A plain limit: at the level exactly.
   const lim = A.authorize(plan({ kind: 'limit', confirmed: 'absorbed on the first touch' }), { at: new Date(T0).toISOString(), account: 7, root: 'MNQ' });
-  assert.deepStrictEqual(A.placementProblems(lim, { side: 'long', size: 3, kind: 'limit', limitPrice: 21490 }, { ...ctx, price: 21496 }), []);
-  assert.match(A.placementProblems(lim, { side: 'long', size: 3, kind: 'limit', limitPrice: 21491 }, { ...ctx, price: 21496 }).join(), /a limit rests at the level 21490/);
+  assert.deepStrictEqual(A.placementProblems(lim, { side: 'long', size: 3, kind: 'limit', limitPrice: 21490 }, { ...ctx, price: 21492 }), []);
+  assert.match(A.placementProblems(lim, { side: 'long', size: 3, kind: 'limit', limitPrice: 21491 }, { ...ctx, price: 21492 }).join(), /a limit rests at the level 21490/);
 });
 
-test('armed entry: the chase refusal measures a limit or market entry from its cited level (K, strict)', () => {
-  assert.strictEqual(A.chaseProblem({ side: 'long', entry: 21492, level: 21490, tick, params }), null, '8 ticks: at K');
-  assert.match(A.chaseProblem({ side: 'long', entry: 21492.25, level: 21490, tick, params }), /9 ticks past the level it cites \(21490\), over 8.*Arm at the level before price arrives, or stand aside/);
-  assert.strictEqual(A.chaseProblem({ side: 'short', entry: 21488, level: 21490, tick, params }), null);
-  assert.match(A.chaseProblem({ side: 'short', entry: 21487.75, level: 21490, tick, params }), /9 ticks past/);
-  assert.strictEqual(A.chaseProblem({ side: 'long', entry: 21480, level: 21490, tick, params }), null, 'better than the level');
-  assert.strictEqual(A.chaseProblem({ side: 'long', entry: 21600, level: null, tick, params }), null, 'no level cited: not this rule');
-});
-
-test('armed entry: a stop-entry\'s own late rule: its trigger must rest a tick or more beyond price', () => {
-  assert.strictEqual(A.lateStopEntry({ side: 'long', trigger: 21494.5, price: 21494.25, tick }), null);
-  assert.match(A.lateStopEntry({ side: 'long', trigger: 21494.5, price: 21494.5, tick }), /would fill at once/);
-  assert.strictEqual(A.lateStopEntry({ side: 'short', trigger: 21486.5, price: 21486.75, tick }), null);
-  assert.match(A.lateStopEntry({ side: 'short', trigger: 21486.5, price: 21486, tick }), /would fill at once/);
-});
-
-test('armed entry: the watcher places at the push, moves the trigger with a new extreme, cancels when stale or broken', () => {
+test('armed entry: the watcher places the trailing stop-entry at the push and cancels it when the plan dies; the broker trails it', () => {
   const auth = A.authorize(plan(), { at: new Date(T0).toISOString(), account: 7, root: 'MNQ' });
   const step = (b, o = {}) => A.watchStep({ auth, bars: bars(b), price: 21489.5, now: new Date(T0 + 5 * MIN), tick, params, ...o });
-  // Not in the zone yet: nothing.
-  assert.deepStrictEqual(step([[21500, 21505]]).action, 'none');
-  // The push to 21489: place the stop-entry 4 ticks off it, at 21490, the plan's stop 21485 (20 ticks).
+  assert.strictEqual(step([[21500, 21505]]).action, 'none', 'not in the zone yet');
   const placed = step([[21500, 21505], [21489, 21494]]);
-  assert.deepStrictEqual([placed.action, placed.order.stopPrice, placed.order.stopTicks, placed.order.size], ['place', 21490, 20, 3]);
-  // Working at it, the same push: nothing; the extreme extends to 21488.75: the trigger trails to 21489.75.
-  assert.strictEqual(step([[21500, 21505], [21489, 21494]], { working: { id: 9, stopPrice: 21490 } }).action, 'none');
-  const moved = step([[21500, 21505], [21489, 21494], [21488.75, 21492]], { working: { id: 9, stopPrice: 21490 }, price: 21489 });
-  assert.deepStrictEqual([moved.action, moved.order.stopPrice, moved.order.id], ['move', 21489.75, 9]);
-  // Broken through the zone with an order working: cancel; expired or invalidated: cancel.
-  assert.strictEqual(step([[21500, 21505], [21487.5, 21494]], { working: { id: 9, stopPrice: 21490 }, price: 21488 }).action, 'cancel');
-  assert.match(step([[21500, 21505]], { now: new Date(T0 + 21 * MIN) }).why, /expired/);
-  assert.match(step([[21500, 21505]], { price: 21484 }).why, /crossed the invalidation/);
+  assert.deepStrictEqual([placed.action, placed.order.type, placed.order.trailPrice, placed.order.stopTicks, placed.order.size], ['place', 'trailing_stop', 21490.5, 22, 3]);
+  // Working: never moved by code.
+  assert.strictEqual(step([[21500, 21505], [21489, 21494], [21488.75, 21492]], { working: { id: 9 } }).action, 'none');
+  // Cancelled: the push broke the zone, the plan expired, price crossed the invalidation or the plan's stop.
+  assert.strictEqual(step([[21500, 21505], [21487.5, 21494]], { working: { id: 9 }, price: 21488 }).action, 'cancel');
+  assert.match(step([[21500, 21505]], { working: { id: 9 }, now: new Date(T0 + 21 * MIN) }).why, /expired/);
+  assert.match(step([[21500, 21505]], { working: { id: 9 }, price: 21484 }).why, /crossed the invalidation/);
+  assert.match(A.watchStep({ auth: { ...auth, invalidation: 21480 }, working: { id: 9 }, bars: [], price: 21485, now: new Date(T0 + MIN), tick, params }).why, /crossed the plan's stop 21485/);
   // A plain limit is placed in its cycle, never by the watcher.
   assert.strictEqual(A.watchStep({ auth: { ...auth, kind: 'limit' }, bars: [], price: 21495, now: new Date(T0), tick, params }).action, 'none');
+});
+
+test('armed entry: at the fill, the push past the plan\'s stop (the trail outran the watcher) or a fill beyond it: flatten at once', () => {
+  const auth = A.authorize(plan(), { at: new Date(T0).toISOString(), account: 7, root: 'MNQ' });
+  assert.deepStrictEqual(A.fillCheck({ auth, fill: 21490, extreme: 21489 }), { flatten: false, why: null });
+  assert.match(A.fillCheck({ auth, fill: 21486, extreme: 21485 }).why, /reached the plan's stop 21485 before the turn: filled past invalidation/);
+  assert.strictEqual(A.fillCheck({ auth, fill: 21484.75, extreme: 21486 }).flatten, true);
+  assert.strictEqual(A.fillCheck({ auth: { ...auth, side: 'short', stop: 21495 }, fill: 21490, extreme: 21495.25 }).flatten, true);
 });
