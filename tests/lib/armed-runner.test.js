@@ -150,3 +150,30 @@ test('armed runner, broker reply faults: a lost or late reply (the order did go)
     assert.strictEqual(late ? late.action : null, went ? 'cancel' : null, `${fault}: an order that went is cancelled at the plan's expiry; none to cancel otherwise`);
   }
 });
+
+test('armed runner: a placed plan whose order went another way is settled, and a later unrelated position is never counted as its fill', async () => {
+  const d = day();
+  await d.pass([[21500, 21505], [21489, 21494]], 2);
+  d.orders.length = 0; // cancelled elsewhere (the composed expiry sweep, a leftover cancel): no order, no position
+  assert.strictEqual(await d.pass([[21500, 21505], [21489, 21494]], 2.5), null, 'within a pass of the placement: not yet settled');
+  await d.pass([[21500, 21505], [21489, 21494]], 4);
+  assert.match(AS.states(d.home).get(d.auth.id).cancelled.why, /no longer working and no fill is matched/);
+  // An hour later an unrelated long opens: not this plan's fill.
+  const r = await d.pass([[21500, 21505], [21489, 21494]], 60, { positions: [{ contractId: 'MNQ', size: 2, type: 1, averagePrice: 21600, creationTimestamp: new Date(T0 + 60 * MIN).toISOString() }] });
+  assert.strictEqual(r, null);
+  assert.strictEqual(AS.summary(d.home, { now: new Date(T0 + 61 * MIN) }).filled, 0);
+  // A position opened before the placement, or on the other side, is not its fill either.
+  const e = day();
+  await e.pass([[21500, 21505], [21489, 21494]], 2);
+  e.orders.length = 0;
+  for (const p of [{ contractId: 'MNQ', size: 2, type: 1, averagePrice: 21490, creationTimestamp: new Date(T0 - 10 * MIN).toISOString() }, { contractId: 'MNQ', size: 2, type: 2, averagePrice: 21490, creationTimestamp: new Date(T0 + 2 * MIN).toISOString() }]) {
+    assert.strictEqual(await e.pass([[21500, 21505], [21489, 21494]], 2.5, { positions: [p] }), null);
+  }
+  assert.strictEqual(AS.states(e.home).get(e.auth.id).filled, null);
+});
+
+test('armed runner: no placement when the 1m bars could not be read (noPlace); cancels still run', async () => {
+  const d = day();
+  const r = await AR.armedPass({ home: d.home, client: { placeArmed: async () => { throw new Error('never'); } }, account: 7, item: { symbol: 'MNQ', contractId: 'MNQ', bars: bars([[21500, 21505], [21489, 21494]]) }, orders: [], positions: [], now: new Date(T0 + 2 * MIN), noPlace: true, tick });
+  assert.strictEqual(r, null);
+});

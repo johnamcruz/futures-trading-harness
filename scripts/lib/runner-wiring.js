@@ -889,9 +889,16 @@ function wireRunner({ cfg, root, home, env = process.env, client, prop = null, d
     // The trade lifecycle's composed limits: stamped with their record's expiry after a cycle, cancelled at it.
     // Armed entries: the runner config's armedEntries, "on" or "shadow" (the gateway then sends nothing), live or replay alike.
     armed: cfg.armedEntries === 'on' || cfg.armedEntries === 'shadow' ? {
-      pass: (c, item, account, { noCycles = false } = {}) => require('./trading/armed-runner').armedPass({
-        home, client: c, account: cfg.account, item, orders: (account && account.orders) || [], positions: (account && account.positions) || [], now: now(), noCycles, tick: item.tickSize, log, emit: event,
-      }),
+      // The watcher reads closed 1m bars (the push extreme and the trigger at that resolution, not the lane's); a failed
+      // read places nothing (cancels still run on the lane's bars).
+      pass: async (c, item, account, { noCycles = false } = {}) => {
+        let bars = null;
+        try { bars = await c.closedBars(item.contractId, { minutes: 1, limit: 120, now: now() }); } catch (err) { log(`${item.symbol}: armed entry: the 1m bars could not be read (${err.message}); nothing placed this pass`, 'error'); }
+        const ok = Array.isArray(bars) && bars.length > 0;
+        return require('./trading/armed-runner').armedPass({
+          home, client: c, account: cfg.account, item: { ...item, bars: ok ? bars : item.bars }, orders: (account && account.orders) || [], positions: (account && account.positions) || [], now: now(), noCycles, noPlace: !ok, tick: item.tickSize, log, emit: event,
+        });
+      },
     } : null,
     composed: {
       due: (orders, at) => LR.dueComposed({ entries: entryOrders(home), orders, composed: LR.composedSetups(strategies()), now: at }),

@@ -104,6 +104,8 @@ test('armed placement: every term equal to its authorization, else refused (each
     [{ kind: 'limit' }, {}, /the kind "limit" is not the authorization's "confirm-stop"/],
     [{}, { account: 8 }, /the account "8" is not the authorization's "7"/],
     [{}, { root: 'MES' }, /the contract family "MES" is not the authorization's "MNQ"/],
+    [{}, { contract: 'NQ' }, /the contract "NQ" is not the authorization's "MNQ"/],
+    [{ setup: 'prop_portfolio' }, {}, /the setup "prop_portfolio" is not the authorization's null/],
     [{ type: 'trailing_stop' }, {}, /a plain stop order, not "trailing_stop"/],
     [{ type: 'market' }, {}, /a plain stop order, not "market"/],
     [{ stopPrice: 21490.25 }, {}, /its trigger 21490.25 is not the push extreme 21489 plus confirmTicks 4 \(21490\)/],

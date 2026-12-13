@@ -534,6 +534,16 @@ function createRunner(deps) {
             log(`${item.symbol}: the latest 1m bar for the gate could not be read or recorded (${err.message})`, 'error');
           }
         }
+        // Armed entries: the watcher runs during a cycle too, on the same poll (a push and its cancels never wait for
+        // the cycle to end). One account read per poll.
+        if (armed) {
+          try {
+            const account = await client.accountState(cfg.account);
+            for (const item of items) await armed.pass(client, item, account, { noCycles: false });
+          } catch (err) {
+            log(`armed entry (in-cycle watch): ${err.message}`, 'error');
+          }
+        }
       } finally {
         busy = false;
       }
@@ -1313,10 +1323,11 @@ function createRunner(deps) {
     if (!cfg.account || cfg.paper || typeof client.accountState !== 'function') return;
     try {
       const account = await client.accountState(cfg.account);
-      await expireComposed(item, account, { unrecorded: true });
+      // The armed pass first: a plan dying at its expiry is cancelled and recorded by it, before the composed expiry sweep.
       if (armed) {
         try { await armed.pass(client, item, account, { noCycles }); } catch (err) { log(`${item.symbol}: armed entry: ${err.message}`, 'error'); }
       }
+      await expireComposed(item, account, { unrecorded: true });
       await cleanupFlat(item, account, { noCycles });
       // The kill switch on: no cycle will come, so a position whose stops don't cover it exactly is closed, as before.
       if (noCycles && isKillSwitchOn() && await flattenUncovered(item, account)) return;

@@ -370,8 +370,9 @@ function evaluateOrder({ input = {}, entries = [], now = new Date(), config, bla
   const rationale = String(input.rationale || '');
   // Armed entries (armed-entry.js): an arm (the composed order tagged fth-arm:<kind>) or a placement ([armed] <id>) only
   // with armed entries on (a replay the runner turned them on for); off, refused before anything else (fails closed).
-  const armedId = (AE.ARMED_RE.exec(rationale) || [])[1] || null;
-  const arming = String(input.customTag || '').startsWith(AE.ARM_TAG);
+  const armedId = isRiskReducing(rationale) ? null : (AE.ARMED_RE.exec(rationale) || [])[1] || null;
+  // An [exit] or [protect] is never an arm or a placement, whatever its tag (a risk-reducing order always goes its own way).
+  const arming = String(input.customTag || '').startsWith(AE.ARM_TAG) && !isRiskReducing(rationale);
   if ((armedId || arming) && !config.armedEntries) return { intent: 'entry', violations: [{ check: 'armed', message: 'Armed entries are off (the runner config armedEntries turns them on): no arm and no armed placement. Exits, protective stops and stop moves still go.' }] };
   // P1, the MTF entry arm (mtf-entry.js; config/runner.json mtfEntry, the gate config's mtfMode): today's (arm D) when
   // unset. An MTF arm outside a replay is refused (every entry: [entry-mode] below).
@@ -718,7 +719,7 @@ function evaluateOrder({ input = {}, entries = [], now = new Date(), config, bla
     const latest = latestPrice({ home: config.home, root: contractRoot(input.contractId), now, maxAgeMin: ageLimitOf(config) });
     const push = auth ? AS.pushOf(config.home, auth.id) : null;
     const ticksOf = b => (b && Number.isFinite(Number(b.ticks)) ? Math.abs(Number(b.ticks)) : null);
-    const order = { side: { buy: 'long', sell: 'short' }[String(input.side || '').toLowerCase()] || null, size: Number(input.size), kind: auth ? auth.kind : null, type: String(input.type || '').toLowerCase(), stopPrice: Number(input.stopPrice), limitPrice: Number(input.limitPrice), stopTicks: ticksOf(input.stopLossBracket), targetTicks: ticksOf(input.takeProfitBracket) };
+    const order = { side: { buy: 'long', sell: 'short' }[String(input.side || '').toLowerCase()] || null, size: Number(input.size), kind: auth ? auth.kind : null, type: String(input.type || '').toLowerCase(), stopPrice: Number(input.stopPrice), limitPrice: Number(input.limitPrice), stopTicks: ticksOf(input.stopLossBracket), targetTicks: ticksOf(input.takeProfitBracket), setup: ((/^\s*setup:([a-z0-9][a-z0-9_-]*)/i.exec(rationale) || [])[1] || '').toLowerCase() || null };
     // A trade entered or reviewed (a close, a loss booked) since the arm voids it: the plan was approved on an account
     // that no longer is; arm again after the review (the runner cancels it on this refusal).
     const since = auth ? Date.parse(auth.at) : NaN;
@@ -726,7 +727,8 @@ function evaluateOrder({ input = {}, entries = [], now = new Date(), config, bla
     const lossAfter = auth ? lossState(dayEntries, carriedLossState(config.home, now)).lastLossMs > since : false;
     const problems = !auth || auth.id !== armedId ? [`no live armed authorization ${armedId} for this account and contract (used, expired, cancelled or never armed)`]
       : moved || lossAfter ? [`void: a trade or a loss since the arm (${auth.at}); arm again after the review`]
-        : AE.placementProblems(auth, order, { now, price: latest.price ?? null, push, tick, account: input.accountId, root: familyRoot(contractRoot(input.contractId)) });
+        : !config.runnerGateway ? ['an armed placement is the runner\'s alone (its own gateway): a role\'s order naming one is refused']
+        : AE.placementProblems(auth, order, { now, price: latest.price ?? null, push, tick, account: input.accountId, root: familyRoot(contractRoot(input.contractId)), contract: contractRoot(input.contractId) });
     for (const p of problems) kept.push({ check: 'armed', message: `[armed] ${p}. Exits, protective stops and stop moves still go.` });
     // The stamp the runner keeps with the entry (lifecycle-runner.js entryStamp): cancelled unfilled at the plan's expiry,
     // its stop re-anchored to the plan's after the fill, and never closed at market (armed: the bracket protects it).

@@ -3435,7 +3435,7 @@ test('trade_lifecycle: phase 2\'s cut ([composed-reads], owner-approved 2026-10-
   }
 });
 
-test('armed entries on (a replay only), the chase refusal ([chase], armed-entry.js): a composed entry more than K ticks past the level its record cites is refused; off, or no priced level cited, not this rule; exits always go', () => {
+test('armed entries on (the runner config, live or replay alike), the chase refusal ([chase], armed-entry.js): a composed entry more than K ticks past the level its record cites is refused; off, or no priced level cited, not this rule; exits always go', () => {
   // Scenario 1 citing the prior VAH it rejected (at prior VAH: 21530.13, inside the 3m bar): the limit 21540.25 is 40 ticks past it.
   const reads = [...LC.READS.slice(0, 2), { step: 'location', skill: 'levels-and-reactions', read: 'at prior VAH', why: 'the bar traded at the prior VAH' }, ...LC.READS.slice(2)];
   const home = lcHome({ reads });
@@ -3464,7 +3464,7 @@ function armedWorld({ push = 21530, price = 21530.5, auth = {} } = {}) {
   const reads = [...LC.READS.slice(0, 2), { step: 'location', skill: 'levels-and-reactions', read: 'at prior VAH', why: 'the bar traded at the prior VAH' }, ...LC.READS.slice(2)];
   const home = lcHome({ reads });
   const plan = { side: 'long', kind: 'confirm-stop', level: { name: 'prior VAH', price: 21530.13 }, size: 1, stop: 21512.5, target: 21560, invalidation: 21512.5, expiresAt: new Date(LC_NOW.getTime() + 20 * 60000).toISOString(), ...auth };
-  const a = AE.authorize(plan, { at: new Date(LC_NOW.getTime() - 60000).toISOString(), account: 1, root: 'MNQ', record: 'r' });
+  const a = AE.authorize({ setup: 'trade_lifecycle', ...plan }, { at: new Date(LC_NOW.getTime() - 60000).toISOString(), account: 1, root: 'MNQ', record: 'r' });
   AS.arm(home, a, { now: new Date(LC_NOW.getTime() - 60000) });
   if (push !== null) AS.record(home, { kind: 'push', id: a.id, at: LC_NOW.toISOString(), extreme: push });
   if (price !== null) LE.recordPrice(home, 'MNQ', { price, closedAt: '2026-10-07T14:00:00Z', minutes: 1, source: 'runner-entry' });
@@ -3475,8 +3475,15 @@ function armedWorld({ push = 21530, price = 21530.5, auth = {} } = {}) {
 }
 
 test('armed placement ([armed], armed-entry.js): on its live authorization, the checks its arm met are stood for, every other check and every price rule runs; refused without one, off, or on any mismatch', () => {
-  const on = { armedEntries: true };
+  const on = { armedEntries: true, runnerGateway: true };
   const w = armedWorld();
+  // A role's gateway (not the runner's) naming the authorization: refused, whatever else holds.
+  assert.match(lcEval(w.home, w.order(), { config: { armedEntries: true } }).violations.map(v => v.message).join(), /an armed placement is the runner's alone/);
+  // The contract is bound exactly: the NQ sibling of an MNQ authorization (10x the risk) is refused; so is another setup.
+  assert.match(lcEval(w.home, w.order({ contractId: 'NQ' }), { config: on }).violations.map(v => v.message).join(), /the contract "NQ" is not the authorization's "MNQ"/);
+  assert.match(lcEval(w.home, w.order({ rationale: `setup:prop_portfolio long [armed] ${w.a.id}, stop 21512.5` }), { config: on }).violations.map(v => v.message).join(), /the setup "prop_portfolio" is not the authorization's "trade_lifecycle"/);
+  // An [exit] carrying the arm's text is an exit: never judged as an armed placement.
+  assert.ok(!checks(lcEval(w.home, w.order({ side: 'sell', type: 'market', stopLossBracket: undefined, takeProfitBracket: undefined, rationale: `[exit] close [armed] ${w.a.id}` }), { config: on })).includes('armed'));
   const ok = lcEval(w.home, w.order(), { config: on });
   assert.deepStrictEqual(checks(ok), [], JSON.stringify(ok.violations));
   assert.deepStrictEqual(ok.armed, { id: w.a.id, record: 'r' });

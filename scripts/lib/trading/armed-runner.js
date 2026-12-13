@@ -37,7 +37,7 @@ function placed(home, { account, root }) {
   return [...AS.states(home).values()].filter(s => s.used && !s.cancelled && !s.filled && s.auth.account === String(account) && s.auth.root === root);
 }
 
-async function armedPass({ home, client, account, item, orders = [], positions = [], now, noCycles = false, tick, log = () => {}, emit = () => {} }) {
+async function armedPass({ home, client, account, item, orders = [], positions = [], now, noCycles = false, noPlace = false, tick, log = () => {}, emit = () => {} }) {
   const root = famOf(item.contractId);
   const bars = Array.isArray(item.bars) ? item.bars : [];
   const price = bars.length ? Number(bars[bars.length - 1].c) : null;
@@ -55,9 +55,22 @@ async function armedPass({ home, client, account, item, orders = [], positions =
       emit('armed_cancelled', { symbol: item.symbol, id: s.auth.id, orderId: w.id, why: step.why });
       return { action: 'cancel', id: s.auth.id, why: step.why };
     }
-    if (!open) continue;
+    // Its fill: a position on the family on the plan's side that opened at or after the placement (never an earlier or an
+    // unrelated one). None, and no working order a pass after the placement: the order went another way (cancelled at the
+    // plan's expiry, as a leftover, in shadow never sent, or filled and closed between passes): settled as cancelled, so
+    // a later position is never counted as its fill.
+    const usedMs = Date.parse(s.used.at);
+    const pos = (positions || []).find(p => p && famOf(p.contractId) === root && isOpen(p) && Number(p.type) === (s.auth.side === 'short' ? 2 : 1)
+      && !(Date.parse(p.creationTimestamp) < usedMs - 1000));
+    if (!pos) {
+      if (now.getTime() - usedMs >= 60000) {
+        const why = 'its order is no longer working and no fill is matched to it (cancelled elsewhere, never sent in shadow, or filled and closed between passes)';
+        AS.record(home, { kind: 'cancelled', id: s.auth.id, at: now.toISOString(), why });
+        log(`${item.symbol}: the armed plan ${s.auth.id} is settled: ${why}`);
+      }
+      continue;
+    }
     // Filled: the fill price and the push's final extreme since the arm, against the plan's stop. Counted, never closed.
-    const pos = (positions || []).find(p => p && famOf(p.contractId) === root && isOpen(p));
     const fill = pos && Number.isFinite(Number(pos.averagePrice)) ? Number(pos.averagePrice) : null;
     const push = AE.pushExtreme(bars, { side: s.auth.side, level: s.auth.level.price, zoneTicks: Infinity, tick, from: Date.parse(s.auth.at) });
     const check = AE.fillCheck({ auth: s.auth, fill, extreme: push ? push.extreme : null });
@@ -70,7 +83,7 @@ async function armedPass({ home, client, account, item, orders = [], positions =
   }
   // A live (unplaced) plan: place it at the push, or wait. No placement while no cycle may run, or with a position open.
   const auth = AS.live(home, { account, root, now });
-  if (!auth || noCycles || open) return null;
+  if (!auth || noCycles || open || noPlace) return null;
   const step = AE.watchStep({ auth, working: null, bars, price, now, tick });
   if (step.action === 'void') {
     AS.record(home, { kind: 'cancelled', id: auth.id, at: now.toISOString(), why: step.why });
@@ -85,7 +98,7 @@ async function armedPass({ home, client, account, item, orders = [], positions =
   const args = {
     accountId: Number(account), contractId: item.contractId, side: auth.side === 'long' ? 'buy' : 'sell', type: o.type, ...price0, size: o.size,
     stopLossBracket: { ticks: o.stopTicks, type: 'stop' }, takeProfitBracket: { ticks: o.targetTicks, type: 'limit' }, customTag: `${TAG}${auth.id}`,
-    rationale: `setup:trade_lifecycle ${auth.side} [armed] ${auth.id}, the ${auth.kind === 'limit' ? 'limit' : 'confirming entry'} at ${auth.level.price}, stop ${auth.stop}`,
+    rationale: `setup:${auth.setup || 'trade_lifecycle'} ${auth.side} [armed] ${auth.id}, the ${auth.kind === 'limit' ? 'limit' : 'confirming entry'} at ${auth.level.price}, stop ${auth.stop}`,
   };
   let res;
   try {

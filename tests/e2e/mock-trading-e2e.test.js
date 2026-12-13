@@ -1200,6 +1200,7 @@ test('mock trading, armed entries arm B (on, price confirms): armed through the 
   const AS = require('../../scripts/lib/trading/armed-store');
   const { w, LC, LE } = armedWorld('1');
   const gw = gatewayClient(w);
+  let runner = null;
   try {
     await gw.call('search_contracts', { searchText: 'MNQ' });
     await gw.call('get_server_config', {});
@@ -1213,7 +1214,12 @@ test('mock trading, armed entries arm B (on, price confirms): armed through the 
     const bars = [{ t: '2026-10-07T14:01:00.000Z', o: 21535, h: 21536, l: 21532, c: 21533 }, { t: '2026-10-07T14:02:00.000Z', o: 21533, h: 21533.5, l: 21529.75, c: 21530.25 }];
     LE.recordPrice(w.home, 'MNQ', { price: 21530.25, closedAt: '2026-10-07T14:00:01Z', minutes: 1, source: 'runner-entry' });
     exchange.update(w.state, s => { s.prices[MNQ_ID] = 21530.25; });
-    const client = { placeArmed: (_a, args) => gw.call('place_order', args), cancelOrder: (_a, id) => gw.call('cancel_order', { accountId: 7, orderId: id }) };
+    // A role's gateway naming the authorization is refused; the runner's own gateway (FTH_RUNNER_GATEWAY) places it.
+    const role = await AR.armedPass({ home: w.home, client: { placeArmed: (_a, args) => gw.call('place_order', args) }, account: 7, item: { symbol: 'MNQ', contractId: 'MNQ', bars }, orders: [], positions: [], now: new Date('2026-10-07T14:02:30Z'), tick: 0.25 });
+    assert.match(role.why, /an armed placement is the runner's alone/);
+    assert.ok(!exchange.read(w.state).calls.some(c => c.tool === 'place_order'));
+    runner = gatewayClient({ ...w, env: { ...w.env, FTH_RUNNER_GATEWAY: '1' } });
+    const client = { placeArmed: (_a, args) => runner.call('place_order', args), cancelOrder: (_a, id) => runner.call('cancel_order', { accountId: 7, orderId: id }) };
     const pass = (positions = [], orders = working(w)) => AR.armedPass({ home: w.home, client, account: 7, item: { symbol: 'MNQ', contractId: 'MNQ', bars }, orders: orders.map(o => ({ ...o })), positions, now: new Date('2026-10-07T14:02:30Z'), tick: 0.25 });
     const placed = await pass();
     assert.strictEqual(placed.action, 'place', JSON.stringify(placed));
@@ -1240,6 +1246,7 @@ test('mock trading, armed entries arm B (on, price confirms): armed through the 
     assert.strictEqual(AS.summary(w.home, { now: new Date('2026-10-07T14:03:00Z') }).filled, 1);
   } finally {
     gw.close();
+    if (runner) runner.close();
   }
 });
 
@@ -1264,7 +1271,8 @@ test('mock trading, armed entries arm A (off) refuses the arm and sends nothing;
     assert.ok((await attempt(gw, 'place_order', sh.LC.order({ accountId: 7, customTag: 'fth-arm:confirm-stop' }))).ok);
     sh.LE.recordPrice(sh.w.home, 'MNQ', { price: 21530.25, closedAt: '2026-10-07T14:00:01Z', minutes: 1, source: 'runner-entry' });
     const bars = [{ t: '2026-10-07T14:01:00.000Z', o: 21535, h: 21536, l: 21532, c: 21533 }, { t: '2026-10-07T14:02:00.000Z', o: 21533, h: 21533.5, l: 21529.75, c: 21530.25 }];
-    const client = { placeArmed: (_a, args) => gw.call('place_order', args), cancelOrder: async () => {} };
+    const runner = gatewayClient({ ...sh.w, env: { ...sh.w.env, FTH_RUNNER_GATEWAY: '1' } });
+    const client = { placeArmed: async (_a, args) => { try { return await runner.call('place_order', args); } finally { runner.close(); } }, cancelOrder: async () => {} };
     const r = await AR.armedPass({ home: sh.w.home, client, account: 7, item: { symbol: 'MNQ', contractId: 'MNQ', bars }, orders: [], positions: [], now: new Date('2026-10-07T14:02:30Z'), tick: 0.25 });
     assert.deepStrictEqual([r.action, r.order.type, r.order.stopPrice], ['shadow', 'stop', 21530.75], 'the same decision as arm B');
     assert.ok(!exchange.read(sh.w.state).calls.some(c => c.tool === 'place_order'), 'shadow sends nothing');

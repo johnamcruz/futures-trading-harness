@@ -161,9 +161,11 @@ function armProblems(plan, { price, tick, now, params = PARAMS, described = new 
 }
 
 /** The authorization the gate records for a standing plan: single use, bound to its terms, dead at its expiry. */
-function authorize(plan, { at, account, root, record = null }) {
+function authorize(plan, { at, account, root, contract = root, record = null }) {
   return {
-    id: `${root}:${account}:${Date.parse(at)}`, at, account: String(account), root, record,
+    // root: the contract family (one live per family); contract: the exact contract root armed (MNQ, never its NQ
+    // sibling at 10x the risk); setup: the arm's setup tag, the placement's must equal it (a policy's in an attempt).
+    id: `${root}:${account}:${Date.parse(at)}`, at, account: String(account), root, contract, setup: plan.setup || null, record,
     side: plan.side, kind: plan.kind, size: plan.size, level: { name: plan.level.name || null, price: plan.level.price }, stop: plan.stop,
     target: plan.target, invalidation: plan.invalidation, expiresAt: plan.expiresAt, confirmed: plan.confirmed || null,
     flowCondition: Array.isArray(plan.flowCondition) ? plan.flowCondition : null, flowAgainst: Array.isArray(plan.flowAgainst) ? plan.flowAgainst : null, used: false,
@@ -224,7 +226,7 @@ function chaseProblem({ side, entry, level, tick, params = PARAMS }) {
  * triggerFromExtremeTicks of the extreme and within the zone plus K of the level (the chase rule for this class), the
  * plan's stop beyond the extreme. The gate's market-state checks (position, daily loss, kill switch, window, news) run beside.
  */
-function placementProblems(auth, order, { now, price, push = null, tick, account, root, params = PARAMS }) {
+function placementProblems(auth, order, { now, price, push = null, tick, account, root, contract = auth && auth.contract, params = PARAMS }) {
   if (!isObj(auth)) return ['no armed authorization for this order: arm it in a cycle first'];
   const out = [];
   if (auth.used) out.push('its authorization was already used (single use): arm again in a cycle');
@@ -233,6 +235,8 @@ function placementProblems(auth, order, { now, price, push = null, tick, account
   const mismatch = (what, a, b) => { if (a !== b) out.push(`${what} ${JSON.stringify(b)} is not the authorization's ${JSON.stringify(a)}`); };
   mismatch('the account', auth.account, String(account));
   mismatch('the contract family', auth.root, root);
+  mismatch('the contract', auth.contract, contract);
+  mismatch('the setup', auth.setup, o.setup === undefined ? auth.setup : o.setup);
   mismatch('the side', auth.side, o.side);
   mismatch('the size', auth.size, o.size);
   mismatch('the kind', auth.kind, o.kind);
@@ -295,8 +299,8 @@ function watchStep({ auth, working = null, bars = [], price, now, tick, params =
     if (working) return none('the limit rests at the level (never moved)');
     if (!flowHolds(auth.flowCondition, flow.values, flow.described)) return none('the plan\'s flowCondition does not hold');
     const want = limitOrder(auth, { tick });
-    const order = { side: auth.side, size: auth.size, kind: 'limit', ...want };
-    const problems = placementProblems({ ...auth, used: false }, order, { now, price, tick, account: auth.account, root: auth.root, params });
+    const order = { side: auth.side, size: auth.size, kind: 'limit', setup: auth.setup, ...want };
+    const problems = placementProblems({ ...auth, used: false }, order, { now, price, tick, account: auth.account, root: auth.root, contract: auth.contract, params });
     return problems.length ? none(problems[0]) : { action: 'place', why: `a limit at the level ${auth.level.price}`, order };
   }
   // The level broke: a bar since the arm traded beyond the zone on the losing side.
@@ -308,8 +312,8 @@ function watchStep({ auth, working = null, bars = [], price, now, tick, params =
   if (working) return none('the stop-entry is working (never moved)');
   if (!flowHolds(auth.flowCondition, flow.values, flow.described)) return none('the plan\'s flowCondition does not hold');
   const want = confirmOrder(auth, { extreme: push.extreme, tick, params });
-  const order = { side: auth.side, size: auth.size, kind: 'confirm-stop', type: want.type, stopPrice: want.stopPrice, stopTicks: want.stopTicks, targetTicks: want.targetTicks };
-  const problems = placementProblems({ ...auth, used: false }, order, { now, price, push, tick, account: auth.account, root: auth.root, params });
+  const order = { side: auth.side, size: auth.size, kind: 'confirm-stop', setup: auth.setup, type: want.type, stopPrice: want.stopPrice, stopTicks: want.stopTicks, targetTicks: want.targetTicks };
+  const problems = placementProblems({ ...auth, used: false }, order, { now, price, push, tick, account: auth.account, root: auth.root, contract: auth.contract, params });
   if (problems.length) return none(problems[0]);
   return { action: 'place', why: `the push made ${push.extreme} in the zone: a stop-entry ${params.confirmTicks} ticks off it at ${want.stopPrice}`, order, push };
 }
@@ -332,20 +336,21 @@ function fillCheck({ auth, fill, extreme }) {
  * beyond it voids the plan), an expiry maxExpiryMin away, and the confirmation it states ("confirmed: ..." in the
  * rationale, for a plain limit). { auth } or { problems } (armProblems). Pure but for the record it is given.
  */
-function armFromOrder({ args, record, now, price, tick, account, root, params = PARAMS, flowConfirm = false }) {
+function armFromOrder({ args, record, now, price, tick, account, root, contract = root, params = PARAMS, flowConfirm = false }) {
   const kind = String(args.customTag || '').startsWith(ARM_TAG) ? String(args.customTag).slice(ARM_TAG.length) : null;
   const level = record ? require('./cited-level').citedLevel(record) : null;
   const stop = record && isObj(record.plan) && isObj(record.plan.stop) ? num(record.plan.stop.price) : null;
   const target = record && isObj(record.plan) && isObj(record.plan.target) ? num(record.plan.target.price) : null;
   const confirmed = /\bconfirmed:\s*(.+)$/i.exec(String(args.rationale || ''));
+  const setup = (/^\s*setup:([a-z0-9][a-z0-9_-]*)/i.exec(String(args.rationale || '')) || [])[1];
   const plan = {
     side: { buy: 'long', sell: 'short' }[String(args.side || '').toLowerCase()] || null, kind, level: level ? { name: level.source, price: level.price } : null,
     size: Number(args.size), stop, target, invalidation: stop, expiresAt: new Date(now.getTime() + params.maxExpiryMin * 60000).toISOString(),
-    confirmed: confirmed ? confirmed[1].trim() : null, flowCondition: args.flowCondition ?? null, flowAgainst: args.flowAgainst ?? null,
+    setup: setup ? setup.toLowerCase() : null, confirmed: confirmed ? confirmed[1].trim() : null, flowCondition: args.flowCondition ?? null, flowAgainst: args.flowAgainst ?? null,
   };
   const problems = armProblems(plan, { price, tick, now, params, flowConfirm });
   if (problems.length) return { problems };
-  return { auth: authorize(plan, { at: now.toISOString(), account, root, record: record ? record.id : null }) };
+  return { auth: authorize(plan, { at: now.toISOString(), account, root, contract, record: record ? record.id : null }) };
 }
 
 module.exports = { PARAMS, KINDS, OPS, flowHolds, flowListProblem, ARM_TAG, ARMED_RE, SATISFIED_AT_ARM, armFromOrder, watchStep, fillCheck, armProblems, authorize, pushExtreme, confirmOrder, limitOrder, placementProblems, chaseProblem };

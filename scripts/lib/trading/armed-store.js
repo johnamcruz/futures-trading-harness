@@ -70,6 +70,16 @@ function arm(home, auth, { now }) {
 function use(home, id, { at, orderId = null }) {
   const s = states(home).get(id);
   if (!s || !alive(s, new Date(at))) throw new Error(`armed authorization ${id} is not live (used, cancelled, expired or unknown)`);
+  // Single use across processes (the runner's gateway and any other): an exclusive create per id, so two placements read
+  // live at once can't both spend it; the second throws.
+  const dir = path.join(home, 'armed-used');
+  fs.mkdirSync(dir, { recursive: true });
+  try {
+    fs.writeFileSync(path.join(dir, encodeURIComponent(id)), at, { flag: 'wx' });
+  } catch (err) {
+    if (err.code === 'EEXIST') throw new Error(`armed authorization ${id} is not live (used, cancelled, expired or unknown)`);
+    throw err;
+  }
   record(home, { kind: 'used', id, at, orderId });
 }
 

@@ -55,3 +55,14 @@ test('armed store: the scorecard\'s armed fills: filled, past invalidation, and 
   const s = AS.summary(home, { now: new Date(T0 + 40 * MIN) });
   assert.deepStrictEqual([s.filled, s.filledPastInvalidation, s.fillToExtremeTicks], [3, 1, 6]);
 });
+
+test('armed store: single use holds across processes (an exclusive marker per id): a second use, even with the log unchanged, is refused', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const home = tmpDir();
+  AS.arm(home, { id: 'MNQ:1:z', at: new Date(T0).toISOString(), account: '1', root: 'MNQ', expiresAt: new Date(T0 + 30 * MIN).toISOString() }, { now: new Date(T0) });
+  // Another process spent it a moment ago: its marker is there, its log line not yet read here.
+  fs.mkdirSync(path.join(home, 'armed-used'), { recursive: true });
+  fs.writeFileSync(path.join(home, 'armed-used', encodeURIComponent('MNQ:1:z')), 'x');
+  assert.throws(() => AS.use(home, 'MNQ:1:z', { at: new Date(T0 + MIN).toISOString() }), /is not live/);
+});
