@@ -71,8 +71,10 @@
  *                                             the entry's measures (see the header) (pure)
  *   covers(bars, stepMs, fromMs, toMs)        every bar opening in [fromMs, toMs) is there (pure)
  *   entryAccuracyOn(series, args)             the measures on the finest series ({ bars, stepMs }, finest first) that covers
- *                                             the entry's span (the session's start through the fill and the room to the
- *                                             stop's walk), else on the last (the run's base bars) (pure)
+ *                                             the entry's span (the session's start, or the plan's bar when the extreme
+ *                                             reads from it, through the fill and the room to the stop's walk) and agrees
+ *                                             with the last's prices (within a tick), else on the last (the run's base
+ *                                             bars) (pure)
  *   summarize(list, params)                   the run's aggregates: the entries per resolution, medians, the share within
  *                                             withinTicks of the level, the share with leftR (and leftToStopR) at least the
  *                                             leftR mark, the LATE share by why, the CROWDED share by the level in the way
@@ -279,8 +281,10 @@ function measure({ side, fill, fillMs, riskPts, tick, record = null, bars = [], 
     late: measured ? why.length > 0 : null, lateWhy: why,
     crowded: roomR === null ? null : roomR < params.crowded.roomR,
   };
-  // From where the touch episode is searched (the session's start, else the plan's bar) to the fill and through the walk.
-  const span = { from: num(sessionStartMs) !== null ? sessionStartMs : Math.min(planBarMs, fillMs), to: Number.isFinite(spanTo) ? Math.max(spanTo, fillMs) : fillMs };
+  // From where the touch episode is searched (the session's start) or the extreme is read from, whichever is earlier
+  // (with no episode: the plan's bar), to the fill and through the walk
+  // (with no episode the extreme reads from the plan's bar, which may be before the session).
+  const span = { from: Math.min(num(sessionStartMs) !== null ? sessionStartMs : Infinity, xFrom), to: Number.isFinite(spanTo) ? Math.max(spanTo, fillMs) : fillMs };
   return { out, span };
 }
 
@@ -298,18 +302,38 @@ function covers(bars, stepMs, fromMs, toMs) {
 }
 
 /**
+ * Whether the finer bars are on the run's own prices: every base bar whose minutes the finer bars all hold has their
+ * highest high and lowest low within `tol` points (a later contract month's back history, shifted by the spread, never
+ * is). At least one such bar, else unknown: false. Pure.
+ */
+function agrees(fine, fineStep, base, baseStep, tol) {
+  const byT = new Map(sorted(fine).map(b => [barMs(b), b]));
+  let compared = 0;
+  for (const b of sorted(base)) {
+    const mins = [];
+    for (let t = barMs(b); t < barMs(b) + baseStep; t += fineStep) { if (!byT.has(t)) break; mins.push(byT.get(t)); }
+    if (mins.length * fineStep < baseStep) continue;
+    if (Math.abs(Math.max(...mins.map(x => x.h)) - b.h) > tol || Math.abs(Math.min(...mins.map(x => x.l)) - b.l) > tol) return false;
+    compared += 1;
+  }
+  return compared > 0;
+}
+
+/**
  * The measures of one filled entry on the finest series that covers its whole span (covers: from the session's start,
  * where the touch episode is searched, to the fill and through the room to the stop's walk), each series { bars, stepMs },
- * finest first; none covering: the last (the run's base bars). The entry's resolutionSeconds says which served. Pure.
+ * finest first, on the last's prices (agrees: the last is the run's own bars); none: the last (the run's base bars). The
+ * entry's resolutionSeconds says which served. Pure.
  */
 function entryAccuracyOn(series, args) {
   const list = (Array.isArray(series) ? series : []).filter(x => isObj(x) && x.stepMs > 0);
   if (!list.length) return null;
+  const last = list[list.length - 1];
+  const tol = num(args.tick) > 0 ? args.tick : 0;
   for (const x of list.slice(0, -1)) {
     const m = measure({ ...args, bars: x.bars, stepMs: x.stepMs });
-    if (covers(x.bars, x.stepMs, m.span.from, m.span.to)) return m.out;
+    if (covers(x.bars, x.stepMs, m.span.from, m.span.to) && agrees(x.bars, x.stepMs, last.bars, last.stepMs, tol)) return m.out;
   }
-  const last = list[list.length - 1];
   return entryAccuracy({ ...args, bars: last.bars, stepMs: last.stepMs });
 }
 

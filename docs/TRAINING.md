@@ -1335,7 +1335,9 @@ carries `accuracy`; `totals.accuracy` sums them for the run.
   and to the stop: the bars from the one opening at the fill, until the
   held stop or the session's end. Pessimistic like the replay's same-bar
   rule: when the fill's own bar reaches the stop (the bar holding a fill
-  inside it; for a boundary stamp, the bar ending at it), it is 0.
+  inside it; for a boundary stamp, the bar ending at it), it is 0. The
+  record doesn't say which kind of fill a boundary stamp is, so a market
+  fill at a bar's open is judged on the bar before it too.
 - **LATE.** The fill is more than `late.ticks` past the level, or more
   than `late.seconds` after the episode's start.
 - **CROWDED.** A separate flag, never part of LATE: under
@@ -1357,11 +1359,16 @@ code a live session's report would use; only the client differs (no live
 report builds a trend capture today). The bars go to `accuracy-bars.json` in
 the run's folder, never to the bars archive, which holds what the model was
 served. An entry reads them only when they hold every minute from the
-session's start through the fill and the room to the stop's walk; otherwise,
-or when the fetch failed, it reads the run's base bars. Each entry records its
-`resolutionSeconds` (60 or the run's timeframe). Reports built without the
-file (a run finished before it, `setup-capture`, the probe) read the base
-bars; running `replay.js run` again on a finished run fetches it.
+session's start (or the plan's bar, when the extreme reads from it) through
+the fill and the room to the stop's walk, and agree with the run's own bars
+within a tick. The fills name a contract by its root (the front month that
+day), so after a roll the fetch can return the later front month's history,
+shifted by the spread: the agreement check sends such an entry to its base
+bars. Otherwise, or when the fetch failed, it reads the run's base bars. Each
+entry records its `resolutionSeconds` (60 or the run's timeframe). A run
+without the file (finished before it existed) reads the base bars; running
+`replay.js run` again on a finished run fetches it. `replay.js report` reads
+the file and never fetches.
 
 The fill stamps. A resting fill on the bar rule is stamped at its minute's
 close; on the trade tape (the queue fill model) at the print that filled it;

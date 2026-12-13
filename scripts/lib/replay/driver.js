@@ -417,6 +417,12 @@ async function replayLoop({ run, baseEnv = process.env, root, deps = defaultDeps
     writeJsonAtomic(paths.manifest, manifest);
   }
   const lastOfDay = new Map(points.map(p => [p.day, p]));
+  // Every step ran: the entry accuracy's one-minute bars, read from the broker after the run (outside any charged clock),
+  // by the same code a live session's report uses (accuracy-bars.js). A failure is logged; the run is done regardless.
+  const accuracyBars = async at => {
+    if (!deps.accuracyBars) return;
+    try { await deps.accuracyBars(replayEnv(baseEnv, run, { at }), log); } catch (err) { log(`entry accuracy's one-minute bars not fetched (${err.message}); its entries read the run's own bars`); }
+  };
   if (!todo.length) {
     // A combine run stopped right after its last step: its attempt under way ends now.
     if (run.combine) {
@@ -425,6 +431,7 @@ async function replayLoop({ run, baseEnv = process.env, root, deps = defaultDeps
       await combineRun.finishCombine(run, replayEnv(baseEnv, run, { at }), deps, { ...combineCtx, at });
     }
     for (const day of new Set(points.map(p => p.day))) store.markDayDone(paths, manifest, day);
+    if (points.length) await accuracyBars(Number.isFinite(lastAtStart) ? new Date(lastAtStart) : points[points.length - 1].t);
     return finished(paths, manifest, 0, points);
   }
   log(`${todo.length} of ${points.length} decision times left (${run.cfg.harness}, ${cfg.symbols.join(',')} ${cfg.timeframe}m)`);
@@ -639,11 +646,7 @@ async function replayLoop({ run, baseEnv = process.env, root, deps = defaultDeps
   }
   if (run.accountStates) endEpisode(run, accountNamed(root || run.root, run.accountStates.account, startEnv));
   if (run.combine) await combineRun.finishCombine(run, replayEnv(baseEnv, run, { at: new Date(latency.runAt(points[points.length - 1], clockMs)) }), deps, { ...combineCtx, at: new Date(latency.runAt(points[points.length - 1], clockMs)) });
-  // Every step ran: the entry accuracy's one-minute bars, read from the broker after the run (outside any charged clock),
-  // by the same code a live session's report uses (accuracy-bars.js). A failure is logged; the run is done regardless.
-  if (deps.accuracyBars && points.length) {
-    try { await deps.accuracyBars(replayEnv(baseEnv, run, { at: new Date(latency.runAt(points[points.length - 1], clockMs)) }), log); } catch (err) { log(`entry accuracy's one-minute bars not fetched (${err.message}); its entries read the run's own bars`); }
-  }
+  if (points.length) await accuracyBars(new Date(latency.runAt(points[points.length - 1], clockMs)));
   return finished(paths, manifest, cycles, points);
 }
 

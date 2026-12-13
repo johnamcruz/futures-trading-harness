@@ -1645,6 +1645,10 @@ test('driver: the run done, the entry accuracy\'s one-minute bars are fetched on
   assert.strictEqual(r.done, true, 'a failed fetch never fails the run');
   assert.deepStrictEqual(calls.filter(c => c.startsWith('accuracy')), ['accuracy@19:50:00'], 'once, at the last step\'s time');
   assert.strictEqual(calls.at(-1), 'accuracy@19:50:00', 'after every step');
+  // Run again once finished (no step left): fetched again (a run finished before the fetch existed gets its file so).
+  const again = await runReplay({ run: w.run, baseEnv: w.env, root: ROOT, deps });
+  assert.deepStrictEqual([again.done, again.cycles], [true, 0]);
+  assert.deepStrictEqual(calls.filter(c => c.startsWith('accuracy')), ['accuracy@19:50:00', 'accuracy@19:50:00']);
   // The driver's own dependency reads through the adapter (accuracy-bars.js fetchForRun).
   assert.strictEqual(typeof require('../../scripts/lib/replay/driver').defaultDeps(w.run, ROOT).accuracyBars, 'function');
 });

@@ -368,3 +368,45 @@ test('entry accuracy (A-N3): the one-minute bars serve an entry only when they c
   assert.deepStrictEqual(EA.summarize([full, g, s]).resolutionSeconds, { 60: 2, 180: 1 });
   assert.match(EA.reportLines(EA.summarize([full, g, s]))[0], /\(bars of 60 s 2, 180 s 1\)$/);
 });
+
+test('entry accuracy (A-N3): one-minute bars on other prices than the run\'s (another contract month\'s history) never serve an entry', () => {
+  // The run's 3m bars and one-minute bars of the same minutes 20 points higher (a later front month's back history, shifted
+  // by the spread): they cover the span, but disagree with the bars the run traded: the base bars serve it.
+  const MIN3 = 3 * MIN;
+  const base = Array.from({ length: 20 }, (_, i) => ({ t: new Date(T0 + i * MIN3).toISOString(), o: 21500, h: 21505, l: 21495, c: 21500 }));
+  const one = Array.from({ length: 60 }, (_, i) => ({ t: new Date(T0 + i * MIN).toISOString(), o: 21500, h: 21505, l: 21495, c: 21500 }));
+  const args = { side: 'long', fill: 21490, fillMs: T0 + 40 * MIN, riskPts: 10, tick: 0.25, record: recAt, sessionStartMs: T0, sessionEndMs: T0 + 60 * MIN, params: tunedP };
+  assert.strictEqual(EA.entryAccuracyOn([{ bars: one, stepMs: MIN }, { bars: base, stepMs: MIN3 }], args).resolutionSeconds, 60);
+  const shifted = one.map(b => ({ ...b, o: b.o + 20, h: b.h + 20, l: b.l + 20, c: b.c + 20 }));
+  assert.strictEqual(EA.entryAccuracyOn([{ bars: shifted, stepMs: MIN }, { bars: base, stepMs: MIN3 }], args).resolutionSeconds, 180);
+  // Within a tick of the run's bars: the same prices.
+  const tick = one.map(b => ({ ...b, h: b.h + 0.25 }));
+  assert.strictEqual(EA.entryAccuracyOn([{ bars: tick, stepMs: MIN }, { bars: base, stepMs: MIN3 }], args).resolutionSeconds, 60);
+  // No base bar to compare with: never assumed the same.
+  assert.strictEqual(EA.entryAccuracyOn([{ bars: one, stepMs: MIN }, { bars: [], stepMs: MIN3 }], args).resolutionSeconds, 180);
+});
+
+test('entry accuracy (A-N3): with no touch episode the extreme reads from the plan\'s bar, so the span starts there when it is before the session', () => {
+  // The plan's bar is 09:20 (before the 09:30 session); the one-minute bars start at 09:30: they don't cover it.
+  const MIN3 = 3 * MIN;
+  const base = Array.from({ length: 24 }, (_, i) => ({ t: new Date(T0 - 12 * MIN + i * MIN3).toISOString(), o: 21500, h: 21505, l: 21495, c: 21500 }));
+  const one = Array.from({ length: 60 }, (_, i) => ({ t: new Date(T0 + i * MIN).toISOString(), o: 21500, h: 21505, l: 21495, c: 21500 }));
+  const rec = { ...record([at('entry', 'momentum', { form: '3m momentum up' })]), bar: new Date(T0 - 10 * MIN).toISOString() };
+  const args = { side: 'long', fill: 21500, fillMs: T0 + 40 * MIN, riskPts: 10, tick: 0.25, record: rec, sessionStartMs: T0, sessionEndMs: T0 + 60 * MIN, params: tunedP };
+  assert.strictEqual(EA.entryAccuracyOn([{ bars: one, stepMs: MIN }, { bars: base, stepMs: MIN3 }], args).resolutionSeconds, 180);
+  const fromPlan = [...Array.from({ length: 12 }, (_, i) => ({ t: new Date(T0 - 12 * MIN + i * MIN).toISOString(), o: 21500, h: 21505, l: 21495, c: 21500 })), ...one];
+  assert.strictEqual(EA.entryAccuracyOn([{ bars: fromPlan, stepMs: MIN }, { bars: base, stepMs: MIN3 }], args).resolutionSeconds, 60);
+});
+
+test('entry accuracy (A-N1): an at read on a zone (two prices, no single one accepted) cites nothing, never a later read\'s level', () => {
+  const zone = at('location', 'at', { form: 'at 1h fvg', value: '21480-21490' });
+  const rel = at('setup', 'relation', { form: '15m rejected 15m swing low 21480 up', value: 'rejected up' });
+  assert.strictEqual(EA.citedLevel(record([zone, rel])), null);
+});
+
+test('entry accuracy (A-N2): a market fill stamped at a bar\'s open is judged on both bars beside it (the record can\'t tell a resting fill at the close from it)', () => {
+  // Filled at 09:31:00 at 21490; the 09:30 bar (before it) dipped to 21479, under the 21480 stop: 0, pessimistic.
+  const b = bars([[21479, 21495], [21489, 21530]]);
+  const a = EA.entryAccuracy({ side: 'long', fill: 21490, fillMs: T0 + MIN, riskPts: 10, tick: 0.25, record: recAt, bars: b, stepMs: MIN, sessionStartMs: T0, sessionEndMs: T0 + 150 * MIN, params: tunedP });
+  assert.strictEqual(a.leftToStopR, 0);
+});
