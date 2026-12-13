@@ -1910,3 +1910,23 @@ test('armedEntries: "on" or "off" (off drops the key); on, the runs carry FTH_AR
   assert.strictEqual(childEnv(on, '/r', {}).FTH_ARMED_ENTRIES, '1');
   assert.strictEqual(childEnv(off, '/r', { FTH_ARMED_ENTRIES: '1' }).FTH_ARMED_ENTRIES, undefined, 'not inherited');
 });
+
+test('armedEntries.flowConfirm: arms A (off), B (on, flowConfirm off) and C (on, flowConfirm on), each a distinct run config; carried as FTH_ARMED_FLOW_CONFIRM, never inherited', () => {
+  const { validateConfig, childEnv } = require('../../scripts/lib/autotrader');
+  const base = { harness: 'qwen', account: '1', sessions: ['09:35-15:00@America/New_York'], premarketAt: '09:00@America/New_York' };
+  const b = validateConfig({ ...base, armedEntries: { mode: 'on', flowConfirm: 'off' } });
+  const c = validateConfig({ ...base, armedEntries: { mode: 'on', flowConfirm: 'on' } });
+  const a = validateConfig({ ...base, armedEntries: { mode: 'off', flowConfirm: 'on' } });
+  // Arm B is the string form's config exactly (its hash unchanged); C differs by armedFlowConfirm; A drops both.
+  assert.deepStrictEqual(b, validateConfig({ ...base, armedEntries: 'on' }));
+  assert.deepStrictEqual([c.armedEntries, c.armedFlowConfirm], ['on', 'on']);
+  assert.deepStrictEqual(['armedEntries' in a, 'armedFlowConfirm' in a], [false, false]);
+  assert.strictEqual(childEnv(c, '/r', {}).FTH_ARMED_FLOW_CONFIRM, '1');
+  assert.strictEqual(childEnv(b, '/r', { FTH_ARMED_FLOW_CONFIRM: '1' }).FTH_ARMED_FLOW_CONFIRM, undefined, 'not inherited');
+  assert.strictEqual(childEnv(a, '/r', { FTH_ARMED_FLOW_CONFIRM: '1' }).FTH_ARMED_FLOW_CONFIRM, undefined);
+  assert.throws(() => validateConfig({ ...base, armedEntries: { mode: 'on', flowConfirm: 'yes' } }), /armedEntries.flowConfirm: "off" or "on"/);
+  assert.throws(() => validateConfig({ ...base, armedEntries: { mode: 'on', flow: 'on' } }), /unknown key\(s\) flow/);
+  assert.throws(() => validateConfig({ ...base, armedEntries: 'on', armedFlowConfirm: 'yes' }), /armedFlowConfirm/);
+  // The run's identity: the replay hashes run.cfg whole (replay/config.js configHash), so B and C never pair.
+  assert.notDeepStrictEqual(JSON.stringify(b), JSON.stringify(c));
+});

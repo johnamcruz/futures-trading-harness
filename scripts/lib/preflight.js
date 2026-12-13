@@ -275,9 +275,12 @@ function barFieldChecks({ strategies, cfg, barsBySymbol }) {
 /** Armed entries (trading/armed-entry.js): stated for every run; on against a live broker, a warning that leads the list. */
 function armedCheck(cfg, broker) {
   const mode = cfg && cfg.armedEntries ? cfg.armedEntries : 'off';
+  const flow = mode !== 'off' && cfg.armedFlowConfirm === 'on' ? 'on' : 'off';
+  const arm = mode === 'off' ? 'A' : flow === 'on' ? 'C' : 'B';
   const live = !(broker && broker.replay === true);
-  if (mode === 'on' && live) return r('armed entries', 'warn', `ARMED ENTRIES ON with ${broker ? broker.name : 'the broker'}, not a replay broker: the runner will place armed trailing stop-entries on this account at the reaction (the owner's choice, in config: armedEntries)`);
-  return r('armed entries', 'ok', `armedEntries ${mode}${mode === 'shadow' ? ' (every step runs; the gateway sends nothing)' : ''}${live ? ' (live broker)' : ' (replay broker)'}`);
+  const flowSays = mode === 'off' ? '' : `, flowConfirm ${flow} (arm ${arm}${flow === 'on' ? ': nothing arms until the broker describes at-level values' : ''})`;
+  if (mode === 'on' && live) return r('armed entries', 'warn', `ARMED ENTRIES ON with ${broker ? broker.name : 'the broker'}, not a replay broker${flowSays}: the runner will place armed stop-entries (plain stop orders with their brackets) on this account at the reaction (the owner's choice, in config: armedEntries)`);
+  return r('armed entries', 'ok', `armedEntries ${mode}${flowSays}${mode === 'shadow' ? ' (every step runs; the gateway sends nothing)' : ''}${live ? ' (live broker)' : ' (replay broker)'}`);
 }
 
 function localChecks({ now, killSwitchFile, exists = fs.existsSync }) {

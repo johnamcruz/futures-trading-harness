@@ -196,6 +196,8 @@ function loadConfig(env = process.env) {
     // chase refusal.
     armedEntries: env.FTH_ARMED_ENTRIES === '1' || env.FTH_ARMED_ENTRIES === 'shadow',
     armedShadow: env.FTH_ARMED_ENTRIES === 'shadow',
+    // armedEntries.flowConfirm on (arm C): every arm names its flow condition (refused until the broker describes them).
+    armedFlowConfirm: (env.FTH_ARMED_ENTRIES === '1' || env.FTH_ARMED_ENTRIES === 'shadow') && env.FTH_ARMED_FLOW_CONFIRM === '1',
     // The autonomous cycle's kind (FTH_CYCLE, set by the runner): which roles must report before an entry (roles-ran.js).
     cycle: ['full', 'lean'].includes(env.FTH_CYCLE) ? env.FTH_CYCLE : null,
     // The cycle's transcript as the harness streams it (FTH_CYCLE_TRANSCRIPT, set by the runner): the gateway's

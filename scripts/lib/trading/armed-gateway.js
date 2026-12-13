@@ -47,7 +47,7 @@ function armedAfterGate({ tool, args = {}, result = {}, env = process.env, now =
   if (!String(args.customTag || '').startsWith(AE.ARM_TAG)) return { forward: true };
   const record = result.composed && result.composed.record ? d.readRecord(home, root, result.composed.record) : null;
   if (!record) return { blocked: 'Blocked by trading harness gateway: [armed] an arm needs the compose record the gate judged; none was found. Nothing armed.' };
-  const built = AE.armFromOrder({ args, record, now, price: d.price(home, root, now), tick: d.tick(home, root), account: args.accountId, root: fam });
+  const built = AE.armFromOrder({ args, record, now, price: d.price(home, root, now), tick: d.tick(home, root), account: args.accountId, root: fam, flowConfirm: require('./config').loadConfig(env).armedFlowConfirm });
   if (built.problems) return { blocked: `Blocked by trading harness gateway: [armed] the plan can't be armed: ${built.problems.join('; ')}. Nothing armed.` };
   try {
     AS.arm(home, built.auth, { now });

@@ -10,7 +10,7 @@ const AS = require('../../scripts/lib/trading/armed-store');
 const { tmpDir } = require('../helpers');
 
 const NOW = new Date('2026-10-07T14:00:02Z');
-const record = { id: 'r1', reads: [{ step: 'location', kind: 'at', form: 'at prior VAH', value: 21530, matched: 21530, check: true }], plan: { stop: { price: 21512.5 } } };
+const record = { id: 'r1', reads: [{ step: 'location', kind: 'at', form: 'at prior VAH', value: 21530, matched: 21530, check: true }], plan: { stop: { price: 21512.5 }, target: { price: 21560 } } };
 const deps = { readRecord: (_h, _r, id) => (id === 'r1' ? record : null), price: () => 21534, tick: () => 0.25 };
 const armArgs = { accountId: 1, contractId: 'MNQ', side: 'buy', size: 1, customTag: 'fth-arm:confirm-stop', rationale: 'setup:trade_lifecycle long ...' };
 
@@ -28,6 +28,9 @@ test('armed gateway: an arm without its record, or a plan that can\'t be armed, 
   assert.match(G.armedAfterGate({ tool: 'place_order', args: armArgs, result: { allowed: true, composed: { record: 'gone' } }, env, now: NOW, deps }).blocked, /needs the compose record/);
   // Price 30 points from the level (120 ticks, over the 80 of reach): not approaching.
   assert.match(G.armedAfterGate({ tool: 'place_order', args: armArgs, result: { allowed: true, composed: { record: 'r1' } }, env, now: NOW, deps: { ...deps, price: () => 21560 } }).blocked, /can't be armed: .*120 ticks from the level/);
+  // Arm C (armedEntries.flowConfirm on): the plan must name its flow condition, and no broker describes at-level values
+  // today: nothing arms.
+  assert.match(G.armedAfterGate({ tool: 'place_order', args: armArgs, result: { allowed: true, composed: { record: 'r1' } }, env: { ...env, FTH_ARMED_ENTRIES: '1', FTH_ARMED_FLOW_CONFIRM: '1' }, now: NOW, deps }).blocked, /flowConfirm is on: the plan names the flow condition.*Nothing armed/);
   assert.strictEqual(AS.live(env.FTH_HOME, { account: 1, root: 'MNQ', now: NOW }), null);
 });
 
