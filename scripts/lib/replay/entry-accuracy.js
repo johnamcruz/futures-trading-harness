@@ -31,12 +31,12 @@
  *                    first touch: repeated touches of a level price keeps returning to (VWAP, a POC) are one episode only
  *                    while price stays near it. secondsFromEpisode is the fill time minus that episode's first bar's CLOSE
  *                    (0 when the fill is inside that bar): the level was touched by then, so it is a LOWER bound, short of
- *                    the true lag by at most the bars' resolution (`resolutionSeconds`, 60 on the run's one-minute bars,
- *                    180 on 3m), and LATE on time is never a bar's width early; null (and
- *                    touchAt null) when no seen bar touched the level (a resting order filled first, or a gap). Diagnostics
- *                    beside it: secondsFromTouch from the session's first touch, secondsFromLastTouch from the latest seen
- *                    bar holding it, timed from those bars' closes the same way. The replay's own fills are stamped to the minute, so no finer bars make these better
- *                    than a minute.
+ *                    the true lag by at most the bars' resolution (`resolutionSeconds`: 60 on the one-minute bars fetched
+ *                    after the run where they cover the entry, accuracy-bars.js and entryAccuracyOn, else the run's base
+ *                    timeframe's), and LATE on time is never a bar's width early; null (and touchAt null) when no seen
+ *                    bar touched the level (a resting order filled first, or a gap). Diagnostics beside it:
+ *                    secondsFromTouch from the session's first touch, secondsFromLastTouch from the latest seen bar
+ *                    holding it, timed from those bars' closes the same way.
  *   extreme          the reaction's extreme by the fill: the most adverse price (a long's lowest low, a short's highest
  *                    high) on the seen bars from the episode's first bar (no touch or no level: the plan's bar), so
  *                    extremeTicks/extremeR say how much of the turn was gone when the entry filled. extremeWhen: 'before'
@@ -69,9 +69,13 @@
  *   episodeStart(bars, { level, fromMs, toMs, tolerance, away })   { at, ms } of the touch episode's first bar, or null
  *   entryAccuracy({ side, fill, fillMs, riskPts, tick, record, bars, stepMs, sessionStartMs, sessionEndMs, mfeR, maeR, params })
  *                                             the entry's measures (see the header) (pure)
- *   summarize(list, params)                   the run's aggregates: medians, the share within withinTicks of the level, the
- *                                             share with leftR (and leftToStopR) at least the leftR mark, the LATE share by
- *                                             why, the CROWDED share by the level in the way
+ *   covers(bars, stepMs, fromMs, toMs)        every bar opening in [fromMs, toMs) is there (pure)
+ *   entryAccuracyOn(series, args)             the measures on the finest series ({ bars, stepMs }, finest first) that covers
+ *                                             the entry's span (the session's start through the fill and the room to the
+ *                                             stop's walk), else on the last (the run's base bars) (pure)
+ *   summarize(list, params)                   the run's aggregates: the entries per resolution, medians, the share within
+ *                                             withinTicks of the level, the share with leftR (and leftToStopR) at least the
+ *                                             leftR mark, the LATE share by why, the CROWDED share by the level in the way
  *   reportLines(summary)                      the report's "Entry accuracy" lines
  */
 

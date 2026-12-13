@@ -1311,8 +1311,10 @@ carries `accuracy`; `totals.accuracy` sums them for the run.
 
 - **Distance from the level.** The fill's distance from the level its
   plan cited, from structured fields only: the compose record's location
-  `at` read's checked price, else a setup level read whose level name ends
-  in its price. A number in free text ("200 EMA", a why) is never one, and
+  `at` read's accepted price (its check's `matched`, the one price inside
+  the bar or near and met; never `value`, the first price listed, which
+  the gate reads), else a setup level read whose level name ends in its
+  price. An `at` read with no single accepted price cites none. A number in free text ("200 EMA", a why) is never one, and
   a name with two prices cites none. A plan that cites no priced level has
   none.
 - **Distance from the extreme.** The fill's distance from the reaction's
@@ -1325,8 +1327,15 @@ carries `accuracy`; `totals.accuracy` sums them for the run.
   first touch and from the latest touch are kept as diagnostics. Each is
   timed from the touch bar's close, so it is a lower bound, short by at
   most one bar: a bar's width never makes an entry LATE.
+- **What the fill had seen.** The bars that closed by the fill. A fill
+  inside a bar counts that bar only as far as is knowable by the fill:
+  its open and the fill's own price, never its high or low, which may have
+  come after. On a boundary the bar opening at the fill is after it.
 - **R left after entry.** As managed (the round trip's best excursion),
-  and to the stop (the bars after the fill's bar, until the held stop).
+  and to the stop: the bars from the one opening at the fill, until the
+  held stop or the session's end. Pessimistic like the replay's same-bar
+  rule: when the fill's own bar reaches the stop (the bar holding a fill
+  inside it; for a boundary stamp, the bar ending at it), it is 0.
 - **LATE.** The fill is more than `late.ticks` past the level, or more
   than `late.seconds` after the episode's start.
 - **CROWDED.** A separate flag, never part of LATE: under
@@ -1336,10 +1345,30 @@ carries `accuracy`; `totals.accuracy` sums them for the run.
 The flags' thresholds and the touch tolerance (`touchTicks`) are pinned
 exactly in `config/replay.json` `entryAccuracy`. The replay report prints an "Entry accuracy" block with
 the medians, the share within `withinTicks` of the level, the share with
-2R left, LATE by reason, and CROWDED by the level in the way. The replay
-broker stamps its fills to the minute, so nothing here is finer than a
-minute. Like the ride, this is analysis after the run: no screen, keep
-rule or prompt reads it.
+2R left, LATE by reason, CROWDED by the level in the way, and the entries
+per bar resolution. Like the ride, this is analysis after the run: no
+screen, keep rule or prompt reads it.
+
+The bars. Once every step of a replay has run, the driver fetches one-minute
+bars from the broker through the adapter (`scripts/lib/replay/accuracy-bars.js`):
+for each contract and session holding an entry's fill, from the session's
+start to its end. The fetch runs outside any charged clock and is the same
+code a live session's report would use; only the client differs (no live
+report builds a trend capture today). The bars go to `accuracy-bars.json` in
+the run's folder, never to the bars archive, which holds what the model was
+served. An entry reads them only when they hold every minute from the
+session's start through the fill and the room to the stop's walk; otherwise,
+or when the fetch failed, it reads the run's base bars. Each entry records its
+`resolutionSeconds` (60 or the run's timeframe). Reports built without the
+file (a run finished before it, `setup-capture`, the probe) read the base
+bars; running `replay.js run` again on a finished run fetches it.
+
+The fill stamps. A resting fill on the bar rule is stamped at its minute's
+close; on the trade tape (the queue fill model) at the print that filled it;
+a market fill under `marketFill` "now" at the replay moment it arrived,
+inside its minute or on a bar's open; under "next-bar" at the next bar's
+open. On one-minute bars the touch lag is short of the true lag by at most
+60 s, at the base timeframe by at most one bar.
 
 The twelve legs of `tests/fixtures/trend-moves` are a regression and
 diagnosis set, never a tuning target. The follow-up for the training loop's
