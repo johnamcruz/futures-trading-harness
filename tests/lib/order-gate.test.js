@@ -3513,12 +3513,14 @@ test('an arm (the composed order tagged fth-arm:<kind>) runs every entry check a
   assert.deepStrictEqual(checks(lcEval(home, arm)), ['armed']);
 });
 
-test('armed entries are on only in a replay the runner turned them on for (FTH_ARMED_ENTRIES=1 and FTH_REPLAY_NOW)', () => {
+test('armed entries are the runner config\'s switch, read the same live and in a replay (FTH_ARMED_ENTRIES: "1" on, "shadow")', () => {
   const { loadConfig } = require('../../scripts/lib/trading/config');
-  assert.strictEqual(loadConfig({}).armedEntries, false);
-  assert.strictEqual(loadConfig({ FTH_ARMED_ENTRIES: '1' }).armedEntries, false, 'live: off');
-  assert.strictEqual(loadConfig({ FTH_ARMED_ENTRIES: '1', FTH_REPLAY_NOW: '2026-10-07T14:00:00Z' }).armedEntries, true);
-  assert.strictEqual(loadConfig({ FTH_REPLAY_NOW: '2026-10-07T14:00:00Z' }).armedEntries, false);
+  const c = env => [loadConfig(env).armedEntries, loadConfig(env).armedShadow];
+  assert.deepStrictEqual(c({}), [false, false]);
+  assert.deepStrictEqual(c({ FTH_ARMED_ENTRIES: '1' }), [true, false], 'live: as configured');
+  assert.deepStrictEqual(c({ FTH_ARMED_ENTRIES: '1', FTH_REPLAY_NOW: '2026-10-07T14:00:00Z' }), [true, false], 'a replay: the same');
+  assert.deepStrictEqual(c({ FTH_ARMED_ENTRIES: 'shadow' }), [true, true]);
+  assert.deepStrictEqual(c({ FTH_REPLAY_NOW: '2026-10-07T14:00:00Z' }), [false, false]);
 });
 
 test('trade_lifecycle, no late entry ([late-entry], late-entry.js): the latest local price beyond the plan\'s stop, or past its entry against it over the share, refuses; the trade\'s way, or within the share, goes; exits always go', () => {

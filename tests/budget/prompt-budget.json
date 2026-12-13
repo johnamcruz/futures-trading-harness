@@ -36,12 +36,12 @@
   "approvedGrowth": {
     "head-prompt": {
       "base": 90190,
-      "max": 90515,
+      "max": 90518,
       "why": "feat/arm-level: trade-lifecycle teaches the [chase] refusal and how to arm (customTag fth-arm:<kind>: recorded, not sent; the runner places it at the reaction), the lines the gate's new rules need"
     },
     "head-cycle-load": {
       "base": 41411,
-      "max": 41736,
+      "max": 41739,
       "why": "feat/arm-level: trade-lifecycle teaches the [chase] refusal and how to arm (customTag fth-arm:<kind>: recorded, not sent; the runner places it at the reaction), the lines the gate's new rules need"
     }
   },

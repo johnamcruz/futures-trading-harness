@@ -2,7 +2,8 @@
 
 /**
  * The runner's side of armed entries (trading/armed-entry.js), once per pass per symbol, behind the runner config's
- * armedEntries (a replay only). Its inputs are the closed bars of the pass (the 1m lane's in a replay) and the account read:
+ * armedEntries ("on", or "shadow": the same steps, the gateway sends nothing), the same code live and in a replay. Its
+ * inputs are the closed bars of the pass and the account read:
  *
  *   - a live authorization (armed in a cycle, not yet placed): its watcher step (watchStep). Place: the push extreme is
  *     recorded for the gate (armed-store.js push), then the trailing stop-entry goes through the gateway (the gate checks
@@ -76,8 +77,9 @@ async function armedPass({ home, client, account, item, orders = [], positions =
     stopLossBracket: { ticks: o.stopTicks, type: 'stop' }, customTag: `${TAG}${auth.id}`,
     rationale: `setup:trade_lifecycle ${auth.side} [armed] ${auth.id}, the confirming entry at ${auth.level.price}, stop ${auth.stop}`,
   };
+  let res;
   try {
-    await client.placeArmed(account, args);
+    res = await client.placeArmed(account, args);
   } catch (err) {
     // Void (a trade or a loss since the arm): the plan is cancelled, never retried; a new arm is needed after the review.
     if (/void: a trade or a loss since the arm/.test(err.message)) {
@@ -88,9 +90,10 @@ async function armedPass({ home, client, account, item, orders = [], positions =
     log(`${item.symbol}: the armed entry ${auth.id} was not placed (${err.message}); the next pass tries again while the plan lives`, 'error');
     return { action: 'refused', id: auth.id, why: err.message };
   }
-  log(`${item.symbol}: placed the armed entry ${auth.id}: ${step.why}`);
-  emit('armed_placed', { symbol: item.symbol, id: auth.id, trailPrice: o.trailPrice, size: o.size });
-  return { action: 'place', id: auth.id, why: step.why };
+  const shadow = Boolean(res && res.shadow);
+  log(`${item.symbol}: ${shadow ? 'would place (shadow, not sent)' : 'placed'} the armed entry ${auth.id}: ${step.why}; trailPrice ${o.trailPrice}, stop bracket ${o.stopTicks} ticks`);
+  emit(shadow ? 'armed_shadow' : 'armed_placed', { symbol: item.symbol, id: auth.id, trailPrice: o.trailPrice, size: o.size, stopTicks: o.stopTicks });
+  return { action: shadow ? 'shadow' : 'place', id: auth.id, why: step.why, order: args };
 }
 
 module.exports = { TAG, armedPass };

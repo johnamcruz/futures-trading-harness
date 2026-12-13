@@ -104,7 +104,7 @@ function armProblems(plan, { price, tick, now, params = PARAMS }) {
   if (away > params.maxDistanceTicks) out.push(`price ${price} is ${Math.round(away)} ticks from the level ${level}, over ${params.maxDistanceTicks}: arm while price approaches`);
   if (p.kind === 'limit' && !(typeof p.confirmed === 'string' && p.confirmed.trim().length > 0)) out.push('a plain limit at the level needs the read that confirmed it before price arrives (confirmed); else arm the confirming stop-entry');
   // A plain limit only within the book's visible reach of price: deeper, its queue is unknown and it would fill only on a
-  // trade through, the level breaking (the replay's queue model; the coordinator's ruling).
+  // trade through, the level breaking (the replay broker's queue model shows it; the coordinator's ruling).
   if (p.kind === 'limit' && away > params.limitReachTicks) out.push(`a plain limit arms only within ${params.limitReachTicks} ticks of price (price is ${Math.round(away)} ticks from the level): arm the confirming stop-entry, or wait`);
   return out;
 }

@@ -70,7 +70,7 @@ description: Use before a trade_lifecycle entry - compose the trade as reads wit
    (drop it or pass), or no setup read your way; the plan, ticks, limit or size not the record's. The
    stop is never widened: name a farther level or pass. `[late-entry]`:
    missed the plan's entry, or price past its stop before the order went
-   → pass, never late. `[chase]` (armed replays): over 8 ticks past
+   → pass, never late. `[chase]` (armed entries on): over 8 ticks past
    your cited level → arm at the level before price arrives, or pass.
    To arm: order_plan's order with customTag `fth-arm:confirm-stop`
    (or `fth-arm:limit` and `confirmed: <read>` in the rationale): not

@@ -621,7 +621,7 @@ test('order gate hook: a trade-lifecycle entry with the 15m setup and no 3m read
   assert.match(gate(orderPayload(LC.order()), env).stderr, /\[composed-reads\] .*steps not stated: setup/);
 });
 
-test('order gate hook: armed entries on in a replay (FTH_ARMED_ENTRIES=1, FTH_REPLAY_NOW) refuse a chase ([chase]); off, or live, the same entry goes; its exit goes', () => {
+test('order gate hook: armed entries on (FTH_ARMED_ENTRIES=1, live or replay alike) refuse a chase ([chase]); off, the same entry goes; its exit goes', () => {
   const LC = require('../fixtures/lifecycle');
   // Scenario 1 citing the prior VAH (21530.13) it rejected: its limit 21540.25 is 40 ticks past the level.
   const reads = [...LC.READS.slice(0, 2), { step: 'location', skill: 'levels-and-reactions', read: 'at prior VAH', why: 'the bar traded at the prior VAH' }, ...LC.READS.slice(2)];
@@ -645,8 +645,9 @@ test('order gate hook: armed entries on in a replay (FTH_ARMED_ENTRIES=1, FTH_RE
   assert.match(refused.stderr, /\[chase\] setup:trade_lifecycle: chase: the entry 21540\.25 is 40 ticks past the level it cites \(21530\.13\), over 8.*Arm at the level before price arrives, or stand aside/);
   const exit = gate(orderPayload({ ...EXIT_BASE, side: 'sell', rationale: '[exit] close the trade_lifecycle long' }), on);
   assert.strictEqual(exit.code, 0, exit.stderr);
-  // Live (no replay clock) with the flag, and a replay without it: no chase rule.
-  for (const env of [world({ FTH_ARMED_ENTRIES: '1' }), world({})]) assert.doesNotMatch(gate(orderPayload(LC.order()), env).stderr, /\[chase\]/);
+  // Live (no replay clock) with the flag: the same rule; without it, none.
+  assert.match(gate(orderPayload(LC.order()), world({ FTH_ARMED_ENTRIES: '1' })).stderr, /\[chase\]/);
+  assert.doesNotMatch(gate(orderPayload(LC.order()), world({})).stderr, /\[chase\]/);
 });
 
 test('order gate hook: an arm or an armed placement with armed entries off is refused ([armed]); on, a placement without a live authorization is refused', () => {

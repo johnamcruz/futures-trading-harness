@@ -168,7 +168,12 @@ cycle. The plan is authorized before arrival, and code places it at the reaction
   distance from the cited level (the chase refusal, `[chase]`). For a stop-entry
   it is the distance from the push extreme. The accuracy target is the median
   trigger- and fill-to-extreme in ticks; R from the extreme is a diagnostic.
-- **Flag.** `armedEntries` in the runner config, on only with a replay clock.
+- **Flag, same code everywhere.** `armedEntries` in the runner config: `off`
+  (the default), `on`, or `shadow` (every step runs, the gateway sends
+  nothing). It is read the same live and in a replay; no code path differs by
+  environment. Turning it on for a live account is the owner's choice;
+  preflight states the mode for every run and leads with a warning when it is
+  on against a live broker.
 
 ### 4. The tape and the book at the level (live server, then replay server, then harness)
 

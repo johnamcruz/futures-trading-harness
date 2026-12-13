@@ -887,8 +887,8 @@ function wireRunner({ cfg, root, home, env = process.env, client, prop = null, d
     event,
     entryOrders: () => entryOrders(home),
     // The trade lifecycle's composed limits: stamped with their record's expiry after a cycle, cancelled at it.
-    // Armed entries: on only with the runner config's armedEntries under a replay clock (the gate needs the same).
-    armed: cfg.armedEntries === 'on' && env.FTH_REPLAY_NOW ? {
+    // Armed entries: the runner config's armedEntries, "on" or "shadow" (the gateway then sends nothing), live or replay alike.
+    armed: cfg.armedEntries === 'on' || cfg.armedEntries === 'shadow' ? {
       pass: (c, item, account, { noCycles = false } = {}) => require('./trading/armed-runner').armedPass({
         home, client: c, account: cfg.account, item, orders: (account && account.orders) || [], positions: (account && account.positions) || [], now: now(), noCycles, tick: item.tickSize, log, emit: event,
       }),

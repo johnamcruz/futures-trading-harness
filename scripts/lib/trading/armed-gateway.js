@@ -7,7 +7,8 @@
  *              the broker. Its authorization is recorded instead (armed-store.js arm: one live per account and family),
  *              built from the compose record the gate judged (armFromOrder). The reply is the gateway's own.
  *   placement  the runner's order naming a live authorization ([armed] <id>): marked used before it is sent (single use;
- *              a send that then fails has spent it, never two orders on one plan).
+ *              a send that then fails has spent it, never two orders on one plan). In shadow (FTH_ARMED_ENTRIES=shadow)
+ *              everything runs the same and only the send is suppressed: the reply is the would-be order, never sent.
  *
  *   armedAfterGate({ tool, args, result, env, now, deps })   { reply } (an arm: the reply to send, the order not sent),
  *                                       { forward: true } (a placement marked used, or any other order), or
@@ -35,6 +36,9 @@ function armedAfterGate({ tool, args = {}, result = {}, env = process.env, now =
   if (result.armed && result.armed.id) {
     try {
       AS.use(home, result.armed.id, { at: now.toISOString() });
+      // Shadow: every step ran (the gate's check, the authorization spent); only the send is suppressed. The would-be order
+      // is the reply, and the gate log holds the decision.
+      if (require('./config').loadConfig(env).armedShadow) return { reply: { success: true, orderId: null, shadow: true, notSent: true, order: args } };
       return { forward: true };
     } catch (err) {
       return { blocked: `Blocked by trading harness gateway: [armed] ${err.message}. The order was not sent.` };

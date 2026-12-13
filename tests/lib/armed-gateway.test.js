@@ -40,3 +40,13 @@ test('armed gateway: a placement spends its authorization before it is sent (sin
   assert.deepStrictEqual(G.armedAfterGate({ tool: 'place_order', args: { customTag: 'x' }, result: { allowed: true }, env, now: NOW, deps }), { forward: true });
   assert.deepStrictEqual(G.armedAfterGate({ tool: 'place_order', args: armArgs, result: { allowed: false }, env, now: NOW, deps }), { forward: true }, 'a blocked order never reaches it');
 });
+
+test('armed gateway: shadow runs every step and suppresses only the send (the would-be order is the reply; the authorization spent)', () => {
+  const env = { FTH_HOME: tmpDir(), FTH_ARMED_ENTRIES: 'shadow' };
+  const armed = G.armedAfterGate({ tool: 'place_order', args: armArgs, result: { allowed: true, composed: { record: 'r1' } }, env, now: NOW, deps }).reply;
+  assert.strictEqual(armed.armed, true, 'the arm is recorded as on');
+  const order = { accountId: 1, contractId: 'MNQ', side: 'buy', type: 'trailing_stop', trailPrice: 21535, size: 1 };
+  const r = G.armedAfterGate({ tool: 'place_order', args: order, result: { allowed: true, armed: { id: armed.id } }, env, now: NOW, deps });
+  assert.deepStrictEqual([r.forward, r.reply.shadow, r.reply.notSent, r.reply.success, r.reply.order], [undefined, true, true, true, order]);
+  assert.strictEqual(AS.live(env.FTH_HOME, { account: 1, root: 'MNQ', now: NOW }), null, 'spent, as on');
+});

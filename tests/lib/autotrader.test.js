@@ -1905,7 +1905,8 @@ test('armedEntries: "on" or "off" (off drops the key); on, the runs carry FTH_AR
   assert.strictEqual(on.armedEntries, 'on');
   const off = validateConfig({ ...base, armedEntries: 'off' });
   assert.strictEqual('armedEntries' in off, false);
-  assert.throws(() => validateConfig({ ...base, armedEntries: true }), /armedEntries: "on" or "off"/);
+  assert.throws(() => validateConfig({ ...base, armedEntries: true }), /armedEntries: "on", "shadow" or "off"/);
+  assert.strictEqual(childEnv(validateConfig({ ...base, armedEntries: 'shadow' }), '/r', {}).FTH_ARMED_ENTRIES, 'shadow');
   assert.strictEqual(childEnv(on, '/r', {}).FTH_ARMED_ENTRIES, '1');
   assert.strictEqual(childEnv(off, '/r', { FTH_ARMED_ENTRIES: '1' }).FTH_ARMED_ENTRIES, undefined, 'not inherited');
 });

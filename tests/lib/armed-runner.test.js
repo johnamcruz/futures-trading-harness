@@ -97,3 +97,11 @@ test('armed runner: a placement the gate refuses as void (a trade or a loss sinc
   assert.match(AS.states(d.home).get(d.auth.id).cancelled.why, /void/);
   assert.strictEqual(AS.live(d.home, { account: 7, root: 'MNQ', now: new Date(T0 + 3 * MIN) }), null, 'a new arm is needed');
 });
+
+test('armed runner: in shadow the same steps run and the would-be order is logged, never sent (the gateway answers shadow)', async () => {
+  const d = day();
+  const logs = [];
+  const r = await AR.armedPass({ home: d.home, client: { placeArmed: async () => ({ success: true, orderId: null, shadow: true, notSent: true }) }, account: 7, item: { symbol: 'MNQ', contractId: 'MNQ', bars: bars([[21500, 21505], [21489, 21494]]) }, orders: [], positions: [], now: new Date(T0 + 2 * MIN), tick, log: m => logs.push(m) });
+  assert.deepStrictEqual([r.action, r.order.type, r.order.trailPrice], ['shadow', 'trailing_stop', 21490.5]);
+  assert.match(logs.join('\n'), /would place \(shadow, not sent\) the armed entry .*trailPrice 21490.5, stop bracket 22 ticks/);
+});

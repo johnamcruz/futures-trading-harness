@@ -364,3 +364,14 @@ test('preflight account lock: another runner (any harness home) on the account f
     api.release();
   }
 });
+
+test('preflight states armed entries for every run; on against a live broker, a warning (shown first by runPreflight)', () => {
+  const { armedCheck } = require('../../scripts/lib/preflight');
+  assert.deepStrictEqual(armedCheck({}, { name: 'b', replay: true }), { check: 'armed entries', status: 'ok', detail: 'armedEntries off (replay broker)' });
+  assert.deepStrictEqual(armedCheck({}, { name: 'b' }).detail, 'armedEntries off (live broker)');
+  assert.match(armedCheck({ armedEntries: 'shadow' }, { name: 'b' }).detail, /armedEntries shadow \(every step runs; the gateway sends nothing\) \(live broker\)/);
+  const on = armedCheck({ armedEntries: 'on' }, { name: 'b' });
+  assert.strictEqual(on.status, 'warn');
+  assert.match(on.detail, /^ARMED ENTRIES ON with b, not a replay broker/);
+  assert.strictEqual(armedCheck({ armedEntries: 'on' }, { name: 'b', replay: true }).status, 'ok');
+});
