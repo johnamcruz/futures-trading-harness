@@ -892,10 +892,11 @@ function wireRunner({ cfg, root, home, env = process.env, client, prop = null, d
       // The watcher reads closed 1m bars (the push extreme and the trigger at that resolution, not the lane's); a failed
       // read places nothing (cancels still run on the lane's bars).
       // Any plan live or placed and unsettled in the local store (no broker read otherwise).
-      busy: () => [...require('./trading/armed-store').states(home).values()].some(s => !s.cancelled && !s.filled),
+      // An unplaced plan counts only while unexpired (one that expired unplaced is never settled by an event).
+      busy: () => [...require('./trading/armed-store').states(home).values()].some(s => !s.cancelled && !s.filled && (s.used || Date.parse(s.auth.expiresAt) > now().getTime())),
       pass: async (c, item, account, { noCycles = false, noPlace = false } = {}) => {
         let bars = null;
-        try { bars = await c.closedBars(item.contractId, { minutes: 1, limit: require('./tunables').runner().gate.signalMaxAgeBars, now: now() }); } catch (err) { log(`${item.symbol}: armed entry: the 1m bars could not be read (${err.message}); nothing placed this pass`, 'error'); }
+        try { bars = await c.closedBars(item.contractId, { minutes: 1, limit: require('./tunables').runner().armed.maxExpiryMin, now: now() }); } catch (err) { log(`${item.symbol}: armed entry: the 1m bars could not be read (${err.message}); nothing placed this pass`, 'error'); }
         const ok = Array.isArray(bars) && Boolean(bars.length);
         return require('./trading/armed-runner').armedPass({
           home, client: c, account: cfg.account, item: { ...item, bars: ok ? bars : item.bars }, orders: (account && account.orders) || [], positions: (account && account.positions) || [], now: now(), noCycles, noPlace: noPlace || !ok, tick: item.tickSize, log, emit: event,
