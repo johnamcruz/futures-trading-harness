@@ -47,6 +47,8 @@
  *                    the fill, or in the bar holding it ('fill bar': the order inside the bar is unknown). What price did
  *                    against the trade after the fill is adverseR (the round trip's maeR on the stop it held), never the
  *                    extreme.
+ *                    secondsFromExtreme: the confirmation lag, the fill time minus the open of the bar that made the
+ *                    extreme (an upper bound, to the bars' resolution).
  *   leftR            the R left after entry: the favourable excursion before the stop or the exit (the round trip's mfeR on
  *                    the stop it held: what the trade could have banked as managed).
  *   leftToStopR      the same with no exit: the best excursion on the bars from the first that opens at or after the fill
@@ -229,7 +231,7 @@ function measure({ side, fill, fillMs, riskPts, tick, record = null, bars = [], 
     touchAt: touch ? touch.at : null, episodeAt: episode ? episode.at : null,
     secondsFromEpisode, secondsFromTouch: touch ? secs(closeOf(touch.ms)) : null, secondsFromLastTouch: lastTouch ? secs(closeOf(barMs(lastTouch))) : null,
     resolutionSeconds: Math.round(stepMs / 1000),
-    extreme: extreme ? extreme.price : null, extremeWhen,
+    extreme: extreme ? extreme.price : null, extremeWhen, secondsFromExtreme: extreme ? secs(barMs(extreme.bar)) : null,
     extremeTicks: extreme ? ticks(s * (fill - extreme.price)) : null, extremeR: extreme ? inR(s * (fill - extreme.price)) : null,
     leftR: round2(num(mfeR)), leftToStopR, adverseR: round2(num(maeR)),
     roomR, roomLevel: way !== null && typeof inWay.name === 'string' ? inWay.name : null,
@@ -333,6 +335,7 @@ function summarize(list, params = PARAMS) {
     secondsFromEpisode: median(touched.map(x => x.secondsFromEpisode)),
     secondsFromTouch: median(touched.map(x => x.secondsFromTouch)),
     secondsFromLastTouch: median(touched.map(x => x.secondsFromLastTouch)),
+    secondsFromExtreme: median(a.map(x => x.secondsFromExtreme)),
     leftR: { mark: params.leftR, ...at('leftR', params.leftR) },
     leftToStopR: { mark: params.leftR, ...at('leftToStopR', params.leftR) },
     late: { ticks: params.late.ticks, seconds: params.late.seconds, awayTicks: params.late.awayTicks, n: judged.filter(x => x.late).length, of: judged.length, share: share(judged.filter(x => x.late).length, judged.length), why: tally(judged.flatMap(x => x.lateWhy || [])) },
@@ -352,7 +355,7 @@ function reportLines(t) {
   return [
     `Entry accuracy: ${t.entries} filled entr${t.entries === 1 ? 'y' : 'ies'}, ${t.cited} citing a priced level, ${t.touched} after a touch (touch and LATE on the base bars; diagnostics on bars of ${Object.entries(t.resolutionSeconds || {}).map(([k, n]) => `${k} s ${n}`).join(', ') || '-'})`,
     `  from the level: median ${fmt(t.levelTicks)} ticks (|${fmt(t.levelTicksAbs)}|), ${fmt(t.levelR, 'R')}; within ${t.withinTicks.ticks} ticks ${t.withinTicks.n} of ${t.withinTicks.of} (${pct(t.withinTicks.share)})`,
-    `  from the reaction's extreme by the fill: median ${fmt(t.extremeTicks)} ticks, ${fmt(t.extremeR, 'R')} (${t.extremeBefore} printed before the fill's bar); against it after the fill ${fmt(t.adverseR, 'R')}; from the touch episode's start: median ${fmt(t.secondsFromEpisode)} s (the session's first touch ${fmt(t.secondsFromTouch)} s, the latest ${fmt(t.secondsFromLastTouch)} s)`,
+    `  from the reaction's extreme by the fill: median ${fmt(t.extremeTicks)} ticks, ${fmt(t.extremeR, 'R')} (${t.extremeBefore} printed before the fill's bar); against it after the fill ${fmt(t.adverseR, 'R')}; confirmation lag (extreme to fill) median ${fmt(t.secondsFromExtreme)} s; from the touch episode's start: median ${fmt(t.secondsFromEpisode)} s (the session's first touch ${fmt(t.secondsFromTouch)} s, the latest ${fmt(t.secondsFromLastTouch)} s)`,
     `  R left: median ${fmt(t.leftR.median, 'R')} as managed, ${t.leftR.atLeast} of ${t.leftR.n} (${pct(t.leftR.share)}) >= ${t.leftR.mark}R; to the stop ${fmt(t.leftToStopR.median, 'R')}, ${t.leftToStopR.atLeast} of ${t.leftToStopR.n} (${pct(t.leftToStopR.share)}) >= ${t.leftToStopR.mark}R`,
     `  LATE (> ${L.ticks} ticks past the level, or > ${L.seconds} s after the touch episode's start): ${L.n} of ${L.of} (${pct(L.share)})${Object.keys(L.why).length ? `: ${list(L.why)}` : ''}`,
     `  CROWDED (< ${C.roomR}R to the plan's first level in the way, at entry): ${C.n} of ${C.of} (${pct(C.share)}), median room ${fmt(C.median, 'R')}${Object.keys(C.byLevel).length ? `: ${list(C.byLevel)}` : ''}`,

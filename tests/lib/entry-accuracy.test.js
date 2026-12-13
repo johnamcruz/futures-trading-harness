@@ -87,6 +87,8 @@ test('entry accuracy: the extreme is the reaction\'s by the fill, never the trad
   const rec = record([at('location', 'at', { value: 21490, matched: 21490 })]);
   const a = EA.entryAccuracy({ side: 'long', fill: 21492, fillMs: T0 + 2 * MIN + 5000, riskPts: 10, tick: 0.25, record: rec, bars: b, stepMs: MIN, sessionStartMs: T0, mfeR: 0.8, maeR: 0.8, params: PARAMS });
   assert.deepStrictEqual([a.extreme, a.extremeWhen, a.extremeTicks, a.extremeR, a.adverseR], [21488, 'before', 16, 0.4, 0.8]);
+  // The confirmation lag: from the extreme's bar (09:31) to the fill (09:32:05).
+  assert.strictEqual(a.secondsFromExtreme, 65);
   // Stamped at 09:33:00 (the 09:32 bar's close): the 09:33 dip to 21484 opens at the fill, after it: never the extreme.
   const e = EA.entryAccuracy({ side: 'long', fill: 21492, fillMs: T0 + 3 * MIN, riskPts: 10, tick: 0.25, record: rec, bars: b, stepMs: MIN, sessionStartMs: T0, mfeR: 0.8, maeR: 0.8, params: PARAMS });
   assert.deepStrictEqual([e.extreme, e.extremeWhen, e.extremeTicks], [21488, 'before', 16]);
