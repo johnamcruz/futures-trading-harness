@@ -247,6 +247,11 @@ const RUNNER = {
   // confirmMs ("on"): the most the confirm (the head trader's run at the close, a fork of the prepare) may take; past it
   // the full head trader runs with what is left (cycle-run.js runCycle confirm), above the head trader's floor.
   // confirmTailChars: how much of a failed confirm's output (its end) its record and the day log keep.
+  // Armed entries (trading/armed-entry.js, docs/EXPERT-READS.md step 3): the chase refusal's K from the cited level, the
+  // level's zone the push extreme must be in, how near the level price must be to arm, the longest expiry, the
+  // confirming stop-entry's offset beyond the extreme bar, and the trigger's bound from the extreme (K for a stop-entry,
+  // measured from the push extreme). No stop setting: the plan's stop is the existing rules' (locked by the owner).
+  armed: { chaseTicks: int(1), zoneTicks: int(0), maxDistanceTicks: int(1), maxExpiryMin: int(1), triggerOffsetTicks: int(0), triggerFromExtremeTicks: int(1) },
   prepare: { marginMs: int(1), maxMs: int(1), confirmMs: int(1), confirmTailChars: int(1), effort: shapes.custom(v => (v === null || ['low', 'medium', 'high', 'xhigh', 'max'].includes(v) ? null : 'null or one of low, medium, high, xhigh, max'), 'null or one of low, medium, high, xhigh, max') },
   reviews: { scratchR: nonneg() },
 };
@@ -369,6 +374,7 @@ const PINS = deepFreeze({
     'cycle.maxConsecutiveErrors': 3, 'bars.staleAfterBars': 0.5, 'runner.closeSettleMs': 10000, 'runner.fillGraceMs': 30000, 'runner.minManagedRiskTicks': 4,
     'runner.killGraceMs': 10000, 'runner.exitKillGraceMs': 2000, 'session.gateSlackMs': 2000, 'runner.keptAlertBars': 3,
     'monteCarlo.max': 20000,
+    'armed.chaseTicks': 8, 'armed.zoneTicks': 8, 'armed.maxDistanceTicks': 80, 'armed.maxExpiryMin': 30, 'armed.triggerFromExtremeTicks': 40,
   },
   // The MTF structure read's side mode (feat/mtf-structure, owner-approved 2026-11-17): the 4h+1h entry rule's side; a
   // switch to the 1h-only mode is its own reviewed change (exact).
@@ -430,6 +436,7 @@ const BUILT_IN = deepFreeze({
     desk: { concurrency: 4, harnessConcurrency: { opencode: 2 }, timeoutMinutes: 8, managedBudgetShare: 0.5 },
     entry: { timeoutMinutes: 6, phase2RestateRetries: 1, overlapPhase2: true, overlapPollMs: 250 },
     prepare: { marginMs: 20000, maxMs: 100000, confirmMs: 90000, confirmTailChars: 4000, effort: null },
+    armed: { chaseTicks: 8, zoneTicks: 8, maxDistanceTicks: 80, maxExpiryMin: 30, triggerOffsetTicks: 2, triggerFromExtremeTicks: 40 },
     reviews: { scratchR: 0.2 },
   },
   analysis: {
@@ -553,6 +560,8 @@ const SPECS = Object.freeze({
     // (runner.js cleanupFlat): sooner is stricter, so it only falls.
     'runner.keptAlertBars': 'down',
     'monteCarlo.max': 'down',
+    // Armed entries' bounds only tighten: a smaller chase, zone, reach, expiry or trigger bound refuses more.
+    'armed.chaseTicks': 'down', 'armed.zoneTicks': 'down', 'armed.maxDistanceTicks': 'down', 'armed.maxExpiryMin': 'down', 'armed.triggerFromExtremeTicks': 'down',
   }),
   analysis: spec('analysis', ANALYSIS, { 'mtfStructure.sideMode': 'exact' }),
 });

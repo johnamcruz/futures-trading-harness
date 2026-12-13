@@ -150,5 +150,6 @@
   "desk": { "concurrency": 4, "harnessConcurrency": { "opencode": 2 }, "timeoutMinutes": 8, "managedBudgetShare": 0.5 },
   "entry": { "timeoutMinutes": 6, "phase2RestateRetries": 1, "overlapPhase2": true, "overlapPollMs": 250 },
   "prepare": { "marginMs": 20000, "maxMs": 100000, "confirmMs": 90000, "confirmTailChars": 4000, "effort": null },
-  "reviews": { "scratchR": 0.2 }
+  "reviews": { "scratchR": 0.2 },
+  "armed": { "chaseTicks": 8, "zoneTicks": 8, "maxDistanceTicks": 80, "maxExpiryMin": 30, "triggerOffsetTicks": 2, "triggerFromExtremeTicks": 40 }
 }

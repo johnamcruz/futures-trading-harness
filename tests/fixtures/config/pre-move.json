@@ -1518,7 +1518,13 @@
   "broker.siblingDays": {
    "value": 30,
    "from": "broker/translator.js SIBLING_DAYS"
-  }
+  },
+  "armed.chaseTicks": { "value": 8, "from": "new in feat/arm-level (docs/EXPERT-READS.md step 3, armed entries; the owner: \"it needs to enter accurately, not late\"): the chase refusal: an entry more than this many ticks past the level it cites is refused (K, the entry-accuracy report's)" },
+  "armed.zoneTicks": { "value": 8, "from": "new in feat/arm-level (docs/EXPERT-READS.md step 3, armed entries; the owner: \"it needs to enter accurately, not late\"): the confirming stop-entry's push extreme must lie within this many ticks of the level (the reaction is at the level)" },
+  "armed.maxDistanceTicks": { "value": 80, "from": "new in feat/arm-level (docs/EXPERT-READS.md step 3, armed entries; the owner: \"it needs to enter accurately, not late\"): a plan is armed only while price is within this many ticks of its level (approaching it)" },
+  "armed.maxExpiryMin": { "value": 30, "from": "new in feat/arm-level (docs/EXPERT-READS.md step 3, armed entries; the owner: \"it needs to enter accurately, not late\"): the longest an armed plan lives" },
+  "armed.triggerOffsetTicks": { "value": 2, "from": "new in feat/arm-level (docs/EXPERT-READS.md step 3, armed entries; the owner: \"it needs to enter accurately, not late\"): the confirming stop-entry's trigger sits this many ticks beyond the push extreme bar's far end (provisional; from data before it is pinned)" },
+  "armed.triggerFromExtremeTicks": { "value": 40, "from": "new in feat/arm-level (docs/EXPERT-READS.md step 3, armed entries; the owner: \"it needs to enter accurately, not late\"): the trigger may sit at most this many ticks from the push extreme (K for a stop-entry, measured from the extreme; provisional, from data before it is pinned)" }
  },
  "analysis": {
   "indicators.atrPeriod": {
