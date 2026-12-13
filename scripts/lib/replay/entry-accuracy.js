@@ -23,11 +23,13 @@
  *                    level (within touchTicks). The touch EPISODE the fill belongs to starts at a touch after
  *                    price was away from the level (a bar wholly more than late.awayTicks from it), or at the session's
  *                    first touch: repeated touches of a level price keeps returning to (VWAP, a POC) are one episode only
- *                    while price stays near it. secondsFromEpisode is the fill time minus that episode's first bar's OPEN:
- *                    an upper bound, exact to the bars' resolution (`resolutionSeconds`, 180 on 3m bars); null (and
+ *                    while price stays near it. secondsFromEpisode is the fill time minus that episode's first bar's CLOSE
+ *                    (0 when the fill is inside that bar): the level was touched by then, so it is a LOWER bound, short of
+ *                    the true lag by at most the bars' resolution (`resolutionSeconds`, 60 on the run's one-minute bars,
+ *                    180 on 3m), and LATE on time is never a bar's width early; null (and
  *                    touchAt null) when no seen bar touched the level (a resting order filled first, or a gap). Diagnostics
  *                    beside it: secondsFromTouch from the session's first touch, secondsFromLastTouch from the latest seen
- *                    bar holding it. The replay's own fills are stamped to the minute, so no finer bars make these better
+ *                    bar holding it, timed from those bars' closes the same way. The replay's own fills are stamped to the minute, so no finer bars make these better
  *                    than a minute.
  *   extreme          the reaction's extreme by the fill: the most adverse price (a long's lowest low, a short's highest
  *                    high) on the seen bars from the episode's first bar (no touch or no level: the plan's bar), so
@@ -161,6 +163,8 @@ function entryAccuracy({ side, fill, fillMs, riskPts, tick, record = null, bars 
   const closesBy = b => barMs(b) + stepMs <= fillMs;
   const holdsFill = b => barMs(b) < fillMs && fillMs < barMs(b) + stepMs;
   const seen = all.filter(b => closesBy(b) || holdsFill(b));
+  // A bar touched the level by its close: the lag from there is a lower bound, so a bar's width never makes an entry LATE.
+  const closeOf = ms => ms + stepMs;
   const level = citedLevel(record);
   const from = num(sessionStartMs) !== null ? sessionStartMs : -Infinity;
   const tol = (params.touchTicks || 0) * (tk || 0);
@@ -196,7 +200,7 @@ function entryAccuracy({ side, fill, fillMs, riskPts, tick, record = null, bars 
   const inWay = isObj(record) && isObj(record.plan) && isObj(record.plan.inTheWay) ? record.plan.inTheWay : null;
   const way = inWay ? num(inWay.price) : null;
   const roomR = way !== null && num(fill) !== null ? inR(s * (way - fill)) : null;
-  const secondsFromEpisode = episode ? secs(episode.ms) : null;
+  const secondsFromEpisode = episode ? secs(closeOf(episode.ms)) : null;
   const L = params.late;
   const why = [];
   if (past !== null && tk !== null && past / tk > L.ticks) why.push('past-level');
@@ -206,7 +210,7 @@ function entryAccuracy({ side, fill, fillMs, riskPts, tick, record = null, bars 
     level: level ? { price: level.price, source: level.source } : null,
     levelTicks: ticks(past), levelR: inR(past),
     touchAt: touch ? touch.at : null, episodeAt: episode ? episode.at : null,
-    secondsFromEpisode, secondsFromTouch: touch ? secs(touch.ms) : null, secondsFromLastTouch: lastTouch ? secs(barMs(lastTouch)) : null,
+    secondsFromEpisode, secondsFromTouch: touch ? secs(closeOf(touch.ms)) : null, secondsFromLastTouch: lastTouch ? secs(closeOf(barMs(lastTouch))) : null,
     resolutionSeconds: Math.round(stepMs / 1000),
     extreme: extreme ? extreme.price : null, extremeWhen,
     extremeTicks: extreme ? ticks(s * (fill - extreme.price)) : null, extremeR: extreme ? inR(s * (fill - extreme.price)) : null,

@@ -437,8 +437,8 @@ test('trend capture: each filled entry carries its accuracy against the level it
   const doc = tc.captureReport({ runDir: x.runDir, days: x.days });
   const a = doc.entries[0].accuracy;
   assert.deepStrictEqual([a.level, a.levelTicks, a.levelR], [{ price: 21500, source: 'location:at:value' }, 64, 1.6]);
-  assert.deepStrictEqual([a.touchAt, a.episodeAt, a.secondsFromEpisode, a.resolutionSeconds], [x.bars[2].t, x.bars[2].t, 540, 180]);
-  // 540 s after the episode's start is within config's 600 s: late on distance alone.
+  assert.deepStrictEqual([a.touchAt, a.episodeAt, a.secondsFromEpisode, a.resolutionSeconds], [x.bars[2].t, x.bars[2].t, 360, 180]);
+  // Timed from the touch bar's close (a lower bound): 360 s, within config's 600 s: late on distance alone.
   assert.deepStrictEqual([a.leftR, a.late, a.lateWhy, a.roomR, a.roomLevel, a.crowded], [2.5, true, ['past-level'], 0.4, 'day high', true]);
   assert.deepStrictEqual([doc.totals.accuracy.entries, doc.totals.accuracy.late.n, doc.totals.accuracy.crowded.byLevel], [1, 1, { 'day high': 1 }]);
   const lines = tc.reportLines(doc);
@@ -446,11 +446,11 @@ test('trend capture: each filled entry carries its accuracy against the level it
   // Finer bars given (one-minute, on the run's prices): the touch read on them.
   const fine = x.bars.flatMap(b => [0, 1, 2].map(k => ({ t: new Date(Date.parse(b.t) + k * 60000).toISOString(), o: b.o, h: b.h, l: b.l, c: b.c })));
   const f = tc.captureReport({ runDir: x.runDir, days: x.days, accuracyBars: fine, accuracyMinutes: 1 }).entries[0].accuracy;
-  assert.deepStrictEqual([f.resolutionSeconds, f.secondsFromEpisode], [60, 540]);
+  assert.deepStrictEqual([f.resolutionSeconds, f.secondsFromEpisode], [60, 480], 'the first one-minute bar holding it closed a minute in');
   // The run's own one-minute bars in its archive: read with none given.
   appendBars(x.runDir, '2026-04-23', { symbol: 'MNQ', contractId: 'MNQ', minutes: 1, bars: fine });
   const own = tc.captureReport({ runDir: x.runDir, days: x.days }).entries[0].accuracy;
-  assert.deepStrictEqual([own.resolutionSeconds, own.secondsFromEpisode], [60, 540]);
+  assert.deepStrictEqual([own.resolutionSeconds, own.secondsFromEpisode], [60, 480]);
   // The legs stay on the base bars.
   assert.deepStrictEqual(tc.captureReport({ runDir: x.runDir, days: x.days }).legs.map(l => l.start), doc.legs.map(l => l.start));
 });

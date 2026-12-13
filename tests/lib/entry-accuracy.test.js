@@ -59,7 +59,7 @@ test('entry accuracy: a long filled 6 ticks above the support it cited, 4 minute
   assert.deepStrictEqual(a.level, { price: 21490, source: 'location:at:value' });
   assert.deepStrictEqual([a.levelTicks, a.levelR], [6, 0.15], 'positive: past the level the trade\'s way');
   // One episode (price never left by more than 16 ticks, 4 points): it began at the session's first touch.
-  assert.deepStrictEqual([a.touchAt, a.episodeAt, a.secondsFromEpisode, a.secondsFromTouch, a.secondsFromLastTouch, a.resolutionSeconds], [b[2].t, b[2].t, 242, 242, 62, 60], 'the latest touch: bar 5 (09:35)');
+  assert.deepStrictEqual([a.touchAt, a.episodeAt, a.secondsFromEpisode, a.secondsFromTouch, a.secondsFromLastTouch, a.resolutionSeconds], [b[2].t, b[2].t, 182, 182, 2, 60], 'timed from the touch bars\' closes (09:33; the latest, bar 5, 09:36)');
   // The reaction's extreme: the lowest low from the episode's start through the exit's bar (21488, bar 3), before the fill's bar.
   assert.deepStrictEqual([a.extreme, a.extremeWhen, a.extremeTicks, a.extremeR], [21488, 'before', 14, 0.35]);
   // Left: as managed (the round trip's mfeR), and to the stop on the bars after the fill's (best high 21515: 2.35R).
@@ -67,7 +67,7 @@ test('entry accuracy: a long filled 6 ticks above the support it cited, 4 minute
   assert.deepStrictEqual([a.late, a.lateWhy], [true, ['after-touch']]);
   // The replay's boundary stamp (09:36:00, the 09:35 bar's close): the bars by the 09:35 one only; the room from 09:36.
   const e = EA.entryAccuracy({ side: 'long', fill: 21491.5, fillMs: T0 + 6 * MIN, riskPts: 10, tick: 0.25, record: rec, bars: b, stepMs: MIN, sessionStartMs: T0, sessionEndMs: T0 + 150 * MIN, mfeR: 2.3, params: PARAMS });
-  assert.deepStrictEqual([e.touchAt, e.episodeAt, e.secondsFromEpisode, e.secondsFromLastTouch], [b[2].t, b[2].t, 240, 60]);
+  assert.deepStrictEqual([e.touchAt, e.episodeAt, e.secondsFromEpisode, e.secondsFromLastTouch, e.late], [b[2].t, b[2].t, 180, 0, false]);
   assert.deepStrictEqual([e.extreme, e.extremeWhen, e.extremeTicks, e.leftToStopR], [21488, 'before', 14, 2.35]);
 });
 
@@ -87,7 +87,7 @@ test('entry accuracy: a short is signed its own way; a fill better than the leve
   const b = bars([[21500, 21508], [21505, 21512], [21495, 21509], [21490, 21500], [21499, 21522], [21480, 21490]]);
   const rec = record([at('setup', 'relation', { form: '1m rejected 21510 down' })], { inTheWay: { name: 'day low', price: 21500 } });
   const a = EA.entryAccuracy({ side: 'short', fill: 21511, fillMs: T0 + MIN + 30000, riskPts: 10, tick: 0.25, record: rec, bars: b, stepMs: MIN, sessionStartMs: T0, sessionEndMs: T0 + 150 * MIN, mfeR: null, params: PARAMS });
-  assert.deepStrictEqual([a.levelTicks, a.levelR, a.secondsFromTouch], [-4, -0.1, 30]);
+  assert.deepStrictEqual([a.levelTicks, a.levelR, a.secondsFromTouch], [-4, -0.1, 0], 'touched in the fill\'s own bar: by its close, after the fill (0)');
   // Open: the extreme runs to the fill's bar only: 21512, in it.
   assert.deepStrictEqual([a.extreme, a.extremeWhen, a.extremeTicks], [21512, 'fill bar', 4]);
   // To the stop (21521): bars 2, 3 reach 21490 (2.1R), bar 4 takes the stop; bar 5's 21480 is never counted.
@@ -118,9 +118,9 @@ test('entry accuracy: no level cited is unmeasured (late null), never on time; n
 test('entry accuracy: the thresholds are strict (> ticks, > seconds, < room): exactly at each is on time and not crowded', () => {
   const b = bars([[21490, 21492], [21491, 21493], [21491, 21494], [21492, 21495]]);
   const rec = record([at('location', 'at', { value: 21490 })], { inTheWay: { name: 'x', price: 21512 } });
-  const a = EA.entryAccuracy({ side: 'long', fill: 21492, fillMs: T0 + 3 * MIN, riskPts: 10, tick: 0.25, record: rec, bars: b, stepMs: MIN, sessionStartMs: T0, params: PARAMS });
+  const a = EA.entryAccuracy({ side: 'long', fill: 21492, fillMs: T0 + 4 * MIN, riskPts: 10, tick: 0.25, record: rec, bars: b, stepMs: MIN, sessionStartMs: T0, params: PARAMS });
   assert.deepStrictEqual([a.levelTicks, a.secondsFromEpisode, a.roomR, a.late, a.crowded], [8, 180, 2, false, false]);
-  const b2 = EA.entryAccuracy({ side: 'long', fill: 21492.25, fillMs: T0 + 3 * MIN + 1000, riskPts: 10, tick: 0.25, record: rec, bars: b, stepMs: MIN, sessionStartMs: T0, params: PARAMS });
+  const b2 = EA.entryAccuracy({ side: 'long', fill: 21492.25, fillMs: T0 + 4 * MIN + 1000, riskPts: 10, tick: 0.25, record: rec, bars: b, stepMs: MIN, sessionStartMs: T0, params: PARAMS });
   assert.deepStrictEqual([b2.late, b2.lateWhy, b2.crowded], [true, ['past-level', 'after-touch'], true]);
 });
 
@@ -129,28 +129,28 @@ test('entry accuracy: a new touch episode starts when price comes back after bei
   const b = bars([[21486, 21494], [21489, 21493], [21495.25, 21500], [21492, 21499], [21488, 21495], [21490, 21496]]);
   const rec = record([at('location', 'at', { form: 'at vwap', value: 21490 })]);
   const a = EA.entryAccuracy({ side: 'long', fill: 21491, fillMs: T0 + 5 * MIN + 10000, riskPts: 10, tick: 0.25, record: rec, bars: b, stepMs: MIN, sessionStartMs: T0, params: PARAMS });
-  assert.deepStrictEqual([a.touchAt, a.episodeAt, a.secondsFromTouch, a.secondsFromEpisode, a.secondsFromLastTouch], [b[0].t, b[4].t, 310, 70, 10]);
+  assert.deepStrictEqual([a.touchAt, a.episodeAt, a.secondsFromTouch, a.secondsFromEpisode, a.secondsFromLastTouch], [b[0].t, b[4].t, 250, 10, 0]);
   assert.deepStrictEqual([a.late, a.lateWhy], [false, []], 'on time from the current episode, though 5 minutes after the first touch');
   // The reaction's extreme from the episode's start: 21488 (bar 4), never the first episode's 21486.
   assert.deepStrictEqual([a.extreme, a.extremeWhen], [21488, 'before']);
   // Away by no more than awayTicks (bar 2 only 4 points above with a wider threshold) is the same episode.
   const wide = EA.entryAccuracy({ side: 'long', fill: 21491, fillMs: T0 + 5 * MIN + 10000, riskPts: 10, tick: 0.25, record: rec, bars: b, stepMs: MIN, sessionStartMs: T0, params: { ...PARAMS, late: { ...PARAMS.late, awayTicks: 40 } } });
-  assert.deepStrictEqual([wide.episodeAt, wide.secondsFromEpisode, wide.lateWhy], [b[0].t, 310, ['after-touch']]);
+  assert.deepStrictEqual([wide.episodeAt, wide.secondsFromEpisode, wide.lateWhy], [b[0].t, 250, ['after-touch']]);
   assert.deepStrictEqual(EA.episodeStart(b, { level: 21490, fromMs: T0, toMs: T0 + 3 * MIN, away: 4 }).at, b[0].t, 'not back yet by bar 3');
   assert.strictEqual(EA.episodeStart(b, { level: null, fromMs: T0, toMs: Infinity, away: 4 }), null);
   // Stamped at 09:35:00 (the 09:34 bar's close): the latest touch the fill saw is the 09:34 bar, never the 09:35 one after it.
   const e = EA.entryAccuracy({ side: 'long', fill: 21491, fillMs: T0 + 5 * MIN, riskPts: 10, tick: 0.25, record: rec, bars: b, stepMs: MIN, sessionStartMs: T0, params: PARAMS });
-  assert.deepStrictEqual([e.episodeAt, e.secondsFromTouch, e.secondsFromEpisode, e.secondsFromLastTouch, e.extreme, e.extremeWhen], [b[4].t, 300, 60, 60, 21488, 'before']);
+  assert.deepStrictEqual([e.episodeAt, e.secondsFromTouch, e.secondsFromEpisode, e.secondsFromLastTouch, e.extreme, e.extremeWhen], [b[4].t, 240, 0, 0, 21488, 'before']);
 });
 
 test('entry accuracy: a touch before the session window is not this session\'s first touch', () => {
   const b = bars([[21485, 21495], [21500, 21505], [21489, 21499], [21495, 21500]]);
   const rec = record([at('location', 'at', { value: 21490 })]);
   const a = EA.entryAccuracy({ side: 'long', fill: 21496, fillMs: T0 + 3 * MIN + 5000, riskPts: 10, tick: 0.25, record: rec, bars: b, stepMs: MIN, sessionStartMs: T0 + MIN, params: PARAMS });
-  assert.deepStrictEqual([a.touchAt, a.episodeAt, a.secondsFromTouch, a.secondsFromEpisode], [b[2].t, b[2].t, 65, 65]);
+  assert.deepStrictEqual([a.touchAt, a.episodeAt, a.secondsFromTouch, a.secondsFromEpisode], [b[2].t, b[2].t, 5, 5]);
   // Stamped at 09:33:00 (the 09:32 bar's close).
   const e = EA.entryAccuracy({ side: 'long', fill: 21496, fillMs: T0 + 3 * MIN, riskPts: 10, tick: 0.25, record: rec, bars: b, stepMs: MIN, sessionStartMs: T0 + MIN, params: PARAMS });
-  assert.deepStrictEqual([e.touchAt, e.episodeAt, e.secondsFromTouch, e.secondsFromEpisode], [b[2].t, b[2].t, 60, 60]);
+  assert.deepStrictEqual([e.touchAt, e.episodeAt, e.secondsFromTouch, e.secondsFromEpisode], [b[2].t, b[2].t, 0, 0]);
 });
 
 test('entry accuracy: sessionBounds gives the window holding a moment, else the last one that ended before it', () => {
@@ -194,8 +194,8 @@ test('entry accuracy (boundary stamp, 1m): a resting fill stamped at its bar\'s 
   const a = EA.entryAccuracy({ side: 'long', fill: 21490, fillMs: T0 + 2 * MIN, riskPts: 10, tick: 0.25, record: recAt, bars: b, stepMs: MIN, sessionStartMs: T0, params: tunedP });
   assert.deepStrictEqual([a.extreme, a.extremeWhen, a.extremeTicks], [21489.75, 'before', 1]);
   assert.deepStrictEqual([a.touchAt, a.episodeAt], [b[1].t, b[1].t]);
-  // Timed from the touch bar (the 09:31 bar), never the bar after the fill.
-  assert.deepStrictEqual([a.secondsFromEpisode, a.secondsFromTouch, a.secondsFromLastTouch], [60, 60, 60]);
+  // Timed from the touch bar's close (touched by then): 0 s, never the bar after the fill.
+  assert.deepStrictEqual([a.secondsFromEpisode, a.secondsFromTouch, a.secondsFromLastTouch], [0, 0, 0]);
 });
 
 test('entry accuracy (boundary stamp, 1m): a market fill at a bar\'s open is never touched by that bar; the extreme stops before it', () => {
@@ -220,13 +220,25 @@ test('entry accuracy (3m bars): a boundary stamp reads only the closed bars; a m
   const b3 = [[21495, 21500, 21489], [21490, 21499, 21480], [21500, 21530, 21470]].map(([o, h, l], i) => ({ t: new Date(T0 + i * MIN3).toISOString(), o, h, l, c: o }));
   // Resting fill stamped 09:33:00 (the 09:32 one-minute bar's close), the 3m 09:30 bar's close: the 09:33 bar is after it.
   const a = EA.entryAccuracy({ side: 'long', fill: 21490, fillMs: T0 + MIN3, riskPts: 10, tick: 0.25, record: recAt, bars: b3, stepMs: MIN3, sessionStartMs: T0, sessionEndMs: T0 + 150 * MIN, params: tunedP });
-  assert.deepStrictEqual([a.extreme, a.extremeWhen, a.touchAt, a.secondsFromEpisode], [21489, 'before', b3[0].t, 180]);
+  assert.deepStrictEqual([a.extreme, a.extremeWhen, a.touchAt, a.secondsFromEpisode], [21489, 'before', b3[0].t, 0]);
   // The 09:33 bar (opening at the fill) dips to 21480, the stop: no room.
   assert.strictEqual(a.leftToStopR, 0);
   // A market fill at the 09:36 open: the 09:36 bar is after it; the 09:33 bar touched 21490 before it.
   const m = EA.entryAccuracy({ side: 'long', fill: 21500, fillMs: T0 + 2 * MIN3, riskPts: 10, tick: 0.25, record: recAt, bars: b3, stepMs: MIN3, sessionStartMs: T0, params: tunedP });
-  assert.deepStrictEqual([m.extreme, m.extremeWhen, m.touchAt, m.secondsFromTouch], [21480, 'before', b3[0].t, 360]);
+  assert.deepStrictEqual([m.extreme, m.extremeWhen, m.touchAt, m.secondsFromTouch], [21480, 'before', b3[0].t, 180]);
   // A one-minute stamp inside a 3m bar (09:31:00): that bar is the fill's, its range counted ('fill bar': the order unknown).
   const mid = EA.entryAccuracy({ side: 'long', fill: 21490, fillMs: T0 + MIN, riskPts: 10, tick: 0.25, record: recAt, bars: b3, stepMs: MIN3, sessionStartMs: T0, params: tunedP });
-  assert.deepStrictEqual([mid.extreme, mid.extremeWhen, mid.secondsFromEpisode], [21489, 'fill bar', 60]);
+  assert.deepStrictEqual([mid.extreme, mid.extremeWhen, mid.secondsFromEpisode], [21489, 'fill bar', 0]);
+});
+
+test('entry accuracy: the lag is timed from the touch bar\'s close (a lower bound), so a bar\'s width never makes an entry LATE', () => {
+  // 3m bars: the level is touched somewhere in the 09:30-09:33 bar; the fill is at 09:41:00. From the bar's open that is 660 s
+  // (past T = 600); the touch may have come as late as 09:32:59, so the lag is at least 480 s: not LATE on time.
+  const MIN3 = 3 * MIN;
+  const b3 = [[21489, 21495], [21492, 21497], [21493, 21498], [21494, 21499]].map(([l, h], i) => ({ t: new Date(T0 + i * MIN3).toISOString(), o: l, h, l, c: h }));
+  const a = EA.entryAccuracy({ side: 'long', fill: 21491, fillMs: T0 + 11 * MIN, riskPts: 10, tick: 0.25, record: recAt, bars: b3, stepMs: MIN3, sessionStartMs: T0, params: tunedP });
+  assert.deepStrictEqual([a.episodeAt, a.secondsFromEpisode, a.late, a.lateWhy], [b3[0].t, 480, false, []]);
+  // At 09:43:01 the lower bound passes 600 s: LATE.
+  const l = EA.entryAccuracy({ side: 'long', fill: 21491, fillMs: T0 + 13 * MIN + 1000, riskPts: 10, tick: 0.25, record: recAt, bars: b3, stepMs: MIN3, sessionStartMs: T0, params: tunedP });
+  assert.deepStrictEqual([l.secondsFromEpisode, l.lateWhy], [601, ['after-touch']]);
 });

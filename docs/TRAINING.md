@@ -1319,8 +1319,9 @@ carries `accuracy`; `totals.accuracy` sums them for the run.
   touch episode to the fill. An episode starts at a touch after price was
   more than `late.awayTicks` away from the level, so repeated VWAP or POC
   touches do not count as one old touch. The seconds from the session's
-  first touch and from the latest touch are kept as diagnostics. All are
-  at bar resolution, so an upper bound.
+  first touch and from the latest touch are kept as diagnostics. Each is
+  timed from the touch bar's close, so it is a lower bound, short by at
+  most one bar: a bar's width never makes an entry LATE.
 - **R left after entry.** As managed (the round trip's best excursion),
   and to the stop (the bars after the fill's bar, until the held stop).
 - **LATE.** The fill is more than `late.ticks` past the level, or more
