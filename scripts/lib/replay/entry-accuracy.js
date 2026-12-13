@@ -11,7 +11,8 @@
  * (a long filled above, a short below: paid up, chased), negative is better than it. In ticks (the plan's tick) and in R
  * (the stop the trade held: trade-basis.js, else the plan's).
  *
- *   level            the level the plan cited (citedLevel), from structured fields only: the compose record's location
+ *   level            the level the plan cited (citedLevel), from structured fields only, of the reads whose check is
+ *                    true (a failed read is skipped, never cited): the compose record's location
  *                    `at` read's accepted price first (its check's `matched`: never `value`, the first price listed; no
  *                    single accepted price cites none), else a setup (then location) read's level whose name ends in its
  *                    price ("15m swing low 21480"), else a candle relation's gap edge priced in its check's fact. Never a
@@ -115,7 +116,8 @@ const FVG_EDGE = /^(1m|3m|5m|15m|1h|4h) fvg (low|high)$/;
  * price after the edge's name). The first read in that order naming any price decides: a name with two prices cites none.
  */
 function citedLevel(record) {
-  const reads = isObj(record) && Array.isArray(record.reads) ? record.reads.filter(isObj) : [];
+  // Only a read whose check held (check true): a failed read's level is no level the plan stood on, never cited.
+  const reads = isObj(record) && Array.isArray(record.reads) ? record.reads.filter(r => isObj(r) && r.check === true) : [];
   const AMBIGUOUS = 'ambiguous';
   const pick = r => {
     const l = levelOf(r);

@@ -14,7 +14,7 @@ const SESSION = '09:30-12:00@America/New_York';
 const PARAMS = { withinTicks: 8, leftR: 2, touchTicks: 0, late: { ticks: 8, seconds: 180, awayTicks: 16 }, crowded: { roomR: 2 } };
 /** One-minute bars from [low, high] pairs, from 09:30 ET. */
 const bars = ranges => ranges.map(([l, h], i) => ({ t: new Date(T0 + i * MIN).toISOString(), o: l, h, l, c: h }));
-const at = (step, kind, extra) => ({ step, kind, form: '', ...extra });
+const at = (step, kind, extra) => ({ step, kind, form: '', check: true, ...extra });
 const record = (reads, plan = {}) => ({ id: 'r1', bar: new Date(T0).toISOString(), reads, plan: { tick: 0.25, ...plan } });
 
 test('entry accuracy: the frozen config is the module\'s PARAMS', () => {
@@ -409,4 +409,15 @@ test('entry accuracy (A-N2): a market fill stamped at a bar\'s open is judged on
   const b = bars([[21479, 21495], [21489, 21530]]);
   const a = EA.entryAccuracy({ side: 'long', fill: 21490, fillMs: T0 + MIN, riskPts: 10, tick: 0.25, record: recAt, bars: b, stepMs: MIN, sessionStartMs: T0, sessionEndMs: T0 + 150 * MIN, params: tunedP });
   assert.strictEqual(a.leftToStopR, 0);
+});
+
+test('entry accuracy (R3-6): citedLevel cites only reads whose check is true; a failed read is skipped, never cited', () => {
+  const failedAt = at('location', 'at', { form: 'at day low', value: 21490, matched: 21490, check: false });
+  const rel = at('setup', 'relation', { form: '15m rejected 15m swing low 21480 up', value: 'rejected up' });
+  assert.deepStrictEqual(EA.citedLevel(record([failedAt, rel])), { price: 21480, source: 'setup:relation:form' });
+  assert.strictEqual(EA.citedLevel(record([{ ...rel, check: false }])), null);
+  // A check not recorded (or anything but true) is not a pass.
+  const { check: _c, ...noCheck } = rel;
+  assert.strictEqual(EA.citedLevel(record([noCheck])), null);
+  assert.strictEqual(EA.citedLevel(record([{ ...rel, check: 'true' }])), null);
 });
