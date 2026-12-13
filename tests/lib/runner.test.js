@@ -427,7 +427,7 @@ test('the bracket repair never cuts a stop below a position the fills show (a fi
   assert.deepStrictEqual(three.calls[0], ['resize', 5, 3]);
 });
 
-test('a trailing strategy\'s stop is tightened from +2R and the trade is closed when a bar goes through the new stop', async () => {
+test('a trailing strategy\'s stop is tightened from +2R; a bar that goes through the new stop but closes beyond it gets the stop modified there, never a market close', async () => {
   const clockRef = { t: et(10, 0) + 2000 };
   const step = 180000;
   // Long 1 from 21500, stop 21490 (1R = 10 points = 40 ticks). Each closed bar is scripted.
@@ -466,9 +466,10 @@ test('a trailing strategy\'s stop is tightened from +2R and the trade is closed 
   });
   while (clockRef.t < et(10, 15)) { const ms = await runner.step(); clockRef.t += ms; }
   // Bar 2: peak 21525 = 2.5R -> stop 21520 (2R). Bar 3: peak 3.5R -> 21530.
-  // Bar 4: peak 4R -> 21535, but its low 21534 is already through it -> closed at market.
-  assert.deepStrictEqual(modified, [21520, 21530]);
-  assert.deepStrictEqual(closed, ['MNQ']);
+  // Bar 4: peak 4R -> 21535; its low 21534 went through it, but it closed at 21536, above it: the stop rests there, so
+  // it is modified to 21535 (trailing only modifies the existing stop: no market close).
+  assert.deepStrictEqual(modified, [21520, 21530, 21535]);
+  assert.deepStrictEqual(closed, []);
 });
 
 /**
@@ -693,9 +694,14 @@ test('exit mode target_then_trail, live: the target order is cancelled, the stop
   assert.deepStrictEqual(r.modified, [21595, 21610]);
   assert.deepStrictEqual(r.closedIds, [], 'not closed at the target');
   assert.ok(r.logs.some(l => /cancelled the target order 10 at 21600: past its target trendy is trailed, not closed/.test(l)), r.logs.join('\n'));
-  // A bar through the new stop before it rests: out at market (an exit is never held).
+  // A bar through the new stop before it rests, closing above it (21600): the stop is modified to the lock there, never
+  // a market close. Closing through it (21594): the resting stop stays at 21490 and the move waits for a bar it can rest
+  // on (these base bars close at 21500: none), never a market order.
   const thru = await trailSim({ tape: { 3: [21605, 21590, 21600] }, exit, record: { targetTicks: 400 }, until: et(10, 9) });
-  assert.deepStrictEqual(thru.closedIds, ['MNQ']);
+  assert.deepStrictEqual([thru.modified, thru.closedIds], [[21595], []], thru.logs.join('\n'));
+  const under = await trailSim({ tape: { 3: [21605, 21590, 21594] }, exit, record: { targetTicks: 400 }, until: et(10, 12) });
+  assert.deepStrictEqual([under.modified, under.closedIds], [[], []], under.logs.join('\n'));
+  assert.ok(under.events.some(e => e.kind === 'stop_move_deferred' && e.target === 21595 && e.resting === 21490), JSON.stringify(under.events.filter(e => /stop/.test(e.kind))));
   // Structure on 15m swings: these few bars confirm none at all, so the R trail (the fallback), and the runner says so.
   const st = await trailSim({ tape, exit: { ...exit, trail_by: 'structure', swing_tf: '15m' }, record: { targetTicks: 400 }, until: et(10, 15) });
   assert.deepStrictEqual(st.modified, [21595, 21610]);
@@ -711,9 +717,11 @@ test('exit mode target_then_trail with the early lock, live: at +1R the stop mov
   const r = await trailSim({ tape: { 0: [21510, 21497, 21508] }, exit, record: { targetTicks: 80 }, until: et(10, 9) });
   assert.deepStrictEqual([r.modified, r.closedIds], [[21500.5], []], r.logs.join('\n'));
   assert.ok(r.logs.some(l => /from \+1R the stop to the entry plus 2 ticks/.test(l)), 'the managing line names the lock');
-  // The same bar closing at 21500 (through 21500.5): out at market.
+  // The same bar closing at 21500 (through 21500.5): the lock can't rest there; the resting stop stays at 21490 and the
+  // move is retried on the next bar, never a market order.
   const thru = await trailSim({ tape: { 0: [21510, 21497, 21500] }, exit, record: { targetTicks: 80 }, until: et(10, 9) });
-  assert.deepStrictEqual(thru.closedIds, ['MNQ']);
+  assert.deepStrictEqual([thru.modified, thru.closedIds], [[], []], thru.logs.join('\n'));
+  assert.ok(thru.events.some(e => e.kind === 'stop_move_deferred' && e.target === 21500.5 && e.resting === 21490 && e.price === 21500));
 });
 
 test('the runner records the broker-confirmed resting stop for the hook ([modify-stop]); a move refused because the stop already stands tighter (the model\'s modify) is kept, never thrown; an overwrite is re-sent', async () => {
@@ -874,9 +882,13 @@ test('a composed short filled better than its plan: the trail\'s 1R is the risk 
   assert.deepStrictEqual([managed.risk, managed.stop], [5, 14986.5], r.logs.join('\n'));
   assert.strictEqual(r.modified[0], 14986.5, 'the re-anchor first');
   // Activated at 2.1R (on the bracket's 7 points it is 1.5R: nothing would move), its stop 0.5R (2.5 points) behind the
-  // best price, 14973.5; the bar went through it before it rested: out at market.
-  assert.ok(r.logs.some(l => /trail: price went through the new stop 14973\.5 \(resting 14986\.5\); closed trendy at market \(peak 2\.10R\)/.test(l)), r.logs.join('\n'));
-  assert.deepStrictEqual(r.closedIds, ['MNQ']);
+  // best price, 14973.5. The bar's high (14976) went through it, but it closed at 14972, below it: a buy stop at 14973.5
+  // rests there, so the stop is modified to it (the owner's rule: trailing only modifies the existing stop, never a
+  // market order).
+  assert.ok(r.logs.some(l => /trail: stop 14986\.5 -> 14973\.5 \(peak 2\.10R\)/.test(l)), r.logs.join('\n'));
+  assert.deepStrictEqual(r.modified, [14986.5, 14973.5], 'the re-anchor, then the trail');
+  assert.deepStrictEqual(r.closedIds, []);
+  assert.ok(!r.events.some(e => e.kind === 'stop_move_deferred'));
 });
 
 test('during a trade cycle the runner keeps the latest 1m price for the gate (any harness): an in-session composed entry whose price ran past its stop during the cycle is refused on it; never written backwards; no reads outside trade cycles', async () => {
@@ -955,9 +967,10 @@ test('a result the runner scores otherwise (autotrader.js scoredResult): cycle_e
 
 test('the event log records cycles, account reads, managed positions, stops moved, closes, flattens, and end of day', async () => {
   const kinds = r => r.events.map(e => e.kind);
-  // A trailed trade: the stop is moved from +2R, then the trade is closed when a bar goes through it.
+  // A trailed trade: the stop is moved from +2R. A trailed trade with no working stop (nothing rests to modify) is
+  // closed at market when a bar goes through its tightened level (the runner's own exit).
   const trail = await trailSim({ tape: { 0: [21525, 21521, 21524] }, until: et(10, 12) }); // peak 2.5R: stop to 21520
-  const shut = await trailSim({ tape: { 0: [21525, 21521, 21524], 3: [21524, 21518, 21519] }, modifyFails: 5, until: et(10, 12) });
+  const shut = await trailSim({ tape: { 0: [21525, 21521, 21524], 3: [21524, 21518, 21519] }, noStop: true, until: et(10, 12) });
   const managed = trail.events.find(e => e.kind === 'position_managed');
   assert.deepStrictEqual([managed.symbol, managed.setup, managed.side, managed.entry, managed.risk], ['MNQ', 'trendy', 'long', 21500, 10]);
   const moved = trail.events.filter(e => e.kind === 'stop_moved');
@@ -969,7 +982,7 @@ test('the event log records cycles, account reads, managed positions, stops move
   assert.ok(own && Math.abs(own.r - closed.rNow) < 0.01 && Number.isFinite(Date.parse(own.at)) && own.side === closed.side && Number.isFinite(Date.parse(own.openedAt)) && own.size === 1, JSON.stringify(shut.runner.state.runnerExits));
   // The entered decision behind that position reads the runner's own exit R in the next prompts.
   const entered = { at: new Date(et(10, 0)).toISOString(), symbols: ['MNQ'], result: 'CYCLE RESULT: executed - trendy long', symbol: 'MNQ', tf: 3, bar: new Date(et(9, 57)).toISOString(), price: 21500, tick: 0.25, contract: 'MNQ', action: 'entered', setup: 'trendy', side: 'long', entrySize: 1 };
-  const told = await trailSim({ tape: { 0: [21525, 21521, 21524], 3: [21524, 21518, 21519] }, modifyFails: 5, until: et(10, 12), stateIn: { day: new Date(et(10, 0)).toLocaleDateString('en-CA', { timeZone: 'America/New_York' }), premarketDone: true, eodDone: false, cycles: 0, history: [entered] } });
+  const told = await trailSim({ tape: { 0: [21525, 21521, 21524], 3: [21524, 21518, 21519] }, noStop: true, until: et(10, 12), stateIn: { day: new Date(et(10, 0)).toLocaleDateString('en-CA', { timeZone: 'America/New_York' }), premarketDone: true, eodDone: false, cycles: 0, history: [entered] } });
   const toldExit = told.runner.state.runnerExits.at(-1);
   assert.ok(told.prompts.some(p => p.includes(`entered trendy long @21500: trendy long; since`) && p.includes(`closed about ${toldExit.r > 0 ? '+' : ''}${Math.round(toldExit.r * 10) / 10}R (the runner's exit, at the bar close)`)), told.prompts.map(p => (p.match(/Your last [^\n]*?Don't flip-flop/) || [''])[0]).join('\n'));
   // Every cycle is timed and carries its result line; the account read for it is logged.
@@ -1010,10 +1023,14 @@ test('trailing: bars that close while a cycle runs are still applied, in order',
   assert.ok(r.modified.includes(21520) || r.closed.length === 1, JSON.stringify(r));
 });
 
-test('trailing: when the modify fails, a bar through the unrested level closes the trade and its orders are cancelled', async () => {
+test('trailing: when the modify fails, a bar through the unrested level closes nothing: the resting stop stays, its orders stay, and the move is retried (never a market order)', async () => {
   const r = await trailSim({ tape: { 0: [21525, 21521, 21524], 3: [21524, 21518, 21519] }, modifyFails: 5, until: et(10, 12) });
-  assert.strictEqual(r.closed.length, 1);
-  assert.deepStrictEqual(r.cancelled.sort(), [10, 9]);
+  assert.deepStrictEqual([r.closed, r.cancelled, r.modified], [[], [], []], r.logs.join('\n'));
+  // The 10:03 bar closed at 21519, through 21520: deferred with the stop resting at 21490.
+  assert.ok(r.events.some(e => e.kind === 'stop_move_deferred' && e.target === 21520 && e.resting === 21490 && e.price === 21519), JSON.stringify(r.events.filter(e => /stop/.test(e.kind))));
+  // The modify failing once, then a bar closing above 21520: the retry lands.
+  const once = await trailSim({ tape: { 0: [21525, 21521, 21524], 3: [21524, 21521, 21523] }, modifyFails: 1, until: et(10, 9) });
+  assert.deepStrictEqual([once.modified, once.closed], [[21520], []], once.logs.join('\n'));
 });
 
 test('trailing: an entry record from an earlier day is not used for today\'s position', async () => {
@@ -1026,16 +1043,47 @@ test('trailing: with no working stop, a bar through the planned stop closes the 
   assert.strictEqual(r.closed.length, 1);
 });
 
+test('trailing (the owner\'s rule): with a working stop, a bar through the unrested level sends no close and no market order; the resting stop stays, and the move lands on a later bar that closes beyond the level', async () => {
+  // Long from 21500, 1R 10. The 10:00 bar runs to 21525 (2.5R: the trail wants 21520) but closes at 21519, through it;
+  // the 10:03 bar (the base) closes at 21500, through it still; the 10:06 bar closes at 21523, above it.
+  const r = await trailSim({ tape: { 0: [21525, 21518, 21519], 6: [21524, 21521, 21523] }, until: et(10, 12) });
+  assert.deepStrictEqual([r.closedIds, r.cancelled, r.placed], [[], [], undefined], 'no close, nothing cancelled, no new order');
+  const deferred = r.events.filter(e => e.kind === 'stop_move_deferred');
+  assert.deepStrictEqual(deferred.map(e => [e.target, e.resting, e.price]), [[21520, 21490, 21519], [21520, 21490, 21500]], JSON.stringify(deferred));
+  assert.ok(r.logs.some(l => /trail: the market \(21519\) is at or through the new stop 21520; the resting stop stays at 21490 and the move is retried on the next bar \(never a market order\)/.test(l)), r.logs.join('\n'));
+  // The retry lands: modified once, to the level recomputed from the saved peak, and read back from the broker.
+  assert.deepStrictEqual(r.modified, [21520]);
+  const moved = r.events.filter(e => e.kind === 'stop_moved');
+  assert.deepStrictEqual(moved.map(e => [e.from, e.to, e.confirmed]), [[21490, 21520, true]]);
+  assert.ok(Date.parse(moved[0].at) > Date.parse(deferred[1].at), 'after the deferrals');
+  // A short, the mirror: from 21500, stop 21510; the 10:00 bar's low 21475 (2.5R) wants 21480, its close 21481 is
+  // through it; the 10:06 bar closes at 21477, below it: the move lands there.
+  const s = await trailSim({ tape: { 0: [21482, 21475, 21481], 6: [21479, 21476, 21477] }, short: true, stopAt: 21510, until: et(10, 12) });
+  assert.deepStrictEqual([s.closedIds, s.cancelled, s.modified], [[], [], [21480]], s.logs.join('\n'));
+  assert.ok(s.events.some(e => e.kind === 'stop_move_deferred' && e.target === 21480 && e.resting === 21510 && e.price === 21481));
+});
+
+test('trailing: with no working stop, a bar through the tightened level still closes the trade at market (nothing rests to modify)', async () => {
+  // The level crossed on a later bar (the loop's check) and on the same bar that tightened it (trailStep's close).
+  for (const tape of [{ 0: [21525, 21521, 21524], 3: [21524, 21518, 21519] }, { 0: [21525, 21518, 21519] }]) {
+    const r = await trailSim({ tape, noStop: true, until: et(10, 9) });
+    assert.deepStrictEqual([r.closedIds, r.modified], [['MNQ'], []], r.logs.join('\n'));
+    const closed = r.events.find(e => e.kind === 'position_closed');
+    assert.ok(closed && /trail: price went through the new stop 21520 \(resting none\)/.test(closed.why), JSON.stringify(closed));
+    assert.ok(!r.events.some(e => e.kind === 'stop_move_deferred'));
+  }
+});
+
 test('trailing: a stop bigger than the position is not moved toward the market; it is cut to the position (anti-flip), then trailed', async () => {
   const r = await trailSim({ tape: { 0: [21525, 21521, 21524] }, stopSize: 2, until: et(10, 5) });
   assert.deepStrictEqual(r.modified, []);
   assert.deepStrictEqual(r.resized, [[9, 1]], 'the bracket stop itself, cut with modify_order: never a new order');
   assert.ok(r.events.some(e => e.kind === 'stop_resized' && e.from === 2 && e.to === 1));
-  // Cut once (the next read finds it the position's size); the trail goes on (here a bar through the level not yet
-  // rested closes the trade at market).
-  const later = await trailSim({ tape: { 0: [21525, 21521, 21524] }, stopSize: 2, until: et(10, 8) });
+  // Cut once (the next read finds it the position's size); the trail goes on: the next bar closes above 21520, so the
+  // stop is modified there.
+  const later = await trailSim({ tape: { 0: [21525, 21521, 21524], 3: [21524, 21521, 21523] }, stopSize: 2, until: et(10, 8) });
   assert.deepStrictEqual(later.resized, [[9, 1]]);
-  assert.ok(later.modified.length + later.closed.length >= 1, JSON.stringify(later.logs.slice(-5)));
+  assert.deepStrictEqual([later.modified, later.closed], [[21520], []], JSON.stringify(later.logs.slice(-5)));
 });
 
 test('trailing: a stop move refused as "order not found" (the bracket filled) reconciles at once: flat, the leftover target is cancelled that same pass', async () => {
@@ -2617,16 +2665,17 @@ test('never a throw: the open trades failing to build still give each position o
 });
 
 test('after the runner\'s own close-out the held trade is not read as current: a position still open (the close not filled yet) folds from the bars and says the runner is closing it', async () => {
-  // Long from 21500, 1R 10: the 10:03 bar reaches the target (21520, 2R), its best 21524 sets the trail at 21514, and its
-  // low 21510 is already through it: closed at market at its close. The broker accepts the close without filling it
-  // (ghostCloses), so the cycle's account read still lists the position; the 10:06 bar closes at 21508 (+0.8R).
+  // Long from 21500, 1R 10, no working stop (nothing rests to modify): the 10:03 bar reaches the target (21520, 2R), its
+  // best 21524 sets the trail at 21514, and its low 21510 is already through it: closed at market at its close. The
+  // broker accepts the close without filling it (ghostCloses), so the cycle's account read still lists the position;
+  // the 10:06 bar closes at 21508 (+0.8R).
   const tape = { 3: [21524, 21510, 21518], 6: [21519, 21505, 21508] };
-  const r = await trailSim({ tape, exit: TTT, record: { targetTicks: 80 }, ghostCloses: 9, until: et(10, 11) });
+  const r = await trailSim({ tape, exit: TTT, record: { targetTicks: 80 }, noStop: true, ghostCloses: 9, until: et(10, 11) });
   assert.ok(r.closed.length >= 1, 'the runner closed it');
   assert.strictEqual(r.saved.trails.MNQ.closing, true);
   const after = r.prompts.filter(x => /Open trade MNQ/.test(x) && /The cycle's time: 2026-10-07 10:09/.test(x));
   assert.ok(after.length >= 1, 'a prompt after the close-out still lists the position');
-  // The close cancelled its stop, so no 1R is left to read (no journal stop here): unavailable, never the held record's
+  // No stop works (and the close cancelled the rest), so no 1R is left to read (no journal stop here): unavailable, never the held record's
   // numbers (its last close 21518, +1.8R). With a 1R the line folds and says "the runner is closing this trade"
   // (position-read.test.js).
   for (const x of after) {

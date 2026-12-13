@@ -49,4 +49,17 @@ function trailStep(trade, bar, plan, tickSize) {
   return { stop, peakR, active, close: null };
 }
 
-module.exports = { trailStep, snapStop };
+/**
+ * Whether a protective stop at `stop` can rest with the market at `price` (a long's sell stop below it, a short's buy stop
+ * above it), tick-snapped on the safe side first. One at or through the market would fill at once: a market order in
+ * effect, which the live runner never sends to trail (the owner's rule: trailing only modifies the existing stop). The
+ * runner keeps the resting stop and retries the move on the next bar (algoTraderAI's _update_broker_trailing_stop: snap,
+ * keep the last confirmed level on a failed move, retry).
+ */
+function canRest(stop, price, sign, tickSize) {
+  if (![stop, price, tickSize].every(x => typeof x === 'number' && Number.isFinite(x)) || !(tickSize > 0) || (sign !== 1 && sign !== -1)) return false;
+  const eps = 1e-9;
+  return sign * (price - snapStop(stop, sign, tickSize)) > eps;
+}
+
+module.exports = { trailStep, snapStop, canRest };

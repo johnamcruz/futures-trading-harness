@@ -20,8 +20,9 @@
  *        otherwise fill into a new, unchecked position);
  *      - with a position from a strategy whose exit trails (exit block),
  *        apply the trailing rule to the bar that just closed (trail.js, the
- *        same rule the backtester uses): tighten the protective stop, or
- *        close at market when the bar already went through the new stop.
+ *        same rule the backtester uses): tighten the protective stop by
+ *        modifying it; when the bar already went through the new stop, the
+ *        resting stop stays and the move is retried on the next bar.
  *      Entries (ids, strategy, planned stop) come from the MCP gateway.
  *   6. Prop challenges (prop/live-runner.js), for strategies with an account:
  *      the balance is snapshotted every bar and recorded at end of day; a
@@ -70,7 +71,7 @@ const { writeReviews, tickValueFor } = require('./trading/runner-reviews');
 // belongs to the symbol polled (MNQ bars manage an NQ trade too).
 const famOf = contractId => familyRoot(contractRoot(contractId));
 const etTime = iso => { const p = zonedParts(new Date(iso), 'America/New_York'); return `${String(p.hour).padStart(2, '0')}:${String(p.minute).padStart(2, '0')} ET`; };
-const { trailStep } = require('./trading/trail');
+const { trailStep, canRest } = require('./trading/trail');
 const { afterTargetStep, liveTarget, swingAtBar, extremeStep, swingClassOf } = require('./trading/exit-trail');
 const PH = require('./trading/prev-high-exit'); // P1: the exit option prev_high_or_trail
 const EQUAL_ATR = require('./tunables').analysis().marketState.equalAtr; // the protected-status tie (config/analysis.json)
@@ -674,7 +675,8 @@ function createRunner(deps) {
    *   - the resting stop order is the truth: the stop is tightened by
    *     modifying it, the new level is kept only once the modify succeeded,
    *     and when a bar went through a level the resting stop wasn't at yet,
-   *     the trade is closed at market and its leftover orders are cancelled.
+   *     the resting stop stays and the move is retried on the next bar (never
+   *     a market order; only with no working stop at all is the trade closed).
    * State lives in state.trails[contractId], keyed by the position.
    */
   async function trailPosition(item, { positions, orders }) {
@@ -804,9 +806,10 @@ function createRunner(deps) {
     let prevHigh = t.prevHigh || null;
     let prevHighExit = null;
     for (const bar of bars) {
-      // A level the resting stop never reached (a modify that failed or came
-      // too late) protects nothing: a bar through it means out at market.
-      if ((resting === null || sign * (target - resting) > 0) && (sign > 0 ? bar.l <= target : bar.h >= target)) { cross = { bar, stop: target }; break; }
+      // No working stop at all: a bar through the planned stop means out at market (nothing else protects the trade). A
+      // level a resting stop never reached (a modify that failed or came too late) is not that: the resting stop still
+      // protects, and the move is retried on the next bar (trailing only modifies the existing stop, never a market order).
+      if (resting === null && (sign > 0 ? bar.l <= target : bar.h >= target)) { cross = { bar, stop: target }; break; }
       // The Position line's facts never touch the exit: a failure blanks them (the line then folds), the loop goes on.
       try {
         const x = extremeStep({ ...ext, peakR, troughR }, bar, t);
@@ -823,7 +826,9 @@ function createRunner(deps) {
       lastClose = bar.c;
       peakR = step.peakR;
       target = step.stop;
-      if (step.close) { cross = { bar, stop: step.stop }; break; }
+      // trailStep's close (the same bar went through the tightened stop): with no stop resting, out at market as before;
+      // with one resting, it stays where it is and the move waits for a bar it can rest on.
+      if (step.close && resting === null) { cross = { bar, stop: step.stop }; break; }
       barsHeld += 1;
       // P1: the previous-high exit, after today's step on the same closed bar (prev-high-exit.js): a 15m close past it
       // rides; a 3m rejection of it closes at market. Once broken or rejected, it reads nothing more.
@@ -898,6 +903,15 @@ function createRunner(deps) {
     if (!(typeof target === 'number' && Number.isFinite(target) && target > 0)) {
       log(`${item.symbol}: trail: the new stop for ${t.setup} is not a price (${target}); not sent, stop ${stopOrder.id} stays at ${resting}`, 'error');
       emit('stop_not_moved', { symbol: item.symbol, contractId: cid, setup: t.setup, resting, target: String(target) });
+      return;
+    }
+    // The market already at or through the new level (the bar went through it before the stop could rest there): a stop
+    // there would fill at once, a market order in effect. The resting stop stays (the last confirmed level) and the move
+    // is retried on the next bar, as trailStep recomputes it from the peak.
+    const lastPx = Number(bars[bars.length - 1].c);
+    if (!canRest(target, lastPx, sign, tick)) {
+      log(`${item.symbol}: trail: the market (${lastPx}) is at or through the new stop ${target}; the resting stop stays at ${resting} and the move is retried on the next bar (never a market order)`);
+      emit('stop_move_deferred', { symbol: item.symbol, contractId: cid, setup: t.setup, resting, target, price: lastPx, peakR });
       return;
     }
     try {
