@@ -342,8 +342,9 @@ function captureReport({ runDir, home = path.resolve(runDir, '..', '..'), days =
   // prices), else the served base bars.
   // The finest bars at hand: the given ones, else the run's served one-minute bars when it archived them, else its base bars.
   const served1 = minutes && minutes > 1 ? servedBars(runDir, 1) : [];
+  const oneMinuteMs = stepMs / minutes;
   const fine = Array.isArray(accuracyBars) && accuracyBars.length && num(accuracyMinutes) > 0 ? { bars: accuracyBars, stepMs: accuracyMinutes * 60000 }
-    : served1.length ? { bars: served1, stepMs: 60000 } : { bars, stepMs };
+    : served1.length ? { bars: served1, stepMs: oneMinuteMs } : { bars, stepMs };
   const bounds = EA.sessionBounds(session);
   const accuracyOf = (o, t, h) => {
     const f = filled(o.orderId);
