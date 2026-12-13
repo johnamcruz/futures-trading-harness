@@ -16,14 +16,18 @@
  * every market-state check still runs at the placement.
  *
  * Kinds:
- *   confirm-stop   the confirming stop-entry (the primary kind): after the push into the level makes its extreme inside
- *                  the level's zone, a stop-entry confirmTicks off the extreme (a long: above the low), the confirmation
- *                  defined at tick level: a broker-side trailing stop (trailPrice confirmTicks off price) trails the
- *                  extreme, so it fills once price has turned confirmTicks off it; the runner places it once the push
- *                  is in the zone and cancels it when the plan dies. Its stop is the plan's (the existing rules'); the order class only checks
- *                  that it lies beyond the push extreme, else refuses: never widened. It fills only if price turns.
+ *   confirm-stop   the confirming stop-entry (the primary kind): a PLAIN stop order (stop-market, the owner's ruling
+ *                  2026-12-13: no broker trailing stop), placed ONCE, when the push into the level has made its extreme
+ *                  inside the level's zone, at the extreme plus confirmTicks (a long: above the low), with the plan's stop
+ *                  and target as its broker bracket. It fills only once price has turned confirmTicks off the extreme, so a
+ *                  level that breaks never fills it. It is never moved, only cancelled: at the expiry, when price crosses
+ *                  the invalidation or the plan's stop, when the push leaves the zone (the level broke), on the kill
+ *                  switch and outside the sessions. Its stop is the plan's (the existing rules'); the order class only
+ *                  checks that it lies beyond the push extreme, else refuses: never widened, no stop tunable of its own.
  *   limit          a plain resting limit at the level, only for a read already confirmed before price arrives: the plan
- *                  says what confirmed it (`confirmed`, required).
+ *                  says what confirmed it (`confirmed`, required), and it arms only within limitReachTicks of price.
+ * No market order is ever sent from this path: a trigger at or through the market is refused (wait or miss, never a
+ * chase), and a fill past the plan's stop is left to its bracket stop and counted (fillCheck: filledPastInvalidation).
  * The broker's at-level values confirm (docs/EXPERT-READS.md step 3): a plan may carry flowCondition and flowAgainst, each a list of
  * { field, op, value } over the broker's described at-level values, written by the model. The watcher places only while
  * flowCondition holds and cancels a working order once flowAgainst holds (flowHolds: a plain comparison of the broker's
@@ -39,14 +43,17 @@
  *   authorize(plan, { at, account, root, record })          the authorization record (single use) for a standing plan
  *   pushExtreme(bars, { side, level, zoneTicks, tick, from })   the push's extreme in the level's zone since `from`:
  *                                                           { extreme, bar } or null (no touch yet, or out of the zone)
- *   confirmOrder(auth, { price, tick, params })              the confirm-stop's order: a trailing stop-entry { type,
- *                                                           trailPrice, trailTicks, stop (the plan's), stopTicks }
+ *   confirmOrder(auth, { extreme, tick, params })            the confirm-stop's order: a plain stop { type 'stop',
+ *                                                           stopPrice (extreme + confirmTicks), stopTicks, targetTicks }
+ *   limitOrder(auth, { tick })                               the plain limit's order { type 'limit', limitPrice (the
+ *                                                           level), stopTicks, targetTicks }
  *   placementProblems(auth, order, { now, price, push, tick, account, root, params })   every term matched and every
  *                                                           price rule at the placement ([] when it may go)
  *   chaseProblem({ side, entry, level, tick, params })      a limit or market entry more than K past its cited level
  *   watchStep({ auth, working, bars, price, now, tick, params })   the runner's watcher: { action: 'none' | 'place' |
- *                                                           'cancel', why, order? } (pure; the broker trails the order)
- *   fillCheck({ auth, fill, extreme })                      at a confirm-stop's fill: { flatten, why } (fail closed)
+ *                                                           'cancel', why, order?, push? } (pure; the order is never moved)
+ *   fillCheck({ auth, fill, extreme })                      at an armed fill: { pastInvalidation, why }; counted, never a
+ *                                                           market order (the bracket stop protects the trade)
  */
 
 const PARAMS = require('../tunables').runner().armed; // config/runner.json armed
@@ -107,7 +114,7 @@ const sign = side => (side === 'short' ? -1 : 1);
 const onTick = (x, tick) => Math.round(x / tick) * tick;
 
 /** What refuses arming `plan` now (fail closed: every term must be there and stand). */
-function armProblems(plan, { price, tick, now, params = PARAMS, described = new Set() }) {
+function armProblems(plan, { price, tick, now, params = PARAMS, described = new Set(), flowConfirm = false }) {
   const p = isObj(plan) ? plan : {};
   const out = [];
   if (!['long', 'short'].includes(p.side)) out.push('the side (long or short) is required');
@@ -122,11 +129,18 @@ function armProblems(plan, { price, tick, now, params = PARAMS, described = new 
   const inv = num(p.invalidation);
   if (inv === null) out.push('the invalidation price is required');
   if (num(p.stop) === null) out.push('the stop (the existing stop rules\' price for the plan) is required');
-  // A flow condition needs the broker's described at-level values (none today: docs/EXPERT-READS.md step 4).
+  if (num(p.target) === null) out.push('the target (the plan\'s, for the bracket) is required');
+  // The flow switch (armedEntries.flowConfirm): off (arm B), a plan confirms on price alone and states no flow condition;
+  // on (arm C), it must name one, read from the broker's described at-level values (none today: step 4), so refused.
   const flowLists = [p.flowCondition, p.flowAgainst].filter(x => x !== null && x !== undefined);
-  for (const list of flowLists) {
-    const why = flowListProblem(list, described);
-    if (why) out.push(why);
+  if (!flowConfirm && flowLists.length) out.push('flowConfirm is off: an armed plan confirms on price alone (no flow condition)');
+  if (flowConfirm && (p.flowCondition === null || p.flowCondition === undefined)) out.push('flowConfirm is on: the plan names the flow condition that must hold (flowCondition)');
+  if (flowConfirm) {
+    for (const list of flowLists) {
+      const why = flowListProblem(list, described);
+      if (why) out.push(why);
+    }
+    if (!described.size && !flowLists.length) out.push('at-level flow not available from this broker: flowConfirm on arms nothing until it is');
   }
   if (!(tick > 0) || num(price) === null) out.push('the price now and the tick are needed to arm');
   if (out.length) return out;
@@ -134,6 +148,7 @@ function armProblems(plan, { price, tick, now, params = PARAMS, described = new 
   // The invalidation and the stop lie beyond the level on the losing side (a long at support: below it).
   if (!(s * (level - inv) > 0)) out.push(`the invalidation ${inv} is not beyond the level ${level} on the ${p.side}'s losing side`);
   if (!(s * (level - p.stop) > 0)) out.push(`the stop ${p.stop} is not beyond the level ${level} on the ${p.side}'s losing side`);
+  if (!(s * (p.target - level) > 0)) out.push(`the target ${p.target} is not beyond the level ${level} on the ${p.side}'s winning side`);
   // Price approaches the level from the trade's side and is within reach: not past it, not far away.
   const away = s * (price - level) / tick;
   if (away < -params.zoneTicks) out.push(`price ${price} is already ${Math.round(-away)} ticks through the level ${level}: the reaction is not at the level`);
@@ -150,7 +165,7 @@ function authorize(plan, { at, account, root, record = null }) {
   return {
     id: `${root}:${account}:${Date.parse(at)}`, at, account: String(account), root, record,
     side: plan.side, kind: plan.kind, size: plan.size, level: { name: plan.level.name || null, price: plan.level.price }, stop: plan.stop,
-    invalidation: plan.invalidation, expiresAt: plan.expiresAt, confirmed: plan.confirmed || null,
+    target: plan.target, invalidation: plan.invalidation, expiresAt: plan.expiresAt, confirmed: plan.confirmed || null,
     flowCondition: Array.isArray(plan.flowCondition) ? plan.flowCondition : null, flowAgainst: Array.isArray(plan.flowAgainst) ? plan.flowAgainst : null, used: false,
   };
 }
@@ -176,15 +191,20 @@ function pushExtreme(bars, { side, level, zoneTicks, tick, from }) {
 }
 
 /**
- * The confirm-stop's order at placement: a broker-side TRAILING stop-entry (the coordinator's ruling), its trailPrice
- * confirmTicks beyond price now (the interface's trailPrice: an absolute level), so the broker trails the push's extreme
- * at tick level and fills once price has turned confirmTicks off it; its stop bracket from that trigger to the plan's
- * own stop (the runner moves the bracket to the plan's stop price after the fill, as for any composed entry).
+ * The confirm-stop's order at placement: a PLAIN stop order confirmTicks beyond the push extreme (a long: above the
+ * low), on the tick, with the plan's stop and target as its bracket in whole ticks from that trigger (the interface's
+ * brackets count from the fill; the runner re-anchors the stop to the plan's price after the fill, fillGuard). Never moved.
  */
-function confirmOrder(auth, { price, tick, params = PARAMS }) {
+function confirmOrder(auth, { extreme, tick, params = PARAMS }) {
   const s = sign(auth.side);
-  const trigger = onTick(price + s * params.confirmTicks * tick, tick);
-  return { type: 'trailing_stop', trailPrice: trigger, trailTicks: params.confirmTicks, stop: auth.stop, stopTicks: Math.round(Math.abs(trigger - auth.stop) / tick) };
+  const stopPrice = onTick(extreme + s * params.confirmTicks * tick, tick);
+  return { type: 'stop', stopPrice, stop: auth.stop, stopTicks: Math.round(Math.abs(stopPrice - auth.stop) / tick), targetTicks: Math.round(Math.abs(auth.target - stopPrice) / tick) };
+}
+
+/** The plain limit's order: at the level, the plan's stop and target as its bracket in ticks from the level. */
+function limitOrder(auth, { tick }) {
+  const at = auth.level.price;
+  return { type: 'limit', limitPrice: at, stopTicks: Math.round(Math.abs(at - auth.stop) / tick), targetTicks: Math.round(Math.abs(auth.target - at) / tick) };
 }
 
 /** A limit or market entry more than K ticks past its cited level in the trade's direction (the chase refusal), else null. */
@@ -197,10 +217,12 @@ function chaseProblem({ side, entry, level, tick, params = PARAMS }) {
 
 /**
  * What refuses placing an armed order now (fail closed). The authorization: there, unused, alive, and every term the
- * order carries equal to it (account, contract family, side, size, kind; a limit at the level's price; a confirm-stop's
- * trigger and stop exactly the rule's on the push). The prices now: a confirm-stop's push extreme inside the level's
- * zone, its trigger beyond price, within triggerFromExtremeTicks of the extreme, the plan's stop beyond the extreme; the
- * invalidation not crossed. The gate's market-state checks (position, daily loss, kill switch, window, news) run beside.
+ * order carries equal to it (account, contract family, side, size, kind; the bracket's stop and target ticks; a limit at
+ * the level's price; a confirm-stop's stop price exactly the rule's on the push). The prices now: the invalidation and
+ * the plan's stop not crossed; a limit not through the level (it would fill as a market order); a confirm-stop's push
+ * extreme inside the level's zone, its trigger beyond price (never a stop through the market), within
+ * triggerFromExtremeTicks of the extreme and within the zone plus K of the level (the chase rule for this class), the
+ * plan's stop beyond the extreme. The gate's market-state checks (position, daily loss, kill switch, window, news) run beside.
  */
 function placementProblems(auth, order, { now, price, push = null, tick, account, root, params = PARAMS }) {
   if (!isObj(auth)) return ['no armed authorization for this order: arm it in a cycle first'];
@@ -219,87 +241,111 @@ function placementProblems(auth, order, { now, price, push = null, tick, account
   const s = sign(auth.side);
   const inv = num(auth.invalidation);
   if (inv !== null && s * (price - inv) <= 0) out.push(`price ${price} has crossed the invalidation ${inv}: the plan is void`);
+  // Price beyond the plan's stop voids the plan.
+  if (s * (price - auth.stop) <= 0) out.push(`price ${price} is beyond the plan's stop ${auth.stop}: the plan is void`);
+  const bracket = want => {
+    if (o.stopTicks !== want.stopTicks) out.push(`the stop bracket ${o.stopTicks} ticks is not the plan's ${want.stopTicks} (its stop ${auth.stop})`);
+    if (o.targetTicks !== want.targetTicks) out.push(`the target bracket ${o.targetTicks} ticks is not the plan's ${want.targetTicks} (its target ${auth.target})`);
+  };
   if (auth.kind === 'limit') {
+    if (o.type !== 'limit') out.push(`a plain armed limit is a limit order, not ${JSON.stringify(o.type)}`);
     if (num(o.limitPrice) === null || Math.abs(o.limitPrice - auth.level.price) > tick / 2) out.push(`a limit rests at the level ${auth.level.price}, not ${o.limitPrice}`);
+    // Price through the level: the limit would fill at once, a market order in effect (never from this path).
+    if (s * (price - auth.level.price) < 0) out.push(`price ${price} is through the level ${auth.level.price}: a limit there would fill as a market order`);
+    bracket(limitOrder(auth, { tick }));
     return out;
   }
   if (!push) return [...out, 'no push extreme inside the level\'s zone yet: nothing to confirm'];
   if (Math.abs(push.extreme - auth.level.price) > params.zoneTicks * tick + 1e-9) out.push(`the push extreme ${push.extreme} is outside the level's zone (${params.zoneTicks} ticks of ${auth.level.price}): the reaction is not at the level`);
-  // Price beyond the plan's stop voids the plan (its invalidation includes the stop's price).
-  if (s * (price - auth.stop) <= 0) out.push(`price ${price} is beyond the plan's stop ${auth.stop}: the plan is void`);
   // The plan's stop (the existing rules', never moved here) must lie beyond the push extreme, or the plan can't be placed.
   if (!(s * (push.extreme - auth.stop) > 0)) out.push(`the plan's stop ${auth.stop} is not beyond the push extreme ${push.extreme}: the reaction went past the stop's level; refused, never widened`);
-  if (o.type !== 'trailing_stop') out.push(`the confirming entry is a trailing stop, not ${JSON.stringify(o.type)}`);
-  const trail = num(o.trailPrice) === null ? null : Math.round(s * (o.trailPrice - price) / tick);
-  if (trail !== params.confirmTicks) out.push(`its trail ${trail === null ? 'is missing' : `is ${trail} ticks`}, not the authorized confirmTicks ${params.confirmTicks}`);
+  if (o.type !== 'stop') out.push(`the confirming entry is a plain stop order, not ${JSON.stringify(o.type)}`);
+  const want = confirmOrder(auth, { extreme: push.extreme, tick, params });
+  if (num(o.stopPrice) === null || Math.abs(o.stopPrice - want.stopPrice) > tick / 2) out.push(`its trigger ${o.stopPrice} is not the push extreme ${push.extreme} plus confirmTicks ${params.confirmTicks} (${want.stopPrice})`);
   else {
-    const want = confirmOrder(auth, { price, tick, params });
-    if (!(Number.isInteger(o.stopTicks) && o.stopTicks === want.stopTicks)) out.push(`the stop bracket ${o.stopTicks} ticks is not the plan's ${want.stopTicks} (its stop ${auth.stop} from the trigger ${want.trailPrice})`);
-    const fromExtreme = s * (want.trailPrice - push.extreme) / tick;
-    if (fromExtreme > params.triggerFromExtremeTicks + 1e-9) out.push(`the trigger is ${Math.round(fromExtreme)} ticks from the push extreme, over ${params.triggerFromExtremeTicks}: price has already left the reaction; too late to be accurate`);
+    // Never a stop at or through the market: it would fill at once (a market order); wait, or miss.
+    if (!(s * (o.stopPrice - price) > 0)) out.push(`its trigger ${o.stopPrice} is not beyond price ${price}: price already turned past it; a stop there would fill as a market order`);
+    const fromExtreme = s * (o.stopPrice - push.extreme) / tick;
+    if (fromExtreme > params.triggerFromExtremeTicks + 1e-9) out.push(`the trigger is ${Math.round(fromExtreme)} ticks from the push extreme, over ${params.triggerFromExtremeTicks}: too late to be accurate`);
     // The chase rule's own bound for this class: the trigger past the level by no more than its zone plus K.
-    const pastLevel = s * (want.trailPrice - auth.level.price) / tick;
+    const pastLevel = s * (o.stopPrice - auth.level.price) / tick;
     if (pastLevel > params.zoneTicks + params.chaseTicks + 1e-9) out.push(`chase: the trigger is ${Math.round(pastLevel)} ticks past the level ${auth.level.price}, over its zone plus K (${params.zoneTicks + params.chaseTicks})`);
   }
+  bracket(want);
   return out;
 }
 
 /**
- * The watcher's step on each closed 1m bar (live: each quote) for a live confirm-stop authorization: place the trailing
- * stop-entry once the push is in the level's zone and every placement rule stands; cancel the working one when the plan
- * expired, price crossed its invalidation or its stop, or the push left the zone. The broker trails it; code never moves it.
+ * The watcher's step on each pass (closed 1m bars) for a live or working armed plan. Not placed: a limit goes at once
+ * while every placement rule stands; a confirm-stop goes once the push is in the level's zone and every placement rule
+ * stands (its trigger beyond price; price already past it: wait). Working: cancelled when the plan expired, price
+ * crossed its invalidation or its stop, the push left the zone (a confirm-stop: the level broke), or flowAgainst holds;
+ * otherwise left alone: the order is never moved.
  */
 function watchStep({ auth, working = null, bars = [], price, now, tick, params = PARAMS, flow = { values: {}, described: new Set() } }) {
   const none = why => ({ action: 'none', why });
-  if (!isObj(auth) || auth.kind !== 'confirm-stop') return none('no confirm-stop plan armed');
-  if (!(Date.parse(auth.expiresAt) > now.getTime())) return working ? { action: 'cancel', why: `expired at ${auth.expiresAt}` } : none(`expired at ${auth.expiresAt}`);
+  const end = why => (working ? { action: 'cancel', why } : { action: 'void', why });
+  if (!isObj(auth) || !KINDS.includes(auth.kind)) return none('no armed plan');
+  if (!(Date.parse(auth.expiresAt) > now.getTime())) return end(`expired at ${auth.expiresAt}`);
   const s = sign(auth.side);
   const voidBy = num(price) === null ? null : s * (price - auth.invalidation) <= 0 ? `price ${price} crossed the invalidation ${auth.invalidation}` : s * (price - auth.stop) <= 0 ? `price ${price} crossed the plan's stop ${auth.stop}` : null;
-  if (voidBy) return working ? { action: 'cancel', why: voidBy } : none(voidBy);
-  const push = pushExtreme(bars, { side: auth.side, level: auth.level.price, zoneTicks: params.zoneTicks, tick, from: Date.parse(auth.at) });
-  if (!push) return working ? { action: 'cancel', why: 'the push left the level\'s zone (the level broke): no reaction to confirm' } : none('no push extreme in the zone yet');
-  // The plan's conditions on the broker's values: cancel a working order once flowAgainst holds; place only while flowCondition holds.
+  if (voidBy) return end(voidBy);
   if (working && auth.flowAgainst && flowHolds(auth.flowAgainst, flow.values, flow.described)) return { action: 'cancel', why: 'the plan\'s flowAgainst holds' };
-  if (working) return none('the trailing stop-entry is working (the broker trails it)');
+  if (auth.kind === 'limit') {
+    if (working) return none('the limit rests at the level (never moved)');
+    if (!flowHolds(auth.flowCondition, flow.values, flow.described)) return none('the plan\'s flowCondition does not hold');
+    const want = limitOrder(auth, { tick });
+    const order = { side: auth.side, size: auth.size, kind: 'limit', ...want };
+    const problems = placementProblems({ ...auth, used: false }, order, { now, price, tick, account: auth.account, root: auth.root, params });
+    return problems.length ? none(problems[0]) : { action: 'place', why: `a limit at the level ${auth.level.price}`, order };
+  }
+  // The level broke: a bar since the arm traded beyond the zone on the losing side.
+  const zone = params.zoneTicks * tick;
+  const broke = (Array.isArray(bars) ? bars : []).some(b => isObj(b) && Date.parse(b.t) >= Date.parse(auth.at) && (s > 0 ? num(b.l) !== null && b.l < auth.level.price - zone - 1e-9 : num(b.h) !== null && b.h > auth.level.price + zone + 1e-9));
+  const push = pushExtreme(bars, { side: auth.side, level: auth.level.price, zoneTicks: params.zoneTicks, tick, from: Date.parse(auth.at) });
+  if (broke) return end('the push left the level\'s zone (the level broke): no reaction to confirm');
+  if (!push) return none('no push extreme in the zone yet');
+  if (working) return none('the stop-entry is working (never moved)');
   if (!flowHolds(auth.flowCondition, flow.values, flow.described)) return none('the plan\'s flowCondition does not hold');
-  const want = confirmOrder(auth, { price, tick, params });
-  const order = { side: auth.side, size: auth.size, kind: 'confirm-stop', type: want.type, trailPrice: want.trailPrice, stopTicks: want.stopTicks };
+  const want = confirmOrder(auth, { extreme: push.extreme, tick, params });
+  const order = { side: auth.side, size: auth.size, kind: 'confirm-stop', type: want.type, stopPrice: want.stopPrice, stopTicks: want.stopTicks, targetTicks: want.targetTicks };
   const problems = placementProblems({ ...auth, used: false }, order, { now, price, push, tick, account: auth.account, root: auth.root, params });
   if (problems.length) return none(problems[0]);
-  return { action: 'place', why: `the push made ${push.extreme} in the zone: a trailing stop-entry ${params.confirmTicks} ticks off price`, order };
+  return { action: 'place', why: `the push made ${push.extreme} in the zone: a stop-entry ${params.confirmTicks} ticks off it at ${want.stopPrice}`, order, push };
 }
 
 /**
- * At the fill of a confirm-stop (fail closed): when the push's final extreme reached the plan's stop or beyond (the trail
- * outran the watcher's resolution), or the fill itself is beyond the stop, the runner closes the position at once; the
- * entry-accuracy report counts it "filled past invalidation". { flatten, why }.
+ * At an armed fill: filled past invalidation when the fill is at or beyond the plan's stop, or the push's final extreme
+ * reached it before the turn. Counted (the scorecard's filledPastInvalidation), never closed at market: the bracket stop
+ * protects the trade (the owner's ruling: no market order from this path). { pastInvalidation, why }.
  */
 function fillCheck({ auth, fill, extreme }) {
   const s = sign(auth.side);
-  if (num(fill) !== null && s * (fill - auth.stop) <= 0) return { flatten: true, why: `filled at ${fill}, beyond the plan's stop ${auth.stop}` };
-  if (num(extreme) !== null && s * (extreme - auth.stop) <= 0) return { flatten: true, why: `the push's extreme ${extreme} reached the plan's stop ${auth.stop} before the turn: filled past invalidation` };
-  return { flatten: false, why: null };
+  if (num(fill) !== null && s * (fill - auth.stop) <= 0) return { pastInvalidation: true, why: `filled at ${fill}, beyond the plan's stop ${auth.stop}` };
+  if (num(extreme) !== null && s * (extreme - auth.stop) <= 0) return { pastInvalidation: true, why: `the push's extreme ${extreme} reached the plan's stop ${auth.stop} before the turn` };
+  return { pastInvalidation: false, why: null };
 }
 
 /**
  * The authorization a composed arm order stands for (the gateway calls it once the gate let the order through): its kind
- * from the customTag, the level its record cites, the record's stop and size, the invalidation (the record's stop: price
+ * from the customTag, the level its record cites, the record's stop, target and size, the invalidation (the record's stop: price
  * beyond it voids the plan), an expiry maxExpiryMin away, and the confirmation it states ("confirmed: ..." in the
  * rationale, for a plain limit). { auth } or { problems } (armProblems). Pure but for the record it is given.
  */
-function armFromOrder({ args, record, now, price, tick, account, root, params = PARAMS }) {
+function armFromOrder({ args, record, now, price, tick, account, root, params = PARAMS, flowConfirm = false }) {
   const kind = String(args.customTag || '').startsWith(ARM_TAG) ? String(args.customTag).slice(ARM_TAG.length) : null;
   const level = record ? require('./cited-level').citedLevel(record) : null;
   const stop = record && isObj(record.plan) && isObj(record.plan.stop) ? num(record.plan.stop.price) : null;
+  const target = record && isObj(record.plan) && isObj(record.plan.target) ? num(record.plan.target.price) : null;
   const confirmed = /\bconfirmed:\s*(.+)$/i.exec(String(args.rationale || ''));
   const plan = {
     side: { buy: 'long', sell: 'short' }[String(args.side || '').toLowerCase()] || null, kind, level: level ? { name: level.source, price: level.price } : null,
-    size: Number(args.size), stop, invalidation: stop, expiresAt: new Date(now.getTime() + params.maxExpiryMin * 60000).toISOString(),
+    size: Number(args.size), stop, target, invalidation: stop, expiresAt: new Date(now.getTime() + params.maxExpiryMin * 60000).toISOString(),
     confirmed: confirmed ? confirmed[1].trim() : null, flowCondition: args.flowCondition ?? null, flowAgainst: args.flowAgainst ?? null,
   };
-  const problems = armProblems(plan, { price, tick, now, params });
+  const problems = armProblems(plan, { price, tick, now, params, flowConfirm });
   if (problems.length) return { problems };
   return { auth: authorize(plan, { at: now.toISOString(), account, root, record: record ? record.id : null }) };
 }
 
-module.exports = { PARAMS, KINDS, OPS, flowHolds, flowListProblem, ARM_TAG, ARMED_RE, SATISFIED_AT_ARM, armFromOrder, watchStep, fillCheck, armProblems, authorize, pushExtreme, confirmOrder, placementProblems, chaseProblem };
+module.exports = { PARAMS, KINDS, OPS, flowHolds, flowListProblem, ARM_TAG, ARMED_RE, SATISFIED_AT_ARM, armFromOrder, watchStep, fillCheck, armProblems, authorize, pushExtreme, confirmOrder, limitOrder, placementProblems, chaseProblem };

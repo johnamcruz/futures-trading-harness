@@ -13,7 +13,7 @@ const MIN = 60000;
 const now = new Date(T0);
 const tick = 0.25;
 const params = { chaseTicks: 8, zoneTicks: 8, maxDistanceTicks: 80, maxExpiryMin: 30, confirmTicks: 4, limitReachTicks: 8, triggerFromExtremeTicks: 8 };
-const plan = (o = {}) => ({ side: 'long', kind: 'confirm-stop', level: { name: 'opening range low', price: 21490 }, size: 3, stop: 21485, invalidation: 21484, expiresAt: new Date(T0 + 20 * MIN).toISOString(), confirmed: null, flowCondition: null, flowAgainst: null, ...o });
+const plan = (o = {}) => ({ side: 'long', kind: 'confirm-stop', level: { name: 'opening range low', price: 21490 }, size: 3, stop: 21485, target: 21510, invalidation: 21484, expiresAt: new Date(T0 + 20 * MIN).toISOString(), confirmed: null, flowCondition: null, flowAgainst: null, ...o });
 const bars = ranges => ranges.map(([l, h], i) => ({ t: new Date(T0 + i * MIN).toISOString(), o: h, h, l, c: l }));
 
 test('armed entry: a plan is armed only whole, before price arrives, within reach of its level', () => {
@@ -28,9 +28,14 @@ test('armed entry: a plan is armed only whole, before price arrives, within reac
   assert.match(p({ invalidation: 21492 }), /the invalidation 21492 is not beyond the level 21490 on the long's losing side/);
   assert.match(p({ stop: null }), /the stop \(the existing stop rules' price for the plan\) is required/);
   assert.match(p({ stop: 21491 }), /the stop 21491 is not beyond the level/);
-  // Order flow: no broker describes at-level values today: a plan with a flow condition is refused, said why.
-  assert.match(p({ flowCondition: [{ field: 'level.absorbed', op: '>', value: 0 }] }), /at-level flow not available from this broker/);
-  assert.match(p({ flowAgainst: [{ field: 'level.absorbed', op: '<', value: 0 }] }), /at-level flow not available from this broker/);
+  assert.match(p({ target: null }), /the target \(the plan's, for the bracket\) is required/);
+  assert.match(p({ target: 21489 }), /the target 21489 is not beyond the level 21490 on the long's winning side/);
+  // The flow switch. Off (arm B): price confirms alone, a plan stating a flow condition is refused.
+  assert.match(p({ flowCondition: [{ field: 'level.absorbed', op: '>', value: 0 }] }), /flowConfirm is off: an armed plan confirms on price alone/);
+  assert.match(p({ flowAgainst: [{ field: 'level.absorbed', op: '<', value: 0 }] }), /flowConfirm is off/);
+  // On (arm C): the plan must name its condition, and no broker describes at-level values today: nothing arms.
+  assert.match(p({}, { flowConfirm: true }), /flowConfirm is on: the plan names the flow condition.*at-level flow not available from this broker/);
+  assert.match(p({ flowCondition: [{ field: 'level.absorbed', op: '>', value: 0 }] }, { flowConfirm: true }), /at-level flow not available from this broker/);
   assert.match(p({ kind: 'market' }), /the kind is one of confirm-stop, limit/);
   // A plain limit needs what confirmed its read before arrival.
   assert.match(p({ kind: 'limit' }), /a plain limit at the level needs the read that confirmed it/);
@@ -42,12 +47,12 @@ test('armed entry: a plan is armed only whole, before price arrives, within reac
   assert.deepStrictEqual(A.armProblems(plan(), { price: 21488, tick, now, params }), [], '8 ticks through is still at the level');
   assert.match(p({}, { price: 21510.25 }), /81 ticks from the level 21490, over 80/);
   // A short mirrors it.
-  assert.deepStrictEqual(A.armProblems(plan({ side: 'short', stop: 21495, invalidation: 21496 }), { price: 21484, tick, now, params }), []);
+  assert.deepStrictEqual(A.armProblems(plan({ side: 'short', stop: 21495, target: 21470, invalidation: 21496 }), { price: 21484, tick, now, params }), []);
 });
 
 test('armed entry: the authorization binds every term, single use', () => {
   const a = A.authorize(plan(), { at: new Date(T0).toISOString(), account: 7, root: 'MNQ', record: 'r1' });
-  assert.deepStrictEqual([a.account, a.root, a.side, a.kind, a.size, a.level.price, a.stop, a.invalidation, a.record, a.used, a.flowCondition, a.flowAgainst], ['7', 'MNQ', 'long', 'confirm-stop', 3, 21490, 21485, 21484, 'r1', false, null, null]);
+  assert.deepStrictEqual([a.account, a.root, a.side, a.kind, a.size, a.level.price, a.stop, a.target, a.invalidation, a.record, a.used, a.flowCondition, a.flowAgainst, a.expiresAt], ['7', 'MNQ', 'long', 'confirm-stop', 3, 21490, 21485, 21510, 21484, 'r1', false, null, null, new Date(T0 + 20 * MIN).toISOString()]);
 });
 
 test('armed entry: the push extreme is the lowest low since the zone was reached, and only inside the zone', () => {
@@ -72,76 +77,122 @@ test('armed entry: the chase refusal measures a limit or market entry from its c
   assert.strictEqual(A.chaseProblem({ side: 'long', entry: 21600, level: null, tick, params }), null, 'no level cited: not this rule');
 });
 
-test('armed entry: the confirming entry is a broker trailing stop confirmTicks off price; its bracket to the plan\'s stop', () => {
-  assert.deepStrictEqual(A.confirmOrder(plan(), { price: 21489.5, tick, params }), { type: 'trailing_stop', trailPrice: 21490.5, trailTicks: 4, stop: 21485, stopTicks: 22 });
-  assert.deepStrictEqual(A.confirmOrder(plan({ side: 'short', stop: 21495 }), { price: 21490.5, tick, params }), { type: 'trailing_stop', trailPrice: 21489.5, trailTicks: 4, stop: 21495, stopTicks: 22 });
+
+test('armed entry: the confirming entry is a PLAIN stop order confirmTicks off the push extreme (never trailing); the plan\'s stop and target its bracket', () => {
+  const auth = A.authorize(plan(), { at: new Date(T0).toISOString(), account: 7, root: 'MNQ' });
+  assert.deepStrictEqual(A.confirmOrder(auth, { extreme: 21489, tick, params }), { type: 'stop', stopPrice: 21490, stop: 21485, stopTicks: 20, targetTicks: 80 });
+  const short = A.authorize(plan({ side: 'short', stop: 21495, target: 21470, invalidation: 21496 }), { at: new Date(T0).toISOString(), account: 7, root: 'MNQ' });
+  assert.deepStrictEqual(A.confirmOrder(short, { extreme: 21491, tick, params }), { type: 'stop', stopPrice: 21490, stop: 21495, stopTicks: 20, targetTicks: 80 });
+  assert.deepStrictEqual(A.limitOrder(auth, { tick }), { type: 'limit', limitPrice: 21490, stopTicks: 20, targetTicks: 80 });
+  // Nothing in the module sends or names a trailing stop or a market order.
+  const src = require('fs').readFileSync(require.resolve('../../scripts/lib/trading/armed-entry'), 'utf8') + require('fs').readFileSync(require.resolve('../../scripts/lib/trading/armed-runner'), 'utf8');
+  assert.doesNotMatch(src, /type: 'trailing_stop'|trailPrice|type: 'market'|closePosition/);
 });
 
-test('armed entry: a placement goes only on its authorization, every term equal, and every price rule now', () => {
-  const auth = A.authorize(plan(), { at: new Date(T0).toISOString(), account: 7, root: 'MNQ' });
-  const push = { extreme: 21489, bar: { h: 21494, l: 21489 } };
-  const order = { side: 'long', size: 3, kind: 'confirm-stop', type: 'trailing_stop', trailPrice: 21490.5, stopTicks: 22 };
-  const ctx = { now: new Date(T0 + 5 * MIN), price: 21489.5, push, tick, account: 7, root: 'MNQ', params };
-  assert.deepStrictEqual(A.placementProblems(auth, order, ctx), []);
-  const p = (a, o, c = {}) => A.placementProblems(a, o, { ...ctx, ...c }).join(' | ');
-  assert.match(p(null, order), /no armed authorization/);
-  assert.match(p({ ...auth, used: true }, order), /already used/);
-  assert.match(p(auth, order, { now: new Date(T0 + 21 * MIN) }), /expired/);
-  assert.match(p(auth, { ...order, size: 4 }), /the size 4 is not the authorization's 3/);
-  assert.match(p(auth, { ...order, side: 'short' }), /the side/);
-  assert.match(p(auth, order, { account: 8 }), /the account "8"/);
-  assert.match(p(auth, order, { root: 'MES' }), /the contract family/);
-  assert.match(p(auth, { ...order, kind: 'limit' }), /the kind "limit" is not the authorization's "confirm-stop"/);
-  assert.match(p(auth, order, { price: null }), /the price now and the tick are needed to place it/);
-  assert.match(p(auth, order, { tick: 0 }), /the price now and the tick are needed to place it/);
-  // The trail is the authorized confirmTicks exactly; the type a trailing stop; the bracket the plan's stop.
-  assert.match(p(auth, { ...order, trailPrice: 21491 }), /its trail is 6 ticks, not the authorized confirmTicks 4/);
-  assert.match(p(auth, { ...order, trailPrice: undefined }), /its trail is missing/);
-  assert.match(p(auth, { ...order, type: 'stop' }), /the confirming entry is a trailing stop, not "stop"/);
-  assert.match(p(auth, { ...order, stopTicks: 15 }), /the stop bracket 15 ticks is not the plan's 22/);
-  // Price beyond the invalidation or the plan's stop: void.
-  assert.match(p(auth, order, { price: 21484 }), /crossed the invalidation 21484/);
-  assert.match(p(auth, { ...order, trailPrice: 21485.5, stopTicks: 2 }, { price: 21484.5 }), /beyond the plan's stop 21485: the plan is void/);
-  // No push in the zone, or out of it: nothing to confirm; the trigger too far from the extreme (price left the reaction).
-  assert.match(p(auth, order, { push: null }), /no push extreme inside the level's zone yet/);
-  assert.match(p(auth, order, { push: { extreme: 21487.5, bar: { h: 21494, l: 21487.5 } } }), /outside the level's zone/);
-  assert.match(p(auth, { ...order, trailPrice: 21492, stopTicks: 28 }, { price: 21491 }), /the trigger is 12 ticks from the push extreme, over 8: price has already left the reaction/);
-  // The chase bound of this class: the trigger past the level by no more than its zone plus K (here reachable only with a
-  // looser trigger bound: within K of an extreme inside the zone it never is).
-  const wideParams = { ...params, triggerFromExtremeTicks: 40 };
-  assert.match(A.placementProblems(auth, { ...order, trailPrice: 21498, stopTicks: 52 }, { ...ctx, price: 21497, push: { extreme: 21492 }, params: wideParams }).join(), /chase: the trigger is 32 ticks past the level 21490, over its zone plus K \(16\)/);
-  // The plan's stop must lie beyond the push extreme: refused, never widened.
-  const tight = A.authorize(plan({ stop: 21489.5 }), { at: new Date(T0).toISOString(), account: 7, root: 'MNQ' });
-  assert.match(A.placementProblems(tight, { ...order, stopTicks: 4 }, { ...ctx, price: 21490 }).join(), /the plan's stop 21489.5 is not beyond the push extreme 21489: the reaction went past the stop's level; refused, never widened/);
-  // A plain limit: at the level exactly.
-  const lim = A.authorize(plan({ kind: 'limit', confirmed: 'absorbed on the first touch' }), { at: new Date(T0).toISOString(), account: 7, root: 'MNQ' });
-  assert.deepStrictEqual(A.placementProblems(lim, { side: 'long', size: 3, kind: 'limit', limitPrice: 21490 }, { ...ctx, price: 21492 }), []);
-  assert.match(A.placementProblems(lim, { side: 'long', size: 3, kind: 'limit', limitPrice: 21491 }, { ...ctx, price: 21492 }).join(), /a limit rests at the level 21490/);
+// The placement: the order the watcher builds on a push to 21489 (trigger 21490), price 21489.5 now.
+const AUTH = () => A.authorize(plan(), { at: new Date(T0).toISOString(), account: 7, root: 'MNQ' });
+const PUSH = { extreme: 21489 };
+const ORDER = { side: 'long', size: 3, kind: 'confirm-stop', type: 'stop', stopPrice: 21490, stopTicks: 20, targetTicks: 80 };
+const CTX = { now: new Date(T0 + 2 * MIN), price: 21489.5, push: PUSH, tick, account: 7, root: 'MNQ', params };
+const place = (o = {}, ctx = {}, auth = AUTH()) => A.placementProblems(auth, { ...ORDER, ...o }, { ...CTX, ...ctx });
+
+test('armed placement: every term equal to its authorization, else refused (each term alone)', () => {
+  assert.deepStrictEqual(place(), []);
+  const rows = [
+    [{ side: 'short' }, {}, /the side "short" is not the authorization's "long"/],
+    [{ size: 4 }, {}, /the size 4 is not the authorization's 3/],
+    [{ kind: 'limit' }, {}, /the kind "limit" is not the authorization's "confirm-stop"/],
+    [{}, { account: 8 }, /the account "8" is not the authorization's "7"/],
+    [{}, { root: 'MES' }, /the contract family "MES" is not the authorization's "MNQ"/],
+    [{ type: 'trailing_stop' }, {}, /a plain stop order, not "trailing_stop"/],
+    [{ type: 'market' }, {}, /a plain stop order, not "market"/],
+    [{ stopPrice: 21490.25 }, {}, /its trigger 21490.25 is not the push extreme 21489 plus confirmTicks 4 \(21490\)/],
+    [{ stopPrice: null }, {}, /its trigger null is not/],
+    [{ stopTicks: 24 }, {}, /the stop bracket 24 ticks is not the plan's 20/],
+    [{ stopTicks: null }, {}, /the stop bracket null ticks/],
+    [{ targetTicks: 79 }, {}, /the target bracket 79 ticks is not the plan's 80/],
+    [{ targetTicks: undefined }, {}, /the target bracket undefined ticks/],
+  ];
+  for (const [o, ctx, re] of rows) assert.match(place(o, ctx).join(' | '), re, JSON.stringify([o, ctx]));
 });
 
-test('armed entry: the watcher places the trailing stop-entry at the push and cancels it when the plan dies; the broker trails it', () => {
-  const auth = A.authorize(plan(), { at: new Date(T0).toISOString(), account: 7, root: 'MNQ' });
-  const step = (b, o = {}) => A.watchStep({ auth, bars: bars(b), price: 21489.5, now: new Date(T0 + 5 * MIN), tick, params, ...o });
-  assert.strictEqual(step([[21500, 21505]]).action, 'none', 'not in the zone yet');
-  const placed = step([[21500, 21505], [21489, 21494]]);
-  assert.deepStrictEqual([placed.action, placed.order.type, placed.order.trailPrice, placed.order.stopTicks, placed.order.size], ['place', 'trailing_stop', 21490.5, 22, 3]);
-  // Working: never moved by code.
-  assert.strictEqual(step([[21500, 21505], [21489, 21494], [21488.75, 21492]], { working: { id: 9 } }).action, 'none');
-  // Cancelled: the push broke the zone, the plan expired, price crossed the invalidation or the plan's stop.
-  assert.strictEqual(step([[21500, 21505], [21487.5, 21494]], { working: { id: 9 }, price: 21488 }).action, 'cancel');
-  assert.match(step([[21500, 21505]], { working: { id: 9 }, now: new Date(T0 + 21 * MIN) }).why, /expired/);
-  assert.match(step([[21500, 21505]], { working: { id: 9 }, price: 21484 }).why, /crossed the invalidation/);
-  assert.match(A.watchStep({ auth: { ...auth, invalidation: 21480 }, working: { id: 9 }, bars: [], price: 21485, now: new Date(T0 + MIN), tick, params }).why, /crossed the plan's stop 21485/);
-  // A plain limit is placed in its cycle, never by the watcher.
-  assert.strictEqual(A.watchStep({ auth: { ...auth, kind: 'limit' }, bars: [], price: 21495, now: new Date(T0), tick, params }).action, 'none');
+test('armed placement: the authorization used, expired or missing is refused', () => {
+  assert.match(place({}, {}, { ...AUTH(), used: true }).join(), /already used \(single use\)/);
+  assert.match(place({}, { now: new Date(T0 + 20 * MIN) }).join(), /expired at/);
+  assert.deepStrictEqual(A.placementProblems(null, ORDER, CTX), ['no armed authorization for this order: arm it in a cycle first']);
 });
 
-test('armed entry: at the fill, the push past the plan\'s stop (the trail outran the watcher) or a fill beyond it: flatten at once', () => {
-  const auth = A.authorize(plan(), { at: new Date(T0).toISOString(), account: 7, root: 'MNQ' });
-  assert.deepStrictEqual(A.fillCheck({ auth, fill: 21490, extreme: 21489 }), { flatten: false, why: null });
-  assert.match(A.fillCheck({ auth, fill: 21486, extreme: 21485 }).why, /reached the plan's stop 21485 before the turn: filled past invalidation/);
-  assert.strictEqual(A.fillCheck({ auth, fill: 21484.75, extreme: 21486 }).flatten, true);
-  assert.strictEqual(A.fillCheck({ auth: { ...auth, side: 'short', stop: 21495 }, fill: 21490, extreme: 21495.25 }).flatten, true);
+test('armed placement: every price rule now (invalidation, the plan\'s stop, the zone, beyond price, from the extreme, the chase bound), each alone', () => {
+  // The invalidation crossed (price at 21484), and the plan's stop crossed (a plan whose invalidation is lower).
+  assert.match(place({}, { price: 21484 }).join(), /crossed the invalidation 21484: the plan is void/);
+  assert.match(A.placementProblems({ ...AUTH(), invalidation: 21480 }, ORDER, { ...CTX, price: 21485 }).join(), /beyond the plan's stop 21485: the plan is void/);
+  // The push outside the zone (more than 8 ticks from the level).
+  assert.match(place({ stopPrice: 21488 }, { push: { extreme: 21487 }, price: 21487.5 }).join(), /outside the level's zone/);
+  // No push yet.
+  assert.match(place({}, { push: null }).join(), /no push extreme inside the level's zone yet/);
+  // The plan's stop not beyond the push extreme: refused, never widened.
+  assert.match(A.placementProblems({ ...AUTH(), stop: 21489, invalidation: 21488 }, { ...ORDER, stopTicks: 4 }, { ...CTX }).join(), /the plan's stop 21489 is not beyond the push extreme 21489.*never widened/);
+  // The trigger at or through price: price already turned past it; never a stop through the market.
+  assert.match(place({}, { price: 21490 }).join(), /its trigger 21490 is not beyond price 21490.*would fill as a market order/);
+  assert.match(place({}, { price: 21491 }).join(), /not beyond price 21491/);
+  // From the extreme over triggerFromExtremeTicks, and past the level over zone + K: params that make each bind alone.
+  const far = { ...params, confirmTicks: 9 };
+  assert.match(A.placementProblems(AUTH(), { ...ORDER, stopPrice: 21491.25, stopTicks: 25, targetTicks: 75 }, { ...CTX, params: far }).join(), /9 ticks from the push extreme, over 8/);
+  const chase = { ...params, chaseTicks: 1, zoneTicks: 2 };
+  assert.match(A.placementProblems(AUTH(), { ...ORDER, stopPrice: 21491, stopTicks: 24, targetTicks: 76 }, { ...CTX, price: 21490, push: { extreme: 21489.5 }, params: { ...chase, confirmTicks: 6 } }).join(), /chase: the trigger is 4 ticks past the level 21490, over its zone plus K \(3\)/);
+  // A short mirrors it.
+  const s = A.authorize(plan({ side: 'short', stop: 21495, target: 21470, invalidation: 21496 }), { at: new Date(T0).toISOString(), account: 7, root: 'MNQ' });
+  assert.deepStrictEqual(A.placementProblems(s, { side: 'short', size: 3, kind: 'confirm-stop', type: 'stop', stopPrice: 21490, stopTicks: 20, targetTicks: 80 }, { ...CTX, price: 21490.5, push: { extreme: 21491 } }), []);
+  assert.match(A.placementProblems(s, { side: 'short', size: 3, kind: 'confirm-stop', type: 'stop', stopPrice: 21490, stopTicks: 20, targetTicks: 80 }, { ...CTX, price: 21490, push: { extreme: 21491 } }).join(), /not beyond price/);
+});
+
+test('armed placement, a plain limit: at the level exactly, never through it, its bracket the plan\'s', () => {
+  const auth = A.authorize(plan({ kind: 'limit', confirmed: 'absorbed on the 10:05 touch' }), { at: new Date(T0).toISOString(), account: 7, root: 'MNQ' });
+  const L = { side: 'long', size: 3, kind: 'limit', type: 'limit', limitPrice: 21490, stopTicks: 20, targetTicks: 80 };
+  const at = (o = {}, ctx = {}) => A.placementProblems(auth, { ...L, ...o }, { ...CTX, price: 21491, push: null, ...ctx });
+  assert.deepStrictEqual(at(), []);
+  assert.match(at({ limitPrice: 21490.25 }).join(), /a limit rests at the level 21490, not 21490.25/);
+  assert.match(at({ type: 'stop' }).join(), /a plain armed limit is a limit order, not "stop"/);
+  assert.match(at({}, { price: 21489.75 }).join(), /through the level 21490: a limit there would fill as a market order/);
+  assert.match(at({ stopTicks: 21 }).join(), /the stop bracket 21 ticks/);
+  assert.match(at({ targetTicks: 81 }).join(), /the target bracket 81 ticks/);
+});
+
+test('armed watcher: nothing before the push; places once at the push in the zone; never moves it; each cancel', () => {
+  const auth = AUTH();
+  const b = ranges => bars(ranges).map(x => ({ ...x, c: x.l + 0.5 }));
+  const at = (ranges, minute, o = {}) => A.watchStep({ auth, working: o.working || null, bars: b(ranges), price: o.price ?? b(ranges)[ranges.length - 1].c, now: new Date(T0 + minute * MIN), tick, params });
+  // Nothing before the push reaches the zone (21492).
+  assert.strictEqual(at([[21500, 21505]], 1).action, 'none');
+  // The push: 21489 low; trigger 21490, price 21489.5: placed, the push it read returned.
+  const placed = at([[21500, 21505], [21489, 21494]], 2);
+  assert.deepStrictEqual([placed.action, placed.order.type, placed.order.stopPrice, placed.order.stopTicks, placed.order.targetTicks, placed.push.extreme], ['place', 'stop', 21490, 20, 80, 21489]);
+  // Working: a new low in the zone never moves it (none, not a replace).
+  assert.deepStrictEqual([at([[21500, 21505], [21489, 21494], [21488.5, 21490]], 3, { working: { id: 9 } }).action], ['none']);
+  // Price already turned past the trigger in the bar (close 21491 > 21490): wait, never a stop through the market.
+  assert.match(at([[21500, 21505], [21489, 21494]], 2, { price: 21491 }).why, /not beyond price/);
+  // Cancels while working: the zone broke, the plan's stop crossed, the invalidation crossed, expiry.
+  assert.match(at([[21500, 21505], [21487.5, 21494]], 2, { working: { id: 9 }, price: 21488 }).why, /the push left the level's zone/);
+  assert.strictEqual(at([[21500, 21505], [21487.5, 21494]], 2, { working: { id: 9 }, price: 21488 }).action, 'cancel');
+  assert.deepStrictEqual(Object.values(A.watchStep({ auth: { ...auth, invalidation: 21480 }, working: { id: 9 }, bars: b([[21489, 21494]]), price: 21485, now: new Date(T0 + 2 * MIN), tick, params })).slice(0, 1), ['cancel']);
+  assert.match(at([[21489, 21494]], 2, { working: { id: 9 }, price: 21484 }).why, /crossed the invalidation 21484/);
+  assert.match(at([[21489, 21494]], 20, { working: { id: 9 } }).why, /expired at/);
+  // Not yet placed: the same ends void the plan (recorded cancelled by the runner).
+  assert.strictEqual(at([[21489, 21494]], 20).action, 'void');
+  assert.strictEqual(at([[21500, 21505], [21487.5, 21494]], 2, { price: 21488 }).action, 'void');
+  // A limit plan: placed at once at the level while price is on its side; never moved once working.
+  const lim = A.authorize(plan({ kind: 'limit', confirmed: 'absorbed' }), { at: new Date(T0).toISOString(), account: 7, root: 'MNQ' });
+  const l = A.watchStep({ auth: lim, bars: b([[21491, 21494]]), price: 21491.5, now: new Date(T0 + MIN), tick, params });
+  assert.deepStrictEqual([l.action, l.order.type, l.order.limitPrice], ['place', 'limit', 21490]);
+  assert.strictEqual(A.watchStep({ auth: lim, working: { id: 3 }, bars: b([[21489.5, 21494]]), price: 21491, now: new Date(T0 + MIN), tick, params }).action, 'none');
+});
+
+test('armed fill: past the plan\'s stop is counted, never a market order (the bracket protects it)', () => {
+  const auth = AUTH();
+  assert.deepStrictEqual(A.fillCheck({ auth, fill: 21490.25, extreme: 21489 }), { pastInvalidation: false, why: null });
+  assert.match(A.fillCheck({ auth, fill: 21484.75, extreme: 21489 }).why, /filled at 21484.75, beyond the plan's stop 21485/);
+  assert.strictEqual(A.fillCheck({ auth, fill: 21490, extreme: 21485 }).pastInvalidation, true);
+  assert.strictEqual('flatten' in A.fillCheck({ auth, fill: 21484, extreme: 21484 }), false);
 });
 
 test('armed entry: the flow evaluator compares the broker\'s described values only (no field named here, no math); undescribed or missing fails closed', () => {
@@ -154,9 +205,9 @@ test('armed entry: the flow evaluator compares the broker\'s described values on
   assert.match(A.flowListProblem([{ field: 'my.math', op: '>', value: 0 }], described), /does not describe the field "my.math"/);
   assert.match(A.flowListProblem([{ field: 'level.delta30s', op: '~', value: 0 }], described), /a flow condition entry is/);
   assert.strictEqual(A.flowHolds(null, {}, described), true, 'no condition');
-  // With described values (a future broker), arming takes the condition; the watcher places only while it holds and
-  // cancels a working order once flowAgainst holds.
-  assert.deepStrictEqual(A.armProblems(plan({ flowCondition: c }), { price: 21496, tick, now, params, described }), []);
+  // Arm C with described values (a future broker): arming takes the condition; the watcher places only while it holds
+  // and cancels a working order once flowAgainst holds.
+  assert.deepStrictEqual(A.armProblems(plan({ flowCondition: c }), { price: 21496, tick, now, params, described, flowConfirm: true }), []);
   const auth = A.authorize(plan({ flowCondition: c, flowAgainst: [{ field: 'level.delta30s', op: '<', value: -100 }] }), { at: new Date(T0).toISOString(), account: 7, root: 'MNQ' });
   const b = bars([[21500, 21505], [21489, 21494]]);
   const at = (values, working = null) => A.watchStep({ auth, working, bars: b, price: 21489.5, now: new Date(T0 + 2 * MIN), tick, params, flow: { values, described } });
@@ -164,4 +215,8 @@ test('armed entry: the flow evaluator compares the broker\'s described values on
   assert.strictEqual(at({ 'level.volumeAtBid': 60, 'level.delta30s': 5 }).action, 'place');
   assert.strictEqual(at({ 'level.volumeAtBid': 60, 'level.delta30s': -150 }, { id: 9 }).action, 'cancel');
   assert.strictEqual(at({ 'level.volumeAtBid': 60, 'level.delta30s': 5 }, { id: 9 }).action, 'none');
+});
+
+test('armed entry: the checks an authorization stands for are exactly the owner\'s list; every other check still blocks a placement', () => {
+  assert.deepStrictEqual([...A.SATISFIED_AT_ARM].sort(), ['briefing-age', 'chase', 'composed-reads', 'late-entry', 'phase2-facts', 'phase2-size', 'plan-required', 'policy', 'roles-ran', 'skills-at-entry', 'skills-loaded']);
 });

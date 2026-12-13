@@ -1,8 +1,8 @@
 'use strict';
 
 // The runner's side of armed entries (scripts/lib/trading/armed-runner.js) on a synthetic day: an authorization armed in
-// a cycle, the push into the level's zone, the trailing stop-entry placed (the gateway spending the authorization), then
-// a cancel when the plan dies, a fill checked against the plan's stop, or a flatten when the push went past it.
+// a cycle, the push into the level's zone, the plain stop-entry placed once with its bracket (the gateway spending the
+// authorization), then a cancel when the plan dies, or a fill counted against the plan's stop: never a market order.
 
 const test = require('node:test');
 const assert = require('node:assert');
@@ -20,32 +20,32 @@ const bars = ranges => ranges.map(([l, h], i) => ({ t: new Date(T0 + i * MIN).to
 /** A day: the plan armed at T0 (a long at 21490, stop 21485), a fake broker behind a fake gateway that spends the authorization. */
 function day() {
   const home = tmpDir();
-  const plan = { side: 'long', kind: 'confirm-stop', level: { name: 'opening range low', price: 21490 }, size: 2, stop: 21485, invalidation: 21485, expiresAt: new Date(T0 + 20 * MIN).toISOString() };
+  const plan = { side: 'long', kind: 'confirm-stop', level: { name: 'opening range low', price: 21490 }, size: 2, stop: 21485, target: 21510, invalidation: 21485, expiresAt: new Date(T0 + 20 * MIN).toISOString() };
   const auth = AE.authorize(plan, { at: new Date(T0).toISOString(), account: 7, root: 'MNQ' });
   AS.arm(home, auth, { now: new Date(T0) });
   const orders = [];
   const calls = [];
   const client = {
-    placeArmed: async (account, args) => { calls.push(['place', args]); AS.use(home, auth.id, { at: new Date(T0).toISOString() }); orders.push({ id: 41, customTag: args.customTag, type: 5, side: 0 }); return { orderId: 41 }; },
+    placeArmed: async (account, args) => { calls.push(['place', args]); AS.use(home, auth.id, { at: new Date(T0).toISOString() }); orders.push({ id: 41, customTag: args.customTag, type: 4, side: 0 }); return { orderId: 41 }; },
     cancelOrder: async (account, id) => { calls.push(['cancel', id]); orders.splice(orders.findIndex(o => o.id === id), 1); },
-    closePosition: async (account, contractId) => { calls.push(['close', contractId]); },
   };
   const pass = (ranges, at, o = {}) => AR.armedPass({ home, client, account: 7, item: { symbol: 'MNQ', contractId: 'MNQ', bars: bars(ranges) }, orders, positions: o.positions || [], now: new Date(T0 + at * MIN), noCycles: o.noCycles || false, tick });
   return { home, auth, orders, calls, pass };
 }
 
-test('armed runner: nothing before the push; at the push in the zone the trailing stop-entry is placed, once', async () => {
+test('armed runner: nothing before the push; at the push in the zone the plain stop-entry is placed, once, with the plan\'s bracket', async () => {
   const d = day();
   assert.strictEqual(await d.pass([[21500, 21505]], 1), null);
   const placed = await d.pass([[21500, 21505], [21489, 21494]], 2);
   assert.deepStrictEqual([placed.action, placed.id], ['place', d.auth.id]);
   const [kind, args] = d.calls[0];
-  assert.deepStrictEqual([kind, args.type, args.side, args.size, args.customTag, args.stopLossBracket.type], ['place', 'trailing_stop', 'buy', 2, `${AR.TAG}${d.auth.id}`, 'stop']);
+  assert.deepStrictEqual([kind, args.type, args.stopPrice, args.side, args.size, args.customTag, args.stopLossBracket, args.takeProfitBracket], ['place', 'stop', 21490, 'buy', 2, `${AR.TAG}${d.auth.id}`, { ticks: 20, type: 'stop' }, { ticks: 80, type: 'limit' }]);
+  assert.strictEqual('trailPrice' in args, false);
   assert.match(args.rationale, new RegExp(`^setup:trade_lifecycle long \\[armed\\] ${d.auth.id.replace(/[:.]/g, '\\$&')},`));
   // The push it saw, recorded for the gate.
   assert.deepStrictEqual(AS.pushOf(d.home, d.auth.id), { extreme: 21489 });
-  // Working: no second placement, nothing else while the plan lives.
-  assert.strictEqual(await d.pass([[21500, 21505], [21489, 21494], [21489.5, 21493]], 3), null);
+  // Working: no second placement, and a new low in the zone never moves it (no modify exists on the client).
+  assert.strictEqual(await d.pass([[21500, 21505], [21489, 21494], [21488.5, 21493]], 3), null);
   assert.strictEqual(d.calls.length, 1);
 });
 
@@ -64,25 +64,45 @@ test('armed runner: a working one is cancelled when the plan dies (expiry, the s
   }
 });
 
-test('armed runner: a fill is checked once against the plan\'s stop; a push that reached it closes the position at once ("filled past invalidation")', async () => {
-  const open = [{ contractId: 'MNQ', size: 2, type: 1 }];
+test('armed runner: a fill is counted once against the plan\'s stop; past it, counted filledPastInvalidation and never closed at market', async () => {
+  const open = fill => [{ contractId: 'MNQ', size: 2, type: 1, averagePrice: fill }];
   const d = day();
   await d.pass([[21500, 21505], [21489, 21494]], 2);
   d.orders.length = 0; // filled: the order is gone, the position is open
-  const ok = await d.pass([[21500, 21505], [21489, 21494], [21490, 21496]], 3, { positions: open });
+  const ok = await d.pass([[21500, 21505], [21489, 21494], [21490, 21496]], 3, { positions: open(21490.25) });
   assert.deepStrictEqual([ok.action, d.calls.some(c => c[0] === 'close')], ['filled', false]);
-  assert.strictEqual(await d.pass([[21500, 21505], [21489, 21494], [21490, 21496]], 4, { positions: open }), null, 'checked once');
-  // The push ran to the plan's stop before the turn (the trail outran the watcher): flatten.
-  const bad = day();
-  await bad.pass([[21500, 21505], [21489, 21494]], 2);
-  bad.orders.length = 0;
-  const r = await bad.pass([[21500, 21505], [21489, 21494], [21485, 21492]], 3, { positions: open });
-  assert.deepStrictEqual([r.action, bad.calls.at(-1)], ['flatten', ['close', 'MNQ']]);
-  assert.match(r.why, /filled past invalidation/);
-  assert.strictEqual(AS.summary(bad.home, { now: new Date(T0 + 30 * MIN) }).filledPastInvalidation, 1);
+  assert.strictEqual(await d.pass([[21500, 21505], [21489, 21494], [21490, 21496]], 4, { positions: open(21490.25) }), null, 'counted once');
+  // Filled past invalidation (a gap through the plan's stop): counted, the bracket protects it, no market order.
+  for (const [ranges, fill] of [[[[21500, 21505], [21489, 21494], [21485, 21492]], 21490], [[[21500, 21505], [21489, 21494]], 21484.75]]) {
+    const bad = day();
+    await bad.pass([[21500, 21505], [21489, 21494]], 2);
+    bad.orders.length = 0;
+    const r = await bad.pass(ranges, 3, { positions: open(fill) });
+    assert.deepStrictEqual([r.action, r.pastInvalidation, bad.calls.filter(c => c[0] !== 'place')], ['filled', true, []]);
+    assert.strictEqual(AS.summary(bad.home, { now: new Date(T0 + 30 * MIN) }).filledPastInvalidation, 1);
+    assert.strictEqual(AS.states(bad.home).get(bad.auth.id).filled.pastInvalidation, true);
+  }
 });
 
-test('armed runner: no placement while no cycle may run or with a position open; a plain limit is never placed by it', async () => {
+test('armed runner: a plan that dies before placement (the level broke, expiry) is recorded cancelled and never placed; a plain limit is placed at the level', async () => {
+  const d = day();
+  const r = await d.pass([[21500, 21505], [21487.5, 21494]], 2);
+  assert.deepStrictEqual([r.action, d.calls.length], ['void', 0]);
+  assert.match(AS.states(d.home).get(d.auth.id).cancelled.why, /left the level's zone/);
+  const e = day();
+  // Expired unplaced: no longer live, nothing placed, counted a confirmation that never came (expiredUnused, a miss).
+  assert.strictEqual(await e.pass([[21500, 21505]], 21), null);
+  assert.deepStrictEqual([e.calls.length, AS.summary(e.home, { now: new Date(T0 + 21 * MIN) }).expiredUnused], [0, 1]);
+  // A plain limit, armed within reach: placed at once at the level with its bracket.
+  const home = tmpDir();
+  const auth = AE.authorize({ side: 'long', kind: 'limit', confirmed: 'absorbed', level: { name: 'x', price: 21490 }, size: 1, stop: 21485, target: 21510, invalidation: 21485, expiresAt: new Date(T0 + 20 * MIN).toISOString() }, { at: new Date(T0).toISOString(), account: 7, root: 'MNQ' });
+  AS.arm(home, auth, { now: new Date(T0) });
+  const sent = [];
+  const l = await AR.armedPass({ home, client: { placeArmed: async (_a, args) => { sent.push(args); return { orderId: 5 }; } }, account: 7, item: { symbol: 'MNQ', contractId: 'MNQ', bars: bars([[21491, 21494]]) }, orders: [], positions: [], now: new Date(T0 + MIN), tick });
+  assert.deepStrictEqual([l.action, sent[0].type, sent[0].limitPrice, sent[0].stopLossBracket.ticks, sent[0].takeProfitBracket.ticks], ['place', 'limit', 21490, 20, 80]);
+});
+
+test('armed runner: no placement while no cycle may run or with a position open', async () => {
   const d = day();
   assert.strictEqual(await d.pass([[21500, 21505], [21489, 21494]], 2, { noCycles: true }), null);
   assert.strictEqual(await d.pass([[21500, 21505], [21489, 21494]], 2, { positions: [{ contractId: 'MNQ', size: 1, type: 1 }] }), null);
@@ -102,8 +122,8 @@ test('armed runner: in shadow the same steps run and the would-be order is logge
   const d = day();
   const logs = [];
   const r = await AR.armedPass({ home: d.home, client: { placeArmed: async () => ({ success: true, orderId: null, shadow: true, notSent: true }) }, account: 7, item: { symbol: 'MNQ', contractId: 'MNQ', bars: bars([[21500, 21505], [21489, 21494]]) }, orders: [], positions: [], now: new Date(T0 + 2 * MIN), tick, log: m => logs.push(m) });
-  assert.deepStrictEqual([r.action, r.order.type, r.order.trailPrice], ['shadow', 'trailing_stop', 21490.5]);
-  assert.match(logs.join('\n'), /would place \(shadow, not sent\) the armed entry .*trailPrice 21490.5, stop bracket 22 ticks/);
+  assert.deepStrictEqual([r.action, r.order.type, r.order.stopPrice], ['shadow', 'stop', 21490]);
+  assert.match(logs.join('\n'), /would place \(shadow, not sent\) the armed entry .*stop 21490, brackets 20\/80 ticks/);
 });
 
 test('armed runner, broker reply faults: a lost or late reply (the order did go), a refusal or an error (it did not): never a second order on one plan', async () => {
@@ -120,10 +140,9 @@ test('armed runner, broker reply faults: a lost or late reply (the order did go)
         throw new Error(fault === 'refused' ? 'order refused by the broker' : `${fault}: no answer`);
       },
       cancelOrder: async () => {},
-      closePosition: async () => {},
     };
     const r = await AR.armedPass({ home: d.home, client, account: 7, item: { symbol: 'MNQ', contractId: 'MNQ', bars: bars(P) }, orders: d.orders, positions: [], now: new Date(T0 + 2 * MIN), tick });
-    assert.strictEqual(r.action, 'refused', fault);
+    assert.deepStrictEqual([r.action, r.spent], ['refused', true], fault);
     // The next passes: the authorization is spent, so no second send whatever happened; an order that did go is managed.
     for (const at of [3, 4]) await AR.armedPass({ home: d.home, client, account: 7, item: { symbol: 'MNQ', contractId: 'MNQ', bars: bars(P) }, orders: d.orders, positions: [], now: new Date(T0 + at * MIN), tick });
     assert.strictEqual(sends, 1, `${fault}: one send`);

@@ -3,22 +3,24 @@
 /**
  * The runner's side of armed entries (trading/armed-entry.js), once per pass per symbol, behind the runner config's
  * armedEntries ("on", or "shadow": the same steps, the gateway sends nothing), the same code live and in a replay. Its
- * inputs are the closed bars of the pass and the account read:
+ * inputs are the closed bars of the pass and the account read. It never sends a market order and never moves an order:
  *
  *   - a live authorization (armed in a cycle, not yet placed): its watcher step (watchStep). Place: the push extreme is
- *     recorded for the gate (armed-store.js push), then the trailing stop-entry goes through the gateway (the gate checks
- *     it against the authorization and every market-state rule; the gateway spends the authorization). None: wait.
+ *     recorded for the gate (armed-store.js push), then the plain stop-entry (or the plain limit) with the plan's stop and
+ *     target as its bracket goes through the gateway (the gate checks it against the authorization and every
+ *     market-state rule; the gateway spends the authorization). Void (expired, invalidated, the level broke): recorded
+ *     cancelled. None: wait.
  *   - a placed one still working (its order's customTag fth-armed:<id>): cancelled when the plan dies (watchStep cancel:
  *     expired, the invalidation or the plan's stop crossed, the push out of the level's zone), and whenever no cycle may
  *     run (the kill switch, outside the sessions: noCycles), never left resting.
- *   - a placed one that filled (a position on the family, its order gone): fillCheck once (fail closed): the push's
- *     extreme reached the plan's stop, or the fill beyond it, closes the position at once, recorded "filled past
- *     invalidation"; else recorded filled. The position's management is then the runner's, as any composed entry's.
+ *   - a placed one that filled (a position on the family, its order gone): fillCheck once on the fill price; past the
+ *     plan's stop it is recorded filledPastInvalidation and left to its bracket stop (never closed at market). The
+ *     position's management is then the runner's, as any composed entry's.
  *
  *   TAG                                      the placed order's customTag prefix
  *   armedPass({ home, client, account, item, orders, positions, now, noCycles, tick, log, emit })   one pass; resolves
  *                                            to the action taken ({ action, id, why } or null). client: { placeArmed(account,
- *                                            args), cancelOrder(account, id), closePosition(account, contractId) }
+ *                                            args), cancelOrder(account, id) }
  */
 
 const AE = require('./armed-entry');
@@ -54,28 +56,35 @@ async function armedPass({ home, client, account, item, orders = [], positions =
       return { action: 'cancel', id: s.auth.id, why: step.why };
     }
     if (!open) continue;
-    // Filled: the push's final extreme from the bars since the arm, against the plan's stop (fail closed).
+    // Filled: the fill price and the push's final extreme since the arm, against the plan's stop. Counted, never closed.
+    const pos = (positions || []).find(p => p && famOf(p.contractId) === root && isOpen(p));
+    const fill = pos && Number.isFinite(Number(pos.averagePrice)) ? Number(pos.averagePrice) : null;
     const push = AE.pushExtreme(bars, { side: s.auth.side, level: s.auth.level.price, zoneTicks: Infinity, tick, from: Date.parse(s.auth.at) });
-    const check = AE.fillCheck({ auth: s.auth, fill: null, extreme: push ? push.extreme : null });
-    AS.record(home, { kind: 'filled', id: s.auth.id, at: now.toISOString(), pastInvalidation: check.flatten });
-    if (!check.flatten) return { action: 'filled', id: s.auth.id, why: null };
-    await client.closePosition(account, item.contractId);
-    log(`${item.symbol}: closed the armed entry's position at once: ${check.why}`, 'error');
-    emit('armed_filled_past_invalidation', { symbol: item.symbol, id: s.auth.id, why: check.why });
-    return { action: 'flatten', id: s.auth.id, why: check.why };
+    const check = AE.fillCheck({ auth: s.auth, fill, extreme: push ? push.extreme : null });
+    AS.record(home, { kind: 'filled', id: s.auth.id, at: now.toISOString(), fill, pastInvalidation: check.pastInvalidation });
+    if (!check.pastInvalidation) { emit('armed_filled', { symbol: item.symbol, id: s.auth.id, fill }); return { action: 'filled', id: s.auth.id, why: null }; }
+    log(`${item.symbol}: the armed entry ${s.auth.id} filled past invalidation (${check.why}); its bracket stop protects it, no market order`, 'error');
+    emit('armed_filled_past_invalidation', { symbol: item.symbol, id: s.auth.id, fill, why: check.why });
+    return { action: 'filled', id: s.auth.id, why: check.why, pastInvalidation: true };
   }
   // A live (unplaced) plan: place it at the push, or wait. No placement while no cycle may run, or with a position open.
   const auth = AS.live(home, { account, root, now });
-  if (!auth || auth.kind !== 'confirm-stop' || noCycles || open) return null;
+  if (!auth || noCycles || open) return null;
   const step = AE.watchStep({ auth, working: null, bars, price, now, tick });
+  if (step.action === 'void') {
+    AS.record(home, { kind: 'cancelled', id: auth.id, at: now.toISOString(), why: step.why });
+    log(`${item.symbol}: the armed plan ${auth.id} is void before placement: ${step.why}`);
+    emit('armed_void', { symbol: item.symbol, id: auth.id, why: step.why });
+    return { action: 'void', id: auth.id, why: step.why };
+  }
   if (step.action !== 'place') return null;
-  const push = AE.pushExtreme(bars, { side: auth.side, level: auth.level.price, zoneTicks: AE.PARAMS.zoneTicks, tick, from: Date.parse(auth.at) });
-  AS.record(home, { kind: 'push', id: auth.id, at: now.toISOString(), extreme: push.extreme });
+  if (step.push) AS.record(home, { kind: 'push', id: auth.id, at: now.toISOString(), extreme: step.push.extreme });
   const o = step.order;
+  const price0 = o.type === 'stop' ? { stopPrice: o.stopPrice } : { limitPrice: o.limitPrice };
   const args = {
-    accountId: Number(account), contractId: item.contractId, side: auth.side === 'long' ? 'buy' : 'sell', type: 'trailing_stop', trailPrice: o.trailPrice, size: o.size,
-    stopLossBracket: { ticks: o.stopTicks, type: 'stop' }, customTag: `${TAG}${auth.id}`,
-    rationale: `setup:trade_lifecycle ${auth.side} [armed] ${auth.id}, the confirming entry at ${auth.level.price}, stop ${auth.stop}`,
+    accountId: Number(account), contractId: item.contractId, side: auth.side === 'long' ? 'buy' : 'sell', type: o.type, ...price0, size: o.size,
+    stopLossBracket: { ticks: o.stopTicks, type: 'stop' }, takeProfitBracket: { ticks: o.targetTicks, type: 'limit' }, customTag: `${TAG}${auth.id}`,
+    rationale: `setup:trade_lifecycle ${auth.side} [armed] ${auth.id}, the ${auth.kind === 'limit' ? 'limit' : 'confirming entry'} at ${auth.level.price}, stop ${auth.stop}`,
   };
   let res;
   try {
@@ -87,12 +96,15 @@ async function armedPass({ home, client, account, item, orders = [], positions =
       log(`${item.symbol}: the armed entry ${auth.id} is void (a trade or a loss since the arm): cancelled`);
       return { action: 'void', id: auth.id, why: err.message };
     }
-    log(`${item.symbol}: the armed entry ${auth.id} was not placed (${err.message}); the next pass tries again while the plan lives`, 'error');
-    return { action: 'refused', id: auth.id, why: err.message };
+    // Spent (the gateway marks it used before the send: a reply lost, late or refused after that): never sent again, so
+    // never two orders on one plan; a working order it did place is still found by its tag and managed above.
+    const spent = (AS.states(home).get(auth.id) || {}).used;
+    log(`${item.symbol}: the armed entry ${auth.id} was not placed (${err.message}); ${spent ? 'its authorization is spent (single use): never sent again' : 'the next pass tries again while the plan lives'}`, 'error');
+    return { action: 'refused', id: auth.id, why: err.message, spent: Boolean(spent) };
   }
   const shadow = Boolean(res && res.shadow);
-  log(`${item.symbol}: ${shadow ? 'would place (shadow, not sent)' : 'placed'} the armed entry ${auth.id}: ${step.why}; trailPrice ${o.trailPrice}, stop bracket ${o.stopTicks} ticks`);
-  emit(shadow ? 'armed_shadow' : 'armed_placed', { symbol: item.symbol, id: auth.id, trailPrice: o.trailPrice, size: o.size, stopTicks: o.stopTicks });
+  log(`${item.symbol}: ${shadow ? 'would place (shadow, not sent)' : 'placed'} the armed entry ${auth.id}: ${step.why}; ${o.type} ${o.stopPrice ?? o.limitPrice}, brackets ${o.stopTicks}/${o.targetTicks} ticks`);
+  emit(shadow ? 'armed_shadow' : 'armed_placed', { symbol: item.symbol, id: auth.id, type: o.type, price: o.stopPrice ?? o.limitPrice, size: o.size, stopTicks: o.stopTicks, targetTicks: o.targetTicks });
   return { action: shadow ? 'shadow' : 'place', id: auth.id, why: step.why, order: args };
 }
 
