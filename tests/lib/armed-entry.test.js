@@ -115,3 +115,23 @@ test('armed entry: a stop-entry\'s own late rule: its trigger must rest a tick o
   assert.strictEqual(A.lateStopEntry({ side: 'short', trigger: 21486.5, price: 21486.75, tick }), null);
   assert.match(A.lateStopEntry({ side: 'short', trigger: 21486.5, price: 21486, tick }), /would fill at once/);
 });
+
+test('armed entry: the watcher places at the push, moves the trigger with a new extreme, cancels when stale or broken', () => {
+  const auth = A.authorize(plan(), { at: new Date(T0).toISOString(), account: 7, root: 'MNQ' });
+  const step = (b, o = {}) => A.watchStep({ auth, bars: bars(b), price: 21492, now: new Date(T0 + 5 * MIN), tick, params, ...o });
+  // Not in the zone yet: nothing.
+  assert.deepStrictEqual(step([[21500, 21505]]).action, 'none');
+  // The push to 21489 (bar 1, high 21494): place the stop-entry at 21494.5, the plan's stop 21485 (38 ticks).
+  const placed = step([[21500, 21505], [21489, 21494]]);
+  assert.deepStrictEqual([placed.action, placed.order.stopPrice, placed.order.stopTicks, placed.order.size], ['place', 21494.5, 38, 3]);
+  // Working at it, the same push: nothing; a new extreme 21488.75 on a bar with high 21492: move to 21492.5.
+  assert.strictEqual(step([[21500, 21505], [21489, 21494]], { working: { id: 9, stopPrice: 21494.5 } }).action, 'none');
+  const moved = step([[21500, 21505], [21489, 21494], [21488.75, 21492]], { working: { id: 9, stopPrice: 21494.5 }, price: 21490 });
+  assert.deepStrictEqual([moved.action, moved.order.stopPrice, moved.order.id], ['move', 21492.5, 9]);
+  // Broken through the zone with an order working: cancel; expired or invalidated: cancel.
+  assert.strictEqual(step([[21500, 21505], [21487.5, 21494]], { working: { id: 9, stopPrice: 21494.5 }, price: 21488 }).action, 'cancel');
+  assert.match(step([[21500, 21505]], { now: new Date(T0 + 21 * MIN) }).why, /expired/);
+  assert.match(step([[21500, 21505]], { price: 21484 }).why, /crossed the invalidation/);
+  // A plain limit is placed in its cycle, never by the watcher.
+  assert.strictEqual(A.watchStep({ auth: { ...auth, kind: 'limit' }, bars: [], price: 21495, now: new Date(T0), tick, params }).action, 'none');
+});

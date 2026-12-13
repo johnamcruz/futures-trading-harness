@@ -39,6 +39,12 @@
  *   chaseProblem({ side, entry, level, tick, params })      a limit or market entry more than K past its cited level
  *   lateStopEntry({ side, trigger, price, tick })           a stop-entry whose trigger price has already reached: it
  *                                                           would fill at once (a chase), or null
+ *   watchStep({ auth, working, bars, price, now, tick, params })   the runner's code watcher on each closed 1m bar, for
+ *                                                           a live confirm-stop authorization: { action: 'none' | 'place' |
+ *                                                           'move' | 'cancel', why, order? } (place: the rule's order on
+ *                                                           the push; move: a working trigger to the rule's new one as the
+ *                                                           push makes a new extreme; cancel: expired, invalidated, or the
+ *                                                           push left the zone with an order working). Pure.
  */
 
 const PARAMS = require('../tunables').runner().armed; // config/runner.json armed
@@ -173,4 +179,22 @@ function placementProblems(auth, order, { now, price, push = null, tick, account
   return out;
 }
 
-module.exports = { PARAMS, KINDS, armProblems, authorize, pushExtreme, confirmOrder, placementProblems, chaseProblem, lateStopEntry };
+/** The watcher's step (see the header). `working`: the confirm-stop order working now ({ stopPrice, id }) or null. */
+function watchStep({ auth, working = null, bars = [], price, now, tick, params = PARAMS }) {
+  const none = why => ({ action: 'none', why });
+  if (!isObj(auth) || auth.kind !== 'confirm-stop') return none('no confirm-stop plan armed');
+  if (!(Date.parse(auth.expiresAt) > now.getTime())) return { action: 'cancel', why: `expired at ${auth.expiresAt}` };
+  const s = sign(auth.side);
+  if (num(price) !== null && s * (price - auth.invalidation) <= 0) return { action: 'cancel', why: `price ${price} crossed the invalidation ${auth.invalidation}` };
+  const push = pushExtreme(bars, { side: auth.side, level: auth.level.price, zoneTicks: params.zoneTicks, tick, from: Date.parse(auth.at) });
+  if (!push) return working ? { action: 'cancel', why: 'the push left the level\'s zone (the level broke): no reaction to confirm' } : none('no push extreme in the zone yet');
+  const want = confirmOrder(auth, push, { tick, params });
+  const order = { side: auth.side, size: auth.size, kind: 'confirm-stop', stopPrice: want.trigger, stopTicks: want.stopTicks };
+  const problems = placementProblems({ ...auth, used: false }, order, { now, price, push, tick, account: auth.account, root: auth.root, params });
+  if (problems.length) return working ? { action: 'cancel', why: problems[0] } : none(problems[0]);
+  if (!working) return { action: 'place', why: `the push made ${push.extreme} in the zone: the stop-entry at ${want.trigger}`, order };
+  if (Math.abs(Number(working.stopPrice) - want.trigger) < tick / 2) return none('the working trigger is the rule\'s');
+  return { action: 'move', why: `a new extreme ${push.extreme}: the trigger to ${want.trigger}`, order: { ...order, id: working.id } };
+}
+
+module.exports = { PARAMS, KINDS, watchStep, armProblems, authorize, pushExtreme, confirmOrder, placementProblems, chaseProblem, lateStopEntry };
