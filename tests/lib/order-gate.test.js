@@ -3456,6 +3456,56 @@ test('armed entries on (a replay only), the chase refusal ([chase], armed-entry.
   }
 });
 
+/** An armed world: scenario 1 citing the prior VAH, an authorization for it, the push the runner recorded, a price now. */
+function armedWorld({ push = 21530, price = 21530.5, auth = {} } = {}) {
+  const AS = require('../../scripts/lib/trading/armed-store');
+  const AE = require('../../scripts/lib/trading/armed-entry');
+  const LE = require('../../scripts/lib/trading/late-entry');
+  const reads = [...LC.READS.slice(0, 2), { step: 'location', skill: 'levels-and-reactions', read: 'at prior VAH', why: 'the bar traded at the prior VAH' }, ...LC.READS.slice(2)];
+  const home = lcHome({ reads });
+  const plan = { side: 'long', kind: 'confirm-stop', level: { name: 'prior VAH', price: 21530.13 }, size: 1, stop: 21512.5, invalidation: 21512.5, expiresAt: new Date(LC_NOW.getTime() + 20 * 60000).toISOString(), ...auth };
+  const a = AE.authorize(plan, { at: new Date(LC_NOW.getTime() - 60000).toISOString(), account: 1, root: 'MNQ', record: 'r' });
+  AS.arm(home, a, { now: new Date(LC_NOW.getTime() - 60000) });
+  if (push !== null) AS.record(home, { kind: 'push', id: a.id, at: LC_NOW.toISOString(), extreme: push });
+  if (price !== null) LE.recordPrice(home, 'MNQ', { price, closedAt: '2026-10-07T14:00:00Z', minutes: 1, source: 'runner-entry' });
+  const trail = Math.round((price + 1) * 4) / 4;
+  const order = (o = {}) => ({ accountId: 1, contractId: 'MNQ', side: 'buy', type: 'trailing_stop', trailPrice: trail, size: 1, stopLossBracket: { ticks: Math.round((trail - 21512.5) / 0.25), type: 'stop' }, rationale: `setup:trade_lifecycle long [armed] ${a.id}, stop 21512.5`, ...o });
+  return { home, a, order, AS };
+}
+
+test('armed placement ([armed], armed-entry.js): on its live authorization, the checks its arm met are stood for, every other check and every price rule runs; refused without one, off, or on any mismatch', () => {
+  const on = { armedEntries: true };
+  const w = armedWorld();
+  const ok = lcEval(w.home, w.order(), { config: on });
+  assert.deepStrictEqual(checks(ok), [], JSON.stringify(ok.violations));
+  assert.deepStrictEqual(ok.armed, { id: w.a.id, record: 'r' });
+  // Off: refused before anything else.
+  assert.deepStrictEqual(checks(lcEval(w.home, w.order())), ['armed']);
+  // No live authorization (another id, used): refused.
+  assert.match(lcEval(w.home, w.order({ rationale: 'setup:trade_lifecycle long [armed] MNQ:1:0, stop 21512.5' }), { config: on }).violations.map(v => v.message).join(), /no live armed authorization MNQ:1:0/);
+  // A mismatch: the trail not confirmTicks, the size, the push out of the zone.
+  assert.match(lcEval(w.home, w.order({ trailPrice: 21533 }), { config: on }).violations.map(v => v.message).join(), /its trail is 10 ticks, not the authorized confirmTicks 4/);
+  assert.match(lcEval(w.home, w.order({ size: 2 }), { config: on }).violations.map(v => v.message).join(), /the size 2 is not the authorization's 1/);
+  assert.match(lcEval(armedWorld({ push: 21527 }).home, armedWorld({ push: 21527 }).order(), { config: on }).violations.map(v => v.message).join(), /outside the level's zone/);
+  // Every market-state check still runs at the placement: the kill switch, for one.
+  const ks = path.join(w.home, 'STOP');
+  fs.writeFileSync(ks, '');
+  assert.ok(checks(lcEval(w.home, w.order(), { config: { ...on, killSwitchFile: ks } })).includes('kill-switch'));
+  const used = armedWorld();
+  used.AS.use(used.home, used.a.id, { at: LC_NOW.toISOString() });
+  assert.match(lcEval(used.home, used.order(), { config: on }).violations.map(v => v.message).join(), /no live armed authorization/);
+});
+
+test('an arm (the composed order tagged fth-arm:<kind>) runs every entry check as the composed order; off, refused', () => {
+  const reads = [...LC.READS.slice(0, 2), { step: 'location', skill: 'levels-and-reactions', read: 'at prior VAH', why: 'the bar traded at the prior VAH' }, ...LC.READS.slice(2)];
+  const home = lcHome({ reads });
+  const arm = LC.order({ customTag: 'fth-arm:confirm-stop' });
+  const r = lcEval(home, arm, { config: { armedEntries: true } });
+  assert.deepStrictEqual(checks(r), [], 'the chase refusal is the placement\'s, not the arm\'s');
+  assert.ok(r.composed && r.composed.record);
+  assert.deepStrictEqual(checks(lcEval(home, arm)), ['armed']);
+});
+
 test('armed entries are on only in a replay the runner turned them on for (FTH_ARMED_ENTRIES=1 and FTH_REPLAY_NOW)', () => {
   const { loadConfig } = require('../../scripts/lib/trading/config');
   assert.strictEqual(loadConfig({}).armedEntries, false);

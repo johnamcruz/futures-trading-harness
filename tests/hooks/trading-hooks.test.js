@@ -649,6 +649,28 @@ test('order gate hook: armed entries on in a replay (FTH_ARMED_ENTRIES=1, FTH_RE
   for (const env of [world({ FTH_ARMED_ENTRIES: '1' }), world({})]) assert.doesNotMatch(gate(orderPayload(LC.order()), env).stderr, /\[chase\]/);
 });
 
+test('order gate hook: an arm or an armed placement with armed entries off is refused ([armed]); on, a placement without a live authorization is refused', () => {
+  const LC = require('../fixtures/lifecycle');
+  const { dir, env } = setup([{ ts: '2026-10-07T13:59:30.000Z', kind: 'plan', contractId: 'MNQ', text: 'plan' }],
+    { FTH_STRATEGIES_DIRS: path.join(REPO, 'strategies'), FTH_TEST_NOW: '2026-10-07T14:00:02.000Z', FTH_CYCLE_BARS: JSON.stringify({ MNQ: LC.BAR }) });
+  LC.writeScenario(env.FTH_HOME, { reads: LC.READS });
+  const arm = gate(orderPayload(LC.order({ customTag: 'fth-arm:confirm-stop' })), env);
+  assert.strictEqual(arm.code, 2, arm.stderr);
+  assert.match(arm.stderr, /\[armed\] Armed entries are off/);
+  const placement = { accountId: 1, contractId: 'MNQ', side: 'buy', type: 'trailing_stop', trailPrice: 21541, size: 1, stopLossBracket: { ticks: 114, type: 'stop' }, rationale: 'setup:trade_lifecycle long [armed] MNQ:1:0, stop 21512.5' };
+  assert.match(gate(orderPayload(placement), env).stderr, /\[armed\] Armed entries are off/);
+  // On (a replay clock and a replay broker): no live authorization, refused.
+  const brokers = JSON.parse(fs.readFileSync(FAKE_BROKERS, 'utf8'));
+  brokers.brokers.fake.replay = true;
+  const bf = path.join(dir, 'brokers-replay.json');
+  fs.writeFileSync(bf, JSON.stringify(brokers));
+  recordBrokerSpecs(env.FTH_HOME, { broker: 'fake', day: '2026-10-07' });
+  const on = { ...env, FTH_ARMED_ENTRIES: '1', FTH_REPLAY_NOW: '2026-10-07T14:00:02.000Z', FTH_BROKERS_FILE: bf };
+  const r = gate(orderPayload(placement), on);
+  assert.strictEqual(r.code, 2, r.stderr);
+  assert.match(r.stderr, /\[armed\] \[armed\] no live armed authorization MNQ:1:0/);
+});
+
 test('order gate hook (P1): under the committed arm (D, today) an MTF compose record is refused through the hook: its reads are not in the mode and [mtf-trend] binds (no exemption); its exit goes', () => {
   const MF = require('../fixtures/mtf-entry');
   const LC = require('../fixtures/lifecycle');

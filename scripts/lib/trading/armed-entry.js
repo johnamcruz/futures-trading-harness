@@ -47,6 +47,14 @@
 
 const PARAMS = require('../tunables').runner().armed; // config/runner.json armed
 const KINDS = Object.freeze(['confirm-stop', 'limit']);
+// The arm: the composed order sent in its cycle with this customTag prefix and its kind ("fth-arm:confirm-stop"); the gate
+// runs every entry check on it, and the gateway records the authorization instead of sending it (armFromOrder).
+const ARM_TAG = 'fth-arm:';
+// The placement: the order the runner places, its rationale naming the authorization ("setup:<name> <side> [armed] <id>").
+const ARMED_RE = /\[armed\]\s+([^\s,;]+)/;
+// The checks an armed placement meets at its ARM (in the cycle, on the composed order, every one run then) and that the
+// placement's authorization stands for: the reasoning and the cycle's own state. Every other check runs at the placement.
+const SATISFIED_AT_ARM = Object.freeze(['skills-loaded', 'skills-at-entry', 'roles-ran', 'phase2-facts', 'phase2-size', 'composed-reads', 'plan-required', 'briefing-age', 'policy', 'late-entry', 'chase', 'review-before-next-entry']);
 const isObj = x => Boolean(x) && typeof x === 'object' && !Array.isArray(x);
 const num = x => (typeof x === 'number' && Number.isFinite(x) ? x : null);
 const sign = side => (side === 'short' ? -1 : 1);
@@ -215,4 +223,25 @@ function fillCheck({ auth, fill, extreme }) {
   return { flatten: false, why: null };
 }
 
-module.exports = { PARAMS, KINDS, watchStep, fillCheck, armProblems, authorize, pushExtreme, confirmOrder, placementProblems, chaseProblem };
+/**
+ * The authorization a composed arm order stands for (the gateway calls it once the gate let the order through): its kind
+ * from the customTag, the level its record cites, the record's stop and size, the invalidation (the record's stop: price
+ * beyond it voids the plan), an expiry maxExpiryMin away, and the confirmation it states ("confirmed: ..." in the
+ * rationale, for a plain limit). { auth } or { problems } (armProblems). Pure but for the record it is given.
+ */
+function armFromOrder({ args, record, now, price, tick, account, root, params = PARAMS }) {
+  const kind = String(args.customTag || '').startsWith(ARM_TAG) ? String(args.customTag).slice(ARM_TAG.length) : null;
+  const level = record ? require('./cited-level').citedLevel(record) : null;
+  const stop = record && isObj(record.plan) && isObj(record.plan.stop) ? num(record.plan.stop.price) : null;
+  const confirmed = /\bconfirmed:\s*(.+)$/i.exec(String(args.rationale || ''));
+  const plan = {
+    side: { buy: 'long', sell: 'short' }[String(args.side || '').toLowerCase()] || null, kind, level: level ? { name: level.source, price: level.price } : null,
+    size: Number(args.size), stop, invalidation: stop, expiresAt: new Date(now.getTime() + params.maxExpiryMin * 60000).toISOString(),
+    confirmed: confirmed ? confirmed[1].trim() : null, condition: null,
+  };
+  const problems = armProblems(plan, { price, tick, now, params });
+  if (problems.length) return { problems };
+  return { auth: authorize(plan, { at: now.toISOString(), account, root, record: record ? record.id : null }) };
+}
+
+module.exports = { PARAMS, KINDS, ARM_TAG, ARMED_RE, SATISFIED_AT_ARM, armFromOrder, watchStep, fillCheck, armProblems, authorize, pushExtreme, confirmOrder, placementProblems, chaseProblem };

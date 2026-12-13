@@ -13,6 +13,7 @@
  *                                             refused by arm, never queued)
  *   arm(home, auth, { now })                  records it, or throws when one is live for its account and family
  *   use(home, id, { at, orderId })            marks it used (single use), or throws when it is not live
+ *   pushOf(home, id)                          the push extreme the runner last recorded for it ({ extreme }), or null
  *   summary(home, { now })                    { authorized, used, cancelled, expiredUnused, live } over the file
  */
 
@@ -23,7 +24,7 @@ const FILE = 'armed-authorizations.jsonl';
 const isObj = x => Boolean(x) && typeof x === 'object' && !Array.isArray(x);
 
 function record(home, event) {
-  if (!isObj(event) || !['authorized', 'used', 'cancelled'].includes(event.kind) || !event.id || !Number.isFinite(Date.parse(event.at))) {
+  if (!isObj(event) || !['authorized', 'used', 'cancelled', 'push'].includes(event.kind) || !event.id || !Number.isFinite(Date.parse(event.at))) {
     throw new Error(`not an armed-authorization event: ${JSON.stringify(event)}`);
   }
   fs.mkdirSync(home, { recursive: true });
@@ -43,6 +44,7 @@ function states(home) {
     if (!s) continue;
     if (e.kind === 'used' && !s.used) s.used = { at: e.at, orderId: e.orderId ?? null };
     if (e.kind === 'cancelled' && !s.cancelled) s.cancelled = { at: e.at, why: e.why || null };
+    if (e.kind === 'push' && Number.isFinite(e.extreme)) s.push = { extreme: e.extreme, at: e.at };
   }
   return out;
 }
@@ -66,6 +68,12 @@ function use(home, id, { at, orderId = null }) {
   record(home, { kind: 'used', id, at, orderId });
 }
 
+/** The push extreme the runner last recorded for an authorization ({ extreme }), or null. */
+function pushOf(home, id) {
+  const s = states(home).get(id);
+  return s && s.push ? { extreme: s.push.extreme } : null;
+}
+
 function summary(home, { now }) {
   const all = [...states(home).values()];
   return {
@@ -77,4 +85,4 @@ function summary(home, { now }) {
   };
 }
 
-module.exports = { FILE, record, states, live, arm, use, summary };
+module.exports = { FILE, record, states, live, arm, use, pushOf, summary };
