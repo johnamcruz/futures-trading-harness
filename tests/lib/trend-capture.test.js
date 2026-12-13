@@ -432,11 +432,11 @@ test('trend capture: each filled entry carries its accuracy against the level it
   // The plan cites 21500 (the session's first bar, 09:30, holds it); the long fills at 21516 at 09:39 on a 10-point stop.
   const trades = at => [OPEN(at), { orderId: 8, profitAndLoss: 40.5, roundTripId: 1, roundTrip: { r: 2.1, entryTime: at(4), entryPrice: 21516, exitPrice: 21536.25, exitTime: at(9), mfeR: 2.5, risk: 10, open: false } }];
   const x = runFixture({ trades });
-  const ok = rec({ id: 'ok1', bar: x.bars[4].t, ok: true, reads: [{ step: 'location', kind: 'at', form: 'at opening range low', value: 21500 }], plan: { stop: { ticks: 40 }, tick: 0.25, inTheWay: { name: 'day high', price: 21520 } } });
+  const ok = rec({ id: 'ok1', bar: x.bars[4].t, ok: true, reads: [{ step: 'location', kind: 'at', form: 'at opening range low', value: 21500, matched: 21500 }], plan: { stop: { ticks: 40 }, tick: 0.25, inTheWay: { name: 'day high', price: 21520 } } });
   fs.writeFileSync(path.join(x.home, 'trade-lifecycle', 'MNQ', '2026-04-23.jsonl'), `${JSON.stringify(ok)}\n`);
   const doc = tc.captureReport({ runDir: x.runDir, days: x.days });
   const a = doc.entries[0].accuracy;
-  assert.deepStrictEqual([a.level, a.levelTicks, a.levelR], [{ price: 21500, source: 'location:at:value' }, 64, 1.6]);
+  assert.deepStrictEqual([a.level, a.levelTicks, a.levelR], [{ price: 21500, source: 'location:at:matched' }, 64, 1.6]);
   assert.deepStrictEqual([a.touchAt, a.episodeAt, a.secondsFromEpisode, a.resolutionSeconds], [x.bars[2].t, x.bars[2].t, 360, 180]);
   // Timed from the touch bar's close (a lower bound): 360 s, within config's 600 s: late on distance alone.
   assert.deepStrictEqual([a.leftR, a.late, a.lateWhy, a.roomR, a.roomLevel, a.crowded], [2.5, true, ['past-level'], 0.4, 'day high', true]);

@@ -12,7 +12,8 @@
  * (the stop the trade held: trade-basis.js, else the plan's).
  *
  *   level            the level the plan cited (citedLevel), from structured fields only: the compose record's location
- *                    `at` read's checked price first, else a setup (then location) read's level whose name ends in its
+ *                    `at` read's accepted price first (its check's `matched`: never `value`, the first price listed; no
+ *                    single accepted price cites none), else a setup (then location) read's level whose name ends in its
  *                    price ("15m swing low 21480"), else a candle relation's gap edge priced in its check's fact. Never a
  *                    number in free text (a why, "200 ema"), the stop or a level in the way; a level name with two prices
  *                    cites none. An entry whose plan cites no priced level (a momentum or market setup) has none: counted
@@ -97,7 +98,7 @@ function levelOf(r) {
 const FVG_EDGE = /^(1m|3m|5m|15m|1h|4h) fvg (low|high)$/;
 
 /**
- * The level the plan cited (see the header): from structured fields only, the location `at` read's checked price, else a
+ * The level the plan cited (see the header): from structured fields only, the location `at` read's accepted price (`matched`), else a
  * level read's priced name, else a candle relation's gap edge as its check states it ("... 15m fvg high 21485.25", the one
  * price after the edge's name). The first read in that order naming any price decides: a name with two prices cites none.
  */
@@ -107,7 +108,9 @@ function citedLevel(record) {
   const pick = r => {
     const l = levelOf(r);
     if (l.numbers > 1) return AMBIGUOUS;
-    if (r.kind === 'at' && num(r.value) !== null) return { price: r.value, source: `${r.step}:${r.kind}:value` };
+    // An at read: the one price its check accepted (composed-reads.js `matched`; never `value`, the first price listed),
+    // else its name's one price; neither (two accepted, or none recorded): the plan's level is unknown, none cited.
+    if (r.kind === 'at') return num(r.matched) !== null ? { price: r.matched, source: `${r.step}:${r.kind}:matched` } : l.price !== null ? { price: l.price, source: `${r.step}:${r.kind}:form` } : AMBIGUOUS;
     if (l.price !== null) return { price: l.price, source: `${r.step}:${r.kind}:form` };
     if (r.kind === 'relation' && l.level && FVG_EDGE.test(l.level) && typeof r.fact === 'string') {
       const m = r.fact.match(/ (\S+)$/);

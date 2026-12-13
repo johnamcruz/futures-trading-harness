@@ -239,7 +239,7 @@ function buildRecord({ at, root, symbol, side, briefing = null, checked = null, 
   const expiry = m3 ? expiryOf(briefing, validBars) : NaN;
   const all = [...problems, ...(checked ? checked.problems : []), ...(planned ? planned.problems : [])];
   const reads = checked ? checked.reads.map(r => ({
-    step: r.step, skill: r.skill, read: r.read, why: r.why, kind: r.kind, form: r.form, field: r.field, value: r.value, check: r.check, fact: r.fact, agrees: r.agrees, ...(r.reversal ? { reversal: true } : {}),
+    step: r.step, skill: r.skill, read: r.read, why: r.why, kind: r.kind, form: r.form, field: r.field, value: r.value, check: r.check, fact: r.fact, agrees: r.agrees, ...(r.matched !== undefined ? { matched: r.matched } : {}), ...(r.reversal ? { reversal: true } : {}),
   })) : [];
   const ok = Boolean(checked && checked.ok && planned && planned.plan && !all.length);
   const body = {

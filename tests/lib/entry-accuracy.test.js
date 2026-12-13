@@ -36,10 +36,10 @@ test('entry accuracy: the touch tolerance is pinned exactly like the LATE thresh
 });
 
 test('entry accuracy: citedLevel takes the location "at" price first, then a setup level read, never the stop or the level in the way', () => {
-  const at1 = at('location', 'at', { form: 'at day low', value: 21490.5 });
+  const at1 = at('location', 'at', { form: 'at day low', value: 21490.5, matched: 21490.5 });
   const rel = at('setup', 'relation', { form: '15m rejected 15m swing low 21480 up', value: 'rejected up' });
   const stop = at('stop', 'stop', { form: 'stop 15m low 21470', value: 21470 });
-  assert.deepStrictEqual(EA.citedLevel(record([stop, rel, at1])), { price: 21490.5, source: 'location:at:value' });
+  assert.deepStrictEqual(EA.citedLevel(record([stop, rel, at1])), { price: 21490.5, source: 'location:at:matched' });
   assert.deepStrictEqual(EA.citedLevel(record([stop, rel])), { price: 21480, source: 'setup:relation:form' });
   // A candle relation naming its level only in its fact (a gap edge): that fact's one price; two prices: none.
   const fvg = at('setup', 'relation', { form: '15m rejected 15m fvg high up', value: 'rejected up', fact: 'the 15m candle rejected up 15m fvg high 21485.25' });
@@ -63,10 +63,10 @@ test('entry accuracy: firstTouch is the first bar in the window holding the leve
 test('entry accuracy: a long filled 6 ticks above the support it cited, 4 minutes after the first touch: late on time, not on price', () => {
   // Price falls to the level 21490 at bar 2 (09:32), turns at 21488 (bar 3), the long fills at 21491.5 inside bar 6 (09:36:02).
   const b = bars([[21500, 21510], [21495, 21505], [21489, 21499], [21488, 21493], [21489, 21494], [21490, 21495], [21491, 21496], [21494, 21512], [21505, 21515]]);
-  const rec = record([at('location', 'at', { form: 'at day low', value: 21490 })], { inTheWay: { name: 'day high', price: 21530 } });
+  const rec = record([at('location', 'at', { form: 'at day low', value: 21490, matched: 21490 })], { inTheWay: { name: 'day high', price: 21530 } });
   const fillMs = T0 + 6 * MIN + 2000;
   const a = EA.entryAccuracy({ side: 'long', fill: 21491.5, fillMs, riskPts: 10, tick: 0.25, record: rec, bars: b, stepMs: MIN, sessionStartMs: T0, sessionEndMs: T0 + 150 * MIN, mfeR: 2.3, params: PARAMS });
-  assert.deepStrictEqual(a.level, { price: 21490, source: 'location:at:value' });
+  assert.deepStrictEqual(a.level, { price: 21490, source: 'location:at:matched' });
   assert.deepStrictEqual([a.levelTicks, a.levelR], [6, 0.15], 'positive: past the level the trade\'s way');
   // One episode (price never left by more than 16 ticks, 4 points): it began at the session's first touch.
   assert.deepStrictEqual([a.touchAt, a.episodeAt, a.secondsFromEpisode, a.secondsFromTouch, a.secondsFromLastTouch, a.resolutionSeconds], [b[2].t, b[2].t, 182, 182, 2, 60], 'timed from the touch bars\' closes (09:33; the latest, bar 5, 09:36)');
@@ -84,7 +84,7 @@ test('entry accuracy: a long filled 6 ticks above the support it cited, 4 minute
 test('entry accuracy: the extreme is the reaction\'s by the fill, never the trade\'s later adverse move (that is adverseR)', () => {
   // Support 21490: the push makes 21488 (bar 1), the long fills at 21492 in bar 2; afterwards price dips to 21484 (bar 3).
   const b = bars([[21489, 21495], [21488, 21493], [21490, 21494], [21484, 21491], [21486, 21500]]);
-  const rec = record([at('location', 'at', { value: 21490 })]);
+  const rec = record([at('location', 'at', { value: 21490, matched: 21490 })]);
   const a = EA.entryAccuracy({ side: 'long', fill: 21492, fillMs: T0 + 2 * MIN + 5000, riskPts: 10, tick: 0.25, record: rec, bars: b, stepMs: MIN, sessionStartMs: T0, mfeR: 0.8, maeR: 0.8, params: PARAMS });
   assert.deepStrictEqual([a.extreme, a.extremeWhen, a.extremeTicks, a.extremeR, a.adverseR], [21488, 'before', 16, 0.4, 0.8]);
   // Stamped at 09:33:00 (the 09:32 bar's close): the 09:33 dip to 21484 opens at the fill, after it: never the extreme.
@@ -121,13 +121,13 @@ test('entry accuracy: no level cited is unmeasured (late null), never on time; n
   const inBar = EA.entryAccuracy({ side: 'long', fill: 21500, fillMs: T0 + 2 * MIN + 30000, riskPts: 8, tick: 0.25, record: record([at('entry', 'momentum', { form: '3m momentum up' })]), bars: b, stepMs: MIN, sessionStartMs: T0, params: PARAMS });
   assert.deepStrictEqual([inBar.extreme, inBar.extremeWhen, inBar.leftToStopR], [21495, 'before', null]);
   // A level the fill came before (a resting order ahead of the touch): no touch, priced only.
-  const ahead = EA.entryAccuracy({ side: 'long', fill: 21494, fillMs: T0 + MIN + 1000, riskPts: 8, tick: 0.25, record: record([at('location', 'at', { value: 21480 })]), bars: b, stepMs: MIN, sessionStartMs: T0, params: PARAMS });
+  const ahead = EA.entryAccuracy({ side: 'long', fill: 21494, fillMs: T0 + MIN + 1000, riskPts: 8, tick: 0.25, record: record([at('location', 'at', { value: 21480, matched: 21480 })]), bars: b, stepMs: MIN, sessionStartMs: T0, params: PARAMS });
   assert.deepStrictEqual([ahead.levelTicks, ahead.touchAt, ahead.secondsFromEpisode, ahead.late, ahead.lateWhy], [56, null, null, true, ['past-level']]);
 });
 
 test('entry accuracy: the thresholds are strict (> ticks, > seconds, < room): exactly at each is on time and not crowded', () => {
   const b = bars([[21490, 21492], [21491, 21493], [21491, 21494], [21492, 21495]]);
-  const rec = record([at('location', 'at', { value: 21490 })], { inTheWay: { name: 'x', price: 21512 } });
+  const rec = record([at('location', 'at', { value: 21490, matched: 21490 })], { inTheWay: { name: 'x', price: 21512 } });
   const a = EA.entryAccuracy({ side: 'long', fill: 21492, fillMs: T0 + 4 * MIN, riskPts: 10, tick: 0.25, record: rec, bars: b, stepMs: MIN, sessionStartMs: T0, params: PARAMS });
   assert.deepStrictEqual([a.levelTicks, a.secondsFromEpisode, a.roomR, a.late, a.crowded], [8, 180, 2, false, false]);
   const b2 = EA.entryAccuracy({ side: 'long', fill: 21492.25, fillMs: T0 + 4 * MIN + 1000, riskPts: 10, tick: 0.25, record: rec, bars: b, stepMs: MIN, sessionStartMs: T0, params: PARAMS });
@@ -137,7 +137,7 @@ test('entry accuracy: the thresholds are strict (> ticks, > seconds, < room): ex
 test('entry accuracy: a new touch episode starts when price comes back after being away more than awayTicks; the lag runs from it', () => {
   // VWAP 21490: touched at 09:30, away (bar 2 wholly 5+ points above, past 16 ticks), back at bar 4; filled in bar 5.
   const b = bars([[21486, 21494], [21489, 21493], [21495.25, 21500], [21492, 21499], [21488, 21495], [21490, 21496]]);
-  const rec = record([at('location', 'at', { form: 'at vwap', value: 21490 })]);
+  const rec = record([at('location', 'at', { form: 'at vwap', value: 21490, matched: 21490 })]);
   const a = EA.entryAccuracy({ side: 'long', fill: 21491, fillMs: T0 + 5 * MIN + 10000, riskPts: 10, tick: 0.25, record: rec, bars: b, stepMs: MIN, sessionStartMs: T0, params: PARAMS });
   assert.deepStrictEqual([a.touchAt, a.episodeAt, a.secondsFromTouch, a.secondsFromEpisode, a.secondsFromLastTouch], [b[0].t, b[4].t, 250, 10, 0]);
   assert.deepStrictEqual([a.late, a.lateWhy], [false, []], 'on time from the current episode, though 5 minutes after the first touch');
@@ -155,7 +155,7 @@ test('entry accuracy: a new touch episode starts when price comes back after bei
 
 test('entry accuracy: a touch before the session window is not this session\'s first touch', () => {
   const b = bars([[21485, 21495], [21500, 21505], [21489, 21499], [21495, 21500]]);
-  const rec = record([at('location', 'at', { value: 21490 })]);
+  const rec = record([at('location', 'at', { value: 21490, matched: 21490 })]);
   const a = EA.entryAccuracy({ side: 'long', fill: 21496, fillMs: T0 + 3 * MIN + 5000, riskPts: 10, tick: 0.25, record: rec, bars: b, stepMs: MIN, sessionStartMs: T0 + MIN, params: PARAMS });
   assert.deepStrictEqual([a.touchAt, a.episodeAt, a.secondsFromTouch, a.secondsFromEpisode], [b[2].t, b[2].t, 5, 5]);
   // Stamped at 09:33:00 (the 09:32 bar's close).
@@ -196,7 +196,7 @@ test('entry accuracy: summarize gives medians, the share within N ticks, the sha
 // bar's close (bar.t + 1 minute, the next bar's open), a market fill at the open of the bar after the decision. A fill on
 // a boundary has seen only the bars that closed by it; the bar that opens at it is after it.
 const tunedP = EA.PARAMS;
-const recAt = record([at('location', 'at', { value: 21490 })]);
+const recAt = record([at('location', 'at', { value: 21490, matched: 21490 })]);
 
 test('entry accuracy (boundary stamp, 1m): a resting fill stamped at its bar\'s close never reads the bar after it', () => {
   // The long limit at 21490 fills in the 09:31 bar (low 21489.75), stamped 09:32:00; the 09:32 bar (after it) dips to 21486.
@@ -268,4 +268,29 @@ test('entry accuracy: citedLevel cites only a structured level: the at read\'s p
   assert.deepStrictEqual(EA.citedLevel(record([one])), { price: 21470, source: 'location:swept:form' });
   // A price in the middle of a name is not the level's price ("1h 200 ema high").
   assert.strictEqual(EA.citedLevel(record([at('setup', 'absorption', { form: '15m absorption at 1h 200 ema high up', value: 'up' })])), null);
+});
+
+test('entry accuracy (A-N1): the at read cites the price its check accepted (matched), never value; no single matched price cites nothing', () => {
+  // Two open gaps, lows 21440 and 21499; the bar 21498-21503 accepted 21499. value (the gate's) keeps 21440.
+  const two = at('location', 'at', { form: 'at 1h fvg low', value: 21440, matched: 21499 });
+  assert.deepStrictEqual(EA.citedLevel(record([two])), { price: 21499, source: 'location:at:matched' });
+  // No single accepted price (two, or an older record without the field): the at read cites nothing, and no later read
+  // stands in for it (the plan's level is unknown).
+  const rel = at('setup', 'relation', { form: '15m rejected 15m swing low 21480 up', value: 'rejected up' });
+  assert.strictEqual(EA.citedLevel(record([{ ...two, matched: null }, rel])), null);
+  assert.strictEqual(EA.citedLevel(record([at('location', 'at', { form: 'at day low', value: 21490 }), rel])), null);
+  // The chain: the check's matched reaches the compose record (trade-lifecycle buildRecord) and the cited level.
+  const CR = require('../../scripts/lib/trading/composed-reads');
+  const TL = require('../../scripts/lib/trading/trade-lifecycle');
+  const { scenario1, SCENARIO_1 } = require('../fixtures/trade-lifecycle-scenario');
+  const b = scenario1();
+  const m3 = b.sections.m3.data;
+  Object.assign(m3, { bar: { ...m3.bar, l: 21498, h: 21503 }, price: 21500, atr14: 10 });
+  m3.fvgs = { '1h': [{ state: 'open', low: 21440, high: 21460 }, { state: 'open', low: 21499, high: 21520 }] };
+  const reads = SCENARIO_1.map(r => (r.step === 'location' ? { ...r, read: 'at 1h fvg low' } : r));
+  const checked = CR.checkReads({ reads, side: 'long', briefing: b });
+  const rec = TL.buildRecord({ at: '2026-04-23T15:00:00.000Z', root: 'MNQ', symbol: 'MNQ', side: 'long', briefing: b, checked });
+  const loc = rec.reads.find(r => r.step === 'location');
+  assert.deepStrictEqual([loc.check, loc.value, loc.matched], [true, 21440, 21499]);
+  assert.strictEqual(EA.citedLevel(rec).price, 21499);
 });
