@@ -1305,6 +1305,38 @@ probe halves, each edit's probe half and the combined change's confirm half
 status` prints them under the round's line. Nothing judges by them: no
 screen, keep rule or prompt reads them.
 
+**Entry accuracy** (`scripts/lib/replay/entry-accuracy.js`,
+docs/EXPERT-READS.md step 1). Each filled entry in `trend-capture.json`
+carries `accuracy`; `totals.accuracy` sums them for the run.
+
+- **Distance from the level.** The fill's distance from the level its
+  plan cited: the compose record's location `at` read, else a setup level
+  read naming a price. A plan that cites no priced level has none.
+- **Distance from the extreme.** The fill's distance from the reaction's
+  extreme. Distances are in ticks and in R; positive means past the
+  reference in the trade's direction.
+- **Time since the touch.** The seconds from the start of the current
+  touch episode to the fill. An episode starts at a touch after price was
+  more than `late.awayTicks` away from the level, so repeated VWAP or POC
+  touches do not count as one old touch. The seconds from the session's
+  first touch and from the latest touch are kept as diagnostics. All are
+  at bar resolution, so an upper bound.
+- **R left after entry.** As managed (the round trip's best excursion),
+  and to the stop (the bars after the fill's bar, until the held stop).
+- **LATE.** The fill is more than `late.ticks` past the level, or more
+  than `late.seconds` after the episode's start.
+- **CROWDED.** A separate flag, never part of LATE: under
+  `crowded.roomR` of room to the plan's first level in the way, as known
+  at entry.
+
+The flags' thresholds are pinned exactly in `config/replay.json`
+`entryAccuracy`. The replay report prints an "Entry accuracy" block with
+the medians, the share within `withinTicks` of the level, the share with
+2R left, LATE by reason, and CROWDED by the level in the way. The replay
+broker stamps its fills to the minute, so nothing here is finer than a
+minute. Like the ride, this is analysis after the run: no screen, keep
+rule or prompt reads it.
+
 The twelve legs of `tests/fixtures/trend-moves` are a regression and
 diagnosis set, never a tuning target. The follow-up for the training loop's
 findings is a census of these legs over practice-train, split by session

@@ -1,0 +1,263 @@
+'use strict';
+
+/**
+ * Entry accuracy (docs/EXPERT-READS.md step 1, "Measure lateness first"; the owner: "it needs to enter accurately, not
+ * late"): for every filled entry of a run, how far its fill was from the level its plan cited and from the reaction's
+ * extreme, how long after the level's touch it filled, how much R was left after it, and whether it was LATE.
+ * Analysis after the run only (the fills, the compose records, the served bars), written into the run's trend-capture
+ * document beside the ride (trend-capture.js `entries[].accuracy`, `totals.accuracy`); never shown to the model.
+ *
+ * Every distance is side-aware and signed the same way: positive is the fill PAST the reference in the trade's direction
+ * (a long filled above, a short below: paid up, chased), negative is better than it. In ticks (the plan's tick) and in R
+ * (the stop the trade held: trade-basis.js, else the plan's).
+ *
+ *   level            the level the plan cited (citedLevel): the compose record's location `at` read with a numeric value
+ *                    first, else a setup or location read naming a price (its value, its form, or for a candle relation
+ *                    its fact when that names exactly one price). Never the stop or a level in the way. An entry whose
+ *                    plan cites no priced level (a momentum or market setup) has none: counted apart, never guessed.
+ *   touch            a bar of the fill's session (the run's session window holding the fill), by the fill's bar, whose range
+ *                    holds the level (within touchTicks). The touch EPISODE the fill belongs to starts at a touch after
+ *                    price was away from the level (a bar wholly more than late.awayTicks from it), or at the session's
+ *                    first touch: repeated touches of a level price keeps returning to (VWAP, a POC) are one episode only
+ *                    while price stays near it. secondsFromEpisode is the fill time minus that episode's first bar's OPEN:
+ *                    an upper bound, exact to the bars' resolution (`resolutionSeconds`, 180 on 3m bars); null when the
+ *                    level was not touched by the fill (a resting order filled first, or a gap). Diagnostics beside it:
+ *                    secondsFromTouch from the session's first touch, secondsFromLastTouch from the latest bar holding it.
+ *                    The replay's own fills are stamped to the minute (a resting fill at its one-minute bar's close), so no
+ *                    finer bars make these better than a minute.
+ *   extreme          the reaction's extreme: the most adverse price (a long's lowest low, a short's highest high) from the
+ *                    episode's first bar (no touch or no level: the plan's bar) through the bar holding the exit (open: the fill's).
+ *                    extremeWhen says whether that price printed before the fill's bar (a late fill: the turn was missed),
+ *                    in it (unknown order) or after it (an early fill: price went on against it first).
+ *   leftR            the R left after entry: the favourable excursion before the stop or the exit (the round trip's mfeR on
+ *                    the stop it held: what the trade could have banked as managed).
+ *   leftToStopR      the same with no exit: the best excursion on the bars after the fill's bar until a bar touches the held
+ *                    stop (that bar's excursion not counted) or the session window ends (the design's L3 measure: the room
+ *                    the reaction gave, whoever exited).
+ *   roomR            the room known AT entry: the plan's first opposing level in the way (the compose record's inTheWay)
+ *                    from the fill, in R, and that level's name (roomLevel); null when the plan named none in the way.
+ *   late             the entry is LATE when its fill is more than late.ticks past the cited level ('past-level') or more
+ *                    than late.seconds after its touch episode's start ('after-touch') (config/replay.json
+ *                    entryAccuracy.late, pinned exactly). `lateWhy` lists which ([] when on time); `late` is null when
+ *                    neither could be measured (no level cited).
+ *   crowded          its own flag, never part of LATE: the room known at entry is under crowded.roomR (pinned exactly);
+ *                    null when the plan named no level in the way. The summary counts it by the level in the way.
+ *
+ *   PARAMS                                    config/replay.json entryAccuracy (frozen)
+ *   sessionBounds(spec)                       ms => { start, end } of the session window holding ms (the runner's sessions
+ *                                             spec; outside every window: the last one that ended within a day before it)
+ *   citedLevel(record)                        { price, source } or null (pure)
+ *   firstTouch(bars, { level, fromMs, toMs, tolerance })   { at, ms } of the first bar holding the level, or null
+ *   episodeStart(bars, { level, fromMs, toMs, tolerance, away })   { at, ms } of the touch episode's first bar, or null
+ *   entryAccuracy({ side, fill, fillMs, exitMs, riskPts, tick, record, bars, stepMs, sessionStartMs, sessionEndMs, mfeR, params })
+ *                                             the entry's measures (see the header) (pure)
+ *   summarize(list, params)                   the run's aggregates: medians, the share within withinTicks of the level, the
+ *                                             share with leftR (and leftToStopR) at least the leftR mark, the LATE share by
+ *                                             why, the CROWDED share by the level in the way
+ *   reportLines(summary)                      the report's "Entry accuracy" lines
+ */
+
+const TUN = require('../tunables').replay().entryAccuracy; // config/replay.json
+const { parseWindows, inWindow } = require('../trading/clock');
+
+const PARAMS = TUN;
+const isObj = x => Boolean(x) && typeof x === 'object' && !Array.isArray(x);
+const num = x => (typeof x === 'number' && Number.isFinite(x) ? x : null);
+const round2 = x => (num(x) === null ? null : Math.round(x * 100) / 100);
+const sign = side => (side === 'short' ? -1 : 1);
+// A price as a read's words name one: digits with an optional fraction, never part of a timeframe ("15m") or a ratio.
+const PRICE = /(?:^|\s)(\d{3,}(?:\.\d+)?)(?=\s|$)/g;
+const pricesIn = text => (typeof text === 'string' ? [...text.matchAll(PRICE)].map(m => Number(m[1])).filter(Number.isFinite) : []);
+const LEVEL_KINDS = new Set(['at', 'relation', 'boxAt', 'swept', 'absorption']);
+
+/** The level the plan cited: the location `at` read's price first, then a level read naming one (see the header). */
+function citedLevel(record) {
+  const reads = isObj(record) && Array.isArray(record.reads) ? record.reads.filter(isObj) : [];
+  const pick = r => {
+    if (num(r.value) !== null) return { price: r.value, source: `${r.step}:${r.kind}:value` };
+    const inForm = pricesIn(r.form);
+    if (inForm.length) return { price: inForm[inForm.length - 1], source: `${r.step}:${r.kind}:form` };
+    const inFact = r.kind === 'relation' ? pricesIn(r.fact) : [];
+    return inFact.length === 1 ? { price: inFact[0], source: `${r.step}:${r.kind}:fact` } : null;
+  };
+  const order = [
+    r => r.step === 'location' && r.kind === 'at',
+    r => r.step === 'setup' && LEVEL_KINDS.has(r.kind),
+    r => r.step === 'location' && LEVEL_KINDS.has(r.kind),
+  ];
+  for (const want of order) {
+    for (const r of reads.filter(want)) { const got = pick(r); if (got) return got; }
+  }
+  return null;
+}
+
+const { MINUTE } = require('../backtest/data'); // units: ms in a minute
+const { DAY } = require('../learning/splits'); // and in a day
+
+/** The session window holding ms (minute resolution, as the windows are), else the last one before it within a day. */
+function sessionBounds(spec) {
+  const { windows } = parseWindows(spec);
+  const holds = t => windows.some(w => inWindow(new Date(t), w));
+  return ms => {
+    let t = ms - (ms % MINUTE);
+    while (t > ms - DAY && !holds(t)) t -= MINUTE;
+    if (!holds(t)) return { start: null, end: null };
+    let start = t;
+    while (start > t - DAY && holds(start - MINUTE)) start -= MINUTE;
+    let end = t;
+    while (end < t + DAY && holds(end)) end += MINUTE;
+    return { start, end };
+  };
+}
+
+const barMs = b => Date.parse(b.t);
+const sorted = bars => (Array.isArray(bars) ? bars : []).filter(b => isObj(b) && Number.isFinite(barMs(b)) && [b.h, b.l].every(x => num(x) !== null)).sort((a, b) => barMs(a) - barMs(b));
+
+/** The first bar opened in [fromMs, toMs] whose range holds the level (within tolerance points), or null. */
+function firstTouch(bars, { level, fromMs, toMs, tolerance = 0 }) {
+  if (num(level) === null) return null;
+  const b = sorted(bars).find(x => barMs(x) >= fromMs && barMs(x) <= toMs && x.l - tolerance <= level && x.h + tolerance >= level);
+  return b ? { at: b.t, ms: barMs(b) } : null;
+}
+
+/**
+ * The start of the touch episode the fill belongs to: walking the bars by the fill's, an episode starts at a bar holding the
+ * level after price was away from it (a bar wholly more than `away` points from the level), or at the session's first touch.
+ * The last episode started by the fill's bar (price may have left it since). Null without a touch. Pure.
+ */
+function episodeStart(bars, { level, fromMs, toMs, tolerance = 0, away }) {
+  if (num(level) === null) return null;
+  let ep = null;
+  let gone = true;
+  for (const b of sorted(bars)) {
+    if (barMs(b) < fromMs || barMs(b) > toMs) continue;
+    if (b.l - tolerance <= level && b.h + tolerance >= level) {
+      if (gone) ep = b;
+      gone = false;
+    } else if (b.l - level > away || level - b.h > away) gone = true;
+  }
+  return ep ? { at: ep.t, ms: barMs(ep) } : null;
+}
+
+/** The measures of one filled entry (see the header). Pure. */
+function entryAccuracy({ side, fill, fillMs, exitMs = null, riskPts, tick, record = null, bars = [], stepMs, sessionStartMs = null, sessionEndMs = null, mfeR = null, params = PARAMS }) {
+  const s = sign(side);
+  const risk = num(riskPts) > 0 ? riskPts : null;
+  const tk = num(tick) > 0 ? tick : null;
+  const ticks = d => (tk === null || num(d) === null ? null : round2(d / tk));
+  const inR = d => (risk === null || num(d) === null ? null : round2(d / risk));
+  const secs = ms => (fillMs > ms ? Math.round((fillMs - ms) / 1000) : 0);
+  const all = sorted(bars);
+  const fillBar = all.find(b => barMs(b) <= fillMs && fillMs < barMs(b) + stepMs) || null;
+  const fillBarMs = fillBar ? barMs(fillBar) : Math.floor(fillMs / stepMs) * stepMs;
+  const level = citedLevel(record);
+  const from = num(sessionStartMs) !== null ? sessionStartMs : -Infinity;
+  const tol = (params.touchTicks || 0) * (tk || 0);
+  const holds = b => b.l - tol <= level.price && b.h + tol >= level.price;
+  const touch = level ? firstTouch(all, { level: level.price, fromMs: from, toMs: fillBarMs, tolerance: tol }) : null;
+  // The latest bar by the fill's that held the level, and the start of the touch episode the fill belongs to.
+  const lastTouch = touch ? [...all].reverse().find(b => barMs(b) <= fillBarMs && barMs(b) >= touch.ms && holds(b)) : null;
+  const episode = touch ? episodeStart(all, { level: level.price, fromMs: from, toMs: fillBarMs, tolerance: tol, away: params.late.awayTicks * (tk || 0) }) : null;
+  const past = level && num(fill) !== null ? s * (fill - level.price) : null;
+  // The reaction's extreme: from the episode's start (else the plan's bar) through the exit's bar (open: the fill's).
+  const planBarMs = isObj(record) && Number.isFinite(Date.parse(record.bar)) ? Date.parse(record.bar) : fillBarMs;
+  const xFrom = episode ? episode.ms : Math.min(planBarMs, fillBarMs);
+  const xTo = num(exitMs) !== null ? exitMs : fillBarMs;
+  let extreme = null;
+  for (const b of all.filter(x => barMs(x) >= xFrom && barMs(x) <= xTo)) {
+    const p = s > 0 ? b.l : b.h;
+    if (!extreme || s * (extreme.price - p) > 0) extreme = { price: p, ms: barMs(b) };
+  }
+  const extremeWhen = extreme ? (extreme.ms < fillBarMs ? 'before' : extreme.ms === fillBarMs ? 'fill bar' : 'after') : null;
+  // The room the reaction gave: the bars after the fill's bar until one touches the held stop or the session ends.
+  let leftToStopR = null;
+  if (risk !== null && num(fill) !== null) {
+    const stop = fill - s * risk;
+    const end = num(sessionEndMs) !== null ? sessionEndMs : Infinity;
+    let best = null;
+    for (const b of all.filter(x => barMs(x) >= fillBarMs + stepMs && barMs(x) < end)) {
+      if (s > 0 ? b.l <= stop : b.h >= stop) { best = best === null ? 0 : best; break; }
+      best = Math.max(best === null ? 0 : best, s > 0 ? b.h - fill : fill - b.l);
+    }
+    leftToStopR = best === null ? null : round2(best / risk);
+  }
+  const inWay = isObj(record) && isObj(record.plan) && isObj(record.plan.inTheWay) ? record.plan.inTheWay : null;
+  const way = inWay ? num(inWay.price) : null;
+  const roomR = way !== null && num(fill) !== null ? inR(s * (way - fill)) : null;
+  const secondsFromEpisode = episode ? secs(episode.ms) : null;
+  const L = params.late;
+  const why = [];
+  if (past !== null && tk !== null && past / tk > L.ticks) why.push('past-level');
+  if (secondsFromEpisode !== null && secondsFromEpisode > L.seconds) why.push('after-touch');
+  const measured = (past !== null && tk !== null) || secondsFromEpisode !== null;
+  return {
+    level: level ? { price: level.price, source: level.source } : null,
+    levelTicks: ticks(past), levelR: inR(past),
+    touchAt: touch ? touch.at : null, episodeAt: episode ? episode.at : null,
+    secondsFromEpisode, secondsFromTouch: touch ? secs(touch.ms) : null, secondsFromLastTouch: lastTouch ? secs(barMs(lastTouch)) : null,
+    resolutionSeconds: Math.round(stepMs / 1000),
+    extreme: extreme ? extreme.price : null, extremeWhen,
+    extremeTicks: extreme ? ticks(s * (fill - extreme.price)) : null, extremeR: extreme ? inR(s * (fill - extreme.price)) : null,
+    leftR: round2(num(mfeR)), leftToStopR,
+    roomR, roomLevel: way !== null && typeof inWay.name === 'string' ? inWay.name : null,
+    late: measured ? why.length > 0 : null, lateWhy: why,
+    crowded: roomR === null ? null : roomR < params.crowded.roomR,
+  };
+}
+
+const median = xs => {
+  const v = xs.filter(x => num(x) !== null).sort((a, b) => a - b);
+  if (!v.length) return null;
+  const m = Math.floor(v.length / 2);
+  return round2(v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2);
+};
+const share = (n, of) => (of ? round2(n / of) : null);
+const tally = xs => { const o = {}; for (const x of xs) o[x] = (o[x] || 0) + 1; return Object.fromEntries(Object.entries(o).sort((p, q) => q[1] - p[1] || (p[0] < q[0] ? -1 : 1))); };
+
+/** The run's aggregates of the entries' accuracy objects (see the header). Pure. */
+function summarize(list, params = PARAMS) {
+  const a = (Array.isArray(list) ? list : []).filter(isObj);
+  const cited = a.filter(x => num(x.levelTicks) !== null);
+  const touched = a.filter(x => num(x.secondsFromEpisode) !== null);
+  const within = cited.filter(x => Math.abs(x.levelTicks) <= params.withinTicks).length;
+  const at = (key, mark) => { const has = a.filter(x => num(x[key]) !== null); const n = has.filter(x => x[key] >= mark).length; return { median: median(has.map(x => x[key])), n: has.length, atLeast: n, share: share(n, has.length) }; };
+  const judged = a.filter(x => typeof x.late === 'boolean');
+  const roomed = a.filter(x => typeof x.crowded === 'boolean');
+  const crowded = roomed.filter(x => x.crowded);
+  return {
+    entries: a.length, cited: cited.length, touched: touched.length,
+    resolutionSeconds: [...new Set(a.map(x => x.resolutionSeconds).filter(x => num(x) !== null))].sort((p, q) => p - q),
+    levelTicks: median(cited.map(x => x.levelTicks)), levelTicksAbs: median(cited.map(x => Math.abs(x.levelTicks))), levelR: median(cited.map(x => x.levelR)),
+    withinTicks: { ticks: params.withinTicks, n: within, of: cited.length, share: share(within, cited.length) },
+    extremeTicks: median(a.map(x => x.extremeTicks)), extremeR: median(a.map(x => x.extremeR)),
+    extremeBefore: a.filter(x => x.extremeWhen === 'before').length,
+    secondsFromEpisode: median(touched.map(x => x.secondsFromEpisode)),
+    secondsFromTouch: median(touched.map(x => x.secondsFromTouch)),
+    secondsFromLastTouch: median(touched.map(x => x.secondsFromLastTouch)),
+    leftR: { mark: params.leftR, ...at('leftR', params.leftR) },
+    leftToStopR: { mark: params.leftR, ...at('leftToStopR', params.leftR) },
+    late: { ticks: params.late.ticks, seconds: params.late.seconds, awayTicks: params.late.awayTicks, n: judged.filter(x => x.late).length, of: judged.length, share: share(judged.filter(x => x.late).length, judged.length), why: tally(judged.flatMap(x => x.lateWhy || [])) },
+    crowded: { roomR: params.crowded.roomR, median: median(roomed.map(x => x.roomR)), n: crowded.length, of: roomed.length, share: share(crowded.length, roomed.length), byLevel: tally(crowded.map(x => x.roomLevel || 'unnamed')) },
+  };
+}
+
+const fmt = (x, u = '') => (num(x) === null ? '-' : `${x}${u}`);
+const pct = x => (num(x) === null ? '-' : `${Math.round(x * 100)}%`);
+const list = o => Object.entries(o).map(([k, n]) => `${k} ${n}`).join(', ');
+
+/** The report's lines (summarize's). */
+function reportLines(t) {
+  if (!isObj(t) || !t.entries) return [];
+  const L = t.late;
+  const C = t.crowded;
+  return [
+    `Entry accuracy: ${t.entries} filled entr${t.entries === 1 ? 'y' : 'ies'}, ${t.cited} citing a priced level, ${t.touched} after a touch (bars of ${t.resolutionSeconds.join('/') || '-'} s)`,
+    `  from the level: median ${fmt(t.levelTicks)} ticks (|${fmt(t.levelTicksAbs)}|), ${fmt(t.levelR, 'R')}; within ${t.withinTicks.ticks} ticks ${t.withinTicks.n} of ${t.withinTicks.of} (${pct(t.withinTicks.share)})`,
+    `  from the reaction's extreme: median ${fmt(t.extremeTicks)} ticks, ${fmt(t.extremeR, 'R')} (${t.extremeBefore} printed before the fill's bar); from the touch episode's start: median ${fmt(t.secondsFromEpisode)} s (the session's first touch ${fmt(t.secondsFromTouch)} s, the latest ${fmt(t.secondsFromLastTouch)} s)`,
+    `  R left: median ${fmt(t.leftR.median, 'R')} as managed, ${t.leftR.atLeast} of ${t.leftR.n} (${pct(t.leftR.share)}) >= ${t.leftR.mark}R; to the stop ${fmt(t.leftToStopR.median, 'R')}, ${t.leftToStopR.atLeast} of ${t.leftToStopR.n} (${pct(t.leftToStopR.share)}) >= ${t.leftToStopR.mark}R`,
+    `  LATE (> ${L.ticks} ticks past the level, or > ${L.seconds} s after the touch episode's start): ${L.n} of ${L.of} (${pct(L.share)})${Object.keys(L.why).length ? `: ${list(L.why)}` : ''}`,
+    `  CROWDED (< ${C.roomR}R to the plan's first level in the way, at entry): ${C.n} of ${C.of} (${pct(C.share)}), median room ${fmt(C.median, 'R')}${Object.keys(C.byLevel).length ? `: ${list(C.byLevel)}` : ''}`,
+  ];
+}
+
+module.exports = { PARAMS, sessionBounds, citedLevel, firstTouch, episodeStart, entryAccuracy, summarize, reportLines };

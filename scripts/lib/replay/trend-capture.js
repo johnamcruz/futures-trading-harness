@@ -28,6 +28,9 @@
  * records: the compose records of the cycle's bar (any side; the leg's way's are read). The leg's blocker: the cycle that came closest to an entry (the furthest stage: no plan, rule, compose, risk,
  * execution), the latest among equals, with how many cycles it blocked.
  *
+ * Entry accuracy (entry-accuracy.js): each filled entry's `accuracy` (its fill against the level its plan cited, the
+ * reaction's extreme and the first touch; the R left after it; LATE or not) and totals.accuracy, the run's aggregates.
+ *
  * The exit decisions (exit-scorecard.js, `exits`): each round trip's exit (who exited) and each stop the model tightened,
  * scored by what price did next (cut a trend, right, unclear, unresolved; late), with the facts at each model decision.
  *
@@ -39,8 +42,10 @@
  *   legsOf(bars, { session, minMoveAtr })    [{ day, side, start, end, from, to, points, pct, scale }] (pure; session:
  *                                            a runner session spec, '09:30-12:00@America/New_York'; bars sorted, base tf)
  *   classifyCycle(cycle, { side, records, gate })   { bar, planned, side, step, by, code, message, reads, role }
- *   captureReport({ runDir, home, days, manifest, legs, context })   the trend-capture document (see writeCapture); legs: given
- *                                            ones (the census's, for a stepped-windows run) instead of the detector's
+ *   captureReport({ runDir, home, days, manifest, legs, context, accuracyBars, accuracyMinutes })   the trend-capture document
+ *                                            (see writeCapture); legs: given ones (the census's, for a stepped-windows run)
+ *                                            instead of the detector's; accuracyBars: finer bars (accuracyMinutes each, on the
+ *                                            run's prices) for the entry accuracy's touch and extreme, else the served ones
  *   cyclesOf(home)                            the run home's trade and manage cycle logs (the trend facts read them too)
  *   servedBars(runDir, minutes)               the run's served bars of that timeframe (its bars archive), by time
  *   writeCapture(runDir, doc), readCapture(runDir)   trend-capture.json in the run's folder
@@ -58,6 +63,7 @@ const { parseWindows, inWindow, tradingDayKey, SESSION_DEFAULTS, MARKET_TZ } = r
 const TR = require('./trend-ride');
 const ES = require('./exit-scorecard');
 const TB = require('./trade-basis');
+const EA = require('./entry-accuracy');
 
 const TUN = require('../tunables').replay().trendCapture; // config/replay.json
 const DETECTOR = 'zigzag-session-tr-v1';
@@ -234,7 +240,7 @@ const stageOf = c => STAGE.indexOf(c.code === 'outside-session' ? 'outside-sessi
  * The trend-capture document for a run (see the header): { v, runId, treeDigest, barsDigest, detector, legs, totals,
  * noLegDays }. runDir: the run's folder (its served bars, autotrader.json, day records); home: the run home.
  */
-function captureReport({ runDir, home = path.resolve(runDir, '..', '..'), days = {}, manifest = {}, legs: given = null, context = [] }) {
+function captureReport({ runDir, home = path.resolve(runDir, '..', '..'), days = {}, manifest = {}, legs: given = null, context = [], accuracyBars = null, accuracyMinutes = null }) {
   const cfg = readJson(path.join(runDir, 'autotrader.json')) || {};
   const minutes = Number(cfg.timeframe) || null;
   const session = (Array.isArray(cfg.sessions) && cfg.sessions.length ? cfg.sessions : SESSION_DEFAULTS.sessions).join(',');
@@ -330,6 +336,25 @@ function captureReport({ runDir, home = path.resolve(runDir, '..', '..'), days =
     byStep[s].legs += 1;
     byStep[s].missedR = round2(byStep[s].missedR + (l.availableR || 0));
   }
+  // Each filled entry's accuracy (entry-accuracy.js): its fill against the level its plan cited, the reaction's extreme and
+  // the first touch, the R left after it, LATE or not; on the finer bars when given (accuracyBars: aligned to the run's
+  // prices), else the served base bars.
+  const fine = Array.isArray(accuracyBars) && accuracyBars.length && num(accuracyMinutes) > 0 ? { bars: accuracyBars, stepMs: accuracyMinutes * 60000 } : { bars, stepMs };
+  const bounds = EA.sessionBounds(session);
+  const accuracyOf = (o, t, h) => {
+    const f = filled(o.orderId);
+    const ms = filledAt(o);
+    if (!f || !Number.isFinite(ms) || !fine.stepMs) return null;
+    const rt = t ? t.roundTrip : null;
+    const fillPx = rt ? num(rt.averageEntryPrice) ?? num(rt.entryPrice) ?? num(Number(f.price)) : num(Number(f.price));
+    const rec = records.get(o.composed.record) || null;
+    const plan = rec && isObj(rec.plan) ? rec.plan : {};
+    const planRisk = isObj(plan.stop) && num(plan.stop.ticks) !== null && num(plan.tick) !== null ? plan.stop.ticks * plan.tick : null;
+    let tick = num(plan.tick);
+    if (tick === null) { try { tick = require('../trading/contracts').tickOf(o.contractId || (rt && rt.contractId)); } catch (_err) { /* unknown: no ticks */ } }
+    const b = bounds(ms);
+    return EA.entryAccuracy({ side: o.composed.side, fill: fillPx, fillMs: ms, exitMs: rt && rt.open !== true ? Date.parse(rt.exitTime || t.creationTimestamp) || null : null, riskPts: h && num(h.risk) > 0 ? h.risk : planRisk, tick, record: rec, bars: fine.bars, stepMs: fine.stepMs, sessionStartMs: b.start, sessionEndMs: b.end, mfeR: h ? h.mfeR : null });
+  };
   // The day's other known legs (a windowed run's undrawn census legs): they classify entries only, never a leg here.
   const kindLegs = (Array.isArray(context) ? context : []).filter(g => isObj(g) && g.start && g.end && g.side).map(g => ({ id: g.id || `${g.day}|${g.side}|${g.start}`, side: g.side, start: g.start, end: g.end }));
   // The run's filled entries, each in a leg its way, against one, or in none (trend-ride.js entryKind), with its R.
@@ -339,7 +364,8 @@ function captureReport({ runDir, home = path.resolve(runDir, '..', '..'), days =
     const t = tripOf(filled(o.orderId));
     const at = Number.isFinite(filledAt(o)) ? new Date(filledAt(o)).toISOString() : o.at;
     const h = heldOf(o, t);
-    return { at: o.at, side: o.composed.side, record: o.composed.record || null, ...TR.entryKind({ side: o.composed.side, at }, [...out, ...kindLegs], stepMs), r: h ? h.r : null, peakR: h ? num(h.mfeR) : null };
+    const accuracy = accuracyOf(o, t, h);
+    return { at: o.at, side: o.composed.side, record: o.composed.record || null, ...TR.entryKind({ side: o.composed.side, at }, [...out, ...kindLegs], stepMs), r: h ? h.r : null, peakR: h ? num(h.mfeR) : null, ...(accuracy ? { accuracy } : {}) };
   });
   const legDays = new Set(out.map(l => l.day));
   const noLegDays = [...new Set(cycles.map(c => tradingDayKey(new Date(Date.parse(c.timing.barClose) - 1))))].filter(d => !legDays.has(d)).sort().map(day => {
@@ -353,7 +379,7 @@ function captureReport({ runDir, home = path.resolve(runDir, '..', '..'), days =
     detector: { version: DETECTOR, minMove: { atr: TUN.minMoveAtr, scale: 'the session\'s mean true range of its base bars' }, session, catchShare: TUN.catchShare },
     legs: out,
     entries,
-    totals: { legs: out.length, captured: out.filter(l => l.captured).length, captureRate: out.length ? round2(out.filter(l => l.captured).length / out.length) : null, missedR: round2(missed.reduce((a, l) => a + (l.availableR || 0), 0)), byStep, ride: TR.summarize({ legs: out, entries }) },
+    totals: { legs: out.length, captured: out.filter(l => l.captured).length, captureRate: out.length ? round2(out.filter(l => l.captured).length / out.length) : null, missedR: round2(missed.reduce((a, l) => a + (l.availableR || 0), 0)), byStep, ride: TR.summarize({ legs: out, entries }), accuracy: EA.summarize(entries.map(e => e.accuracy).filter(Boolean)) },
     noLegDays,
     exits: minutes ? exitsOf({ home, days, bars, minutes, cycles, session, broker: manifest.broker || '' }) : null,
   };
@@ -376,6 +402,7 @@ function reportLines(doc) {
   lines.push(`  blockers by cycle: ${Object.entries(codes).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join(', ') || 'none'}`);
   lines.push(`  by step: ${Object.entries(t.byStep).map(([s, x]) => `${s} ${x.legs} leg(s) ${x.missedR}R`).join(', ') || 'none'}`);
   if (isObj(t.ride)) lines.push(...TR.rideLines(t.ride));
+  if (isObj(t.accuracy)) lines.push(...EA.reportLines(t.accuracy));
   if (isObj(doc.exits) && isObj(doc.exits.totals)) lines.push(...ES.exitLines(doc.exits.totals));
   if (doc.noLegDays.length) lines.push(`  days with no leg: ${doc.noLegDays.map(d => `${d.day} ${d.entries} entr${d.entries === 1 ? 'y' : 'ies'} ${d.netR}R`).join(', ')}`);
   return lines;

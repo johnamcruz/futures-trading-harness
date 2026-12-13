@@ -427,3 +427,23 @@ test('trend capture: the broker\'s "trail" for an exit at the stop the trade hel
   const up = tc.captureReport({ runDir: x.runDir, days: x.days }).legs[0];
   assert.deepStrictEqual([up.entry.outcome, up.entry.r], ['stop', -1.031]);
 });
+
+test('trend capture: each filled entry carries its accuracy against the level its plan cited; the totals and the report carry the run\'s', () => {
+  // The plan cites 21500 (the session's first bar, 09:30, holds it); the long fills at 21516 at 09:39 on a 10-point stop.
+  const trades = at => [OPEN(at), { orderId: 8, profitAndLoss: 40.5, roundTripId: 1, roundTrip: { r: 2.1, entryTime: at(4), entryPrice: 21516, exitPrice: 21536.25, exitTime: at(9), mfeR: 2.5, risk: 10, open: false } }];
+  const x = runFixture({ trades });
+  const ok = rec({ id: 'ok1', bar: x.bars[4].t, ok: true, reads: [{ step: 'location', kind: 'at', form: 'at opening range low', value: 21500 }], plan: { stop: { ticks: 40 }, tick: 0.25, inTheWay: { name: 'day high', price: 21520 } } });
+  fs.writeFileSync(path.join(x.home, 'trade-lifecycle', 'MNQ', '2026-04-23.jsonl'), `${JSON.stringify(ok)}\n`);
+  const doc = tc.captureReport({ runDir: x.runDir, days: x.days });
+  const a = doc.entries[0].accuracy;
+  assert.deepStrictEqual([a.level, a.levelTicks, a.levelR], [{ price: 21500, source: 'location:at:value' }, 64, 1.6]);
+  assert.deepStrictEqual([a.touchAt, a.episodeAt, a.secondsFromEpisode, a.resolutionSeconds], [x.bars[2].t, x.bars[2].t, 540, 180]);
+  assert.deepStrictEqual([a.leftR, a.late, a.lateWhy, a.roomR, a.roomLevel, a.crowded], [2.5, true, ['past-level', 'after-touch'], 0.4, 'day high', true]);
+  assert.deepStrictEqual([doc.totals.accuracy.entries, doc.totals.accuracy.late.n, doc.totals.accuracy.crowded.byLevel], [1, 1, { 'day high': 1 }]);
+  const lines = tc.reportLines(doc);
+  assert.ok(lines.includes('Entry accuracy: 1 filled entry, 1 citing a priced level, 1 after a touch (bars of 180 s)'), lines.join('\n'));
+  // Finer bars given (one-minute, on the run's prices): the touch read on them.
+  const fine = x.bars.flatMap(b => [0, 1, 2].map(k => ({ t: new Date(Date.parse(b.t) + k * 60000).toISOString(), o: b.o, h: b.h, l: b.l, c: b.c })));
+  const f = tc.captureReport({ runDir: x.runDir, days: x.days, accuracyBars: fine, accuracyMinutes: 1 }).entries[0].accuracy;
+  assert.deepStrictEqual([f.resolutionSeconds, f.secondsFromEpisode], [60, 540]);
+});
