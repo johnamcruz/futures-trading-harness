@@ -442,7 +442,7 @@ test('trend capture: each filled entry carries its accuracy against the level it
   assert.deepStrictEqual([a.leftR, a.late, a.lateWhy, a.roomR, a.roomLevel, a.crowded], [2.5, true, ['past-level'], 0.4, 'day high', true]);
   assert.deepStrictEqual([doc.totals.accuracy.entries, doc.totals.accuracy.late.n, doc.totals.accuracy.crowded.byLevel], [1, 1, { 'day high': 1 }]);
   const lines = tc.reportLines(doc);
-  assert.ok(lines.includes('Entry accuracy: 1 filled entry, 1 citing a priced level, 1 after a touch (bars of 180 s 1)'), lines.join('\n'));
+  assert.ok(lines.includes('Entry accuracy: 1 filled entry, 1 citing a priced level, 1 after a touch (touch and LATE on the base bars; diagnostics on bars of 180 s 1)'), lines.join('\n'));
   // The one-minute bars fetched after the run (accuracy-bars.js, in the run's folder), the entry's contract's: read on them.
   const AB = require('../../scripts/lib/replay/accuracy-bars');
   const fine = x.bars.flatMap(b => [0, 1, 2].map(k => ({ t: new Date(Date.parse(b.t) + k * 60000).toISOString(), o: b.o, h: b.h, l: b.l, c: b.c })));

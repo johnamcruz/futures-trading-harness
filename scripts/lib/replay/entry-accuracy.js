@@ -332,6 +332,9 @@ function agrees(fine, fineStep, base, baseStep, tol, fromMs = -Infinity, toMs = 
   return compared > 0;
 }
 
+/** The diagnostics a finer series refines (entryAccuracyOn); everything else is the base bars'. */
+const REFINED = ['secondsFromEpisodeFine', 'resolutionSeconds', 'extreme', 'extremeWhen', 'extremeTicks', 'extremeR', 'leftToStopR'];
+
 /**
  * The measures of one filled entry: the touch, the episode and LATE on the last series (the run's base bars), the
  * diagnostics (REFINED) on the finest series that covers the bars it reads (covers: the measure's span) and agrees with
@@ -355,9 +358,6 @@ function entryAccuracyOn(series, args) {
   return base.out;
 }
 
-/** The diagnostics a finer series refines (entryAccuracyOn); everything else is the base bars'. */
-const REFINED = ['secondsFromEpisodeFine', 'resolutionSeconds', 'extreme', 'extremeWhen', 'extremeTicks', 'extremeR', 'leftToStopR'];
-
 const median = xs => {
   const v = xs.filter(x => num(x) !== null).sort((a, b) => a - b);
   if (!v.length) return null;
@@ -379,7 +379,8 @@ function summarize(list, params = PARAMS) {
   const crowded = roomed.filter(x => x.crowded);
   return {
     entries: a.length, cited: cited.length, touched: touched.length,
-    // The entries per resolution (entryAccuracyOn: the one-minute bars where they cover the entry, else the base bars).
+    // The entries per resolution of their diagnostics (entryAccuracyOn: the one-minute bars where they cover the bars those
+    // read and agree, else the base bars); the touch and LATE are the base bars' for every entry.
     resolutionSeconds: Object.fromEntries(Object.entries(tally(a.map(x => x.resolutionSeconds).filter(x => num(x) !== null))).sort((p, q) => Number(p[0]) - Number(q[0]))),
     levelTicks: median(cited.map(x => x.levelTicks)), levelTicksAbs: median(cited.map(x => Math.abs(x.levelTicks))), levelR: median(cited.map(x => x.levelR)),
     withinTicks: { ticks: params.withinTicks, n: within, of: cited.length, share: share(within, cited.length) },
@@ -406,7 +407,7 @@ function reportLines(t) {
   const L = t.late;
   const C = t.crowded;
   return [
-    `Entry accuracy: ${t.entries} filled entr${t.entries === 1 ? 'y' : 'ies'}, ${t.cited} citing a priced level, ${t.touched} after a touch (bars of ${Object.entries(t.resolutionSeconds || {}).map(([k, n]) => `${k} s ${n}`).join(', ') || '-'})`,
+    `Entry accuracy: ${t.entries} filled entr${t.entries === 1 ? 'y' : 'ies'}, ${t.cited} citing a priced level, ${t.touched} after a touch (touch and LATE on the base bars; diagnostics on bars of ${Object.entries(t.resolutionSeconds || {}).map(([k, n]) => `${k} s ${n}`).join(', ') || '-'})`,
     `  from the level: median ${fmt(t.levelTicks)} ticks (|${fmt(t.levelTicksAbs)}|), ${fmt(t.levelR, 'R')}; within ${t.withinTicks.ticks} ticks ${t.withinTicks.n} of ${t.withinTicks.of} (${pct(t.withinTicks.share)})`,
     `  from the reaction's extreme by the fill: median ${fmt(t.extremeTicks)} ticks, ${fmt(t.extremeR, 'R')} (${t.extremeBefore} printed before the fill's bar); against it after the fill ${fmt(t.adverseR, 'R')}; from the touch episode's start: median ${fmt(t.secondsFromEpisode)} s (the session's first touch ${fmt(t.secondsFromTouch)} s, the latest ${fmt(t.secondsFromLastTouch)} s)`,
     `  R left: median ${fmt(t.leftR.median, 'R')} as managed, ${t.leftR.atLeast} of ${t.leftR.n} (${pct(t.leftR.share)}) >= ${t.leftR.mark}R; to the stop ${fmt(t.leftToStopR.median, 'R')}, ${t.leftToStopR.atLeast} of ${t.leftToStopR.n} (${pct(t.leftToStopR.share)}) >= ${t.leftToStopR.mark}R`,

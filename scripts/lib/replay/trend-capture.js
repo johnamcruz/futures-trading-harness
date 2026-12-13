@@ -44,9 +44,9 @@
  *   classifyCycle(cycle, { side, records, gate })   { bar, planned, side, step, by, code, message, reads, role }
  *   captureReport({ runDir, home, days, manifest, legs, context })   the trend-capture document (see writeCapture); legs:
  *                                            given ones (the census's, for a stepped-windows run) instead of the detector's.
- *                                            The entry accuracy reads each entry's contract's one-minute bars fetched after
- *                                            the run (accuracy-bars.js, the run's folder) where they cover it, else the run's
- *                                            served base bars
+ *                                            The entry accuracy reads its touch and LATE on the run's served base bars, and
+ *                                            its diagnostics on the entry's contract's one-minute bars fetched after the run
+ *                                            (accuracy-bars.js, the run's folder) where they cover and agree, else the base bars
  *   entryFills({ runDir, home, days })        { session, fills: [{ contractId, fillMs }] }: the run's filled entries
  *   cyclesOf(home)                            the run home's trade and manage cycle logs (the trend facts read them too)
  *   servedBars(runDir, minutes)               the run's served bars of that timeframe (its bars archive), by time
@@ -359,8 +359,9 @@ function captureReport({ runDir, home = path.resolve(runDir, '..', '..'), days =
     byStep[s].missedR = round2(byStep[s].missedR + (l.availableR || 0));
   }
   // Each filled entry's accuracy (entry-accuracy.js): its fill against the level its plan cited, the reaction's extreme and
-  // the first touch, the R left after it, LATE or not; on its contract's one-minute bars fetched after the run
-  // (accuracy-bars.js) where they cover the entry's span, else on the run's served base bars.
+  // the first touch, the R left after it, LATE or not. The touch, its episode and LATE on the run's served base bars; the
+  // diagnostics (the extreme, the room to the stop) on its contract's one-minute bars fetched after the run
+  // (accuracy-bars.js) where they cover the bars those read and agree with the base bars there, else on the base bars.
   const oneMinute = require('./accuracy-bars').readAccuracyBars(runDir).bars;
   const bounds = EA.sessionBounds(session);
   const accuracyOf = (o, t, h) => {

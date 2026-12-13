@@ -187,7 +187,7 @@ test('entry accuracy: summarize gives medians, the share within N ticks, the sha
   assert.deepStrictEqual(s.late, { ticks: 8, seconds: 180, awayTicks: 16, n: 2, of: 3, share: 0.67, why: { 'after-touch': 2, 'past-level': 1 } });
   assert.deepStrictEqual(s.crowded, { roomR: 2, median: 0.75, n: 3, of: 4, share: 0.75, byLevel: { 'session POC': 2, unnamed: 1 } });
   const lines = EA.reportLines(s);
-  assert.match(lines[0], /^Entry accuracy: 5 filled entries, 3 citing a priced level, 3 after a touch \(bars of 60 s 5\)$/);
+  assert.match(lines[0], /^Entry accuracy: 5 filled entries, 3 citing a priced level, 3 after a touch \(touch and LATE on the base bars; diagnostics on bars of 60 s 5\)$/);
   assert.ok(lines.includes('  LATE (> 8 ticks past the level, or > 180 s after the touch episode\'s start): 2 of 3 (67%): after-touch 2, past-level 1'), lines.join('\n'));
   assert.ok(lines.includes('  CROWDED (< 2R to the plan\'s first level in the way, at entry): 3 of 4 (75%), median room 0.75R: session POC 2, unnamed 1'), lines.join('\n'));
   assert.deepStrictEqual(EA.reportLines(EA.summarize([], PARAMS)), []);
@@ -370,7 +370,7 @@ test('entry accuracy (A-N3): the one-minute bars serve an entry only when they c
   assert.strictEqual(EA.entryAccuracyOn([{ bars: [], stepMs: MIN }, { bars: base, stepMs: MIN3 }], args).resolutionSeconds, 180);
   // The run's totals count the entries per resolution.
   assert.deepStrictEqual(EA.summarize([full, g, s]).resolutionSeconds, { 60: 2, 180: 1 });
-  assert.match(EA.reportLines(EA.summarize([full, g, s]))[0], /\(bars of 60 s 2, 180 s 1\)$/);
+  assert.match(EA.reportLines(EA.summarize([full, g, s]))[0], /\(touch and LATE on the base bars; diagnostics on bars of 60 s 2, 180 s 1\)$/);
 });
 
 test('entry accuracy (A-N3): one-minute bars on other prices than the run\'s (another contract month\'s history) never serve an entry', () => {
