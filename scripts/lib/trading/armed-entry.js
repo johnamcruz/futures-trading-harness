@@ -24,8 +24,12 @@
  *                  that it lies beyond the push extreme, else refuses: never widened. It fills only if price turns.
  *   limit          a plain resting limit at the level, only for a read already confirmed before price arrives: the plan
  *                  says what confirmed it (`confirmed`, required).
- * `condition` is the slot for the tape-conditioned trigger (docs/EXPERT-READS.md step 4): always null until that is built;
- * a plan stating one is refused.
+ * The broker's at-level values confirm (docs/EXPERT-READS.md step 3): a plan may carry flowCondition and flowAgainst, each a list of
+ * { field, op, value } over the broker's described at-level values, written by the model. The watcher places only while
+ * flowCondition holds and cancels a working order once flowAgainst holds (flowHolds: a plain comparison of the broker's
+ * own values, no flow math, no field named here; a field the broker does not describe is refused). Today no broker
+ * describes at-level values (step 4), so a plan stating either is refused: "at-level flow not available from this broker".
+ * Every result of this PR is timing only, not flow-confirmed.
  *
  * Distances: K (params.chaseTicks) is measured from the cited level for a limit or market entry (chaseProblem) and from
  * the push extreme for a confirm-stop (placementProblems: triggerFromExtremeTicks), the coordinator's ruling.
@@ -47,6 +51,33 @@
 
 const PARAMS = require('../tunables').runner().armed; // config/runner.json armed
 const KINDS = Object.freeze(['confirm-stop', 'limit']);
+const OPS = Object.freeze({ '>': (a, b) => a > b, '>=': (a, b) => a >= b, '<': (a, b) => a < b, '<=': (a, b) => a <= b, '==': (a, b) => a === b, '!=': (a, b) => a !== b });
+
+/** Why a flow list can't stand (not a list of { field, op, value }, or a field the broker doesn't describe), else null. */
+function flowListProblem(list, described = new Set()) {
+  if (!Array.isArray(list) || !list.length) return 'a flow condition is a non-empty list of { field, op, value }';
+  if (!described.size) return 'at-level flow not available from this broker: arm without a flow condition';
+  for (const c of list) {
+    if (!isObj(c) || typeof c.field !== 'string' || !Object.prototype.hasOwnProperty.call(OPS, c.op) || !(typeof c.value === 'number' || typeof c.value === 'string')) return `a flow condition entry is { field, op (${Object.keys(OPS).join(' ')}), value }: ${JSON.stringify(c)}`;
+    if (!described.has(c.field)) return `the broker does not describe the field "${c.field}": a flow condition reads only the broker's described values`;
+  }
+  return null;
+}
+
+/**
+ * Whether every entry of a flow list holds on the broker's values now (`values`: field -> value, as the broker gives
+ * them; `described`: the fields it describes). A plain comparison, no flow math. An undescribed field, or a value the
+ * broker didn't give, is false (fails closed). An empty or absent list: true (no condition).
+ */
+function flowHolds(list, values = {}, described = new Set()) {
+  if (list === null || list === undefined) return true;
+  if (flowListProblem(list, described)) return false;
+  return list.every(c => {
+    const v = isObj(values) ? values[c.field] : undefined;
+    if (v === undefined || v === null) return false;
+    return OPS[c.op](v, c.value);
+  });
+}
 // The arm: the composed order sent in its cycle with this customTag prefix and its kind ("fth-arm:confirm-stop"); the gate
 // runs every entry check on it, and the gateway records the authorization instead of sending it (armFromOrder).
 const ARM_TAG = 'fth-arm:';
@@ -76,7 +107,7 @@ const sign = side => (side === 'short' ? -1 : 1);
 const onTick = (x, tick) => Math.round(x / tick) * tick;
 
 /** What refuses arming `plan` now (fail closed: every term must be there and stand). */
-function armProblems(plan, { price, tick, now, params = PARAMS }) {
+function armProblems(plan, { price, tick, now, params = PARAMS, described = new Set() }) {
   const p = isObj(plan) ? plan : {};
   const out = [];
   if (!['long', 'short'].includes(p.side)) out.push('the side (long or short) is required');
@@ -91,7 +122,12 @@ function armProblems(plan, { price, tick, now, params = PARAMS }) {
   const inv = num(p.invalidation);
   if (inv === null) out.push('the invalidation price is required');
   if (num(p.stop) === null) out.push('the stop (the existing stop rules\' price for the plan) is required');
-  if (p.condition !== null && p.condition !== undefined) out.push('a tape condition is not built yet (docs/EXPERT-READS.md step 4): arm without one');
+  // A flow condition needs the broker's described at-level values (none today: docs/EXPERT-READS.md step 4).
+  const flowLists = [p.flowCondition, p.flowAgainst].filter(x => x !== null && x !== undefined);
+  for (const list of flowLists) {
+    const why = flowListProblem(list, described);
+    if (why) out.push(why);
+  }
   if (!(tick > 0) || num(price) === null) out.push('the price now and the tick are needed to arm');
   if (out.length) return out;
   const s = sign(p.side);
@@ -114,7 +150,8 @@ function authorize(plan, { at, account, root, record = null }) {
   return {
     id: `${root}:${account}:${Date.parse(at)}`, at, account: String(account), root, record,
     side: plan.side, kind: plan.kind, size: plan.size, level: { name: plan.level.name || null, price: plan.level.price }, stop: plan.stop,
-    invalidation: plan.invalidation, expiresAt: plan.expiresAt, confirmed: plan.confirmed || null, condition: null, used: false,
+    invalidation: plan.invalidation, expiresAt: plan.expiresAt, confirmed: plan.confirmed || null,
+    flowCondition: Array.isArray(plan.flowCondition) ? plan.flowCondition : null, flowAgainst: Array.isArray(plan.flowAgainst) ? plan.flowAgainst : null, used: false,
   };
 }
 
@@ -212,7 +249,7 @@ function placementProblems(auth, order, { now, price, push = null, tick, account
  * stop-entry once the push is in the level's zone and every placement rule stands; cancel the working one when the plan
  * expired, price crossed its invalidation or its stop, or the push left the zone. The broker trails it; code never moves it.
  */
-function watchStep({ auth, working = null, bars = [], price, now, tick, params = PARAMS }) {
+function watchStep({ auth, working = null, bars = [], price, now, tick, params = PARAMS, flow = { values: {}, described: new Set() } }) {
   const none = why => ({ action: 'none', why });
   if (!isObj(auth) || auth.kind !== 'confirm-stop') return none('no confirm-stop plan armed');
   if (!(Date.parse(auth.expiresAt) > now.getTime())) return working ? { action: 'cancel', why: `expired at ${auth.expiresAt}` } : none(`expired at ${auth.expiresAt}`);
@@ -221,7 +258,10 @@ function watchStep({ auth, working = null, bars = [], price, now, tick, params =
   if (voidBy) return working ? { action: 'cancel', why: voidBy } : none(voidBy);
   const push = pushExtreme(bars, { side: auth.side, level: auth.level.price, zoneTicks: params.zoneTicks, tick, from: Date.parse(auth.at) });
   if (!push) return working ? { action: 'cancel', why: 'the push left the level\'s zone (the level broke): no reaction to confirm' } : none('no push extreme in the zone yet');
+  // The plan's conditions on the broker's values: cancel a working order once flowAgainst holds; place only while flowCondition holds.
+  if (working && auth.flowAgainst && flowHolds(auth.flowAgainst, flow.values, flow.described)) return { action: 'cancel', why: 'the plan\'s flowAgainst holds' };
   if (working) return none('the trailing stop-entry is working (the broker trails it)');
+  if (!flowHolds(auth.flowCondition, flow.values, flow.described)) return none('the plan\'s flowCondition does not hold');
   const want = confirmOrder(auth, { price, tick, params });
   const order = { side: auth.side, size: auth.size, kind: 'confirm-stop', type: want.type, trailPrice: want.trailPrice, stopTicks: want.stopTicks };
   const problems = placementProblems({ ...auth, used: false }, order, { now, price, push, tick, account: auth.account, root: auth.root, params });
@@ -255,11 +295,11 @@ function armFromOrder({ args, record, now, price, tick, account, root, params = 
   const plan = {
     side: { buy: 'long', sell: 'short' }[String(args.side || '').toLowerCase()] || null, kind, level: level ? { name: level.source, price: level.price } : null,
     size: Number(args.size), stop, invalidation: stop, expiresAt: new Date(now.getTime() + params.maxExpiryMin * 60000).toISOString(),
-    confirmed: confirmed ? confirmed[1].trim() : null, condition: null,
+    confirmed: confirmed ? confirmed[1].trim() : null, flowCondition: args.flowCondition ?? null, flowAgainst: args.flowAgainst ?? null,
   };
   const problems = armProblems(plan, { price, tick, now, params });
   if (problems.length) return { problems };
   return { auth: authorize(plan, { at: now.toISOString(), account, root, record: record ? record.id : null }) };
 }
 
-module.exports = { PARAMS, KINDS, ARM_TAG, ARMED_RE, SATISFIED_AT_ARM, armFromOrder, watchStep, fillCheck, armProblems, authorize, pushExtreme, confirmOrder, placementProblems, chaseProblem };
+module.exports = { PARAMS, KINDS, OPS, flowHolds, flowListProblem, ARM_TAG, ARMED_RE, SATISFIED_AT_ARM, armFromOrder, watchStep, fillCheck, armProblems, authorize, pushExtreme, confirmOrder, placementProblems, chaseProblem };

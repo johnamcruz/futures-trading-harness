@@ -13,7 +13,7 @@ const MIN = 60000;
 const now = new Date(T0);
 const tick = 0.25;
 const params = { chaseTicks: 8, zoneTicks: 8, maxDistanceTicks: 80, maxExpiryMin: 30, confirmTicks: 4, limitReachTicks: 8, triggerFromExtremeTicks: 8 };
-const plan = (o = {}) => ({ side: 'long', kind: 'confirm-stop', level: { name: 'opening range low', price: 21490 }, size: 3, stop: 21485, invalidation: 21484, expiresAt: new Date(T0 + 20 * MIN).toISOString(), confirmed: null, condition: null, ...o });
+const plan = (o = {}) => ({ side: 'long', kind: 'confirm-stop', level: { name: 'opening range low', price: 21490 }, size: 3, stop: 21485, invalidation: 21484, expiresAt: new Date(T0 + 20 * MIN).toISOString(), confirmed: null, flowCondition: null, flowAgainst: null, ...o });
 const bars = ranges => ranges.map(([l, h], i) => ({ t: new Date(T0 + i * MIN).toISOString(), o: h, h, l, c: l }));
 
 test('armed entry: a plan is armed only whole, before price arrives, within reach of its level', () => {
@@ -28,7 +28,9 @@ test('armed entry: a plan is armed only whole, before price arrives, within reac
   assert.match(p({ invalidation: 21492 }), /the invalidation 21492 is not beyond the level 21490 on the long's losing side/);
   assert.match(p({ stop: null }), /the stop \(the existing stop rules' price for the plan\) is required/);
   assert.match(p({ stop: 21491 }), /the stop 21491 is not beyond the level/);
-  assert.match(p({ condition: { delta30: '> 0' } }), /a tape condition is not built yet/);
+  // Order flow: no broker describes at-level values today: a plan with a flow condition is refused, said why.
+  assert.match(p({ flowCondition: [{ field: 'level.absorbed', op: '>', value: 0 }] }), /at-level flow not available from this broker/);
+  assert.match(p({ flowAgainst: [{ field: 'level.absorbed', op: '<', value: 0 }] }), /at-level flow not available from this broker/);
   assert.match(p({ kind: 'market' }), /the kind is one of confirm-stop, limit/);
   // A plain limit needs what confirmed its read before arrival.
   assert.match(p({ kind: 'limit' }), /a plain limit at the level needs the read that confirmed it/);
@@ -45,7 +47,7 @@ test('armed entry: a plan is armed only whole, before price arrives, within reac
 
 test('armed entry: the authorization binds every term, single use', () => {
   const a = A.authorize(plan(), { at: new Date(T0).toISOString(), account: 7, root: 'MNQ', record: 'r1' });
-  assert.deepStrictEqual([a.account, a.root, a.side, a.kind, a.size, a.level.price, a.stop, a.invalidation, a.record, a.used, a.condition], ['7', 'MNQ', 'long', 'confirm-stop', 3, 21490, 21485, 21484, 'r1', false, null]);
+  assert.deepStrictEqual([a.account, a.root, a.side, a.kind, a.size, a.level.price, a.stop, a.invalidation, a.record, a.used, a.flowCondition, a.flowAgainst], ['7', 'MNQ', 'long', 'confirm-stop', 3, 21490, 21485, 21484, 'r1', false, null, null]);
 });
 
 test('armed entry: the push extreme is the lowest low since the zone was reached, and only inside the zone', () => {
@@ -140,4 +142,26 @@ test('armed entry: at the fill, the push past the plan\'s stop (the trail outran
   assert.match(A.fillCheck({ auth, fill: 21486, extreme: 21485 }).why, /reached the plan's stop 21485 before the turn: filled past invalidation/);
   assert.strictEqual(A.fillCheck({ auth, fill: 21484.75, extreme: 21486 }).flatten, true);
   assert.strictEqual(A.fillCheck({ auth: { ...auth, side: 'short', stop: 21495 }, fill: 21490, extreme: 21495.25 }).flatten, true);
+});
+
+test('armed entry: the flow evaluator compares the broker\'s described values only (no field named here, no math); undescribed or missing fails closed', () => {
+  const described = new Set(['level.volumeAtBid', 'level.delta30s']);
+  const c = [{ field: 'level.volumeAtBid', op: '>=', value: 50 }, { field: 'level.delta30s', op: '>', value: 0 }];
+  assert.strictEqual(A.flowHolds(c, { 'level.volumeAtBid': 60, 'level.delta30s': 5 }, described), true);
+  assert.strictEqual(A.flowHolds(c, { 'level.volumeAtBid': 40, 'level.delta30s': 5 }, described), false);
+  assert.strictEqual(A.flowHolds(c, { 'level.volumeAtBid': 60 }, described), false, 'a value the broker did not give');
+  assert.strictEqual(A.flowHolds([{ field: 'my.math', op: '>', value: 0 }], { 'my.math': 1 }, described), false, 'an undescribed field');
+  assert.match(A.flowListProblem([{ field: 'my.math', op: '>', value: 0 }], described), /does not describe the field "my.math"/);
+  assert.match(A.flowListProblem([{ field: 'level.delta30s', op: '~', value: 0 }], described), /a flow condition entry is/);
+  assert.strictEqual(A.flowHolds(null, {}, described), true, 'no condition');
+  // With described values (a future broker), arming takes the condition; the watcher places only while it holds and
+  // cancels a working order once flowAgainst holds.
+  assert.deepStrictEqual(A.armProblems(plan({ flowCondition: c }), { price: 21496, tick, now, params, described }), []);
+  const auth = A.authorize(plan({ flowCondition: c, flowAgainst: [{ field: 'level.delta30s', op: '<', value: -100 }] }), { at: new Date(T0).toISOString(), account: 7, root: 'MNQ' });
+  const b = bars([[21500, 21505], [21489, 21494]]);
+  const at = (values, working = null) => A.watchStep({ auth, working, bars: b, price: 21489.5, now: new Date(T0 + 2 * MIN), tick, params, flow: { values, described } });
+  assert.strictEqual(at({ 'level.volumeAtBid': 10, 'level.delta30s': 5 }).action, 'none');
+  assert.strictEqual(at({ 'level.volumeAtBid': 60, 'level.delta30s': 5 }).action, 'place');
+  assert.strictEqual(at({ 'level.volumeAtBid': 60, 'level.delta30s': -150 }, { id: 9 }).action, 'cancel');
+  assert.strictEqual(at({ 'level.volumeAtBid': 60, 'level.delta30s': 5 }, { id: 9 }).action, 'none');
 });
