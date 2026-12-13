@@ -3463,13 +3463,14 @@ function armedWorld({ push = 21530, price = 21530.5, auth = {} } = {}) {
   const LE = require('../../scripts/lib/trading/late-entry');
   const reads = [...LC.READS.slice(0, 2), { step: 'location', skill: 'levels-and-reactions', read: 'at prior VAH', why: 'the bar traded at the prior VAH' }, ...LC.READS.slice(2)];
   const home = lcHome({ reads });
-  const plan = { side: 'long', kind: 'confirm-stop', level: { name: 'prior VAH', price: 21530.13 }, size: 1, stop: 21512.5, invalidation: 21512.5, expiresAt: new Date(LC_NOW.getTime() + 20 * 60000).toISOString(), ...auth };
+  const plan = { side: 'long', kind: 'confirm-stop', level: { name: 'prior VAH', price: 21530.13 }, size: 1, stop: 21512.5, target: 21560, invalidation: 21512.5, expiresAt: new Date(LC_NOW.getTime() + 20 * 60000).toISOString(), ...auth };
   const a = AE.authorize(plan, { at: new Date(LC_NOW.getTime() - 60000).toISOString(), account: 1, root: 'MNQ', record: 'r' });
   AS.arm(home, a, { now: new Date(LC_NOW.getTime() - 60000) });
   if (push !== null) AS.record(home, { kind: 'push', id: a.id, at: LC_NOW.toISOString(), extreme: push });
   if (price !== null) LE.recordPrice(home, 'MNQ', { price, closedAt: '2026-10-07T14:00:00Z', minutes: 1, source: 'runner-entry' });
-  const trail = Math.round((price + 1) * 4) / 4;
-  const order = (o = {}) => ({ accountId: 1, contractId: 'MNQ', side: 'buy', type: 'trailing_stop', trailPrice: trail, size: 1, stopLossBracket: { ticks: Math.round((trail - 21512.5) / 0.25), type: 'stop' }, rationale: `setup:trade_lifecycle long [armed] ${a.id}, stop 21512.5`, ...o });
+  // The plain stop-entry confirmTicks (4) above the push extreme, the plan's stop and target its bracket.
+  const trigger = push === null ? 21531 : push + 1;
+  const order = (o = {}) => ({ accountId: 1, contractId: 'MNQ', side: 'buy', type: 'stop', stopPrice: trigger, size: 1, stopLossBracket: { ticks: Math.round((trigger - 21512.5) / 0.25), type: 'stop' }, takeProfitBracket: { ticks: Math.round((21560 - trigger) / 0.25), type: 'limit' }, rationale: `setup:trade_lifecycle long [armed] ${a.id}, stop 21512.5`, ...o });
   return { home, a, order, AS };
 }
 
@@ -3479,12 +3480,20 @@ test('armed placement ([armed], armed-entry.js): on its live authorization, the 
   const ok = lcEval(w.home, w.order(), { config: on });
   assert.deepStrictEqual(checks(ok), [], JSON.stringify(ok.violations));
   assert.deepStrictEqual(ok.armed, { id: w.a.id, record: 'r' });
+  // Its stamp: cancelled unfilled at the plan's expiry, its stop re-anchored to the plan's, never closed at market.
+  assert.deepStrictEqual(ok.composed, { record: 'r', expiresAt: w.a.expiresAt, entry: 21531, stop: 21512.5, target: 21560, side: 'long', armed: w.a.id });
   // Off: refused before anything else.
   assert.deepStrictEqual(checks(lcEval(w.home, w.order())), ['armed']);
   // No live authorization (another id, used): refused.
   assert.match(lcEval(w.home, w.order({ rationale: 'setup:trade_lifecycle long [armed] MNQ:1:0, stop 21512.5' }), { config: on }).violations.map(v => v.message).join(), /no live armed authorization MNQ:1:0/);
-  // A mismatch: the trail not confirmTicks, the size, the push out of the zone.
-  assert.match(lcEval(w.home, w.order({ trailPrice: 21533 }), { config: on }).violations.map(v => v.message).join(), /its trail is 10 ticks, not the authorized confirmTicks 4/);
+  // A mismatch: the trigger not confirmTicks off the push, a trailing stop, a market order, the target bracket, the size, the push out of the zone.
+  assert.match(lcEval(w.home, w.order({ stopPrice: 21533 }), { config: on }).violations.map(v => v.message).join(), /its trigger 21533 is not the push extreme 21530 plus confirmTicks 4 \(21531\)/);
+  assert.match(lcEval(w.home, w.order({ type: 'trailing_stop', trailPrice: 21531 }), { config: on }).violations.map(v => v.message).join(), /a plain stop order, not "trailing_stop"/);
+  assert.match(lcEval(w.home, w.order({ type: 'market' }), { config: on }).violations.map(v => v.message).join(), /a plain stop order, not "market"/);
+  assert.match(lcEval(w.home, w.order({ takeProfitBracket: { ticks: 100, type: 'limit' } }), { config: on }).violations.map(v => v.message).join(), /the target bracket 100 ticks is not the plan's 116/);
+  // Price already past the trigger (the latest local price 21531.25): never a stop through the market.
+  const turned = armedWorld({ price: 21531.25 });
+  assert.match(lcEval(turned.home, turned.order(), { config: on }).violations.map(v => v.message).join(), /not beyond price 21531.25/);
   assert.match(lcEval(w.home, w.order({ size: 2 }), { config: on }).violations.map(v => v.message).join(), /the size 2 is not the authorization's 1/);
   assert.match(lcEval(armedWorld({ push: 21527 }).home, armedWorld({ push: 21527 }).order(), { config: on }).violations.map(v => v.message).join(), /outside the level's zone/);
   // Every market-state check still runs at the placement: the kill switch, for one.

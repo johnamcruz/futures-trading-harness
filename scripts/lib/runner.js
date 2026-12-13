@@ -213,8 +213,8 @@ function createRunner(deps) {
     // contractId) the working entry limits the gateway never recorded, forItem(item) the compose records on an item's
     // bar, byOrder() order id -> its record id. null: none.
     composed = null,
-    // Armed entries (trading/armed-runner.js; the runner config's armedEntries, a replay only): pass(client, item,
-    // account, { noCycles }) places a live plan's trailing stop-entry at the push, cancels a dying one, checks a fill.
+    // Armed entries (trading/armed-runner.js; the runner config's armedEntries, live or replay alike): pass(client, item,
+    // account, { noCycles }) places a live plan's stop-entry (or limit) at the push, cancels a dying one, counts a fill.
     // null: off.
     armed = null,
     // How often a running cycle's composed limits are checked for expiry (watchComposed).
@@ -1097,7 +1097,9 @@ function createRunner(deps) {
           log(`${item.symbol}: the latest 1m bar can't be read before moving the composed fill's stop (${err.message})`, 'error');
         }
         const checked = now1m === null ? null : LR.fillGuard({ position: p, entry: rec, orders, tick, price: now1m });
-        if (!checked) g = { action: 'flatten', why: `the price now is unknown, so the stop can't be moved to the plan's ${g.to} safely (filled at ${Number(p.averagePrice)})` };
+        // An armed entry: never a market order from its path; its bracket stop stays where it is until the price is known.
+        if (!checked && rec.composed && rec.composed.armed) g = { action: 'none', why: `armed: the price now is unknown; the bracket stop stays (filled at ${Number(p.averagePrice)})` };
+        else if (!checked) g = { action: 'flatten', why: `the price now is unknown, so the stop can't be moved to the plan's ${g.to} safely (filled at ${Number(p.averagePrice)})` };
         else g = checked;
       }
       if (g.action === 'flatten') {

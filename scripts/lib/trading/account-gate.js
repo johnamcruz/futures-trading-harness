@@ -293,6 +293,17 @@ function evaluateAccount({ input = {}, positions, orders, trades, now = new Date
     const late = fillSinceSnapshot(trades, snapshotAt);
     if (late) violations.push({ check: 'combine', message: `A ${propAttempt} attempt sizes entries from the account snapshot${Number.isFinite(snapshotAt) ? ` of ${new Date(snapshotAt).toISOString()}` : ''}, but ${late}; this entry waits for the next bar's snapshot (exits still go).` });
   }
+  // An armed placement ([armed] <id>, trading/armed-entry.js): void once the broker shows any closing fill after its arm
+  // (a trade closed, a loss taken: a stop-out with no cycle or journal entry included). The plan was approved on an account
+  // that no longer is; it is armed again after the review. A fill whose time can't be read voids it too (fails closed).
+  const armedId = (/\[armed\]\s+([^\s,;]+)/.exec(String(input.rationale || '')) || [])[1];
+  if (armedId) {
+    const auth = (require('./armed-store').states(config.home).get(armedId) || {}).auth;
+    const since = auth ? Date.parse(auth.at) : NaN;
+    const closed = (Array.isArray(trades) ? trades : []).filter(f => f && f.profitAndLoss !== null && f.profitAndLoss !== undefined && !f.voided);
+    const after = closed.find(f => !Number.isFinite(Date.parse(f.creationTimestamp)) || !Number.isFinite(since) || Date.parse(f.creationTimestamp) > since);
+    if (after) violations.push({ check: 'armed', message: `[armed] void: a trade or a loss since the arm (a closing fill at ${after.creationTimestamp}); arm again after the review. Exits, protective stops and stop moves still go.` });
+  }
   // `carried`: the losses a running attempt carried into the day (prop-state.js carriedLossState); they only add.
   const { streak, losses, lastLossTs } = fillLossState(trades, carried);
   if (streak >= config.maxConsecutiveLosses && lastLossTs !== null) {

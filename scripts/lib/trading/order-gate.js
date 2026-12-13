@@ -372,7 +372,7 @@ function evaluateOrder({ input = {}, entries = [], now = new Date(), config, bla
   // with armed entries on (a replay the runner turned them on for); off, refused before anything else (fails closed).
   const armedId = (AE.ARMED_RE.exec(rationale) || [])[1] || null;
   const arming = String(input.customTag || '').startsWith(AE.ARM_TAG);
-  if ((armedId || arming) && !config.armedEntries) return { intent: 'entry', violations: [{ check: 'armed', message: 'Armed entries are off (on only in a replay the runner turned them on for): no arm and no armed placement. Exits, protective stops and stop moves still go.' }] };
+  if ((armedId || arming) && !config.armedEntries) return { intent: 'entry', violations: [{ check: 'armed', message: 'Armed entries are off (the runner config armedEntries turns them on): no arm and no armed placement. Exits, protective stops and stop moves still go.' }] };
   // P1, the MTF entry arm (mtf-entry.js; config/runner.json mtfEntry, the gate config's mtfMode): today's (arm D) when
   // unset. An MTF arm outside a replay is refused (every entry: [entry-mode] below).
   // The caller's env (loadConfig's mtfMode: the hook's and gateway's configs always carry it). A config built without
@@ -481,7 +481,7 @@ function evaluateOrder({ input = {}, entries = [], now = new Date(), config, bla
       const late = lateEntryCheck({ home: config.home, root: contractRoot(input.contractId), side: { buy: 'long', sell: 'short' }[String(input.side || '').toLowerCase()], entry: p.entry.price, stop: p.stop.price, target: p.target.price, briefing: composedCheck.briefing, now, share: GATE.lateEntryDriftShare, maxAgeMin: ageLimitOf(config), market: p.entry.type === 'market' });
       // `late`: the skip as logged (the plan's prices, the price at the skip): the replay report's counterfactual reads it.
       if (late) violations.push({ check: 'late-entry', message: `setup:${composed}: ${late.message}. Exits, protective stops and stop moves still go.`, late: { ...late.late, record: composedCheck.record ? composedCheck.record.id : null } });
-      // Armed entries on (a replay only): the chase refusal. A limit or market entry more than K ticks past the level its
+      // Armed entries on (the runner config's armedEntries, live or replay alike): the chase refusal. A limit or market entry more than K ticks past the level its
       // record cites (cited-level.js) is refused: arm at the level before price arrives, or stand aside. A tightening
       // beside the drift rule above, never instead of it. The entry's price: a limit's own, a market order's the latest
       // local price (late-entry.js latestPrice; none: refused, fails closed). A record citing no priced level: not this rule.
@@ -717,7 +717,8 @@ function evaluateOrder({ input = {}, entries = [], now = new Date(), config, bla
     const tick = Number(spec.tickSize);
     const latest = latestPrice({ home: config.home, root: contractRoot(input.contractId), now, maxAgeMin: ageLimitOf(config) });
     const push = auth ? AS.pushOf(config.home, auth.id) : null;
-    const order = { side: { buy: 'long', sell: 'short' }[String(input.side || '').toLowerCase()] || null, size: Number(input.size), kind: auth ? auth.kind : null, type: String(input.type || '').toLowerCase(), trailPrice: Number(input.trailPrice), limitPrice: Number(input.limitPrice), stopTicks: input.stopLossBracket ? Math.abs(Number(input.stopLossBracket.ticks)) : null };
+    const ticksOf = b => (b && Number.isFinite(Number(b.ticks)) ? Math.abs(Number(b.ticks)) : null);
+    const order = { side: { buy: 'long', sell: 'short' }[String(input.side || '').toLowerCase()] || null, size: Number(input.size), kind: auth ? auth.kind : null, type: String(input.type || '').toLowerCase(), stopPrice: Number(input.stopPrice), limitPrice: Number(input.limitPrice), stopTicks: ticksOf(input.stopLossBracket), targetTicks: ticksOf(input.takeProfitBracket) };
     // A trade entered or reviewed (a close, a loss booked) since the arm voids it: the plan was approved on an account
     // that no longer is; arm again after the review (the runner cancels it on this refusal).
     const since = auth ? Date.parse(auth.at) : NaN;
@@ -727,7 +728,10 @@ function evaluateOrder({ input = {}, entries = [], now = new Date(), config, bla
       : moved || lossAfter ? [`void: a trade or a loss since the arm (${auth.at}); arm again after the review`]
         : AE.placementProblems(auth, order, { now, price: latest.price ?? null, push, tick, account: input.accountId, root: familyRoot(contractRoot(input.contractId)) });
     for (const p of problems) kept.push({ check: 'armed', message: `[armed] ${p}. Exits, protective stops and stop moves still go.` });
-    return { intent: 'entry', violations: kept, armed: auth ? { id: auth.id, record: auth.record } : null };
+    // The stamp the runner keeps with the entry (lifecycle-runner.js entryStamp): cancelled unfilled at the plan's expiry,
+    // its stop re-anchored to the plan's after the fill, and never closed at market (armed: the bracket protects it).
+    const stamp = auth && !problems.length ? { composed: { record: auth.record, expiresAt: auth.expiresAt, entry: order.type === 'limit' ? order.limitPrice : order.stopPrice, stop: auth.stop, ...(Number.isFinite(auth.target) ? { target: auth.target } : {}), side: auth.side, armed: auth.id } } : {};
+    return { intent: 'entry', violations: kept, armed: auth ? { id: auth.id, record: auth.record } : null, ...stamp };
   }
   return { intent: 'entry', violations, ...composedOut };
 }
