@@ -358,6 +358,7 @@ function reportLines(t) {
     `  from the reaction's extreme by the fill: median ${fmt(t.extremeTicks)} ticks, ${fmt(t.extremeR, 'R')} (${t.extremeBefore} printed before the fill's bar); against it after the fill ${fmt(t.adverseR, 'R')}; confirmation lag (extreme to fill) median ${fmt(t.secondsFromExtreme)} s; from the touch episode's start: median ${fmt(t.secondsFromEpisode)} s (the session's first touch ${fmt(t.secondsFromTouch)} s, the latest ${fmt(t.secondsFromLastTouch)} s)`,
     `  R left: median ${fmt(t.leftR.median, 'R')} as managed, ${t.leftR.atLeast} of ${t.leftR.n} (${pct(t.leftR.share)}) >= ${t.leftR.mark}R; to the stop ${fmt(t.leftToStopR.median, 'R')}, ${t.leftToStopR.atLeast} of ${t.leftToStopR.n} (${pct(t.leftToStopR.share)}) >= ${t.leftToStopR.mark}R`,
     `  LATE (> ${L.ticks} ticks past the level, or > ${L.seconds} s after the touch episode's start): ${L.n} of ${L.of} (${pct(L.share)})${Object.keys(L.why).length ? `: ${list(L.why)}` : ''}`,
+    ...(isObj(t.armed) ? [`  armed plans: ${t.armed.authorized} armed, ${t.armed.used} placed, ${t.armed.filled} filled (${t.armed.filledPastInvalidation} past invalidation, closed at once), ${t.armed.cancelled} cancelled, ${t.armed.expiredUnused} expired unused (the confirmation never came)`] : []),
     `  CROWDED (< ${C.roomR}R to the plan's first level in the way, at entry): ${C.n} of ${C.of} (${pct(C.share)}), median room ${fmt(C.median, 'R')}${Object.keys(C.byLevel).length ? `: ${list(C.byLevel)}` : ''}`,
   ];
 }

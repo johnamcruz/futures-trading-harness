@@ -88,3 +88,12 @@ test('armed runner: no placement while no cycle may run or with a position open;
   assert.strictEqual(await d.pass([[21500, 21505], [21489, 21494]], 2, { positions: [{ contractId: 'MNQ', size: 1, type: 1 }] }), null);
   assert.strictEqual(d.calls.length, 0);
 });
+
+test('armed runner: a placement the gate refuses as void (a trade or a loss since the arm) cancels the plan, never retried', async () => {
+  const d = day();
+  const AR2 = require('../../scripts/lib/trading/armed-runner');
+  const r = await AR2.armedPass({ home: d.home, client: { placeArmed: async () => { throw new Error('[armed] void: a trade or a loss since the arm (x); arm again after the review'); } }, account: 7, item: { symbol: 'MNQ', contractId: 'MNQ', bars: bars([[21500, 21505], [21489, 21494]]) }, orders: [], positions: [], now: new Date(T0 + 2 * MIN), tick });
+  assert.strictEqual(r.action, 'void');
+  assert.match(AS.states(d.home).get(d.auth.id).cancelled.why, /void/);
+  assert.strictEqual(AS.live(d.home, { account: 7, root: 'MNQ', now: new Date(T0 + 3 * MIN) }), null, 'a new arm is needed');
+});

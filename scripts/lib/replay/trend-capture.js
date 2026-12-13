@@ -404,10 +404,21 @@ function captureReport({ runDir, home = path.resolve(runDir, '..', '..'), days =
     detector: { version: DETECTOR, minMove: { atr: TUN.minMoveAtr, scale: 'the session\'s mean true range of its base bars' }, session, catchShare: TUN.catchShare },
     legs: out,
     entries,
-    totals: { legs: out.length, captured: out.filter(l => l.captured).length, captureRate: out.length ? round2(out.filter(l => l.captured).length / out.length) : null, missedR: round2(missed.reduce((a, l) => a + (l.availableR || 0), 0)), byStep, ride: TR.summarize({ legs: out, entries }), accuracy: EA.summarize(entries.map(e => e.accuracy).filter(Boolean)) },
+    totals: { legs: out.length, captured: out.filter(l => l.captured).length, captureRate: out.length ? round2(out.filter(l => l.captured).length / out.length) : null, missedR: round2(missed.reduce((a, l) => a + (l.availableR || 0), 0)), byStep, ride: TR.summarize({ legs: out, entries }), accuracy: { ...EA.summarize(entries.map(e => e.accuracy).filter(Boolean)), ...armedOf(home, bars) } },
     noLegDays,
     exits: minutes ? exitsOf({ home, days, bars, minutes, cycles, session, broker: manifest.broker || '' }) : null,
   };
+}
+
+/**
+ * An armed run's plans (trading/armed-store.js summary, as of its last served bar): armed, placed, cancelled, the
+ * confirmations that never came (expired unused), filled, filled past invalidation. None armed: nothing.
+ */
+function armedOf(home, bars) {
+  const AS = require('../trading/armed-store');
+  const end = bars.length ? Date.parse(bars[bars.length - 1].t) : Date.now();
+  const s = AS.summary(home, { now: new Date(end) });
+  return s.authorized ? { armed: s } : {};
 }
 
 const writeCapture = (runDir, doc) => { fs.writeFileSync(path.join(runDir, FILE), `${JSON.stringify(doc, null, 1)}\n`); return path.join(runDir, FILE); };

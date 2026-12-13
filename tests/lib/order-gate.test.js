@@ -3491,6 +3491,13 @@ test('armed placement ([armed], armed-entry.js): on its live authorization, the 
   const ks = path.join(w.home, 'STOP');
   fs.writeFileSync(ks, '');
   assert.ok(checks(lcEval(w.home, w.order(), { config: { ...on, killSwitchFile: ks } })).includes('kill-switch'));
+  // A loss booked after the arm (13:59:02): the authorization is void, refused; a new arm is needed after the review.
+  const lossAfter = { ts: '2026-10-07T13:59:40.000Z', kind: 'review', text: 'stopped', tags: ['result:loss', 'setup:trade_lifecycle'], contractId: 'MNQ' };
+  const voided = lcEval(w.home, w.order(), { config: on, entries: [plan(1, { ts: '2026-10-07T13:58:30Z' }), lossAfter] });
+  assert.match(voided.violations.map(v => v.message).join(), /void: a trade or a loss since the arm/);
+  // The same loss before the arm: not this rule.
+  const lossBefore = { ...lossAfter, ts: '2026-10-07T13:58:40.000Z' };
+  assert.doesNotMatch(lcEval(w.home, w.order(), { config: on, entries: [plan(1, { ts: '2026-10-07T13:58:30Z' }), lossBefore] }).violations.map(v => v.message).join(), /void/);
   const used = armedWorld();
   used.AS.use(used.home, used.a.id, { at: LC_NOW.toISOString() });
   assert.match(lcEval(used.home, used.order(), { config: on }).violations.map(v => v.message).join(), /no live armed authorization/);

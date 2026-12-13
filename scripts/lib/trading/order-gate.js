@@ -718,8 +718,14 @@ function evaluateOrder({ input = {}, entries = [], now = new Date(), config, bla
     const latest = latestPrice({ home: config.home, root: contractRoot(input.contractId), now, maxAgeMin: ageLimitOf(config) });
     const push = auth ? AS.pushOf(config.home, auth.id) : null;
     const order = { side: { buy: 'long', sell: 'short' }[String(input.side || '').toLowerCase()] || null, size: Number(input.size), kind: auth ? auth.kind : null, type: String(input.type || '').toLowerCase(), trailPrice: Number(input.trailPrice), limitPrice: Number(input.limitPrice), stopTicks: input.stopLossBracket ? Math.abs(Number(input.stopLossBracket.ticks)) : null };
+    // A trade entered or reviewed (a close, a loss booked) since the arm voids it: the plan was approved on an account
+    // that no longer is; arm again after the review (the runner cancels it on this refusal).
+    const since = auth ? Date.parse(auth.at) : NaN;
+    const moved = auth ? dayEntries.filter(e => entryTime(e) > since && (successfulEntries([e]).length || liveReviews([e]).length)).length : 0;
+    const lossAfter = auth ? lossState(dayEntries, carriedLossState(config.home, now)).lastLossMs > since : false;
     const problems = !auth || auth.id !== armedId ? [`no live armed authorization ${armedId} for this account and contract (used, expired, cancelled or never armed)`]
-      : AE.placementProblems(auth, order, { now, price: latest.price ?? null, push, tick, account: input.accountId, root: familyRoot(contractRoot(input.contractId)) });
+      : moved || lossAfter ? [`void: a trade or a loss since the arm (${auth.at}); arm again after the review`]
+        : AE.placementProblems(auth, order, { now, price: latest.price ?? null, push, tick, account: input.accountId, root: familyRoot(contractRoot(input.contractId)) });
     for (const p of problems) kept.push({ check: 'armed', message: `[armed] ${p}. Exits, protective stops and stop moves still go.` });
     return { intent: 'entry', violations: kept, armed: auth ? { id: auth.id, record: auth.record } : null };
   }

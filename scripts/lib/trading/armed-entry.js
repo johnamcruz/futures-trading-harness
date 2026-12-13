@@ -54,7 +54,22 @@ const ARM_TAG = 'fth-arm:';
 const ARMED_RE = /\[armed\]\s+([^\s,;]+)/;
 // The checks an armed placement meets at its ARM (in the cycle, on the composed order, every one run then) and that the
 // placement's authorization stands for: the reasoning and the cycle's own state. Every other check runs at the placement.
-const SATISFIED_AT_ARM = Object.freeze(['skills-loaded', 'skills-at-entry', 'roles-ran', 'phase2-facts', 'phase2-size', 'composed-reads', 'plan-required', 'briefing-age', 'policy', 'late-entry', 'chase', 'review-before-next-entry']);
+// Each is fixed by the cycle that armed it and cannot change before the placement without voiding the plan:
+//   skills-loaded, skills-at-entry, roles-ran   what the cycle's head trader and desk read and reported (that cycle's
+//                                               transcript); no later transcript exists for a code placement
+//   phase2-facts, phase2-size                   phase 2's approval of this record and its size; the authorization binds
+//                                               that size, and the placement's size must equal it
+//   composed-reads, plan-required               the compose record and the bar's plan the order was judged on; the
+//                                               authorization binds its level, side, stop and size
+//   briefing-age                                the bar the cycle read; the placement's prices are re-read now instead
+//                                               (placementProblems: the push, the price, the invalidation and stop)
+//   policy                                      the prop verdict sized on this record (the size bound)
+//   late-entry, chase                           the drift and chase rules of a limit or market entry at its plan price;
+//                                               a confirm-stop's own: its trigger within K of the push extreme and the
+//                                               extreme inside the level's zone (so the trigger within zone + K of the
+//                                               level), placementProblems; a plain limit rests at the level exactly
+// review-before-next-entry is NOT stood for: it runs at the placement, and any trade or loss after the arm voids it.
+const SATISFIED_AT_ARM = Object.freeze(['skills-loaded', 'skills-at-entry', 'roles-ran', 'phase2-facts', 'phase2-size', 'composed-reads', 'plan-required', 'briefing-age', 'policy', 'late-entry', 'chase']);
 const isObj = x => Boolean(x) && typeof x === 'object' && !Array.isArray(x);
 const num = x => (typeof x === 'number' && Number.isFinite(x) ? x : null);
 const sign = side => (side === 'short' ? -1 : 1);
@@ -185,6 +200,9 @@ function placementProblems(auth, order, { now, price, push = null, tick, account
     if (!(Number.isInteger(o.stopTicks) && o.stopTicks === want.stopTicks)) out.push(`the stop bracket ${o.stopTicks} ticks is not the plan's ${want.stopTicks} (its stop ${auth.stop} from the trigger ${want.trailPrice})`);
     const fromExtreme = s * (want.trailPrice - push.extreme) / tick;
     if (fromExtreme > params.triggerFromExtremeTicks + 1e-9) out.push(`the trigger is ${Math.round(fromExtreme)} ticks from the push extreme, over ${params.triggerFromExtremeTicks}: price has already left the reaction; too late to be accurate`);
+    // The chase rule's own bound for this class: the trigger past the level by no more than its zone plus K.
+    const pastLevel = s * (want.trailPrice - auth.level.price) / tick;
+    if (pastLevel > params.zoneTicks + params.chaseTicks + 1e-9) out.push(`chase: the trigger is ${Math.round(pastLevel)} ticks past the level ${auth.level.price}, over its zone plus K (${params.zoneTicks + params.chaseTicks})`);
   }
   return out;
 }

@@ -79,6 +79,12 @@ async function armedPass({ home, client, account, item, orders = [], positions =
   try {
     await client.placeArmed(account, args);
   } catch (err) {
+    // Void (a trade or a loss since the arm): the plan is cancelled, never retried; a new arm is needed after the review.
+    if (/void: a trade or a loss since the arm/.test(err.message)) {
+      AS.record(home, { kind: 'cancelled', id: auth.id, at: now.toISOString(), why: 'void: a trade or a loss since the arm' });
+      log(`${item.symbol}: the armed entry ${auth.id} is void (a trade or a loss since the arm): cancelled`);
+      return { action: 'void', id: auth.id, why: err.message };
+    }
     log(`${item.symbol}: the armed entry ${auth.id} was not placed (${err.message}); the next pass tries again while the plan lives`, 'error');
     return { action: 'refused', id: auth.id, why: err.message };
   }

@@ -101,6 +101,10 @@ test('armed entry: a placement goes only on its authorization, every term equal,
   assert.match(p(auth, order, { push: null }), /no push extreme inside the level's zone yet/);
   assert.match(p(auth, order, { push: { extreme: 21487.5, bar: { h: 21494, l: 21487.5 } } }), /outside the level's zone/);
   assert.match(p(auth, { ...order, trailPrice: 21492, stopTicks: 28 }, { price: 21491 }), /the trigger is 12 ticks from the push extreme, over 8: price has already left the reaction/);
+  // The chase bound of this class: the trigger past the level by no more than its zone plus K (here reachable only with a
+  // looser trigger bound: within K of an extreme inside the zone it never is).
+  const wideParams = { ...params, triggerFromExtremeTicks: 40 };
+  assert.match(A.placementProblems(auth, { ...order, trailPrice: 21498, stopTicks: 52 }, { ...ctx, price: 21497, push: { extreme: 21492 }, params: wideParams }).join(), /chase: the trigger is 32 ticks past the level 21490, over its zone plus K \(16\)/);
   // The plan's stop must lie beyond the push extreme: refused, never widened.
   const tight = A.authorize(plan({ stop: 21489.5 }), { at: new Date(T0).toISOString(), account: 7, root: 'MNQ' });
   assert.match(A.placementProblems(tight, { ...order, stopTicks: 4 }, { ...ctx, price: 21490 }).join(), /the plan's stop 21489.5 is not beyond the push extreme 21489: the reaction went past the stop's level; refused, never widened/);
