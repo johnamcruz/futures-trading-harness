@@ -19,7 +19,7 @@
       "paperEnv": { "PROJECTX_TRADING_ENABLED": "false" }
     },
     "backtester": {
-      "description": "Replay broker over local historical bars (backtester-mcp). Order flow on its bars: set BACKTESTER_BARS_ORDER_FLOW=true and BACKTESTER_BARS_FLOW_WINDOWS=3,5 in your .env, and BACKTESTER_ORDERBOOK_DIR to the order-book data",
+      "description": "Replay broker over local historical bars (backtester-mcp). Order flow on its bars: set BACKTESTER_BARS_ORDER_FLOW=true and BACKTESTER_BARS_FLOW_WINDOWS=3,5 in your .env, and BACKTESTER_ORDERBOOK_DIR to the order-book data. Judged replays set BACKTESTER_FILL_MODEL=queue (a resting limit fills on a trade through or once its queue has traded, at the print, from the store's trade tape); it is part of a run's data, so a touch-fill run never pairs with a queue-fill run",
       "repo": "https://github.com/johnamcruz/backtester-mcp",
       "replay": true,
       "entryEnv": "BACKTESTER_MCP_ENTRY",
@@ -33,10 +33,10 @@
         "BACKTESTER_TRADING_ENABLED", "BACKTESTER_ALLOWED_ACCOUNT_IDS", "BACKTESTER_ALLOWED_SYMBOLS",
         "BACKTESTER_MAX_ORDER_SIZE", "BACKTESTER_MAX_POSITION_SIZE", "BACKTESTER_MAX_DAILY_LOSS",
         "BACKTESTER_JOURNAL_PATH", "BACKTESTER_MCP_ENTRY", "BACKTESTER_ORDERBOOK_DIR",
-        "BACKTESTER_BARS_ORDER_FLOW", "BACKTESTER_BARS_FLOW_WINDOWS", "BACKTESTER_BALANCE_SCHEDULE"
+        "BACKTESTER_BARS_ORDER_FLOW", "BACKTESTER_BARS_FLOW_WINDOWS", "BACKTESTER_BALANCE_SCHEDULE", "BACKTESTER_FILL_MODEL"
       ],
       "limits": { "dailyLoss": "BACKTESTER_MAX_DAILY_LOSS", "maxOrderSize": "BACKTESTER_MAX_ORDER_SIZE", "maxPositionSize": "BACKTESTER_MAX_POSITION_SIZE" },
-      "fingerprintEnv": ["BACKTESTER_BARS_ORDER_FLOW", "BACKTESTER_BARS_FLOW_WINDOWS"],
+      "fingerprintEnv": ["BACKTESTER_BARS_ORDER_FLOW", "BACKTESTER_BARS_FLOW_WINDOWS", "BACKTESTER_FILL_MODEL"],
       "paperEnv": { "BACKTESTER_TRADING_ENABLED": "false" }
     }
   }

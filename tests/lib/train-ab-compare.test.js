@@ -107,6 +107,24 @@ test('the setup record: written at a run\'s fresh start, its pinned parts, and n
   assert.strictEqual(dirs.config['cfg.account'], '"7"');
 });
 
+test('the replay broker\'s fill model is part of a run\'s data: a touch-fill run and a queue-fill run never pair', () => {
+  // The committed replay broker passes BACKTESTER_FILL_MODEL to its server and fingerprints it (mcp-configs/brokers.json).
+  const committed = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'mcp-configs', 'brokers.json'), 'utf8')).brokers.backtester;
+  assert.ok(committed.replay && committed.env.includes('BACKTESTER_FILL_MODEL') && committed.fingerprintEnv.includes('BACKTESTER_FILL_MODEL'));
+  // A world whose replay broker reads the committed entry's settings: two runs differing only in the fill model.
+  const w = world();
+  const file = w.env.FTH_BROKERS_FILE;
+  fs.writeFileSync(file, JSON.stringify({ brokers: { sim: { command: ['node', '/opt/sim/server.js'], replay: true, journalEnv: 'SIM_JOURNAL', env: committed.env, fingerprintEnv: committed.fingerprintEnv } } }));
+  const rec = (runId, model, root) => AB.setupRecord(resolve(w, runId, { root, env: { ...w.env, BACKTESTER_FILL_MODEL: model } }), { env: { ...w.env, BACKTESTER_FILL_MODEL: model } });
+  const touch = rec('a', 'touch', w.roots.base);
+  const queue = rec('b', 'queue', w.roots.skill);
+  const r = AB.compareSetups(touch, queue);
+  assert.strictEqual(r.ok, false);
+  assert.match(r.refusals.join('\n'), /data differs/);
+  // The same fill model on both: the data pairs (the documents are what differs).
+  assert.deepStrictEqual(AB.compareSetups(rec('c', 'queue', w.roots.base), queue).refusals, []);
+});
+
 test('a setup record bound to another run, another config hash, or a run whose code changed mid-run: refused', () => {
   const w = world();
   const a = makeRun(w, 'a', { decisions: [] });
