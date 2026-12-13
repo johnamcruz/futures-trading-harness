@@ -1214,9 +1214,10 @@ on the trend confirm half:
   (`entry-reaction.js`; none: no such read; not recorded: no compose record
   joined; unknown: the briefing can't say, with the coverage said). A
   frame built from one-minute bars (5m, gaps) needs them on the run's own
-  price basis: runs archive no one-minute bars today and the loop's data
-  file is back-adjusted (refused), so those reads are unknown until runs
-  archive their one-minute bars. A bucket under
+  price basis: this reader takes no one-minute bars from the run (replay
+  runs archive them now, for entry accuracy, but it doesn't read them yet)
+  and the loop's data file is back-adjusted (refused), so those reads are
+  unknown. A bucket under
   `trendReport.smallN` (30) entries says "small n, no conclusion";
 - **exits**: the exit scorecard's cut-a-trend (R left) and late (R given
   back past the lock) totals on the side's own exits, and the probe
@@ -1316,7 +1317,9 @@ carries `accuracy`; `totals.accuracy` sums them for the run.
   a name with two prices cites none. A plan that cites no priced level has
   none.
 - **Distance from the extreme.** The fill's distance from the reaction's
-  extreme. Distances are in ticks and in R; positive means past the
+  extreme, on the bars the fill had seen: those that closed by it, and
+  the bar holding it only when the fill is inside it (a fill stamped on a
+  bar's boundary never reads the bar opening at it). Distances are in ticks and in R; positive means past the
   reference in the trade's direction.
 - **Time since the touch.** The seconds from the start of the current
   touch episode to the fill. An episode starts at a touch after price was
@@ -1326,7 +1329,8 @@ carries `accuracy`; `totals.accuracy` sums them for the run.
   timed from the touch bar's close, so it is a lower bound, short by at
   most one bar: a bar's width never makes an entry LATE.
 - **R left after entry.** As managed (the round trip's best excursion),
-  and to the stop (the bars after the fill's bar, until the held stop).
+  and to the stop (the bars from the first that opens at or after the
+  fill, until the held stop).
 - **LATE.** The fill is more than `late.ticks` past the level, or more
   than `late.seconds` after the episode's start.
 - **CROWDED.** A separate flag, never part of LATE: under
@@ -1334,12 +1338,16 @@ carries `accuracy`; `totals.accuracy` sums them for the run.
   at entry.
 
 The flags' thresholds and the touch tolerance (`touchTicks`) are pinned
-exactly in `config/replay.json` `entryAccuracy`. The replay report prints an "Entry accuracy" block with
-the medians, the share within `withinTicks` of the level, the share with
-2R left, LATE by reason, and CROWDED by the level in the way. The replay
-broker stamps its fills to the minute, so nothing here is finer than a
-minute. Like the ride, this is analysis after the run: no screen, keep
-rule or prompt reads it.
+exactly in `config/replay.json` `entryAccuracy`. The replay report prints
+an "Entry accuracy" block with the medians, the share within `withinTicks` of the level, the share with
+2R left, LATE by reason, and CROWDED by the level in the way. A replay
+step archives the run's one-minute bars beside its own (read from the
+broker as the run's bars are; a live session archives only its timeframe),
+so a replay run's touch and extreme are read on one-minute bars
+(`resolutionSeconds` 60). A run without them falls back to its base bars,
+and the report says which. The replay broker stamps its fills to the
+minute, so nothing here is finer than a minute. Like the ride, this is
+analysis after the run: no screen, keep rule or prompt reads it.
 
 The twelve legs of `tests/fixtures/trend-moves` are a regression and
 diagnosis set, never a tuning target. The follow-up for the training loop's

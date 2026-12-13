@@ -46,7 +46,8 @@
  *                                            (see writeCapture); legs: given ones (the census's, for a stepped-windows run)
  *                                            instead of the detector's; accuracyBars: finer bars (accuracyMinutes each, on the
  *                                            run's prices) for the entry accuracy's touch and extreme, else the run's served
- *                                            one-minute bars when its archive holds them, else its served base bars
+ *                                            one-minute bars when its archive holds them (a replay step archives them:
+ *                                            bars-archive.js oneMinuteArchiver), else its served base bars
  *   cyclesOf(home)                            the run home's trade and manage cycle logs (the trend facts read them too)
  *   servedBars(runDir, minutes)               the run's served bars of that timeframe (its bars archive), by time
  *   writeCapture(runDir, doc), readCapture(runDir)   trend-capture.json in the run's folder

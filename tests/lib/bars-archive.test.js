@@ -266,3 +266,27 @@ test('series: one symbol and timeframe across every day file, oldest first, each
   A.appendBars(back, '2026-10-08', { symbol: 'MNQ', contractId: 'C2', minutes: 1, bars: range(0, 3).map(bar) });
   assert.deepStrictEqual(A.archivedBars(back).series('MNQ', 1).map(b => b.ms), [0, 1, 2, 5, 6, 7].map(k => T0 + k * 60000));
 });
+
+test('one-minute archiver: a replay step archives the run\'s one-minute bars, read from the broker as the run\'s bars are; live and a 1m run never; never throws', async () => {
+  const home = tmpDir();
+  const runDir = path.join(home, 'replay', 'r1');
+  const env = { FTH_REPLAY_NOW: 'x', FTH_REPLAY_RECORD_DIR: runDir };
+  const now = () => new Date('2026-10-07T14:30:00Z');
+  const asked = [];
+  const client = { closedBars: async (contractId, opts) => { asked.push([contractId, opts.minutes, opts.limit, opts.now.toISOString()]); return range(0, 5).map(bar); } };
+  const fine = A.oneMinuteArchiver({ home, env, timeframe: 3, limit: 2000, now, log: () => {}, client });
+  assert.deepStrictEqual(await fine('MNQ', 'C1'), { added: 5 });
+  assert.deepStrictEqual(asked, [['C1', 1, 2000, '2026-10-07T14:30:00.000Z']]);
+  assert.deepStrictEqual(A.readArchive(A.archiveFile(path.resolve(runDir), '2026-10-07')).map(x => [x.symbol, x.contractId, x.minutes, x.bar.t]), range(0, 5).map(k => ['MNQ', 'C1', 1, bar(k).t]));
+  // Read by trend-capture's servedBars as the run's one-minute series.
+  assert.deepStrictEqual(require('../../scripts/lib/replay/trend-capture').servedBars(path.resolve(runDir), 1).map(b => b.t), range(0, 5).map(k => bar(k).t));
+  // Live sessions, a run on one-minute bars already, or no broker: none.
+  assert.strictEqual(A.oneMinuteArchiver({ home, env: {}, timeframe: 3, limit: 2000, now, client }), null);
+  assert.strictEqual(A.oneMinuteArchiver({ home, env, timeframe: 1, limit: 2000, now, client }), null);
+  assert.strictEqual(A.oneMinuteArchiver({ home, env, timeframe: 3, limit: 2000, now, client: null }), null);
+  // A broker error is logged, never thrown.
+  const errors = [];
+  const bad = A.oneMinuteArchiver({ home, env, timeframe: 3, limit: 2000, now, log: (m, l) => errors.push([m, l]), client: { closedBars: async () => { throw new Error('down'); } } });
+  assert.strictEqual(await bad('MNQ', 'C1'), null);
+  assert.match(errors[0][0], /MNQ: could not archive the one-minute bars \(down\)/);
+});

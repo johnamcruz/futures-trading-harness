@@ -149,8 +149,15 @@ test('parity: a live session and a replay step record the same values and archiv
   assert.deepStrictEqual(live.line.values, [{ symbol: 'MNQ', contractId: 'MNQ', barT: last.t, strategies: fieldValues(strategies.filter(s => scanned.has(s.name)), bars) }]);
   assert.ok(Object.values(live.line.values[0].strategies).flatMap(Object.values).some(v => typeof v === 'number'));
   // Both archive the polled window with every field the broker sent, untouched.
-  assert.deepStrictEqual(replay.archive, live.archive);
+  const base = a => a.filter(x => x.minutes === 3);
+  assert.deepStrictEqual(base(replay.archive), live.archive);
   assert.deepStrictEqual(live.archive.map(x => x.bar), bars);
+  // A replay step also archives the one-minute bars, read from the broker as the run's are (the clock's cut: none after
+  // it), for the entry accuracy's touch and extreme (replay/entry-accuracy.js); a live session archives its timeframe only.
+  const fine = replay.archive.filter(x => x.minutes === 1);
+  assert.ok(fine.length > 0, 'the replay step archived one-minute bars');
+  assert.ok(fine.every(x => x.symbol === 'MNQ' && x.contractId === 'MNQ' && Date.parse(x.bar.t) + 60000 <= et(10, 3, 2)), 'none after the clock');
+  assert.deepStrictEqual(replay.archive.filter(x => x.minutes !== 1 && x.minutes !== 3), []);
   assert.ok(!fs.existsSync(path.join(runHome, 'sessions')), 'a replay step archives in its run\'s record dir only');
 });
 

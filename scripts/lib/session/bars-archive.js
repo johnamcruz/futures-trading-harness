@@ -33,6 +33,9 @@
  *   prunedFile(dir, day), wasPruned(dir, day)   that marker, and whether the day's archive was pruned
  *   recordDirFor(home, env, day)            where a process archives the day's bars
  *   barsArchiver({ home, env, minutes, now, log })   (symbol, { bars, contractId }) -> { added } | null: never throws
+ *   oneMinuteArchiver({ home, env, timeframe, limit, now, log, client })   a replay step's: (symbol, contractId) ->
+ *                                           Promise<{ added } | null>, the broker's one-minute bars archived; null when
+ *                                           not a replay step, a 1m run, or no broker
  */
 
 const fs = require('fs');
@@ -315,4 +318,25 @@ function barsArchiver({ home, env = process.env, minutes, now, log = () => {} })
   };
 }
 
-module.exports = { archiveFile, indexFile, prunedFile, wasPruned, appendBars, readArchive, readArchiveChecked, archivedBars, retention, pruneArchives, recordDirFor, priorIndex, barsArchiver, DEFAULT_DAYS, MAX_DAYS, BYTES };
+/**
+ * A replay step's one-minute archiver (entry accuracy, replay/entry-accuracy.js, reads the run's served one-minute bars):
+ * the one-minute bars read from the broker as the run's own bars are (the client the runner holds: in a replay none after
+ * the clock), `limit` of them (the run's window, cfg.bars), appended through the same archive as the run's bars, with
+ * minutes 1. Null outside a replay step (live sessions archive only the runner's timeframe), for a run on one-minute
+ * bars (already archived), or without a broker. (symbol, contractId) -> Promise<{ added } | null>: never rejects.
+ */
+function oneMinuteArchiver({ home, env = process.env, timeframe, limit, now, log = () => {}, client }) {
+  if (!replayDir(env) || !(Number(timeframe) > 1) || !client || typeof client.closedBars !== 'function') return null;
+  const archive = barsArchiver({ home, env, minutes: 1, now, log });
+  return async (symbol, contractId) => {
+    try {
+      const bars = await client.closedBars(contractId, { minutes: 1, limit, now: now() });
+      return Array.isArray(bars) && bars.length ? archive(symbol, { bars, contractId }) : { added: 0 };
+    } catch (err) {
+      log(`${symbol}: could not archive the one-minute bars (${err.message})`, 'error');
+      return null;
+    }
+  };
+}
+
+module.exports = { archiveFile, indexFile, prunedFile, wasPruned, appendBars, readArchive, readArchiveChecked, archivedBars, retention, pruneArchives, recordDirFor, priorIndex, barsArchiver, oneMinuteArchiver, DEFAULT_DAYS, MAX_DAYS, BYTES };
