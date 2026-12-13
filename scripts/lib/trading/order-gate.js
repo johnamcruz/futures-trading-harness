@@ -485,7 +485,8 @@ function evaluateOrder({ input = {}, entries = [], now = new Date(), config, bla
         const spec = specOf(contractRoot(input.contractId)) || {};
         const tick = Number(spec.tickSize);
         if (level) {
-          const isLimit = Number.isFinite(Number(input.limitPrice)) && String(input.type).toLowerCase() !== 'market' && Number(input.type) !== 2;
+          // A limit carries its price; a market order none (its price is the market's now).
+          const isLimit = input.limitPrice !== undefined && input.limitPrice !== null && Number.isFinite(Number(input.limitPrice));
           const now0 = isLimit ? { price: Number(input.limitPrice) } : latestPrice({ home: config.home, root: contractRoot(input.contractId), briefing: composedCheck.briefing, now, maxAgeMin: ageLimitOf(config) });
           const chase = !(tick > 0) || now0.price === null || now0.price === undefined
             ? `no price or tick to measure the entry against its level ${level.price}: refused (fails closed)`

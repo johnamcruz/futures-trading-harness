@@ -1,0 +1,80 @@
+'use strict';
+
+/**
+ * The armed authorizations of a harness home (trading/armed-entry.js authorize): one JSON line per event in
+ * <home>/armed-authorizations.jsonl, append-only, so the run keeps every plan armed and what became of it (the entry
+ * accuracy report counts the confirmations that never came: expired unused).
+ *
+ *   FILE
+ *   record(home, event)                       append { kind: 'authorized' | 'used' | 'cancelled', ... } (at, id required)
+ *   states(home)                              id -> { auth, used: { at, orderId } | null, cancelled: { at, why } | null }
+ *   live(home, { account, root, now })       the one authorization of that account and family neither used, cancelled
+ *                                             nor expired at `now`, or null (one armed entry at a time: a second is
+ *                                             refused by arm, never queued)
+ *   arm(home, auth, { now })                  records it, or throws when one is live for its account and family
+ *   use(home, id, { at, orderId })            marks it used (single use), or throws when it is not live
+ *   summary(home, { now })                    { authorized, used, cancelled, expiredUnused, live } over the file
+ */
+
+const fs = require('fs');
+const path = require('path');
+
+const FILE = 'armed-authorizations.jsonl';
+const isObj = x => Boolean(x) && typeof x === 'object' && !Array.isArray(x);
+
+function record(home, event) {
+  if (!isObj(event) || !['authorized', 'used', 'cancelled'].includes(event.kind) || !event.id || !Number.isFinite(Date.parse(event.at))) {
+    throw new Error(`not an armed-authorization event: ${JSON.stringify(event)}`);
+  }
+  fs.mkdirSync(home, { recursive: true });
+  fs.appendFileSync(path.join(home, FILE), `${JSON.stringify(event)}\n`);
+}
+
+function states(home) {
+  let text;
+  try { text = fs.readFileSync(path.join(home, FILE), 'utf8'); } catch (_err) { return new Map(); }
+  const out = new Map();
+  for (const line of text.split('\n').filter(Boolean)) {
+    let e;
+    try { e = JSON.parse(line); } catch (_err) { continue; }
+    if (!isObj(e) || !e.id) continue;
+    if (e.kind === 'authorized') out.set(e.id, { auth: e, used: null, cancelled: null });
+    const s = out.get(e.id);
+    if (!s) continue;
+    if (e.kind === 'used' && !s.used) s.used = { at: e.at, orderId: e.orderId ?? null };
+    if (e.kind === 'cancelled' && !s.cancelled) s.cancelled = { at: e.at, why: e.why || null };
+  }
+  return out;
+}
+
+const alive = (s, now) => !s.used && !s.cancelled && Date.parse(s.auth.expiresAt) > now.getTime();
+
+function live(home, { account, root, now }) {
+  const hits = [...states(home).values()].filter(s => alive(s, now) && s.auth.account === String(account) && s.auth.root === root);
+  return hits.length ? hits[hits.length - 1].auth : null;
+}
+
+function arm(home, auth, { now }) {
+  const held = live(home, { account: auth.account, root: auth.root, now });
+  if (held) throw new Error(`an armed entry is already live for ${auth.root} (armed ${held.at}, expires ${held.expiresAt}): one at a time; cancel it first`);
+  record(home, { ...auth, kind: 'authorized' });
+}
+
+function use(home, id, { at, orderId = null }) {
+  const s = states(home).get(id);
+  if (!s || !alive(s, new Date(at))) throw new Error(`armed authorization ${id} is not live (used, cancelled, expired or unknown)`);
+  record(home, { kind: 'used', id, at, orderId });
+}
+
+function summary(home, { now }) {
+  const all = [...states(home).values()];
+  return {
+    authorized: all.length,
+    used: all.filter(s => s.used).length,
+    cancelled: all.filter(s => !s.used && s.cancelled).length,
+    expiredUnused: all.filter(s => !s.used && !s.cancelled && Date.parse(s.auth.expiresAt) <= now.getTime()).length,
+    live: all.filter(s => alive(s, now)).length,
+  };
+}
+
+module.exports = { FILE, record, states, live, arm, use, summary };

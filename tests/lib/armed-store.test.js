@@ -1,0 +1,45 @@
+'use strict';
+
+// The armed authorizations (scripts/lib/trading/armed-store.js): one at a time per account and family, single use, dead at
+// expiry, and the counts the entry-accuracy report reads (the confirmations that never came: expired unused).
+
+const test = require('node:test');
+const assert = require('node:assert');
+const AS = require('../../scripts/lib/trading/armed-store');
+const { authorize } = require('../../scripts/lib/trading/armed-entry');
+const { tmpDir } = require('../helpers');
+
+const T0 = Date.parse('2026-04-23T13:40:00Z');
+const MIN = 60000;
+const plan = (o = {}) => ({ side: 'long', kind: 'confirm-stop', level: { name: 'opening range low', price: 21490 }, size: 3, stop: 21485, invalidation: 21484, expiresAt: new Date(T0 + 20 * MIN).toISOString(), ...o });
+const auth = (o = {}, at = T0) => authorize(plan(o), { at: new Date(at).toISOString(), account: 7, root: 'MNQ' });
+
+test('armed store: one live authorization per account and family; single use; dead at expiry', () => {
+  const home = tmpDir();
+  const a = auth();
+  AS.arm(home, a, { now: new Date(T0) });
+  assert.strictEqual(AS.live(home, { account: 7, root: 'MNQ', now: new Date(T0 + MIN) }).id, a.id);
+  assert.strictEqual(AS.live(home, { account: 8, root: 'MNQ', now: new Date(T0 + MIN) }), null, 'another account');
+  assert.strictEqual(AS.live(home, { account: 7, root: 'MES', now: new Date(T0 + MIN) }), null, 'another family');
+  assert.throws(() => AS.arm(home, auth({}, T0 + MIN), { now: new Date(T0 + MIN) }), /already live for MNQ.*one at a time/);
+  AS.use(home, a.id, { at: new Date(T0 + 2 * MIN).toISOString(), orderId: 41 });
+  assert.throws(() => AS.use(home, a.id, { at: new Date(T0 + 3 * MIN).toISOString() }), /is not live/);
+  assert.strictEqual(AS.live(home, { account: 7, root: 'MNQ', now: new Date(T0 + 3 * MIN) }), null);
+  // A new plan once the first is used; it dies at its expiry.
+  const b = auth({ expiresAt: new Date(T0 + 10 * MIN).toISOString() }, T0 + 4 * MIN);
+  AS.arm(home, b, { now: new Date(T0 + 4 * MIN) });
+  assert.strictEqual(AS.live(home, { account: 7, root: 'MNQ', now: new Date(T0 + 10 * MIN) }), null, 'expired');
+  assert.throws(() => AS.use(home, b.id, { at: new Date(T0 + 10 * MIN).toISOString() }), /is not live/);
+  assert.deepStrictEqual(AS.summary(home, { now: new Date(T0 + 30 * MIN) }), { authorized: 2, used: 1, cancelled: 0, expiredUnused: 1, live: 0 });
+});
+
+test('armed store: a cancelled plan is neither live nor an expired confirmation; a bad event is refused', () => {
+  const home = tmpDir();
+  const a = auth();
+  AS.arm(home, a, { now: new Date(T0) });
+  AS.record(home, { kind: 'cancelled', id: a.id, at: new Date(T0 + MIN).toISOString(), why: 'invalidation crossed' });
+  assert.strictEqual(AS.live(home, { account: 7, root: 'MNQ', now: new Date(T0 + 2 * MIN) }), null);
+  assert.deepStrictEqual(AS.summary(home, { now: new Date(T0 + 30 * MIN) }), { authorized: 1, used: 0, cancelled: 1, expiredUnused: 0, live: 0 });
+  assert.throws(() => AS.record(home, { kind: 'armed', id: 'x', at: new Date(T0).toISOString() }), /not an armed-authorization event/);
+  assert.deepStrictEqual(AS.summary(tmpDir(), { now: new Date(T0) }), { authorized: 0, used: 0, cancelled: 0, expiredUnused: 0, live: 0 });
+});
