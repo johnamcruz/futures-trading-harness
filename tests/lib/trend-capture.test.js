@@ -438,7 +438,8 @@ test('trend capture: each filled entry carries its accuracy against the level it
   const a = doc.entries[0].accuracy;
   assert.deepStrictEqual([a.level, a.levelTicks, a.levelR], [{ price: 21500, source: 'location:at:value' }, 64, 1.6]);
   assert.deepStrictEqual([a.touchAt, a.episodeAt, a.secondsFromEpisode, a.resolutionSeconds], [x.bars[2].t, x.bars[2].t, 540, 180]);
-  assert.deepStrictEqual([a.leftR, a.late, a.lateWhy, a.roomR, a.roomLevel, a.crowded], [2.5, true, ['past-level', 'after-touch'], 0.4, 'day high', true]);
+  // 540 s after the episode's start is within config's 600 s: late on distance alone.
+  assert.deepStrictEqual([a.leftR, a.late, a.lateWhy, a.roomR, a.roomLevel, a.crowded], [2.5, true, ['past-level'], 0.4, 'day high', true]);
   assert.deepStrictEqual([doc.totals.accuracy.entries, doc.totals.accuracy.late.n, doc.totals.accuracy.crowded.byLevel], [1, 1, { 'day high': 1 }]);
   const lines = tc.reportLines(doc);
   assert.ok(lines.includes('Entry accuracy: 1 filled entry, 1 citing a priced level, 1 after a touch (bars of 180 s)'), lines.join('\n'));

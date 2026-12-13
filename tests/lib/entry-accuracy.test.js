@@ -10,6 +10,7 @@ const EA = require('../../scripts/lib/replay/entry-accuracy');
 const MIN = 60000;
 const T0 = Date.parse('2026-04-23T13:30:00Z'); // 09:30 ET
 const SESSION = '09:30-12:00@America/New_York';
+// The logic's own parameters (a shorter T than config's 600 s keeps the bars few); the config's are checked apart.
 const PARAMS = { withinTicks: 8, leftR: 2, touchTicks: 0, late: { ticks: 8, seconds: 180, awayTicks: 16 }, crowded: { roomR: 2 } };
 /** One-minute bars from [low, high] pairs, from 09:30 ET. */
 const bars = ranges => ranges.map(([l, h], i) => ({ t: new Date(T0 + i * MIN).toISOString(), o: l, h, l, c: h }));
@@ -19,6 +20,8 @@ const record = (reads, plan = {}) => ({ id: 'r1', bar: new Date(T0).toISOString(
 test('entry accuracy: the frozen config is the module\'s PARAMS', () => {
   const cfg = require('../../scripts/lib/tunables').replay().entryAccuracy;
   assert.deepStrictEqual(EA.PARAMS, cfg);
+  // The rulings: K 8 ticks, T 600 s (a stale reaction), a new episode after 16 ticks away, crowded under 2R.
+  assert.deepStrictEqual([cfg.late.ticks, cfg.late.seconds, cfg.late.awayTicks, cfg.crowded.roomR], [8, 600, 16, 2]);
   assert.ok(Object.isFrozen(EA.PARAMS.late));
 });
 
