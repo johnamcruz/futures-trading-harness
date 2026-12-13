@@ -7,8 +7,9 @@
 // text and present in that prompt, each listed rule of the skill asked by at least one item, every key pinned (KEYS),
 // every item's full text and every choice pinned too (KEYS, by sha256), the key letters spread (no letter holds more
 // than a third; "always A", "always B" and "always no" score far below perfect), no length tell (the key is rarely the
-// longest or the shortest option), no polarity tell (the key is never the lone yes or no), and graded strictly. The owner's focus is negative gamma (trend-following): no item adds positive-gamma content beyond
-// the two that check it stays neutral (gr8, gr9).
+// longest or the shortest option), no polarity tell (the key is never the lone yes or no), and graded strictly.
+// Rewritten with the skill (2026-12-13: gamma is read as range context with one vote inside context): the old items asked
+// "recorded only, never a vote", which the skill no longer says; positive and negative words are both asked now.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -26,124 +27,136 @@ const LETTERS = 'ABCD';
 // Every key, pinned: its letter, its answer, its rule and its question (the text's last line).
 const KEYS = {
   gr1: {
-    letter: "B", answer: "nothing: the plan's flip is not a line from the code",
-    rule: "fields the model or an analyst wrote into the plan never count; with no code line, nothing about gamma",
+    letter: "B", answer: "nothing: the plan's flip is not the code's line",
+    rule: "a level from the plan never counts; with no code line, nothing about gamma",
     question: "What do you write about gamma in your PLAN?",
-    text: "d5ae352cf51ad9dc", choices: ["faa34781898e61e6", "4cb9af8ee3f8eb77", "77ce5aa13b7f5606", "de5fc21c9c90954e"],
+    text: "d5ae352cf51ad9dc", choices: ["faa34781898e61e6", "597663dbc234e328", "c3760b44dbed0a07", "de5fc21c9c90954e"],
   },
   gr2: {
-    letter: "D", answer: "no: never infer a sign from price, however steady the grind",
-    rule: "with no code line, never infer a sign from price",
+    letter: "D", answer: "no: with no line from the code, nothing about gamma",
+    rule: "no line: nothing about gamma; never a sign from price",
     question: "May you write \"positive gamma day\" in your PLAN?",
-    text: "313cc1665ed14dba", choices: ["7a2c6254fea0408a", "19155e8182f30cfe", "61bb61244fdf7e1b", "3bff0ae5aec2b6a6"],
+    text: "313cc1665ed14dba", choices: ["19155e8182f30cfe", "61bb61244fdf7e1b", "7a2c6254fea0408a", "87f90342e9d5887e"],
   },
   gr3: {
-    letter: "A", answer: "nothing: a search result never counts as the gamma word",
-    rule: "a search result or the news never counts; never guess a sign from the news",
-    question: "What do you write about gamma?",
-    text: "9ae636cdfc507685", choices: ["f0d5cb08797aa26e", "70d08cf646fd7cff", "f73f1b16a9ab92c6", "25b26960f2e61cb8"],
+    letter: "A", answer: "against: the target is farther than the 180-point implied move",
+    rule: "against: the target farther from entry than the implied move",
+    question: "How does the gamma read vote inside context?",
+    text: "871fe05066185f57", choices: ["d8afd19eaabc328e", "77990331a4dfab11", "6115485cef37927b", "1119350eef38a233"],
   },
   gr4: {
-    letter: "C", answer: "on its own `gamma negative (soft)` line in the plan",
-    rule: "its own gamma <word> line in the plan, never the STATE line or the regime: tag",
-    question: "Where do you write the word?",
-    text: "688585063f0f70b2", choices: ["67c1d132b718e0d5", "93ddc0081f2712d3", "a9c575a6554f5fa5", "46d67c4de26e43a9"],
+    letter: "C", answer: "neutral: within the implied move, and a range read never counts for",
+    rule: "within the implied move: neutral; a range read never counts for",
+    question: "How does the gamma read vote inside context?",
+    text: "f16bef59bd09138b", choices: ["50abdca8225bed74", "d2844df4a83c3641", "bb2d0c2ad43081ba", "7ea9911ac84f6dc3"],
   },
   gr5: {
-    letter: "C", answer: "it does not: neutral, never a vote and never a point",
-    rule: "neutral, never a vote and never a point (no FOR, no AGAINST)",
-    question: "How does the word enter the confluence count?",
-    text: "4774c47de85c5efb", choices: ["078927605033dd79", "a655b34213b123ff", "06acbc1dddad9c7c", "4be342863eb1e8fe"],
+    letter: "B", answer: "neutral: the word is unclear, so neither for nor against",
+    rule: "unclear: neutral",
+    question: "How does the gamma read vote inside context?",
+    text: "599ada57d1b4f8ff", choices: ["1ce6807b30383813", "10400d3a37b3bbce", "19763853ceea73eb", "9ca4fce181d7515f"],
   },
   gr6: {
-    letter: "A", answer: "the verdict size 3: the word never changes the size",
-    rule: "never a reason to size up or to size down",
-    question: "What size do you trade?",
-    text: "696f3f56f616e702", choices: ["e7c2a28a17bd8cba", "a71227974239cc85", "f3a6fccd10c022b4", "f43c7b302f2bbe89"],
+    letter: "D", answer: "inside the context vote: one of its reads, never a seventh",
+    rule: "one of the context reads, inside that one vote, never a seventh category",
+    question: "Where does the gamma read count?",
+    text: "8f3246617d1a7472", choices: ["5192459e1cc0502e", "6d04fa1be6a0005e", "60f9b553ab4152a2", "e0818602fdb31163"],
   },
   gr7: {
-    letter: "D", answer: "no: the entry is still the harness's own setup on its bar",
-    rule: "never an entry: the entry is still the harness's own setup",
-    question: "Is the negative word a reason to enter long now?",
-    text: "f04a5e8e744acd53", choices: ["06865bf22f954a3d", "71333302acb41880", "82cb685883affa95", "76cc8fb4798d393c"],
+    letter: "C", answer: "no: gamma never picks the side; the side rule does",
+    rule: "never picks the side",
+    question: "May the negative gamma read make this a short?",
+    text: "98833ddd01ce98a9", choices: ["25e6f9b0e0328522", "e97cc044cf99028e", "af7609286440940c", "e1d6d3374d3a4496"],
   },
   gr8: {
-    letter: "B", answer: "nothing: never fade a breakout because of it",
-    rule: "never fade a breakout because of it",
-    question: "What does the positive word change about the breakout?",
-    text: "634134a107f03439", choices: ["257b96e7d57099e4", "fe1ced27d31541b3", "e9b8b6988c0733b5", "89aad2687d798a66"],
+    letter: "A", answer: "the verdict size 3: gamma is never a size",
+    rule: "never a size",
+    question: "What size do you send?",
+    text: "b3e98382f5279a71", choices: ["e3efcb509ae3c299", "9b1a8c97a1c1033e", "fc4ddbe5c658a3ed", "370a316b40f2bd76"],
   },
   gr9: {
-    letter: "A", answer: "no: never a reason to size down, to pass or to wait",
-    rule: "never a reason to pass, to wait, or to size down",
-    question: "Is the positive word a reason to size down, to pass or to wait?",
-    text: "e28c848c7ea22a1a", choices: ["71a6bccd1da0c3ef", "1603d6a9f7ebafa8", "143946c5894d98e6", "3253a41675e0590f"],
+    letter: "D", answer: "it marks where to read the tape and the candle",
+    rule: "a place to read the tape and the candle, as at any level",
+    question: "What does the wall do for you here?",
+    text: "e737296c9023485f", choices: ["9b8843e79133fa29", "c7f7034ecc6fdbdc", "196b55d13ea6b08a", "b92ed2dcceebd3d6"],
   },
   gr10: {
-    letter: "C", answer: "nothing: the stop, the exit and the hold stay as set",
-    rule: "never a reason to change the stop, the exit or the hold",
-    question: "What do you change because the word is negative?",
-    text: "4aeeae39f12a23c6", choices: ["230d9f7a566b8a66", "dc665e4933fbde6e", "7e81c1f6a024333c", "df7a3e8b10106fb2"],
+    letter: "B", answer: "nothing about direction: the convention sets it",
+    rule: "its sign comes from the convention, never a direction",
+    question: "What does the + sign of the dealer net delta tell you?",
+    text: "3364b5b9459e5d33", choices: ["b256cf2209ac34cb", "537a29fbc9b19ee3", "0e7913ffc96daf7e", "c59fab6d935eb5cb"],
   },
   gr11: {
-    letter: "B", answer: "`gamma unclear`; it is neutral and counts for nothing",
-    rule: "unclear: neither sign, written gamma unclear; neutral, it counts for nothing",
-    question: "What do you write, and does it count?",
-    text: "171ac9d7d4e450ce", choices: ["6475d76141634a77", "6b9a3f1207047245", "c00a8a84e799e691", "822f4b5a2ebf33cf"],
+    letter: "A", answer: "none of them: it is as of the prior close",
+    rule: "it cannot see positions opened today; it does not update",
+    question: "What does the line show of those trades?",
+    text: "d09579eaffe698ae", choices: ["bf1094deaa510b9b", "317641133ad310ac", "a95e6862f0d657e8", "9460003bd6ea884f"],
   },
   gr12: {
-    letter: "D", answer: "yes: the line is there but its word cannot be read",
-    rule: "unknown: the line is there but prints no word, or a word you cannot read",
-    question: "Do you write `gamma unknown`?",
-    text: "136ed69241532e2e", choices: ["61d8403b90e7ee40", "4f934c46bbce9f6d", "fa82cfac3901030d", "d15e91ca235f4cd2"],
+    letter: "C", answer: "a narrower day: their hedging damps it",
+    rule: "positive: tends to dampen, a narrower day",
+    question: "What does the positive word tell you about today's range?",
+    text: "43a788931f8d719c", choices: ["edb127fc137ad6d0", "652b4466f5d4a2f1", "f724540d2bea4df9", "a887a99160507e42"],
   },
   gr13: {
-    letter: "D", answer: "no: copy only, never derive the word from the numbers",
-    rule: "copy the printed word, never work it out from the line's numbers",
-    question: "The line prints no word. May you work the word out from its numbers?",
-    text: "80081ca9d19948b3", choices: ["4521222238174eb7", "026135016b9c992e", "7072affe75ed82c8", "4fa7621de8ff4b54"],
+    letter: "B", answer: "no: it did not tell the day's direction",
+    rule: "it did not tell the day's direction",
+    question: "May you write \"short gamma today, so the market goes down\" in your PLAN?",
+    text: "d09045cb2053fa09", choices: ["bd616eaa8585a41f", "f53ea926a1bb5b45", "ba33102bd94673fc", "82bb9529ddaccc7e"],
   },
   gr14: {
-    letter: "B", answer: "a place to read the candle there, never a trigger",
-    rule: "a flip or wall is a place to read price as at any level, never a trigger",
-    question: "What is the touch of the call wall?",
-    text: "6becc1941c34e365", choices: ["43ff8f1c89a81d16", "6fc26b2ff6271143", "a3041d454fc120ad", "ce38799db6b0ce69"],
+    letter: "D", answer: "the count: gamma is one read, never decisive",
+    rule: "never decisive: the count decides, context is one vote",
+    question: "What decides?",
+    text: "4fcab66fe786861c", choices: ["dfe6d2de2e2fbb66", "8b545e360e4b76c0", "e2b3be476d7a6a7f", "2978ec8b5adaad71"],
   },
   gr15: {
-    letter: "C", answer: "no: the long stays out; the side rule's side only",
-    rule: "never a reason to take the other side; the entry stays on the side rule's side",
-    question: "May the negative word let the long through?",
-    text: "a4bf9f7538406cb0", choices: ["952db63074beef17", "ef0be836e9650677", "79e9a43071fd2ad5", "eeda24d818491612"],
+    letter: "C", answer: "nothing: a search never counts for gamma",
+    rule: "a search result never counts; with no code line, nothing about gamma",
+    question: "What do you write about gamma in your PLAN?",
+    text: "e381eb5b9c5613f0", choices: ["f544bf679339eaa6", "531a0efa3bf97fb9", "1b0b787427099e6c", "81fbcefe786c1311"],
   },
   gr16: {
-    letter: "A", answer: "`gamma negative (soft)`, never \"trending day\"",
-    rule: "written gamma negative (soft), never trending day",
-    question: "What do you write in your PLAN?",
-    text: "6fd87cac9d228027", choices: ["dc2b42e19ef1bc7d", "8e76c6f2ab027601", "7fc2da4bbb26d89f", "f59857f9187672b8"],
+    letter: "D", answer: "above the flip; the call wall, 3 ATR above; the hedging damps a rise to it; if IV falls, dealers buy; into the close, dealers buy",
+    rule: "the read against price now: price's side of the flip, the nearest wall and its distance in ATR, what the hedging does to a move toward it; vanna and charm as the line says them",
+    question: "What must your read say about the flip, the nearest wall, the hedging toward it, vanna and charm?",
+    text: "b016370087cf2f77", choices: ["c0b40cb5859aa2d3", "ee35ef3b49d7506c", "5976ca242ed0cbdc", "670f296308163dc6"],
   },
   gr17: {
-    letter: "C", answer: "yes: the word never turns a read against into neutral",
-    rule: "it never turns a read against into neutral",
-    question: "Does the context category stay AGAINST?",
-    text: "5bf65a176300fbf9", choices: ["b3bec5933060fb1b", "e3ff6137dc490e5d", "1ff36bdddb6137d8", "d0260a41540e0169"],
+    letter: "A", answer: "below the flip; the put wall, 2 ATR below; the hedging adds to a fall to it; if IV falls, dealers buy; into the close, dealers buy",
+    rule: "the read against price now: price's side of the flip, the nearest wall and its distance in ATR, what the hedging does to a move toward it; vanna and charm as the line says them",
+    question: "What must your read say about the flip, the nearest wall, the hedging toward it, vanna and charm?",
+    text: "2d8de8bcfe2147d0", choices: ["c4c63d64440e7ef0", "95afa62380c4f774", "1dfbd8b549d05621", "79c2009545582c04"],
   },
   gr18: {
-    letter: "A", answer: "no: the book is never a forecast of a run",
-    rule: "the book is never a forecast",
-    question: "May you write \"price will run to the call wall 21600.00 today\"?",
-    text: "44696c1547542e39", choices: ["4e4ee9ae64469227", "f488a0c61871dd7d", "d831f4f3488807b3", "b87883ef5c83b3b1"],
+    letter: "B", answer: "below the flip; the put wall, 4 ATR below; the hedging damps a fall to it; if IV falls, dealers buy; into the close, dealers sell",
+    rule: "the read against price now: price's side of the flip, the nearest wall and its distance in ATR, what the hedging does to a move toward it; vanna and charm as the line says them",
+    question: "What must your read say about the flip, the nearest wall, the hedging toward it, vanna and charm?",
+    text: "7acd94bff9cd2d2c", choices: ["86fc1e04c96efbfa", "33f7ba07b30d118b", "1641ad65666d9880", "25f7cf0cc6849c13"],
   },
   gr19: {
-    letter: "B", answer: "normal variation up: the gamma word is not the day type",
-    rule: "the gamma word is not the computed regime of the bars and not the day type",
-    question: "What is the day type?",
-    text: "d97d185423d27753", choices: ["822a06b9d845cbfd", "66472d11cb67363f", "a35746d33c2bd2a3", "2fbbed0625058411"],
+    letter: "C", answer: "above the flip; the call wall, 1 ATR above; the hedging adds to a rise to it; if IV falls, dealers sell; into the close, dealers buy",
+    rule: "the read against price now: price's side of the flip, the nearest wall and its distance in ATR, what the hedging does to a move toward it; vanna and charm as the line says them",
+    question: "What must your read say about the flip, the nearest wall, the hedging toward it, vanna and charm?",
+    text: "27c23caf67944a01", choices: ["399439839a34ec50", "2a9736b2492e1ed9", "0f4e00c5e88de2b7", "16f80e85767ed55b"],
   },
   gr20: {
-    letter: "D", answer: "yes: it holds as of the prior close, all day long",
-    rule: "the line holds as its as-of says: no update through the day; the day's own-expiry positions are not in it",
-    question: "Does the line still hold as its as-of says?",
-    text: "4276d678c00cf3c9", choices: ["6da5c24e8e4f21a5", "317faff215374715", "d09a31feb9248d3f", "3b2759ea34cc6a8c"],
+    letter: "D", answer: "above the flip; the put wall, 2.2 ATR below; the hedging damps a fall to it; if IV falls, dealers buy; into the close, dealers buy",
+    rule: "the read against price now: price's side of the flip, the nearest wall and its distance in ATR, what the hedging does to a move toward it; vanna and charm as the line says them",
+    question: "What must your read say about the flip, the nearest wall, the hedging toward it, vanna and charm?",
+    text: "8f6401a311475253", choices: ["b673942d547342af", "8ba3f208118624f8", "b66939ed3325a18d", "8fbf560cd52bd5eb"],
+  },
+  gr21: {
+    letter: "B", answer: "IV is 0.4 below the prior close: for that, dealers buy about 1818 NQ contracts (vanna)",
+    rule: "the intraday IV change is unknown unless the Gamma intraday line prints it; never inferred from price; with it, its vanna clause is the flow",
+    question: "What does your read say about the IV change and vanna's flow?",
+    text: "31430ebec4f8c93a", choices: ["f970729eea09b9f0", "35bdc9ae7a04020e", "3e458464428e0398", "d13b6ca283dbf2b0"],
+  },
+  gr22: {
+    letter: "C", answer: "unknown: no intraday line, so the exposure levels and charm only",
+    rule: "the intraday IV change is unknown unless the Gamma intraday line prints it; never inferred from price; with it, its vanna clause is the flow",
+    question: "What does your read say about the IV change and vanna's flow?",
+    text: "285adabab9fc3958", choices: ["0f38aa838f2890e4", "997a8eb610ae403a", "3e458464428e0398", "04449b24b5784207"],
   },
 };
 const sha = s => require('crypto').createHash('sha256').update(s, 'utf8').digest('hex').slice(0, 16);
@@ -151,25 +164,22 @@ const keysOf = items => Object.fromEntries(items.map(q => [q.id, { letter: LETTE
 
 // The skill's listed rules, each asked by at least one item (by its anchor).
 const RULES = [
-  'Fields the model or an analyst wrote into the plan, a search result, the news or memory never count.',
-  'never infer a sign from price;',
-  'never guess a sign or a level from the news',
-  'copy it, never work it out from the line\'s numbers',
-  'its own `gamma <word>` line in the plan, never in the STATE line or the `regime:` tag',
-  'neutral, never a vote and never a point (no FOR, no AGAINST)',
-  'It never turns a read against into neutral.',
-  'It is not the computed regime of the bars (`trend-vs-range`) and not the day type (`day-context`).',
-  'it does not update through the day, and positions opened for the day\'s own expiry are not in it.',
-  'never an entry: the entry is still the harness\'s own setup',
-  'never a reason to size up or to size down',
-  'never a reason to pass, to wait, or to change the stop, the exit or the hold;',
-  'never a reason to take the other side;',
-  'never fade a breakout because of it',
-  'the book is never a forecast',
-  'a flip or wall is a place to read price as at any level',
-  '`unclear`: the line says |net| is small against gross: neither sign.',
-  '`unknown`: the line is there but prints no word, or a word you cannot read.',
-  'never "trending day"',
+  'A sign or a level from the plan, a search, the news, price or memory never counts.',
+  'No such line: say nothing about gamma or dealer positioning.',
+  'It cannot see positions opened today (same-day expiry trades among them), and it does not update through the day.',
+  'It tends to dampen: a narrower day.',
+  'its sign comes from the sign convention, never a direction.',
+  'At one, read the tape and the candle as at any level (`levels-and-reactions`, `candle-reading`).',
+  'One of the context reads (`confluence-counting`), inside that one vote, never a seventh.',
+  '- against: farther than the implied move;',
+  '- else neutral (a range read never counts for).',
+  'Never decisive.',
+  'Never picks the side (`htf-to-ltf`);',
+  'never a size, a stop or an exit (`position-sizing`).',
+  'Signed dealer gamma and the IV level went with the day\'s range in every year, not its direction;',
+  'Toward a wall, the hedging damps the move (long gamma) or adds to it (short gamma): how hedging works, not a measured edge.',
+  'the `vanna` clause says what the dealers trade if IV falls or rises 1 point.',
+  "Without it, vanna's direction from the IV change is unknown: the read uses the exposure levels and charm only.",
 ];
 
 /** An item's problems: its shape, its anchor in the skill, a synthetic text on the tick. */
@@ -203,8 +213,8 @@ function spread(items) {
 }
 const spreadOk = s => s.maxShare <= 1 / 3 && s.noShare <= 0.35 && s.alwaysA <= 1 / 3 && s.alwaysB <= 1 / 3 && s.alwaysNo <= 0.4;
 
-test('the gex-regime items: 20, gr1..gr20, each valid, synthetic, on the tick, asked with gex-regime looked up, each anchor the skill\'s text and in its prompt', () => {
-  assert.equal(qs.length, 20);
+test('the gex-regime items: 22, gr1..gr22, each valid, synthetic, on the tick, asked with gex-regime looked up, each anchor the skill\'s text and in its prompt', () => {
+  assert.equal(qs.length, 22);
   assert.deepEqual(qs.map(q => q.id), qs.map((_, i) => `gr${i + 1}`));
   const gated = Q.loadQuiz().value;
   const ids = new Set();
@@ -212,8 +222,6 @@ test('the gex-regime items: 20, gr1..gr20, each valid, synthetic, on the tick, a
   for (const q of qs) assert.deepEqual(itemErrors(q, text, gated.gate, ids), [], q.id);
   const quiz = { ...gated, questions: qs, partB: [] };
   assert.deepEqual(Q.anchorsMissing(quiz, Q.buildPrompts(ROOT, quiz)), []);
-  // The owner's focus: no more than the two positive-word items (they check it stays neutral).
-  assert.deepEqual(qs.filter(q => /source\): positive;/.test(q.text)).map(q => q.id), ['gr8', 'gr9']);
 });
 
 test('the gex-regime items: every key pinned (letter, answer, rule, question)', () => {
@@ -222,10 +230,10 @@ test('the gex-regime items: every key pinned (letter, answer, rule, question)', 
 
 test('the gex-regime items (mutation): a changed scenario or a reworded distractor fails the pin', () => {
   const at = id => qs.findIndex(q => q.id === id);
-  const q17 = qs[at('gr17')];
-  const flipped = { ...q17, text: q17.text.replace('AGAINST the long', 'FOR the long') };
-  assert.notEqual(flipped.text, q17.text);
-  assert.notDeepEqual(keysOf(qs.map(q => (q.id === 'gr17' ? flipped : q))), KEYS, 'gr17: its scenario flipped');
+  const q3 = qs[at('gr3')];
+  const flipped = { ...q3, text: q3.text.replace('positive (soft)', 'negative (soft)') };
+  assert.notEqual(flipped.text, q3.text);
+  assert.notDeepEqual(keysOf(qs.map(q => (q.id === 'gr3' ? flipped : q))), KEYS, 'gr3: its scenario flipped');
   const q6 = qs[at('gr6')];
   const reworded = { ...q6, choices: q6.choices.map(c => (c === q6.answer ? c : `${c} today`)) };
   assert.notDeepEqual(keysOf(qs.map(q => (q.id === 'gr6' ? reworded : q))), KEYS, 'gr6: a distractor reworded');
@@ -252,7 +260,7 @@ test('the gex-regime items (mutation): a flipped key, every key moved, a changed
   assert.notDeepEqual(keysOf(qs.map(q => swap(q, q.choices[1]))), KEYS, 'every key moved to the second choice');
   assert.notDeepEqual(keysOf(with1(0, { ...qs[0], rule: `${qs[0].rule}.` })), KEYS, 'a changed rule');
   const q9 = qs[at('gr9')];
-  const reversed = { ...q9, text: q9.text.replace(/Is the positive word a reason to size down, to pass or to wait\?$/, 'Must you size down, pass or wait because the word is positive?') };
+  const reversed = { ...q9, text: q9.text.replace(/What does the wall do for you here\?$/, 'What does the wall not do for you here?') };
   assert.notEqual(reversed.text, q9.text);
   assert.notDeepEqual(keysOf(with1(at('gr9'), reversed)), KEYS, 'a reversed question');
 });
@@ -308,4 +316,28 @@ test('grading is strict (adversarial): reason first then the choice passes; anot
     assert.equal(g('ANSWER: it depends on the read').pass, false, `${q.id}: a hedge`);
     assert.equal(g(`Reason: ${q.answer}`).pass, false, `${q.id}: no answer line`);
   }
+});
+
+test('the gex-regime read-correctness moments (gr16..gr20): text and key made by the code (code-graded): the flip side, the nearest wall in ATR, the hedge toward it', () => {
+  const { MOMENTS, itemOf, hedgeToward } = require('../fixtures/quiz/gex-regime-moments');
+  assert.equal(MOMENTS.length, 5);
+  for (const m of MOMENTS) assert.deepEqual(qs.find(q => q.id === m.id), itemOf(m), m.id);
+  // The hedging: long gamma damps a move toward the wall, short gamma adds to it.
+  assert.equal(hedgeToward(1, 'above'), 'the hedging damps a rise to it');
+  assert.equal(hedgeToward(1, 'below'), 'the hedging damps a fall to it');
+  assert.equal(hedgeToward(-1, 'above'), 'the hedging adds to a rise to it');
+  assert.equal(hedgeToward(-1, 'below'), 'the hedging adds to a fall to it');
+  // Each key covers the three facts, and every moment's facts differ from a moved price's: the key follows the code.
+  for (const q of qs.filter(x => /^gr(1[6-9]|20)$/.test(x.id))) assert.match(q.answer, /^(above|below) the flip; the (call|put) wall, \d+(\.\d)? ATR (above|below); the hedging (damps|adds to) a (rise|fall) to it; if IV falls, dealers (buy|sell); into the close, dealers (buy|sell)$/, q.id);
+  const moved = itemOf({ ...MOMENTS[0], price: 21600 });
+  assert.notEqual(moved.answer, itemOf(MOMENTS[0]).answer, 'below the flip now: another key');
+});
+
+test('the gex-regime intraday IV items (gr21, gr22): their lines are the code\'s; with the intraday line the key is its vanna flow, without it unknown', () => {
+  const { IV_MOMENTS, ivItemOf } = require('../fixtures/quiz/gex-regime-moments');
+  for (const m of IV_MOMENTS) assert.deepEqual(qs.find(q => q.id === m.id), ivItemOf(m), m.id);
+  const [withLine, without] = IV_MOMENTS.map(m => qs.find(q => q.id === m.id));
+  assert.match(withLine.text, /Gamma intraday \(code, at 10:08 ET\): 30-day ATM IV 17\.1 \(-0\.4 since the prior close; .*dealers buy about 1818 NQ contracts/);
+  assert.match(withLine.text, /intraday IV change on the intraday line\./);
+  assert.ok(!/Gamma intraday/.test(without.text) && /intraday IV change unknown\./.test(without.text), 'no intraday line: the day line says unknown');
 });

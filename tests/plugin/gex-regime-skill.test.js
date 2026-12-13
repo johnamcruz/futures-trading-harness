@@ -1,18 +1,21 @@
 'use strict';
 
-// The gex-regime skill: one job (copying the day's gamma word from a line the code computes from its gamma source, and
-// recording it neutral: never a vote, an entry, a size, a stop, an exit or a veto), inert until such a line exists (the
-// code prints it only from the user's own gamma dir, trading/gamma-line.js; a plan, a search or memory never opens it), honest about its evidence (research outside this
-// harness, qualitative, not validated here), thin (it points to the skills that own each rule and restates none of
-// them). Not embedded by the runner: on no role's list, no head-trader load list, no situational embed, no
-// command; the gate's situational table requires it of the head trader only when the briefing carries the line, and the
-// line itself ends with the pointer to it (gamma-line.test.js); reachable as any unlisted skill is: its catalog line (workspace/AGENTS.md, the Claude index-mode head
-// prompt's index), the CLIs' own skill lists, and the Skill tool or skill_lookup.
+// The gex-regime skill: the code's gamma line read as the day's range context (the owner's decision of 2026-12-13: gamma
+// and net delta are part of how the market is read). One job: read the line the code computes from its gamma source
+// (trading/gamma-line.js; a plan, a search, price or memory never opens it) as range and day-type context, give it ONE
+// place inside the context category's vote (confluence-counting: never a seventh category, never decisive), and keep it
+// from ever picking the side, sizing, stopping, exiting or triggering. Its evidence is stated as measured outside this
+// harness (range in every year, not direction; the intraday state did not tell continuation from reversal lately).
+// Replaces the earlier "recorded only, never a vote" pins deliberately: the vote is now part of the skill, and the test
+// pins its shape (inside context, against the Standard plan's target) and bans what would make it a direction call.
+// Not embedded by the runner: on no role's list, no head-trader load list, no situational embed, no command; the gate's
+// situational table requires it of the head trader only when the briefing carries the line, and the line itself ends with
+// the pointer to it (gamma-line.test.js); confluence-counting names it in its context row, and no other skill does.
 //
 // Everything the skill states is unit tested: every sentence of its body is pinned (BODY, in order), so deleting any
 // sentence or changing any digit fails (the generic mutation test, no allow-list); the rules that matter most are
-// pinned again by meaning (RULES) and the words that would turn it into a vote, a size, an exit or a forecast are
-// banned (banned), each proved with a planted sentence.
+// pinned again by meaning (RULES) and the words that would turn it into a direction call, a size, an exit or a trigger
+// are banned (banned), each proved with a planted sentence.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
@@ -25,76 +28,90 @@ const read = rel => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 const flat = t => t.replace(/\s+/g, ' ');
 const SKILL = 'skills/gex-regime/SKILL.md';
 // The skills it relies on, each named by its folder: a rename breaks this test.
-const RELIES_ON = ['day-context', 'confluence-counting', 'htf-to-ltf', 'mtf-entry', 'levels-and-reactions', 'candle-reading', 'position-sizing', 'trend-vs-range', 'trade-plan'];
+const RELIES_ON = ['day-context', 'confluence-counting', 'htf-to-ltf', 'levels-and-reactions', 'candle-reading', 'position-sizing', 'trade-plan'];
 
-const DESCRIPTION = 'Only when a line the code computes from its gamma source (not the plan it relays) prints the day\'s gamma word; else ignore it entirely.';
+const DESCRIPTION = "Only with the code's gamma line, reads gamma as liquidity and range, vanna and charm as dealer flow, walls and flip as places; never a trigger.";
 // Every sentence of the body, in order (split after . ; : on the flattened body): the skill's text, pinned.
 const BODY = [
-  "# Gamma Regime ## When to Use - Only when a line the code computes from its gamma source (not the plan it relays) carries the day's gamma word in the cycle prompt;",
-  "otherwise this skill is ignored entirely.",
-  "- The gamma source is the one the code reads.",
-  "Fields the model or an analyst wrote into the plan, a search result, the news or memory never count.",
-  "- No such line, or none you can read:",
-  "this skill does not apply.",
-  "## How It Works **No field, no gamma.** With no gamma line the code computed from its source present or readable:",
-  "say nothing about gamma or dealer positioning;",
-  "never infer a sign from price;",
-  "never guess a sign or a level from the news, the day's move, past days or your own knowledge of the market;",
-  "never write a \"positive gamma day\" or \"negative gamma day\" read;",
-  "never cite it as a reason to pass or enter.",
-  "Nothing is written for it.",
-  "**Copy, never derive.** The code line prints the word:",
-  "copy it, never work it out from the line's numbers (no cut-off for \"small\" was measured).",
-  "The sign is as the code line defines it.",
-  "**Recorded only.** Write the word on its own `gamma <word>` line in the plan, never in the STATE line or the `regime:` tag (`trade-plan`).",
-  'The plan\'s line holds only what "The words" gives:',
-  'no as-of, no note, no reason after it.',
-  "Write it once, from the code line's word.",
-  "It is neutral, never a vote and never a point (no FOR, no AGAINST):",
-  "the count decides without it (`confluence-counting`).",
-  "It never turns a read against into neutral.",
-  "It is recorded only, until the owner decides to let it vote after the harness measures it.",
-  "It is not the computed regime of the bars (`trend-vs-range`) and not the day type (`day-context`).",
-  "The line holds as its as-of says:",
-  "it does not update through the day, and positions opened for the day's own expiry are not in it.",
-  "**The words** the line prints:",
-  "- `negative` / `positive`:",
-  "the sign;",
-  "written `gamma negative (soft)` or `gamma positive (soft)`, never \"trending day\".",
+  "# Gamma Regime ## When to Use - The cycle prompt carries a line the code computed from its gamma source (`Gamma (code, ...)`):",
+  "read it before any entry.",
+  "- No such line:",
+  "say nothing about gamma or dealer positioning.",
+  "A sign or a level from the plan, a search, the news, price or memory never counts.",
+  "## How It Works **What it is.** The dealers' options positioning as of the prior close.",
+  "It cannot see positions opened today (same-day expiry trades among them), and it does not update through the day.",
+  "Copy each value;",
+  "never work one out from the others.",
+  "**Gamma is liquidity, never a direction:** - `positive (soft)`, `gamma liquidity damped`:",
+  "the dealers' hedging trades against the move.",
+  "It tends to dampen:",
+  "a narrower day.",
+  "- `negative (soft)`, `gamma liquidity amplified`:",
+  "it trades with the move.",
+  "It tends to amplify:",
+  "a wider day.",
   "- `unclear`:",
-  "the line says |net| is small against gross:",
-  "neither sign.",
-  "- `unknown`:",
-  "the line is there but prints no word, or a word you cannot read.",
-  "**Whatever the word:** - never an entry:",
-  "the entry is still the harness's own setup (compose first, `confluence-counting`;",
-  "or an `mtf-entry` candidate line) on the side rule's side (`htf-to-ltf`);",
-  "- never a reason to size up or to size down (the size is `position-sizing`'s);",
-  "- never a reason to pass, to wait, or to change the stop, the exit or the hold;",
-  "- never a reason to take the other side;",
-  "- never fade a breakout because of it;",
-  "the book is never a forecast;",
-  "- a flip or wall is a place to read price as at any level (`levels-and-reactions`, `candle-reading`), never a trigger.",
-  "**Evidence.** Research outside this harness (NQ, breakout trades with long holds;",
-  "not validated in this harness):",
-  "the sign is soft (it changes with the valuation price and the book used, and its dealer-sign convention was not verified);",
-  "negative days did better than positive days, but not significantly on quote fills and not as a standalone edge;",
-  "the gap held on days of not-low implied volatility, not on low ones.",
-  "Not shown:",
-  "more trend days, value as a model feature on top of structure, trades at levels, fading positive days, late-day continuation.",
-  "Pullback candidates (`mtf-entry`) were never tested with it.",
-  "## Examples ```text No gamma line from the code -> nothing about gamma:",
-  "no word, no vote.",
-  "A gamma sign the plan's author found by search -> not a line from the code:",
-  "nothing about gamma.",
-  "The cycle prompt's gamma line prints negative, as of the prior close -> the plan's own line `gamma negative (soft)`:",
-  "neutral, no vote;",
-  "a 15m breakout down, 1h down, compose_check OK:",
-  "the count decides without it;",
-  "size, stop and exit unchanged.",
-  "The cycle prompt's gamma line prints unclear -> `gamma unclear`:",
+  "neither.",
+  "- `implied move`, `IV`:",
+  "the options' one-day expected move (about one standard deviation, often exceeded) and the implied vol level.",
+  "**The dealer flow reads (no direction shown, never the side):** - Vanna:",
+  "the `vanna` clause says what the dealers trade if IV falls or rises 1 point.",
+  "- Charm:",
+  "the `charm` clause says what they trade per hour into the close at an unchanged price;",
+  "it grows near the close and into expiry.",
+  "- Neither picks the side, triggers, or turns a read against into for.",
+  "- The intraday IV change is `unknown` unless the `Gamma intraday` line prints it (its vanna clause is the flow for the change so far).",
+  "Without it, vanna's direction from the IV change is unknown:",
+  "the read uses the exposure levels and charm only.",
+  "Never infer IV from price.",
+  "- `dealer net delta`:",
+  "the delta they hold hedged;",
+  "its sign comes from the sign convention, never a direction.",
+  "**Against price now** (the `Gamma levels vs price` line;",
+  "copy it):",
+  "- The side of the flip, and each wall's distance in ATR:",
+  "the nearer wall is the first place to read.",
+  "- Toward a wall, the hedging damps the move (long gamma) or adds to it (short gamma):",
+  "how hedging works, not a measured edge.",
+  "- Below the flip the hedging turns shorter;",
+  "a large same-day share makes today's levels matter most until the close (hypotheses, not measured here).",
+  "**Places, not triggers.** The walls, the flip and the same-day strike are levels (the `Level` lines name them).",
+  "At one, read the tape and the candle as at any level (`levels-and-reactions`, `candle-reading`).",
+  "They are mapped from the options:",
+  "zones, not exact ticks.",
+  "**The vote.** One of the context reads (`confluence-counting`), inside that one vote, never a seventh.",
+  "The Standard plan's target, from entry, against the implied move:",
+  "- against:",
+  "farther than the implied move;",
+  "- else neutral (a range read never counts for).",
+  "Walls, vanna and charm never vote (not measured).",
+  "Never decisive.",
+  "Never picks the side (`htf-to-ltf`);",
+  "never a size, a stop or an exit (`position-sizing`).",
+  "In the plan, the vote sits in context (`trade-plan`);",
+  "the flow reads are written as read.",
+  "**Evidence** (research outside this harness, NQ, 2021-25):",
+  "- Signed dealer gamma and the IV level went with the day's range in every year, not its direction;",
+  "the IV level carried most of it.",
+  "- The intraday gamma state did not tell continuation from reversal in 2024-25.",
+  "- Vanna and charm exposure levels, without the intraday IV change, did not tell direction in 2024-25.",
+  "The live IV change, vanna's real driver, is untested.",
+  "- The sign is soft:",
+  "it depends on the dealer-sign convention assumed.",
+  "So gamma reads range and day type (`day-context`), never a forecast of direction.",
+  "## Examples ```text No gamma line from the code -> nothing about gamma.",
+  "implied move 180 points.",
+  "Long at 21800.25, target 22000.25 (200 points) -> farther than the implied move:",
+  "gamma against (context).",
+  "negative (soft);",
+  "implied move 240 points.",
+  "Short at 21650.00, target 21530.00 (120 points) -> within it:",
   "neutral.",
-  "Price at the line's call wall 21900 -> read the candle there;",
+  "vanna:",
+  "dealers buy about 4544 NQ contracts if IV falls 1 point;",
+  "intraday IV change unknown -> the vanna flow is unknown;",
+  "no vote, never the side.",
+  "Price at the put wall 21200 -> read the tape and the candle there;",
   "never a trigger.",
   "```",
 ];
@@ -102,57 +119,61 @@ const chunks = body => flat(body).trim().split(/(?<=[.;:])\s+/);
 
 // The rules by meaning, each also a part of BODY: a cut one is named.
 const RULES = [
-  'Only when a line the code computes from its gamma source (not the plan it relays) carries the day\'s gamma word',
-  'otherwise this skill is ignored entirely.',
-  'Fields the model or an analyst wrote into the plan, a search result, the news or memory never count.',
-  'No such line, or none you can read: this skill does not apply.',
-  'With no gamma line the code computed from its source present or readable: say nothing about gamma or dealer positioning;',
-  'never infer a sign from price;',
-  'never guess a sign or a level from the news, the day\'s move, past days or your own knowledge of the market;',
-  'never write a "positive gamma day" or "negative gamma day" read; never cite it as a reason to pass or enter.',
-  'Nothing is written for it.',
-  'The code line prints the word: copy it, never work it out from the line\'s numbers (no cut-off for "small" was measured).',
-  'The sign is as the code line defines it.',
-  'its own `gamma <word>` line in the plan, never in the STATE line or the `regime:` tag (`trade-plan`).',
-  'The plan\'s line holds only what "The words" gives: no as-of, no note, no reason after it.',
-  'neutral, never a vote and never a point (no FOR, no AGAINST): the count decides without it (`confluence-counting`).',
-  'It never turns a read against into neutral.',
-  'It is recorded only, until the owner decides to let it vote after the harness measures it.',
-  'It is not the computed regime of the bars (`trend-vs-range`) and not the day type (`day-context`).',
-  'The line holds as its as-of says: it does not update through the day, and positions opened for the day\'s own expiry are not in it.',
-  'written `gamma negative (soft)` or `gamma positive (soft)`, never "trending day".',
-  '- `unclear`: the line says |net| is small against gross: neither sign.',
-  '- `unknown`: the line is there but prints no word, or a word you cannot read.',
-  'never an entry: the entry is still the harness\'s own setup (compose first, `confluence-counting`; or an `mtf-entry` candidate line) on the side rule\'s side (`htf-to-ltf`);',
-  'never a reason to size up or to size down (the size is `position-sizing`\'s);',
-  'never a reason to pass, to wait, or to change the stop, the exit or the hold;',
-  'never a reason to take the other side;',
-  'never fade a breakout because of it; the book is never a forecast;',
-  'a flip or wall is a place to read price as at any level (`levels-and-reactions`, `candle-reading`), never a trigger.',
-  'Research outside this harness (NQ, breakout trades with long holds; not validated in this harness):',
-  'the sign is soft (it changes with the valuation price and the book used, and its dealer-sign convention was not verified);',
-  'negative days did better than positive days, but not significantly on quote fills and not as a standalone edge;',
-  'the gap held on days of not-low implied volatility, not on low ones.',
-  'Not shown: more trend days, value as a model feature on top of structure, trades at levels, fading positive days, late-day continuation.',
-  'Pullback candidates (`mtf-entry`) were never tested with it.',
+  "The cycle prompt carries a line the code computed from its gamma source",
+  "No such line: say nothing about gamma or dealer positioning.",
+  "A sign or a level from the plan, a search, the news, price or memory never counts.",
+  "as of the prior close. It cannot see positions opened today",
+  "it does not update through the day.",
+  "**Gamma is liquidity, never a direction:**",
+  "It tends to dampen: a narrower day.",
+  "It tends to amplify: a wider day.",
+  "Neither picks the side, triggers, or turns a read against into for.",
+  "**The dealer flow reads (no direction shown, never the side):**",
+  "it grows near the close and into expiry.",
+  "The intraday IV change is `unknown` unless the `Gamma intraday` line prints it",
+  "Without it, vanna's direction from the IV change is unknown: the read uses the exposure levels and charm only.",
+  "Never infer IV from price.",
+  "its sign comes from the sign convention, never a direction.",
+  "At one, read the tape and the candle as at any level (`levels-and-reactions`, `candle-reading`).",
+  "zones, not exact ticks.",
+  "One of the context reads (`confluence-counting`), inside that one vote, never a seventh.",
+  "The Standard plan's target, from entry, against the implied move:",
+  "- against: farther than the implied move;",
+  "- else neutral (a range read never counts for).",
+  "Walls, vanna and charm never vote (not measured).",
+  "Never decisive.",
+  "Never picks the side (`htf-to-ltf`); never a size, a stop or an exit (`position-sizing`).",
+  "Signed dealer gamma and the IV level went with the day's range in every year, not its direction;",
+  "The intraday gamma state did not tell continuation from reversal in 2024-25.",
+  "Vanna and charm exposure levels, without the intraday IV change, did not tell direction in 2024-25.",
+  "The live IV change, vanna's real driver, is untested.",
+  "The sign is soft: it depends on the dealer-sign convention assumed.",
+  "never a forecast of direction.",
+  "never a trigger.",
+  "Toward a wall, the hedging damps the move (long gamma) or adds to it (short gamma): how hedging works, not a measured edge.",
+  "(hypotheses, not measured here).",
 ];
 
-/** Words that turn the record into a vote, a size, an exit, a consequence for price or a forecast: the hits. */
+/** Words that turn the read into a direction call, a size, an exit, a trigger or a forecast: the hits. */
 function banned(body) {
   const all = flat(body);
   const out = [];
   const outside = (re, ...allowed) => { let t = all; for (const a of allowed) t = t.split(a).join(''); if (re.test(t)) out.push(String(re)); };
-  outside(/\bFOR\b|\bAGAINST\b/, '(no FOR, no AGAINST)');
-  outside(/size up/i, 'never a reason to size up');
-  outside(/size down/i, 'or to size down');
-  outside(/\bfade\b/i, 'never fade');
-  outside(/\bforecast\w*/i, 'never a forecast');
+  outside(/\bforecast\w*/i, 'never a forecast of direction');
+  outside(/\btends? to\b/i, 'It tends to dampen', 'It tends to amplify');
+  outside(/\d+(?:\.\d+)?%/, 'per 1% move');
+  outside(/\b20\d\d\b/, '2021-25', '2024-25', '2021-22');
+  outside(/\bdecisive\b/i, 'Never decisive');
+  outside(/\b(?:will|likely|expect(?:s|ed)?|probabl[ey]|predict\w*|pinn\w*|magnet\w*)\b/i, 'one-day expected move');
+  outside(/\btrigger\w*/i, 'Places, not triggers', 'never a trigger', 'Neither picks the side, triggers,');
   for (const re of [
-    /\bcounts? (?:at most )?one point\b/i, /context that a move/i, /a move may/i,
-    /\bskip\w*/i, /\bhalve\w*/i, /widen\w* the stop/i, /hold\w* longer/i, /\bfavou?r\w*/i, /\bis a trend day\b/i,
-    /\bprice\s+(?:stalls|runs|will|moves|pins|reverses|breaks|holds|extends|trends|stops)\b|\bmeans price\b/i,
-    /\b(?:will|likely|expect(?:s|ed)?|probabl[ey]|tends? to|predict\w*|extend\w*|pinn\w*)\b/i,
-    /^\s*Plan: gamma/m, /\d+(?:\.\d+)?%|[+-]\d*\.\d+R\b|\b20\d\d\b/,
+    /size up/i, /size down/i, /\bskip\w*/i, /\bhalve\w*/i, /widen\w* the stop/i, /hold\w* longer/i, /\bfavou?r\w*/i, /\bis a trend day\b/i,
+    /\b(?:go|goes|going) (?:long|short)\b/i, /\b(?:buy|sell) (?:the|at|it)\b/i, /\bfade\b/i, /\btake the other side\b/i,
+    /\bprice\s+(?:stalls|runs|will|pins|reverses|breaks|holds|extends|trends|stops)\b|\bmeans price\b/i,
+    /\bits own vote\b|\ba category of its own\b/i,
+    /\b(?:tailwind|headwind|drift\w*|bias\w*|lifts?|prefer\w*)\b/i,
+    /\b(?:bullish|bearish|support|resistance|bounce\w*|lean\w*)\b/i, /\b(?:buy|sell)s? into\b/i,
+    /^\s*Plan: gamma/m, /[+-]\d*\.\d+R\b/,
   ]) if (re.test(re.flags.includes('m') ? body : all)) out.push(String(re));
   return out;
 }
@@ -166,7 +187,7 @@ function problems(text) {
   const at = ['## When to Use', '## How It Works', '## Examples'].map(h => body.indexOf(`\n${h}\n`));
   if (!(at.every(i => i >= 0) && at[0] < at[1] && at[1] < at[2])) out.push('sections');
   const how = flat((body.split('## How It Works')[1] || '').split('## Examples')[0]).trim();
-  if (!how.startsWith('**No field, no gamma.**')) out.push('How It Works opens with the no-data rule');
+  if (!how.startsWith('**What it is.** The dealers\' options positioning as of the prior close.')) out.push('How It Works opens with what it is');
   const when = flat((body.split('## When to Use')[1] || '').split('## How It Works')[0]).trim();
   if (!when.startsWith(`- ${RULES[0]}`)) out.push('When to Use first line');
   for (const pin of RULES) if (!flat(body).includes(pin)) out.push(pin);
@@ -211,23 +232,23 @@ test('gex-regime: every rule is caught by meaning when cut', () => {
     assert.ok(flat(body).includes(pin), pin);
     assert.ok(problems(fm + flat(body).replace(pin, '')).includes(pin), `cut: ${pin}`);
   }
-  assert.ok(problems(read(SKILL).replace('else ignore it entirely', 'else read it')).includes('description'));
-  assert.ok(problems(read(SKILL).replace('**No field, no gamma.**', '')).includes('How It Works opens with the no-data rule'));
+  assert.ok(problems(read(SKILL).replace('never a trigger.', 'a trigger.')).includes('description'));
+  assert.ok(problems(read(SKILL).replace('**What it is.**', '')).includes('How It Works opens with what it is'));
 });
 
-test('gex-regime: a planted vote, size, exit, fade, forecast, trend-day claim, number or plan-written example is banned', () => {
+test('gex-regime: a planted direction call, size, exit, fade, forecast, trigger, own category or number is banned', () => {
   const body = split(read(SKILL))[1];
   assert.deepStrictEqual(banned(body), []);
   const plant = s => body.replace('\n## Examples\n', `\n${s}\n\n## Examples\n`);
   for (const s of [
-    'Negative gamma reads FOR a setup on the side.', 'negative counts FOR in context.', 'It counts one point in the context category.',
-    'Context that a move may extend.', 'A negative book will extend the move.', 'Traders expect a trend on such days.',
+    'Negative gamma: go long on the break.', 'Positive gamma: sell the call wall.', 'A negative book will extend the move.', 'Traders expect a trend on such days.',
     'It predicts a trend day.', 'Positive gamma is likely to pin price.', 'price runs further; size up one contract',
-    'a positive book means price stalls', 'unclear: fade the edges', 'context FOR; size up.',
-    'Skip entries on positive days.', 'Halve the size on a positive day.', 'On a negative day widen the stop.',
-    'favour the breakout side and hold longer.', 'Negative gamma is a trend day.', 'Size down on unclear days.',
+    'a positive book means price stalls', 'unclear: fade the edges', 'Skip entries on positive days.', 'Halve the size on a positive day.',
+    'On a negative day widen the stop.', 'favour the breakout side and hold longer.', 'Negative gamma is a trend day.', 'Size down on unclear days.',
     'A forecast: negative days run.', 'median |net| was 12.6% of gross.', 'the gap was +0.10R a trade.', 'mostly 2022.',
-    'Plan: gamma negative -> enter.',
+    'Plan: gamma negative -> enter.', 'A wall touch is the trigger.', 'Gamma is decisive on wide days.', 'Gamma has its own vote.',
+    'Price tends to stall at walls.', 'the flip is a magnet.', 'take the other side at the wall.',
+    'The call wall is resistance.', 'Expect a bounce at the put wall.', 'Lean short below the flip.', 'Dealers sell into the rise to the call wall.', 'A bearish book.', 'Charm is a tailwind for longs.', 'A long bias into the close.', 'Falling IV lifts price.', 'Prefer longs on vanna days.',
   ]) assert.notDeepStrictEqual(banned(plant(s)), [], s);
 });
 
@@ -252,7 +273,17 @@ test('gex-regime: restates none of the owning skills\' rule sentences', () => {
   assert.ok(theirs.length > 3 && planted.has(theirs[3]) && !mine.has(theirs[3]), 'the check catches a restated sentence');
 });
 
-test('gex-regime: not embedded: no role, load list, runner embed, head core, command or pointer', () => {
+test('gex-regime: confluence-counting names it inside the context category (one vote, six categories), and no other skill points to it', () => {
+  const cc = read('skills/confluence-counting/SKILL.md');
+  assert.match(cc, /^\| context \| [^\n]*the code's gamma line \(`gex-regime`\) \|$/m, 'a context read, in the context row');
+  assert.match(cc, /\*\*Six independent categories\*\*/, 'still six categories');
+  assert.ok(!/^\| gamma/m.test(cc), 'no gamma category of its own');
+  for (const s of fs.readdirSync(path.join(ROOT, 'skills')).filter(n => !['gex-regime', 'confluence-counting'].includes(n) && fs.existsSync(path.join(ROOT, 'skills', n, 'SKILL.md')))) {
+    assert.ok(!read(`skills/${s}/SKILL.md`).includes('gex-regime'), s);
+  }
+});
+
+test('gex-regime: not embedded: no role, load list, runner embed, head core or command', () => {
   for (const r of loadRoles(ROOT)) assert.ok(![...r.skills, ...r.index].includes('gex-regime'), r.name);
   const SL = require('../../scripts/lib/trading/skills-loaded');
   for (const k of ['REQUIRED_FOR_ENTRY', 'REQUIRED_AT_ENTRY', 'REQUIRED_FOR_COMPOSED']) assert.ok(!(SL[k] || []).includes('gex-regime'), k);
@@ -263,10 +294,7 @@ test('gex-regime: not embedded: no role, load list, runner embed, head core, com
   assert.ok(!require('../../scripts/lib/head-prompt').CORE.includes('gex-regime'), 'not in the head core');
   for (const f of fs.readdirSync(path.join(ROOT, 'commands'))) assert.ok(!read(`commands/${f}`).includes('gex-regime'), f);
   // The head prompt does not list it: the code's line carries the pointer (gamma-line.js POINTER), and the gate requires the
-  // lookup only when the briefing shows the line (the situational table, factsOnly); no other skill points to it.
+  // lookup only when the briefing shows the line (the situational table, factsOnly).
   assert.deepStrictEqual(require('../../scripts/lib/head-prompt').headRequired().filter(x => x.skill === 'gex-regime'), []);
-  for (const s of fs.readdirSync(path.join(ROOT, 'skills')).filter(n => n !== 'gex-regime' && fs.existsSync(path.join(ROOT, 'skills', n, 'SKILL.md')))) {
-    assert.ok(!read(`skills/${s}/SKILL.md`).includes('gex-regime'), s);
-  }
-  assert.match(read('workspace/AGENTS.md'), /^- `gex-regime` \(skills\/gex-regime\/SKILL\.md\): Only when a line the code computes from its gamma source /m);
+  assert.match(read('workspace/AGENTS.md'), /^- `gex-regime` \(skills\/gex-regime\/SKILL\.md\): Only with the code's gamma line, reads gamma as liquidity /m);
 });

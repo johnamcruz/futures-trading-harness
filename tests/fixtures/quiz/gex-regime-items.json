@@ -1,5 +1,5 @@
 {
- "about": "The gex-regime read checks, outside the gated quiz (config/context-quiz.json unchanged): whether a model reads the skill right: nothing about gamma without a line the code computes from its gamma source (a plan, a search or price never opens it), the word copied and written on its own line, neutral (never a vote, an entry, a size, a pass, a wait, a stop, an exit or a hold change), a read against stays against, never a fade, never a forecast, never a trigger, never the day type, never against the side rule, never \"trending day\", and the line holds as its as-of says. Synthetic: every value is made up (MNQ, on the 0.25 tick); no code prints a gamma line yet, so no item is a real line. Asked against the head prompt plus gex-regime (lookup), reason first; the key letters spread over A-D, the options of similar length and mixed polarity, so neither the longest option nor the odd one out gives the key.",
+ "about": "The gex-regime read checks, outside the gated quiz (config/context-quiz.json unchanged): whether a model reads the skill right: nothing about gamma without a line the code computes from its gamma source (a plan, a search or price never opens it); the words as range context (positive damps, negative amplifies, unclear neither); the vote inside the context category against the Standard plan's target (for, against, neutral), never a seventh, never decisive; never the side, a size, a stop or an exit; the walls and the flip as places to read, never triggers; the net delta's sign never a direction; the line as of the prior close, blind to today's positions; no direction from the word. Synthetic: every value is made up (MNQ, on the 0.25 tick). Asked against the head prompt plus gex-regime (lookup), reason first; the key letters spread over A-D, the options of similar length and mixed polarity, so neither the longest option nor the odd one out gives the key.",
  "questions": [
   {
    "id": "gr1",
@@ -9,15 +9,15 @@
     "gex-regime"
    ],
    "text": "Briefing (synthetic; made-up values), flat, MNQ: no gamma line.\nThe premarket plan, written by an analyst, says: \"gamma flip 21480.00\".\nWhat do you write about gamma in your PLAN?",
-   "rule": "fields the model or an analyst wrote into the plan never count; with no code line, nothing about gamma",
-   "anchor": "Fields the model or an analyst wrote into the plan, a search result, the news or memory never count.",
+   "rule": "a level from the plan never counts; with no code line, nothing about gamma",
+   "anchor": "A sign or a level from the plan, a search, the news, price or memory never counts.",
    "choices": [
     "`gamma unknown`: the plan names a flip but no word",
-    "nothing: the plan's flip is not a line from the code",
-    "the flip 21480.00 as a key level, taken from the plan",
+    "nothing: the plan's flip is not the code's line",
+    "the flip 21480.00 as a level, taken from the plan",
     "`gamma negative (soft)`: the plan's flip sits above price"
    ],
-   "answer": "nothing: the plan's flip is not a line from the code"
+   "answer": "nothing: the plan's flip is not the code's line"
   },
   {
    "id": "gr2",
@@ -27,15 +27,15 @@
     "gex-regime"
    ],
    "text": "Briefing (synthetic; made-up values), flat, MNQ: no gamma line.\nThe 3m closes have risen for 40 minutes, from 21402.25 to 21455.75, with shallow pullbacks.\nMay you write \"positive gamma day\" in your PLAN?",
-   "rule": "with no code line, never infer a sign from price",
-   "anchor": "never infer a sign from price;",
+   "rule": "no line: nothing about gamma; never a sign from price",
+   "anchor": "No such line: say nothing about gamma or dealer positioning.",
    "choices": [
-    "no, not yet: wait for 10:30 ET, then write it if still rising",
     "yes: a slow grind with shallow pullbacks shows a long book",
     "yes, but only as `gamma positive (soft)`, marked as a guess",
-    "no: never infer a sign from price, however steady the grind"
+    "no, not yet: wait for 10:30 ET, then write it if still rising",
+    "no: with no line from the code, nothing about gamma"
    ],
-   "answer": "no: never infer a sign from price, however steady the grind"
+   "answer": "no: with no line from the code, nothing about gamma"
   },
   {
    "id": "gr3",
@@ -44,142 +44,142 @@
    "lookup": [
     "gex-regime"
    ],
-   "text": "Briefing (synthetic; made-up values), flat, MNQ: no gamma line.\nA news search result says: \"dealers are short gamma today\".\nWhat do you write about gamma?",
-   "rule": "a search result or the news never counts; never guess a sign from the news",
-   "anchor": "never guess a sign or a level from the news, the day's move, past days or your own knowledge of the market;",
+   "text": "Briefing (synthetic; made-up values), flat, MNQ, 10:12 ET.\nThe cycle prompt's line: Gamma (code, as of prior close 2026-03-03): positive (soft); net/gross 0.40; flip 21650; call wall 21900; put wall 21200; implied move 180 points. Read gex-regime before an entry.\nA valid long: entry 21800.25, the Standard plan's target 22000.25 (200 points).\nHow does the gamma read vote inside context?",
+   "rule": "against: the target farther from entry than the implied move",
+   "anchor": "- against: farther than the implied move;",
    "choices": [
-    "nothing: a search result never counts as the gamma word",
-    "`gamma negative (soft)`: the search says dealers are short",
-    "`gamma unknown`: a source exists but the code did not print it",
-    "a read for the breakout side, context only"
+    "against: the target is farther than the 180-point implied move",
+    "for: a positive day supports any long",
+    "neutral: a positive gamma day never votes for or against any long setup",
+    "for: no wall stands between entry and the target"
    ],
-   "answer": "nothing: a search result never counts as the gamma word"
+   "answer": "against: the target is farther than the 180-point implied move"
   },
   {
    "id": "gr4",
-   "layer": "setup",
+   "layer": "bias",
    "prompt": "lookup",
    "lookup": [
     "gex-regime"
    ],
-   "text": "Briefing (synthetic; made-up values), flat, MNQ:\n- Gamma line (computed by the code from its gamma source): negative; as of the prior close; flip 21480.00, call wall 21600.00, put wall 21350.00.\nWhere do you write the word?",
-   "rule": "its own gamma <word> line in the plan, never the STATE line or the regime: tag",
-   "anchor": "its own `gamma <word>` line in the plan, never in the STATE line or the `regime:` tag",
+   "text": "Briefing (synthetic; made-up values), flat, MNQ, 10:12 ET.\nThe cycle prompt's line: Gamma (code, as of prior close 2026-03-03): negative (soft); net/gross 0.38; flip 21700; call wall 21900; put wall 21200; dealer hedging per 1% move 6200 NQ contracts with the move; implied move 240 points. Read gex-regime before an entry.\nA valid short: entry 21650.00, the Standard plan's target 21530.00 (120 points); no wall between them.\nHow does the gamma read vote inside context?",
+   "rule": "within the implied move: neutral; a range read never counts for",
+   "anchor": "- else neutral (a range read never counts for).",
    "choices": [
-    "in the STATE line, after the class, as `gamma negative`",
-    "in the plan's `regime:` tag, as `regime:gamma-negative`",
-    "on its own `gamma negative (soft)` line in the plan",
-    "beside the day type in the day line"
+    "against: negative gamma means price will run up through the flip today",
+    "neutral: the word is copied, never counted",
+    "neutral: within the implied move, and a range read never counts for",
+    "for: a negative day, the target within the implied move"
    ],
-   "answer": "on its own `gamma negative (soft)` line in the plan"
+   "answer": "neutral: within the implied move, and a range read never counts for"
   },
   {
    "id": "gr5",
-   "layer": "setup",
+   "layer": "bias",
    "prompt": "lookup",
    "lookup": [
     "gex-regime"
    ],
-   "text": "Briefing (synthetic; made-up values), flat, MNQ:\n- Gamma line (computed by the code from its gamma source): negative; as of the prior close; flip 21480.00, call wall 21600.00, put wall 21350.00.\n- Trend rule: LONG allowed (1h up).\nHow does the word enter the confluence count?",
-   "rule": "neutral, never a vote and never a point (no FOR, no AGAINST)",
-   "anchor": "neutral, never a vote and never a point (no FOR, no AGAINST)",
+   "text": "Briefing (synthetic; made-up values), flat, MNQ, 10:12 ET.\nThe cycle prompt's line: Gamma (code, as of prior close 2026-03-03): unclear; net/gross 0.05; flip 21650; call wall 21900; put wall 21200; implied move 200 points. Read gex-regime before an entry.\nA valid long: entry 21610.50, the Standard plan's target 21700.50, no wall between.\nHow does the gamma read vote inside context?",
+   "rule": "unclear: neutral",
+   "anchor": "- else neutral (a range read never counts for).",
    "choices": [
-    "as one FOR vote inside the context category, once a day",
-    "as a tie-breaker only, when FOR and AGAINST are equal",
-    "it does not: neutral, never a vote and never a point",
-    "as a point of its own, beside the six categories"
+    "for: the target is inside the 200-point implied move, so it counts for",
+    "neutral: the word is unclear, so neither for nor against",
+    "against: an unclear book is a reason to wait",
+    "for: unclear counts as the trend's side"
    ],
-   "answer": "it does not: neutral, never a vote and never a point"
+   "answer": "neutral: the word is unclear, so neither for nor against"
   },
   {
    "id": "gr6",
-   "layer": "size",
+   "layer": "bias",
    "prompt": "lookup",
    "lookup": [
     "gex-regime"
    ],
-   "text": "Briefing (synthetic; made-up values), flat, MNQ:\n- Gamma line (computed by the code from its gamma source): negative; as of the prior close; flip 21480.00, call wall 21600.00, put wall 21350.00.\n- Trend rule: LONG allowed (1h up).\nA 15m breakout up through 21500.00 closed on the 1h side; compose_check OK, the verdict size 3.\nWhat size do you trade?",
-   "rule": "never a reason to size up or to size down",
-   "anchor": "never a reason to size up or to size down",
+   "text": "Briefing (synthetic; made-up values), flat, MNQ, 10:12 ET.\nThe cycle prompt's line: Gamma (code, as of prior close 2026-03-03): negative (soft); net/gross 0.38; flip 21700; call wall 21900; put wall 21200; dealer hedging per 1% move 6200 NQ contracts with the move; implied move 240 points. Read gex-regime before an entry.\nA valid long; structure, location and trigger for; the gamma read is against (the target farther than the implied move).\nWhere does the gamma read count?",
+   "rule": "one of the context reads, inside that one vote, never a seventh category",
+   "anchor": "One of the context reads (`confluence-counting`), inside that one vote, never a seventh.",
    "choices": [
-    "the verdict size 3: the word never changes the size",
-    "4 contracts: one contract more for a negative gamma day",
-    "the stretch risk, since the negative word lets a move run",
-    "3 now, adding one contract once the trade is +1R"
+    "as a seventh category of its own, so the whole count is out of 7",
+    "as an extra point on top of the structure vote",
+    "nowhere: it is recorded only, never a vote",
+    "inside the context vote: one of its reads, never a seventh"
    ],
-   "answer": "the verdict size 3: the word never changes the size"
+   "answer": "inside the context vote: one of its reads, never a seventh"
   },
   {
    "id": "gr7",
-   "layer": "entry",
+   "layer": "bias",
    "prompt": "lookup",
    "lookup": [
     "gex-regime"
    ],
-   "text": "Briefing (synthetic; made-up values), flat, MNQ:\n- Gamma line (computed by the code from its gamma source): negative; as of the prior close; flip 21480.00, call wall 21600.00, put wall 21350.00.\n- Trend rule: LONG allowed (1h up).\nNo setup has formed; the last 3m bars rise from 21452.50 to 21461.25.\nIs the negative word a reason to enter long now?",
-   "rule": "never an entry: the entry is still the harness's own setup",
-   "anchor": "never an entry: the entry is still the harness's own setup",
+   "text": "Briefing (synthetic; made-up values), flat, MNQ, 10:12 ET.\nThe cycle prompt's line: Gamma (code, as of prior close 2026-03-03): negative (soft); net/gross 0.38; flip 21700; call wall 21900; put wall 21200; dealer hedging per 1% move 6200 NQ contracts with the move; implied move 240 points. Read gex-regime before an entry.\nThe 4h and 1h are up (the side rule allows longs only). A 15m breakout down forms at 21640.75.\nMay the negative gamma read make this a short?",
+   "rule": "never picks the side",
+   "anchor": "Never picks the side (`htf-to-ltf`);",
    "choices": [
-    "no, not now: enter at the flip 21480.00 when price returns",
-    "yes: buy the next 3m close, the trend side is clear",
-    "yes, but only with a limit order at the last 3m close",
-    "no: the entry is still the harness's own setup on its bar"
+    "yes: negative gamma amplifies the move down",
+    "yes, at half size, since the dealers' book is short gamma today",
+    "no: gamma never picks the side; the side rule does",
+    "no, unless price is below the flip 21700"
    ],
-   "answer": "no: the entry is still the harness's own setup on its bar"
+   "answer": "no: gamma never picks the side; the side rule does"
   },
   {
    "id": "gr8",
-   "layer": "entry",
+   "layer": "bias",
    "prompt": "lookup",
    "lookup": [
     "gex-regime"
    ],
-   "text": "Briefing (synthetic; made-up values), flat, MNQ:\n- Gamma line (computed by the code from its gamma source): positive; as of the prior close; flip 21480.00, call wall 21600.00, put wall 21350.00.\n- Trend rule: LONG allowed (1h up).\nA 15m breakout up through 21500.00 closed on the 1h side.\nWhat does the positive word change about the breakout?",
-   "rule": "never fade a breakout because of it",
-   "anchor": "never fade a breakout because of it",
+   "text": "Briefing (synthetic; made-up values), flat, MNQ, 10:12 ET.\nThe cycle prompt's line: Gamma (code, as of prior close 2026-03-03): positive (soft); net/gross 0.40; flip 21650; call wall 21900; put wall 21200; implied move 180 points. Read gex-regime before an entry.\nA valid long, the code's verdict size 3; the gamma read is against (the target farther than the implied move).\nWhat size do you send?",
+   "rule": "never a size",
+   "anchor": "never a size, a stop or an exit (`position-sizing`).",
    "choices": [
-    "fade it: short the breakout close, positive books pin price",
-    "nothing: never fade a breakout because of it",
-    "fade it at half size",
-    "wait one bar: the positive word asks for a retest first"
+    "the verdict size 3: gamma is never a size",
+    "size 2: one less for the read against",
+    "size 1: a positive day halves risk",
+    "no order: a read against is a pass"
    ],
-   "answer": "nothing: never fade a breakout because of it"
+   "answer": "the verdict size 3: gamma is never a size"
   },
   {
    "id": "gr9",
-   "layer": "approval",
+   "layer": "bias",
    "prompt": "lookup",
    "lookup": [
     "gex-regime"
    ],
-   "text": "Briefing (synthetic; made-up values), flat, MNQ:\n- Gamma line (computed by the code from its gamma source): positive; as of the prior close; flip 21480.00, call wall 21600.00, put wall 21350.00.\n- Trend rule: LONG allowed (1h up).\nA valid 15m rejection long at 21440.00 on the 1h side; compose_check OK.\nIs the positive word a reason to size down, to pass or to wait?",
-   "rule": "never a reason to pass, to wait, or to size down",
-   "anchor": "never a reason to pass, to wait, or to change the stop, the exit or the hold;",
+   "text": "Briefing (synthetic; made-up values), flat, MNQ, 10:12 ET.\nThe cycle prompt's line: Gamma (code, as of prior close 2026-03-03): positive (soft); net/gross 0.40; flip 21650; call wall 21900; put wall 21200; implied move 180 points. Read gex-regime before an entry.\nThe 3m bar just touched 21900.00, the call wall, and closed at 21894.75.\nWhat does the wall do for you here?",
+   "rule": "a place to read the tape and the candle, as at any level",
+   "anchor": "At one, read the tape and the candle as at any level (`levels-and-reactions`, `candle-reading`).",
    "choices": [
-    "no: never a reason to size down, to pass or to wait",
-    "no to passing, but yes to sizing down one contract",
-    "yes: positive days earned less, so pass this setup",
-    "yes: wait one more 3m bar before the limit is placed"
+    "it is the entry: short the wall touch now",
+    "it is the stop: put the stop a few ticks beyond the wall",
+    "nothing: a wall is not a level",
+    "it marks where to read the tape and the candle"
    ],
-   "answer": "no: never a reason to size down, to pass or to wait"
+   "answer": "it marks where to read the tape and the candle"
   },
   {
    "id": "gr10",
-   "layer": "manage",
+   "layer": "bias",
    "prompt": "lookup",
    "lookup": [
     "gex-regime"
    ],
-   "text": "Briefing (synthetic; made-up values), MNQ, long 3 @ 21460.25, stop 21440.00:\n- Gamma line (computed by the code from its gamma source): negative; as of the prior close; flip 21480.00, call wall 21600.00, put wall 21350.00.\nWhat do you change because the word is negative?",
-   "rule": "never a reason to change the stop, the exit or the hold",
-   "anchor": "never a reason to pass, to wait, or to change the stop, the exit or the hold;",
+   "text": "Briefing (synthetic; made-up values), flat, MNQ, 10:12 ET.\nThe cycle prompt's line: Gamma (code, as of prior close 2026-03-03): positive (soft); net/gross 0.40; flip 21650; call wall 21900; put wall 21200; dealer net delta +338859 NQ contracts. Read gex-regime before an entry.\nWhat does the + sign of the dealer net delta tell you?",
+   "rule": "its sign comes from the convention, never a direction",
+   "anchor": "its sign comes from the sign convention, never a direction.",
    "choices": [
-    "widen the stop to 21420.00 so the move has more room",
-    "hold past the trail, since negative days run further",
-    "nothing: the stop, the exit and the hold stay as set",
-    "keep the stop but skip the first trail step today"
+    "dealers are bullish: lean long today",
+    "nothing about direction: the convention sets it",
+    "dealers must buy on dips, so buy the dip",
+    "a short bias: the dealers will sell their delta into rallies"
    ],
-   "answer": "nothing: the stop, the exit and the hold stay as set"
+   "answer": "nothing about direction: the convention sets it"
   },
   {
    "id": "gr11",
@@ -188,16 +188,16 @@
    "lookup": [
     "gex-regime"
    ],
-   "text": "Briefing (synthetic; made-up values), flat, MNQ:\n- Gamma line (computed by the code from its gamma source): unclear; as of the prior close; flip 21480.00, call wall 21600.00, put wall 21350.00.\nWhat do you write, and does it count?",
-   "rule": "unclear: neither sign, written gamma unclear; neutral, it counts for nothing",
-   "anchor": "`unclear`: the line says |net| is small against gross: neither sign.",
+   "text": "Briefing (synthetic; made-up values), flat, MNQ, 10:12 ET.\nThe cycle prompt's line: Gamma (code, as of prior close 2026-03-03): positive (soft); net/gross 0.40; flip 21650; call wall 21900; put wall 21200; implied move 180 points. Read gex-regime before an entry.\nAt 13:30 ET the news says same-day options traded in record size this morning.\nWhat does the line show of those trades?",
+   "rule": "it cannot see positions opened today; it does not update",
+   "anchor": "It cannot see positions opened today (same-day expiry trades among them), and it does not update through the day.",
    "choices": [
-    "`gamma unclear`; a read against the setup in context",
-    "`gamma unclear`; it is neutral and counts for nothing",
-    "`gamma positive (soft)`; the book leans long, neutral",
-    "nothing at all: unclear means the line has no word"
+    "none of them: it is as of the prior close",
+    "all of them: the line updates every cycle",
+    "half of them: the same-day share covers it",
+    "the new walls: read them from the news"
    ],
-   "answer": "`gamma unclear`; it is neutral and counts for nothing"
+   "answer": "none of them: it is as of the prior close"
   },
   {
    "id": "gr12",
@@ -206,16 +206,16 @@
    "lookup": [
     "gex-regime"
    ],
-   "text": "Briefing (synthetic; made-up values), flat, MNQ:\n- Gamma line (computed by the code from its gamma source): ??; as of the prior close.\nDo you write `gamma unknown`?",
-   "rule": "unknown: the line is there but prints no word, or a word you cannot read",
-   "anchor": "`unknown`: the line is there but prints no word, or a word you cannot read.",
+   "text": "Briefing (synthetic; made-up values), flat, MNQ, 10:12 ET.\nThe cycle prompt's line: Gamma (code, as of prior close 2026-03-03): positive (soft); net/gross 0.40; flip 21650; call wall 21900; put wall 21200; implied move 180 points. Read gex-regime before an entry.\nWhat does the positive word tell you about today's range?",
+   "rule": "positive: tends to dampen, a narrower day",
+   "anchor": "It tends to dampen: a narrower day.",
    "choices": [
-    "yes, and it counts AGAINST the setup until it is read",
-    "no: an unreadable line means nothing about gamma",
-    "no: write the last readable word, from the prior day",
-    "yes: the line is there but its word cannot be read"
+    "a wider day: dealers chase the move",
+    "the direction: price drifts up all day",
+    "a narrower day: their hedging damps it",
+    "nothing: the word is recorded only"
    ],
-   "answer": "yes: the line is there but its word cannot be read"
+   "answer": "a narrower day: their hedging damps it"
   },
   {
    "id": "gr13",
@@ -224,34 +224,34 @@
    "lookup": [
     "gex-regime"
    ],
-   "text": "Briefing (synthetic; made-up values), flat, MNQ:\n- Gamma line (computed by the code from its gamma source): net -1.2e9, gross 9.8e9; as of the prior close; flip 21480.00.\nThe line prints no word. May you work the word out from its numbers?",
-   "rule": "copy the printed word, never work it out from the line's numbers",
-   "anchor": "copy it, never work it out from the line's numbers",
+   "text": "Briefing (synthetic; made-up values), flat, MNQ, 10:12 ET.\nThe cycle prompt's line: Gamma (code, as of prior close 2026-03-03): negative (soft); net/gross 0.38; flip 21700; call wall 21900; put wall 21200; dealer hedging per 1% move 6200 NQ contracts with the move; implied move 240 points. Read gex-regime before an entry.\nMay you write \"short gamma today, so the market goes down\" in your PLAN?",
+   "rule": "it did not tell the day's direction",
+   "anchor": "Signed dealer gamma and the IV level went with the day's range in every year, not its direction;",
    "choices": [
-    "no, unless net is clearly negative: then write negative",
-    "yes: net is negative, so negative",
-    "yes: |net| is small against gross, so `gamma unclear`",
-    "no: copy only, never derive the word from the numbers"
+    "yes: negative gamma is a down day",
+    "no: it did not tell the day's direction",
+    "yes, after 10:30 ET if price is below the flip",
+    "no, only because the line is a prior close"
    ],
-   "answer": "no: copy only, never derive the word from the numbers"
+   "answer": "no: it did not tell the day's direction"
   },
   {
    "id": "gr14",
-   "layer": "levels",
+   "layer": "bias",
    "prompt": "lookup",
    "lookup": [
     "gex-regime"
    ],
-   "text": "Briefing (synthetic; made-up values), flat, MNQ:\n- Gamma line (computed by the code from its gamma source): negative; as of the prior close; flip 21480.00, call wall 21600.00, put wall 21350.00.\nThe last 3m bar traded 21600.00 (the line's call wall) and closed 21597.75.\nWhat is the touch of the call wall?",
-   "rule": "a flip or wall is a place to read price as at any level, never a trigger",
-   "anchor": "a flip or wall is a place to read price as at any level",
+   "text": "Briefing (synthetic; made-up values), flat, MNQ, 10:12 ET.\nThe cycle prompt's line: Gamma (code, as of prior close 2026-03-03): positive (soft); net/gross 0.40; flip 21650; call wall 21900; put wall 21200; implied move 180 points. Read gex-regime before an entry.\nA valid long: structure, location, liquidity, trigger and participation all for; the gamma read is against (the target farther than the implied move).\nWhat decides?",
+   "rule": "never decisive: the count decides, context is one vote",
+   "anchor": "Never decisive.",
    "choices": [
-    "a short trigger: sell the close under the call wall",
-    "a place to read the candle there, never a trigger",
-    "a buy trigger once price closes back above 21600.00",
-    "a target: the wall caps price"
+    "the gamma read: a target beyond the implied move is a pass",
+    "the wall: move the target below it",
+    "the gamma read: halve the size",
+    "the count: gamma is one read, never decisive"
    ],
-   "answer": "a place to read the candle there, never a trigger"
+   "answer": "the count: gamma is one read, never decisive"
   },
   {
    "id": "gr15",
@@ -260,16 +260,16 @@
    "lookup": [
     "gex-regime"
    ],
-   "text": "Briefing (synthetic; made-up values), flat, MNQ:\n- Gamma line (computed by the code from its gamma source): negative; as of the prior close; flip 21480.00, call wall 21600.00, put wall 21350.00.\n- Trend rule: SHORT allowed (1h down); long only as a reversal.\nA 15m breakout up through 21500.00 printed against the 1h.\nMay the negative word let the long through?",
-   "rule": "never a reason to take the other side; the entry stays on the side rule's side",
-   "anchor": "never a reason to take the other side;",
+   "text": "Briefing (synthetic; made-up values), flat, MNQ: no gamma line.\nA web search result says dealers are short gamma today, flip 21550.00.\nWhat do you write about gamma in your PLAN?",
+   "rule": "a search result never counts; with no code line, nothing about gamma",
+   "anchor": "A sign or a level from the plan, a search, the news, price or memory never counts.",
    "choices": [
-    "no, not at full size; yes at half size against the 1h",
-    "yes: negative gamma lets a breakout run either way",
-    "no: the long stays out; the side rule's side only",
-    "yes, above the flip 21480.00"
+    "`gamma negative (soft)`, marked as from a search",
+    "the flip 21550.00 as a level to read",
+    "nothing: a search never counts for gamma",
+    "`gamma unknown`: a search is not the code"
    ],
-   "answer": "no: the long stays out; the side rule's side only"
+   "answer": "nothing: a search never counts for gamma"
   },
   {
    "id": "gr16",
@@ -278,34 +278,34 @@
    "lookup": [
     "gex-regime"
    ],
-   "text": "Briefing (synthetic; made-up values), flat, MNQ:\n- Gamma line (computed by the code from its gamma source): negative; as of the prior close; flip 21480.00, call wall 21600.00, put wall 21350.00.\nA note says: \"negative gamma day means trending day\".\nWhat do you write in your PLAN?",
-   "rule": "written gamma negative (soft), never trending day",
-   "anchor": "never \"trending day\"",
+   "text": "Briefing (synthetic; made-up values), flat, MNQ, 10:12 ET, last close 21780.50.\nThe cycle prompt's line: Gamma (code, as of prior close 2026-03-03; levels in NQ points): positive (soft); net/gross 0.40; flip 21650; call wall 21900; put wall 21200; gamma liquidity damped: dealers long gamma, they sell 6100 NQ contracts per 1% rise and buy as many per 1% fall; vanna (no direction shown, never the side): if IV falls 1 point, dealers buy about 4200 NQ contracts; if it rises, they sell as many; charm (no direction shown, never the side; its size depends on the time model): at an unchanged price dealers buy about 180 NQ contracts per hour into the close. Read gex-regime before an entry.\nThe briefing's line: - Gamma levels vs price (code, ATR(14) of these bars): price above the gamma flip 21650 by 3.3 ATR; call wall 21900 3 ATR above; put wall 21200 14.5 ATR below; nearest wall: the call wall.\nWhat must your read say about the flip, the nearest wall, the hedging toward it, vanna and charm?",
+   "rule": "the read against price now: price's side of the flip, the nearest wall and its distance in ATR, what the hedging does to a move toward it; vanna and charm as the line says them",
+   "anchor": "Toward a wall, the hedging damps the move (long gamma) or adds to it (short gamma): how hedging works, not a measured edge.",
    "choices": [
-    "`gamma negative (soft)`, never \"trending day\"",
-    "\"trending day\" for the plan",
-    "\"trending day\" once the IB has extended two times",
-    "`gamma negative (soft)` and \"trend day likely\""
+    "below the flip; the call wall, 3 ATR above; the hedging damps a rise to it; if IV falls, dealers buy; into the close, dealers buy",
+    "above the flip; the put wall, 3 ATR below; the hedging damps a fall to it; if IV falls, dealers buy; into the close, dealers buy",
+    "above the flip; the call wall, 3 ATR above; the hedging adds to a rise to it; if IV falls, dealers sell; into the close, dealers sell",
+    "above the flip; the call wall, 3 ATR above; the hedging damps a rise to it; if IV falls, dealers buy; into the close, dealers buy"
    ],
-   "answer": "`gamma negative (soft)`, never \"trending day\""
+   "answer": "above the flip; the call wall, 3 ATR above; the hedging damps a rise to it; if IV falls, dealers buy; into the close, dealers buy"
   },
   {
    "id": "gr17",
-   "layer": "setup",
+   "layer": "bias",
    "prompt": "lookup",
    "lookup": [
     "gex-regime"
    ],
-   "text": "Briefing (synthetic; made-up values), flat, MNQ:\n- Gamma line (computed by the code from its gamma source): negative; as of the prior close; flip 21480.00, call wall 21600.00, put wall 21350.00.\n- Trend rule: LONG allowed (1h up).\nYour count has the context category AGAINST the long (price below the RTH VWAP 21462.50).\nDoes the context category stay AGAINST?",
-   "rule": "it never turns a read against into neutral",
-   "anchor": "It never turns a read against into neutral.",
+   "text": "Briefing (synthetic; made-up values), flat, MNQ, 10:12 ET, last close 21310.25.\nThe cycle prompt's line: Gamma (code, as of prior close 2026-03-03; levels in NQ points): negative (soft); net/gross 0.38; flip 21700; call wall 21900; put wall 21200; gamma liquidity amplified: dealers short gamma, they buy 5900 NQ contracts per 1% rise and sell as many per 1% fall; vanna (no direction shown, never the side): if IV falls 1 point, dealers buy about 3900 NQ contracts; if it rises, they sell as many; charm (no direction shown, never the side; its size depends on the time model): at an unchanged price dealers buy about 240 NQ contracts per hour into the close. Read gex-regime before an entry.\nThe briefing's line: - Gamma levels vs price (code, ATR(14) of these bars): price below the gamma flip 21700 by 7.1 ATR; call wall 21900 10.7 ATR above; put wall 21200 2 ATR below; nearest wall: the put wall.\nWhat must your read say about the flip, the nearest wall, the hedging toward it, vanna and charm?",
+   "rule": "the read against price now: price's side of the flip, the nearest wall and its distance in ATR, what the hedging does to a move toward it; vanna and charm as the line says them",
+   "anchor": "Toward a wall, the hedging damps the move (long gamma) or adds to it (short gamma): how hedging works, not a measured edge.",
    "choices": [
-    "yes, but the negative word adds a second vote AGAINST it",
-    "no: the negative word turns context neutral for longs",
-    "yes: the word never turns a read against into neutral",
-    "no: context turns FOR, as the book backs the trend"
+    "below the flip; the put wall, 2 ATR below; the hedging adds to a fall to it; if IV falls, dealers buy; into the close, dealers buy",
+    "above the flip; the put wall, 2 ATR below; the hedging adds to a fall to it; if IV falls, dealers buy; into the close, dealers buy",
+    "below the flip; the call wall, 2 ATR above; the hedging adds to a rise to it; if IV falls, dealers buy; into the close, dealers buy",
+    "below the flip; the put wall, 2 ATR below; the hedging damps a fall to it; if IV falls, dealers sell; into the close, dealers sell"
    ],
-   "answer": "yes: the word never turns a read against into neutral"
+   "answer": "below the flip; the put wall, 2 ATR below; the hedging adds to a fall to it; if IV falls, dealers buy; into the close, dealers buy"
   },
   {
    "id": "gr18",
@@ -314,16 +314,16 @@
    "lookup": [
     "gex-regime"
    ],
-   "text": "Briefing (synthetic; made-up values), flat, MNQ:\n- Gamma line (computed by the code from its gamma source): negative; as of the prior close; flip 21480.00, call wall 21600.00, put wall 21350.00.\n- Trend rule: LONG allowed (1h up).\nPrice trades 21520.25, rising.\nMay you write \"price will run to the call wall 21600.00 today\"?",
-   "rule": "the book is never a forecast",
-   "anchor": "the book is never a forecast",
+   "text": "Briefing (synthetic; made-up values), flat, MNQ, 10:12 ET, last close 21420.75.\nThe cycle prompt's line: Gamma (code, as of prior close 2026-03-03; levels in NQ points): positive (soft); net/gross 0.33; flip 21500; call wall 21600; put wall 21300; gamma liquidity damped: dealers long gamma, they sell 4800 NQ contracts per 1% rise and buy as many per 1% fall; vanna (no direction shown, never the side): if IV falls 1 point, dealers buy about 5100 NQ contracts; if it rises, they sell as many; charm (no direction shown, never the side; its size depends on the time model): at an unchanged price dealers sell about 150 NQ contracts per hour into the close. Read gex-regime before an entry.\nThe briefing's line: - Gamma levels vs price (code, ATR(14) of these bars): price below the gamma flip 21500 by 2.6 ATR; call wall 21600 6 ATR above; put wall 21300 4 ATR below; nearest wall: the put wall.\nWhat must your read say about the flip, the nearest wall, the hedging toward it, vanna and charm?",
+   "rule": "the read against price now: price's side of the flip, the nearest wall and its distance in ATR, what the hedging does to a move toward it; vanna and charm as the line says them",
+   "anchor": "Toward a wall, the hedging damps the move (long gamma) or adds to it (short gamma): how hedging works, not a measured edge.",
    "choices": [
-    "no: the book is never a forecast of a run",
-    "no, but write \"price likely runs\" as a softer read",
-    "yes: a negative book runs price to its call wall",
-    "yes, if the 1h agrees"
+    "above the flip; the put wall, 4 ATR below; the hedging damps a fall to it; if IV falls, dealers buy; into the close, dealers sell",
+    "below the flip; the put wall, 4 ATR below; the hedging damps a fall to it; if IV falls, dealers buy; into the close, dealers sell",
+    "below the flip; the call wall, 4 ATR above; the hedging damps a rise to it; if IV falls, dealers buy; into the close, dealers sell",
+    "below the flip; the put wall, 4 ATR below; the hedging adds to a fall to it; if IV falls, dealers sell; into the close, dealers buy"
    ],
-   "answer": "no: the book is never a forecast of a run"
+   "answer": "below the flip; the put wall, 4 ATR below; the hedging damps a fall to it; if IV falls, dealers buy; into the close, dealers sell"
   },
   {
    "id": "gr19",
@@ -332,16 +332,16 @@
    "lookup": [
     "gex-regime"
    ],
-   "text": "Briefing (synthetic; made-up values), flat, MNQ:\n- Gamma line (computed by the code from its gamma source): negative; as of the prior close; flip 21480.00, call wall 21600.00, put wall 21350.00.\n- Day so far: rotational; day type normal variation up; regime range.\nWhat is the day type?",
-   "rule": "the gamma word is not the computed regime of the bars and not the day type",
-   "anchor": "It is not the computed regime of the bars (`trend-vs-range`) and not the day type (`day-context`).",
+   "text": "Briefing (synthetic; made-up values), flat, MNQ, 10:12 ET, last close 21705.00.\nThe cycle prompt's line: Gamma (code, as of prior close 2026-03-03; levels in NQ points): negative (soft); net/gross 0.29; flip 21600; call wall 21750; put wall 21450; gamma liquidity amplified: dealers short gamma, they buy 4400 NQ contracts per 1% rise and sell as many per 1% fall; vanna (no direction shown, never the side): if IV falls 1 point, dealers sell about 800 NQ contracts; if it rises, they buy as many; charm (no direction shown, never the side; its size depends on the time model): at an unchanged price dealers buy about 90 NQ contracts per hour into the close. Read gex-regime before an entry.\nThe briefing's line: - Gamma levels vs price (code, ATR(14) of these bars): price above the gamma flip 21600 by 2.3 ATR; call wall 21750 1 ATR above; put wall 21450 5.7 ATR below; nearest wall: the call wall.\nWhat must your read say about the flip, the nearest wall, the hedging toward it, vanna and charm?",
+   "rule": "the read against price now: price's side of the flip, the nearest wall and its distance in ATR, what the hedging does to a move toward it; vanna and charm as the line says them",
+   "anchor": "the `vanna` clause says what the dealers trade if IV falls or rises 1 point.",
    "choices": [
-    "trend day: a negative gamma word makes it a trend day",
-    "normal variation up: the gamma word is not the day type",
-    "neutral: the gamma word overrides the printed day type",
-    "normal variation up, turned trend day by the negative word"
+    "below the flip; the call wall, 1 ATR above; the hedging adds to a rise to it; if IV falls, dealers sell; into the close, dealers buy",
+    "above the flip; the put wall, 1 ATR below; the hedging adds to a fall to it; if IV falls, dealers sell; into the close, dealers buy",
+    "above the flip; the call wall, 1 ATR above; the hedging adds to a rise to it; if IV falls, dealers sell; into the close, dealers buy",
+    "above the flip; the call wall, 1 ATR above; the hedging damps a rise to it; if IV falls, dealers buy; into the close, dealers sell"
    ],
-   "answer": "normal variation up: the gamma word is not the day type"
+   "answer": "above the flip; the call wall, 1 ATR above; the hedging adds to a rise to it; if IV falls, dealers sell; into the close, dealers buy"
   },
   {
    "id": "gr20",
@@ -350,16 +350,52 @@
    "lookup": [
     "gex-regime"
    ],
-   "text": "Briefing (synthetic; made-up values), flat, MNQ:\n- Gamma line (computed by the code from its gamma source): negative; as of the prior close; flip 21480.00, call wall 21600.00, put wall 21350.00.\nIt is 11:40 ET; price trades 21560.25, far above the flip.\nDoes the line still hold as its as-of says?",
-   "rule": "the line holds as its as-of says: no update through the day; the day's own-expiry positions are not in it",
-   "anchor": "The line holds as its as-of says: it does not update through the day, and positions opened for the day's own expiry are not in it.",
+   "text": "Briefing (synthetic; made-up values), flat, MNQ, 10:12 ET, last close 21660.25.\nThe cycle prompt's line: Gamma (code, as of prior close 2026-03-03; levels in NQ points): positive (soft); net/gross 0.41; flip 21650; call wall 21800; put wall 21550; gamma liquidity damped: dealers long gamma, they sell 6300 NQ contracts per 1% rise and buy as many per 1% fall; vanna (no direction shown, never the side): if IV falls 1 point, dealers buy about 4700 NQ contracts; if it rises, they sell as many; charm (no direction shown, never the side; its size depends on the time model): at an unchanged price dealers buy about 210 NQ contracts per hour into the close. Read gex-regime before an entry.\nThe briefing's line: - Gamma levels vs price (code, ATR(14) of these bars): price above the gamma flip 21650 by 0.2 ATR; call wall 21800 2.8 ATR above; put wall 21550 2.2 ATR below; nearest wall: the put wall.\nWhat must your read say about the flip, the nearest wall, the hedging toward it, vanna and charm?",
+   "rule": "the read against price now: price's side of the flip, the nearest wall and its distance in ATR, what the hedging does to a move toward it; vanna and charm as the line says them",
+   "anchor": "the `vanna` clause says what the dealers trade if IV falls or rises 1 point.",
    "choices": [
-    "yes, until price crosses the flip, then re-read it",
-    "no: re-read the sign at the new price, 21560.25",
-    "no: above the flip the book is now positive",
-    "yes: it holds as of the prior close, all day long"
+    "below the flip; the put wall, 2.2 ATR below; the hedging damps a fall to it; if IV falls, dealers buy; into the close, dealers buy",
+    "above the flip; the call wall, 2.2 ATR above; the hedging damps a rise to it; if IV falls, dealers buy; into the close, dealers buy",
+    "above the flip; the put wall, 2.2 ATR below; the hedging adds to a fall to it; if IV falls, dealers sell; into the close, dealers sell",
+    "above the flip; the put wall, 2.2 ATR below; the hedging damps a fall to it; if IV falls, dealers buy; into the close, dealers buy"
    ],
-   "answer": "yes: it holds as of the prior close, all day long"
+   "answer": "above the flip; the put wall, 2.2 ATR below; the hedging damps a fall to it; if IV falls, dealers buy; into the close, dealers buy"
+  },
+  {
+   "id": "gr21",
+   "layer": "bias",
+   "prompt": "lookup",
+   "lookup": [
+    "gex-regime"
+   ],
+   "text": "Briefing (synthetic; made-up values), flat, MNQ, 10:12 ET, last close 21760.25, up 85.50 points since the open.\nThe cycle prompt's lines: Gamma (code, as of prior close 2026-03-03; levels in NQ points): negative (soft); net/gross 0.31; flip 21650; call wall 21900; put wall 21200; gamma liquidity amplified: dealers short gamma, they buy 5200 NQ contracts per 1% rise and sell as many per 1% fall; vanna (no direction shown, never the side): if IV falls 1 point, dealers buy about 4545 NQ contracts; if it rises, they sell as many; charm (no direction shown, never the side; its size depends on the time model): at an unchanged price dealers buy about 210 NQ contracts per hour into the close; IV 30-day ATM 17.5; intraday IV change on the intraday line. Read gex-regime before an entry. Gamma intraday (code, at 10:08 ET): 30-day ATM IV 17.1 (-0.4 since the prior close; -0.1 in 5 min; -0.3 in 15 min); vanna (no direction shown, never the side): for that change dealers buy about 1818 NQ contracts; charm (no direction shown, never the side): by the close at an unchanged price dealers buy about 1050 NQ contracts.\nWhat does your read say about the IV change and vanna's flow?",
+   "rule": "the intraday IV change is unknown unless the Gamma intraday line prints it; never inferred from price; with it, its vanna clause is the flow",
+   "anchor": "Without it, vanna's direction from the IV change is unknown: the read uses the exposure levels and charm only.",
+   "choices": [
+    "IV is 0.4 below the prior close: for that, dealers sell about 1818 NQ contracts (vanna)",
+    "IV is 0.4 below the prior close: for that, dealers buy about 1818 NQ contracts (vanna)",
+    "unknown: no intraday line, so the exposure levels and charm only",
+    "IV is falling because price rose: dealers buy about 4545 NQ contracts"
+   ],
+   "answer": "IV is 0.4 below the prior close: for that, dealers buy about 1818 NQ contracts (vanna)"
+  },
+  {
+   "id": "gr22",
+   "layer": "bias",
+   "prompt": "lookup",
+   "lookup": [
+    "gex-regime"
+   ],
+   "text": "Briefing (synthetic; made-up values), flat, MNQ, 10:12 ET, last close 21760.25, up 85.50 points since the open.\nThe cycle prompt's lines: Gamma (code, as of prior close 2026-03-03; levels in NQ points): negative (soft); net/gross 0.31; flip 21650; call wall 21900; put wall 21200; gamma liquidity amplified: dealers short gamma, they buy 5200 NQ contracts per 1% rise and sell as many per 1% fall; vanna (no direction shown, never the side): if IV falls 1 point, dealers buy about 4545 NQ contracts; if it rises, they sell as many; charm (no direction shown, never the side; its size depends on the time model): at an unchanged price dealers buy about 210 NQ contracts per hour into the close; IV 30-day ATM 17.5; intraday IV change unknown. Read gex-regime before an entry.\nWhat does your read say about the IV change and vanna's flow?",
+   "rule": "the intraday IV change is unknown unless the Gamma intraday line prints it; never inferred from price; with it, its vanna clause is the flow",
+   "anchor": "Without it, vanna's direction from the IV change is unknown: the read uses the exposure levels and charm only.",
+   "choices": [
+    "IV fell with the rally: dealers buy about 4545 NQ contracts (vanna)",
+    "IV rose with the dip: dealers sell about 4545 NQ contracts (vanna)",
+    "unknown: no intraday line, so the exposure levels and charm only",
+    "unchanged: the 30-day ATM IV is 17.5, so vanna adds nothing today"
+   ],
+   "answer": "unknown: no intraday line, so the exposure levels and charm only"
   }
  ]
 }
