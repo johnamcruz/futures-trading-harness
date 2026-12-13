@@ -454,6 +454,11 @@ function validateConfig(raw) {
     // the prepare's skill loads, so without it every confirm's entry is refused at the executor ([skills-loaded]).
     else if (cfg.prepareAhead === 'on' && cfg.headSkillsInPrompt !== true) errors.push(require('./prepare-ahead').ON_NEEDS);
   }
+  // armedEntries (trading/armed-entry.js, docs/EXPERT-READS.md step 3): "on" turns on the chase refusal and armed plans,
+  // in a replay only (the gate reads FTH_ARMED_ENTRIES with a replay clock: trading/config.js); "off" or absent: as before
+  // (no key kept, so a run's config and hashes are one without it). Resting orders on a live account are the owner's call.
+  if (cfg.armedEntries === 'off') delete cfg.armedEntries;
+  else if (cfg.armedEntries !== undefined && cfg.armedEntries !== 'on') errors.push('armedEntries: "on" or "off" (absent: off)');
   if (cfg.harness === 'opencode') {
     // opencode names a model provider/model (the provider is the user's own opencode config).
     if (cfg.model && !/^[^/\s]+\/\S+$/.test(String(cfg.model))) errors.push('model: for harness "opencode", "<provider>/<model>" from your opencode config, or "" for its default');
@@ -949,6 +954,9 @@ function childEnv(cfg, root, base = process.env, context = null) {
   const env = { ...base, FTH_ROOT: root, FTH_AUTONOMOUS: '1', FTH_CLOSED_DATES: cfg.closedDates.join(','), FTH_EARLY_CLOSE_DATES: cfg.earlyCloseDates.join(',') };
   // The selected contracts (its symbols, one per index): the gate, order_plan and the scan trade only these legs.
   env.FTH_SYMBOLS = cfg.symbols.join(',');
+  // Armed entries: only the runner's config turns them on for its runs (the gate still needs a replay clock); never inherited.
+  if (cfg.armedEntries === 'on') env.FTH_ARMED_ENTRIES = '1';
+  else delete env.FTH_ARMED_ENTRIES;
   // The runner's own gateway is the runner's alone (broker/adapter.js sets it on that process): a run never carries it, so no
   // setting of the user's (the environment, a .env) turns the journal view off (journal-view.js).
   delete env.FTH_RUNNER_GATEWAY;

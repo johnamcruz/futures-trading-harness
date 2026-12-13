@@ -17,8 +17,9 @@
  *
  * Kinds:
  *   confirm-stop   the confirming stop-entry (the primary kind): after the push into the level makes its extreme inside
- *                  the level's zone, a stop-entry a few ticks beyond the extreme bar's far end (a long: above the high of
- *                  the bar that made the low). Its stop is the plan's (the existing rules'); the order class only checks
+ *                  the level's zone, a stop-entry confirmTicks off the extreme (a long: above the low), the confirmation
+ *                  defined at tick level: the watcher trails it as the extreme extends (its input the prints, or the
+ *                  quotes, as the broker streams them), so it fills once price has turned confirmTicks off the extreme. Its stop is the plan's (the existing rules'); the order class only checks
  *                  that it lies beyond the push extreme, else refuses: never widened. It fills only if price turns.
  *   limit          a plain resting limit at the level, only for a read already confirmed before price arrives: the plan
  *                  says what confirmed it (`confirmed`, required).
@@ -82,6 +83,9 @@ function armProblems(plan, { price, tick, now, params = PARAMS }) {
   if (away < -params.zoneTicks) out.push(`price ${price} is already ${Math.round(-away)} ticks through the level ${level}: the reaction is not at the level`);
   if (away > params.maxDistanceTicks) out.push(`price ${price} is ${Math.round(away)} ticks from the level ${level}, over ${params.maxDistanceTicks}: arm while price approaches`);
   if (p.kind === 'limit' && !(typeof p.confirmed === 'string' && p.confirmed.trim().length > 0)) out.push('a plain limit at the level needs the read that confirmed it before price arrives (confirmed); else arm the confirming stop-entry');
+  // A plain limit only within the book's visible reach of price: deeper, its queue is unknown and it would fill only on a
+  // trade through, the level breaking (the replay's queue model; the coordinator's ruling).
+  if (p.kind === 'limit' && away > params.limitReachTicks) out.push(`a plain limit arms only within ${params.limitReachTicks} ticks of price (price is ${Math.round(away)} ticks from the level): arm the confirming stop-entry, or wait`);
   return out;
 }
 
@@ -114,11 +118,10 @@ function pushExtreme(bars, { side, level, zoneTicks, tick, from }) {
   return { extreme, bar };
 }
 
-/** The confirm-stop's order from the push: the trigger the offset beyond the extreme bar's far end; the plan's own stop. */
+/** The confirm-stop's order from the push: the trigger confirmTicks off the extreme; the plan's own stop. */
 function confirmOrder(auth, push, { tick, params = PARAMS }) {
   const s = sign(auth.side);
-  const far = s > 0 ? push.bar.h : push.bar.l;
-  const trigger = onTick(far + s * params.triggerOffsetTicks * tick, tick);
+  const trigger = onTick(push.extreme + s * params.confirmTicks * tick, tick);
   return { trigger, stop: auth.stop, stopTicks: Math.round(Math.abs(trigger - auth.stop) / tick) };
 }
 
@@ -168,7 +171,7 @@ function placementProblems(auth, order, { now, price, push = null, tick, account
   if (!push) return [...out, 'no push extreme inside the level\'s zone yet: nothing to confirm'];
   if (Math.abs(push.extreme - auth.level.price) > params.zoneTicks * tick + 1e-9) out.push(`the push extreme ${push.extreme} is outside the level's zone (${params.zoneTicks} ticks of ${auth.level.price}): the reaction is not at the level`);
   const want = confirmOrder(auth, push, { tick, params });
-  if (num(o.stopPrice) === null || Math.abs(o.stopPrice - want.trigger) > tick / 2) out.push(`the trigger ${o.stopPrice} is not the rule's ${want.trigger} (${params.triggerOffsetTicks} ticks beyond the extreme bar)`);
+  if (num(o.stopPrice) === null || Math.abs(o.stopPrice - want.trigger) > tick / 2) out.push(`the trigger ${o.stopPrice} is not the rule's ${want.trigger} (${params.confirmTicks} ticks off the extreme)`);
   if (!(Number.isInteger(o.stopTicks) && o.stopTicks === want.stopTicks)) out.push(`the stop bracket ${o.stopTicks} ticks is not the plan's ${want.stopTicks} (its stop ${auth.stop} from the trigger)`);
   // The plan's stop (the existing rules', never moved here) must lie beyond the push extreme, or the plan can't be placed.
   if (!(s * (push.extreme - auth.stop) > 0)) out.push(`the plan's stop ${auth.stop} is not beyond the push extreme ${push.extreme}: the reaction went past the stop's level; refused, never widened`);

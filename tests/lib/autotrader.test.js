@@ -1897,3 +1897,15 @@ test('historyBars: the whole multi-timeframe window at any timeframe (paged past
   assert.ok(A.recordedBars({ timeframe: 3 }) < A.historyBars(3));
   assert.strictEqual(A.recordedBars({}), 0);
 });
+
+test('armedEntries: "on" or "off" (off drops the key); on, the runs carry FTH_ARMED_ENTRIES, never inherited otherwise', () => {
+  const { validateConfig, childEnv } = require('../../scripts/lib/autotrader');
+  const base = { harness: 'qwen', account: '1', sessions: ['09:35-15:00@America/New_York'], premarketAt: '09:00@America/New_York' };
+  const on = validateConfig({ ...base, armedEntries: 'on' });
+  assert.strictEqual(on.armedEntries, 'on');
+  const off = validateConfig({ ...base, armedEntries: 'off' });
+  assert.strictEqual('armedEntries' in off, false);
+  assert.throws(() => validateConfig({ ...base, armedEntries: true }), /armedEntries: "on" or "off"/);
+  assert.strictEqual(childEnv(on, '/r', {}).FTH_ARMED_ENTRIES, '1');
+  assert.strictEqual(childEnv(off, '/r', { FTH_ARMED_ENTRIES: '1' }).FTH_ARMED_ENTRIES, undefined, 'not inherited');
+});
