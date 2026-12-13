@@ -98,8 +98,9 @@ test('entry accuracy: a short is signed its own way; a fill better than the leve
   const rec = record([at('setup', 'relation', { form: '1m rejected 21510 down' })], { inTheWay: { name: 'day low', price: 21500 } });
   const a = EA.entryAccuracy({ side: 'short', fill: 21511, fillMs: T0 + MIN + 30000, riskPts: 10, tick: 0.25, record: rec, bars: b, stepMs: MIN, sessionStartMs: T0, sessionEndMs: T0 + 150 * MIN, mfeR: null, params: PARAMS });
   assert.deepStrictEqual([a.levelTicks, a.levelR, a.secondsFromTouch], [-4, -0.1, 0], 'touched in the fill\'s own bar: by its close, after the fill (0)');
-  // Open: the extreme runs to the fill's bar only: 21512, in it.
-  assert.deepStrictEqual([a.extreme, a.extremeWhen, a.extremeTicks], [21512, 'fill bar', 4]);
+  // Open: the extreme runs to the fill's bar only, as far as is knowable by the fill (its open 21505 to the fill 21511):
+  // the bar's 21512 may have printed after it.
+  assert.deepStrictEqual([a.extreme, a.extremeWhen, a.extremeTicks], [21511, 'fill bar', 0]);
   // To the stop (21521): bars 2, 3 reach 21490 (2.1R), bar 4 takes the stop; bar 5's 21480 is never counted.
   assert.deepStrictEqual([a.leftR, a.leftToStopR], [null, 2.1]);
   // Room to the day low 21500: 1.1R, under 2R: CROWDED, its own flag; on time (4 ticks better, 30 s in): not LATE.
@@ -236,9 +237,10 @@ test('entry accuracy (3m bars): a boundary stamp reads only the closed bars; a m
   // A market fill at the 09:36 open: the 09:36 bar is after it; the 09:33 bar touched 21490 before it.
   const m = EA.entryAccuracy({ side: 'long', fill: 21500, fillMs: T0 + 2 * MIN3, riskPts: 10, tick: 0.25, record: recAt, bars: b3, stepMs: MIN3, sessionStartMs: T0, params: tunedP });
   assert.deepStrictEqual([m.extreme, m.extremeWhen, m.touchAt, m.secondsFromTouch], [21480, 'before', b3[0].t, 180]);
-  // A one-minute stamp inside a 3m bar (09:31:00): that bar is the fill's, its range counted ('fill bar': the order unknown).
+  // A one-minute stamp inside a 3m bar (09:31:00): that bar is the fill's, counted only as far as is knowable by the fill
+  // (its open 21495 to the fill 21490: the level touched, the low 21489 maybe after it).
   const mid = EA.entryAccuracy({ side: 'long', fill: 21490, fillMs: T0 + MIN, riskPts: 10, tick: 0.25, record: recAt, bars: b3, stepMs: MIN3, sessionStartMs: T0, params: tunedP });
-  assert.deepStrictEqual([mid.extreme, mid.extremeWhen, mid.secondsFromEpisode], [21489, 'fill bar', 0]);
+  assert.deepStrictEqual([mid.extreme, mid.extremeWhen, mid.secondsFromEpisode], [21490, 'fill bar', 0]);
 });
 
 test('entry accuracy: the lag is timed from the touch bar\'s close (a lower bound), so a bar\'s width never makes an entry LATE', () => {
@@ -293,4 +295,43 @@ test('entry accuracy (A-N1): the at read cites the price its check accepted (mat
   const loc = rec.reads.find(r => r.step === 'location');
   assert.deepStrictEqual([loc.check, loc.value, loc.matched], [true, 21440, 21499]);
   assert.strictEqual(EA.citedLevel(rec).price, 21499);
+});
+
+test('entry accuracy (A-N2): the room to the stop is pessimistic like the replay\'s same-bar rule: the fill\'s own bar at or past the stop leaves 0', () => {
+  // A long limit filled at 21490 in the 09:31 bar, stamped at its close (09:32:00); that minute's low 21479 is under the
+  // 21480 stop: the stop may have come after the fill, so no room, whatever the 09:32 run to 21530 did.
+  const b = bars([[21495, 21500], [21479, 21494], [21500, 21530]]);
+  const a = EA.entryAccuracy({ side: 'long', fill: 21490, fillMs: T0 + 2 * MIN, riskPts: 10, tick: 0.25, record: recAt, bars: b, stepMs: MIN, sessionStartMs: T0, sessionEndMs: T0 + 150 * MIN, params: tunedP });
+  assert.strictEqual(a.leftToStopR, 0);
+  // The minute's low at 21480.25, a tick above the stop: the room runs from the 09:32 bar (21530: 4R).
+  const ok = EA.entryAccuracy({ side: 'long', fill: 21490, fillMs: T0 + 2 * MIN, riskPts: 10, tick: 0.25, record: recAt, bars: bars([[21495, 21500], [21480.25, 21494], [21500, 21530]]), stepMs: MIN, sessionStartMs: T0, sessionEndMs: T0 + 150 * MIN, params: tunedP });
+  assert.strictEqual(ok.leftToStopR, 4);
+  // A short filled mid-minute at 21511 (09:31:30, a print): the minute's high 21521 reaches the 21521 stop: 0.
+  const s = bars([[21500, 21508], [21505, 21521], [21480, 21500]]);
+  const sh = EA.entryAccuracy({ side: 'short', fill: 21511, fillMs: T0 + MIN + 30000, riskPts: 10, tick: 0.25, record: null, bars: s, stepMs: MIN, sessionStartMs: T0, sessionEndMs: T0 + 150 * MIN, params: tunedP });
+  assert.strictEqual(sh.leftToStopR, 0);
+  // Its high a tick short of the stop: the room from the 09:32 bar (21480: 3.1R).
+  const sh2 = EA.entryAccuracy({ side: 'short', fill: 21511, fillMs: T0 + MIN + 30000, riskPts: 10, tick: 0.25, record: null, bars: bars([[21500, 21508], [21505, 21520.75], [21480, 21500]]), stepMs: MIN, sessionStartMs: T0, sessionEndMs: T0 + 150 * MIN, params: tunedP });
+  assert.strictEqual(sh2.leftToStopR, 3.1);
+});
+
+test('entry accuracy: the room to the stop ends at the session\'s end, the bar opening at it never counted', () => {
+  // A market fill at 09:31:00 at 21490; the session ends at 09:32: the 09:31 bar (21500: 1R) counts, the 09:32 one (21540) never.
+  const b = bars([[21489, 21495], [21490, 21500], [21490, 21540]]);
+  const a = EA.entryAccuracy({ side: 'long', fill: 21490, fillMs: T0 + MIN, riskPts: 10, tick: 0.25, record: recAt, bars: b, stepMs: MIN, sessionStartMs: T0, sessionEndMs: T0 + 2 * MIN, params: tunedP });
+  assert.strictEqual(a.leftToStopR, 1);
+});
+
+test('entry accuracy (A-N6): a mid-minute fill\'s own bar counts for the touch and the extreme only as far as is knowable (its open to the fill)', () => {
+  // A long filled at 21492 at 09:31:20 inside the 09:31 bar (open 21495, low 21485): its low may have come after the fill.
+  // Knowable by the fill: the open and the fill's own price, 21492-21495. The level 21486 was never touched by then.
+  const b = [{ t: new Date(T0).toISOString(), o: 21500, h: 21505, l: 21495, c: 21495 }, { t: new Date(T0 + MIN).toISOString(), o: 21495, h: 21500, l: 21485, c: 21490 }];
+  const rec = record([at('location', 'at', { value: 21486, matched: 21486 })]);
+  const a = EA.entryAccuracy({ side: 'long', fill: 21492, fillMs: T0 + MIN + 20000, riskPts: 10, tick: 0.25, record: rec, bars: b, stepMs: MIN, sessionStartMs: T0, params: tunedP });
+  assert.deepStrictEqual([a.touchAt, a.secondsFromEpisode], [null, null]);
+  assert.deepStrictEqual([a.extreme, a.extremeWhen, a.extremeTicks], [21492, 'fill bar', 0]);
+  // A level between the open and the fill (21493): price passed it by the fill: touched in the fill's bar.
+  const r2 = record([at('location', 'at', { value: 21493, matched: 21493 })]);
+  const t = EA.entryAccuracy({ side: 'long', fill: 21492, fillMs: T0 + MIN + 20000, riskPts: 10, tick: 0.25, record: r2, bars: b, stepMs: MIN, sessionStartMs: T0, params: tunedP });
+  assert.deepStrictEqual([t.touchAt, t.secondsFromEpisode], [b[1].t, 0]);
 });

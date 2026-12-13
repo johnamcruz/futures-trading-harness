@@ -18,10 +18,13 @@
  *                    number in free text (a why, "200 ema"), the stop or a level in the way; a level name with two prices
  *                    cites none. An entry whose plan cites no priced level (a momentum or market setup) has none: counted
  *                    apart, never guessed (late null).
- *   seen             the bars the fill had seen: those that closed at or before the fill, and the bar holding it only when
- *                    the fill is strictly inside it. The replay stamps a resting fill at its one-minute bar's close and a
- *                    market fill at a bar's open, both on a boundary: the bar that opens at the fill is after it, never read
- *                    for the touch or the extreme.
+ *   seen             the bars the fill had seen: those that closed at or before the fill, and the bar holding it when the
+ *                    fill is strictly inside it, counted only as far as is knowable by the fill (its open and the fill's
+ *                    own price: its high and low may have come after). The replay's stamps: a resting fill on the bar rule
+ *                    at its one-minute bar's close; on the trade tape (the queue fill model) at the print that filled it;
+ *                    a market fill (marketFill "now") at the replay moment it arrived, inside its minute or on a bar's
+ *                    open; on "next-bar" at the next bar's open. On a boundary the bar that opens at the fill is after it,
+ *                    never read for the touch or the extreme.
  *   touch            a seen bar of the fill's session (the run's session window holding the fill) whose range holds the
  *                    level (within touchTicks). The touch EPISODE the fill belongs to starts at a touch after
  *                    price was away from the level (a bar wholly more than late.awayTicks from it), or at the session's
@@ -43,9 +46,12 @@
  *   leftR            the R left after entry: the favourable excursion before the stop or the exit (the round trip's mfeR on
  *                    the stop it held: what the trade could have banked as managed).
  *   leftToStopR      the same with no exit: the best excursion on the bars from the first that opens at or after the fill
- *                    (the bar holding a mid-bar fill is never read: its high may have come first) until a bar touches the held
- *                    stop (that bar's excursion not counted) or the session window ends (the design's L3 measure: the room
- *                    the reaction gave, whoever exited).
+ *                    (the bar holding a mid-bar fill is never read for it: its high may have come first) until a bar touches
+ *                    the held stop (that bar's excursion not counted) or the session window ends (a bar opening at its end
+ *                    never counted): the design's L3 measure, the room the reaction gave, whoever exited. Pessimistic like
+ *                    the replay's same-bar rule (a bar reaching both is a loss): 0 when the fill's own bar reaches the stop
+ *                    (the bar holding a mid-bar fill; for a boundary stamp the bar ending at it, the minute a resting fill
+ *                    stamped at its close filled in; a market fill at a bar's open is judged on both bars beside it).
  *   roomR            the room known AT entry: the plan's first opposing level in the way (the compose record's inTheWay)
  *                    from the fill, in R, and that level's name (roomLevel); null when the plan named none in the way.
  *   late             the entry is LATE when its fill is more than late.ticks past the cited level ('past-level') or more
@@ -76,7 +82,7 @@ const { parseWindows, inWindow } = require('../trading/clock');
 const PARAMS = TUN;
 const isObj = x => Boolean(x) && typeof x === 'object' && !Array.isArray(x);
 const num = x => (typeof x === 'number' && Number.isFinite(x) ? x : null);
-const round2 = x => (num(x) === null ? null : Math.round(x * 100) / 100);
+const round2 = x => (num(x) === null ? null : Math.round(x * 100) / 100 || 0); // never -0
 const sign = side => (side === 'short' ? -1 : 1);
 const LEVEL_KINDS = new Set(['at', 'relation', 'boxAt', 'swept', 'absorption']);
 const NUMBER = /^-?\d+(\.\d+)?$/;
@@ -196,7 +202,13 @@ function entryAccuracy({ side, fill, fillMs, riskPts, tick, record = null, bars 
   // bar's close and a market fill at a bar's open: on that boundary, the bar opening at the fill is after it.
   const closesBy = b => barMs(b) + stepMs <= fillMs;
   const holdsFill = b => barMs(b) < fillMs && fillMs < barMs(b) + stepMs;
-  const seen = all.filter(b => closesBy(b) || holdsFill(b));
+  // The bar holding a mid-bar fill counts only as far as is knowable by the fill: its open and the fill's own price (price
+  // passed between them); its high and low may have come after the fill.
+  const knowable = b => {
+    const px = [num(b.o), num(fill)].filter(x => x !== null);
+    return px.length ? { ...b, h: Math.max(...px), l: Math.min(...px) } : b;
+  };
+  const seen = all.filter(b => closesBy(b) || holdsFill(b)).map(b => (holdsFill(b) ? knowable(b) : b));
   // A bar touched the level by its close: the lag from there is a lower bound, so a bar's width never makes an entry LATE.
   const closeOf = ms => ms + stepMs;
   const level = citedLevel(record);
@@ -220,14 +232,22 @@ function entryAccuracy({ side, fill, fillMs, riskPts, tick, record = null, bars 
   const extremeWhen = extreme ? (holdsFill(extreme.bar) ? 'fill bar' : 'before') : null;
   // The room the reaction gave: the bars from the first that opens at or after the fill, until one touches the held stop or
   // the session ends.
+  // Pessimistic, as the replay's same-bar rule (a bar reaching both is a loss): the fill's own bar (the bar holding a
+  // mid-bar fill; for a boundary stamp, the bar ending at it, the minute a resting fill stamped at its close filled in)
+  // reaching the stop leaves no room, whatever came after.
   let leftToStopR = null;
   if (risk !== null && num(fill) !== null) {
     const stop = fill - s * risk;
+    const reaches = b => (s > 0 ? b.l <= stop : b.h >= stop);
     const end = num(sessionEndMs) !== null ? sessionEndMs : Infinity;
+    const own = all.filter(b => holdsFill(b) || barMs(b) + stepMs === fillMs);
     let best = null;
-    for (const b of all.filter(x => barMs(x) >= fillMs && barMs(x) < end)) {
-      if (s > 0 ? b.l <= stop : b.h >= stop) { best = best === null ? 0 : best; break; }
-      best = Math.max(best === null ? 0 : best, s > 0 ? b.h - fill : fill - b.l);
+    if (own.some(reaches)) best = 0;
+    else {
+      for (const b of all.filter(x => barMs(x) >= fillMs && barMs(x) < end)) {
+        if (reaches(b)) { best = best === null ? 0 : best; break; }
+        best = Math.max(best === null ? 0 : best, s > 0 ? b.h - fill : fill - b.l);
+      }
     }
     leftToStopR = best === null ? null : round2(best / risk);
   }
