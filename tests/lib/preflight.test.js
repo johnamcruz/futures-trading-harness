@@ -214,6 +214,8 @@ test('preflight run: every check through fakes, read-only (no order tool is ever
   const open = () => ({ mcp, adapter: createAdapter({ mcp, writeMcp: { call: n => assert.fail(`order call ${n}`), close: () => {} } }) });
   const report = await P.runPreflight({ raw: RAW, root: ROOT, env, home, deps: { now: () => NOW, open, resolve: () => '/bin/agent' } });
   assert.strictEqual(report.ok, false);
+  // The gamma source row, through the whole preflight: no source here, so it fails loudly.
+  assert.strictEqual(status(report.results, 'gamma source'), env.FTH_GAMMA_OPTIONAL === '1' ? 'warn' : 'fail');
   const failed = report.results.filter(x => x.status === 'fail').map(x => x.check);
   assert.ok(failed.includes('broker: tools/list'), failed.join(', '));
   assert.ok(failed.some(c => /^prop attempt/.test(c)), 'the repo\'s policy strategies trade a prop profile, none started here');
@@ -363,4 +365,25 @@ test('preflight account lock: another runner (any harness home) on the account f
   } finally {
     api.release();
   }
+});
+
+test('preflight gamma: the session\'s gamma file must be there and complete (every GEX and net delta field, as of the prior close); none fails unless FTH_GAMMA_OPTIONAL=1', async () => {
+  const cfg = { symbols: ['MNQ'], closedDates: [] };
+  const at = new Date('2026-03-05T15:00:00Z'); // Thursday 10:00 ET
+  assert.strictEqual(P.gammaResult({ env: {}, now: at, cfg }).status, 'fail');
+  assert.match(P.gammaResult({ env: {}, now: at, cfg }).detail, /no gamma source/);
+  assert.strictEqual(P.gammaResult({ env: { FTH_GAMMA_OPTIONAL: '1' }, now: at, cfg }).status, 'warn');
+  const dir = tmpDir();
+  const inst = { net: -3100, gross: 10000, flip: 21650, callWall: 21900, putWall: 21200, netDelta: 338859, gammaPer1pct: -8987, sameDayStrike: 21500, sameDayShare: 0.15, impliedMove: 187, vannaPer1vol: 4544, charmPerHour: -211, atmIv30d: 16.3 };
+  assert.match(P.gammaResult({ env: { FTH_GAMMA_DIR: dir }, now: at, cfg }).detail, /^GAMMA MISSING on 1 session day\(s\): 2026-03-05: no file/);
+  fs.writeFileSync(path.join(dir, '2026-03-05.json'), JSON.stringify({ day: '2026-03-05', asOf: '2026-03-04', instruments: { NQ: inst } }));
+  assert.deepStrictEqual(P.gammaResult({ env: { FTH_GAMMA_DIR: dir }, now: at, cfg }), { check: 'gamma source', status: 'ok', detail: '1/1 session days complete (0 without a stable flip, 0 without a same-day expiry)' });
+  // The optional intraday file: one quiet ok row, present or not.
+  assert.deepStrictEqual(P.gammaIntradayResult({ env: { FTH_GAMMA_DIR: dir }, now: at, cfg }), { check: 'gamma intraday', status: 'ok', detail: 'not available (optional: the read says the intraday IV change is unknown)' });
+  assert.strictEqual(P.gammaIntradayResult({ env: {}, now: at, cfg }).status, 'ok', 'no source at all: still quiet');
+  fs.mkdirSync(path.join(dir, 'intraday'));
+  fs.writeFileSync(path.join(dir, 'intraday', '2026-03-05.json'), '{}');
+  assert.match(P.gammaIntradayResult({ env: { FTH_GAMMA_DIR: dir }, now: at, cfg }).detail, /^a file for 2026-03-05/);
+  // Saturday: the next session's file (Monday 03-09), not there: said.
+  assert.match(P.gammaResult({ env: { FTH_GAMMA_DIR: dir }, now: new Date('2026-03-07T15:00:00Z'), cfg }).detail, /2026-03-09: no file/);
 });

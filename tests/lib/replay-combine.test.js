@@ -480,3 +480,20 @@ test('the training preflight: a combine run passes with its mode and windows sho
   assert.match(P.stage(ctx({ stage: 1 })).detail, /no continuous combine in stage 1/);
   assert.match(P.stage(ctx({ combine: null })).detail, /a stage 2 practice run is a continuous combine \(combine\) or starts its days from drawn account states/);
 });
+
+test('configHash: the gamma day files are part of a replay\'s identity when a source is set (by their bytes); with none, the hash is as before', () => {
+  const { configHash } = require('../../scripts/lib/replay/config');
+  const w = world();
+  const run = w.resolve({});
+  require('../../scripts/lib/replay/driver').seedRunHome(run, { root: REPO, userEnv: w.env });
+  const none = configHash(run, w.env);
+  const dir = tmp();
+  const withDir = configHash(run, { ...w.env, FTH_GAMMA_DIR: dir });
+  assert.notStrictEqual(withDir, none, 'a source set: named');
+  const { runDays } = require('../../scripts/lib/trading/gamma-coverage');
+  const day = runDays(run.start, run.end, run.cfg.closedDates || [])[0];
+  assert.ok(day, 'the run has a session day');
+  fs.writeFileSync(path.join(dir, `${day}.json`), '{"day":"x"}');
+  assert.notStrictEqual(configHash(run, { ...w.env, FTH_GAMMA_DIR: dir }), withDir, 'another file: another hash');
+  assert.strictEqual(configHash(run, { ...w.env, FTH_GAMMA_DIR: '' }), none, 'an empty value is no source');
+});
