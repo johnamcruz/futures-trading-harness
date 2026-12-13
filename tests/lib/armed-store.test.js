@@ -30,7 +30,7 @@ test('armed store: one live authorization per account and family; single use; de
   AS.arm(home, b, { now: new Date(T0 + 4 * MIN) });
   assert.strictEqual(AS.live(home, { account: 7, root: 'MNQ', now: new Date(T0 + 10 * MIN) }), null, 'expired');
   assert.throws(() => AS.use(home, b.id, { at: new Date(T0 + 10 * MIN).toISOString() }), /is not live/);
-  assert.deepStrictEqual(AS.summary(home, { now: new Date(T0 + 30 * MIN) }), { authorized: 2, used: 1, cancelled: 0, expiredUnused: 1, live: 0 });
+  assert.deepStrictEqual(AS.summary(home, { now: new Date(T0 + 30 * MIN) }), { authorized: 2, used: 1, cancelled: 0, expiredUnused: 1, filled: 0, filledPastInvalidation: 0, live: 0 });
 });
 
 test('armed store: a cancelled plan is neither live nor an expired confirmation; a bad event is refused', () => {
@@ -39,7 +39,7 @@ test('armed store: a cancelled plan is neither live nor an expired confirmation;
   AS.arm(home, a, { now: new Date(T0) });
   AS.record(home, { kind: 'cancelled', id: a.id, at: new Date(T0 + MIN).toISOString(), why: 'invalidation crossed' });
   assert.strictEqual(AS.live(home, { account: 7, root: 'MNQ', now: new Date(T0 + 2 * MIN) }), null);
-  assert.deepStrictEqual(AS.summary(home, { now: new Date(T0 + 30 * MIN) }), { authorized: 1, used: 0, cancelled: 1, expiredUnused: 0, live: 0 });
+  assert.deepStrictEqual(AS.summary(home, { now: new Date(T0 + 30 * MIN) }), { authorized: 1, used: 0, cancelled: 1, expiredUnused: 0, filled: 0, filledPastInvalidation: 0, live: 0 });
   assert.throws(() => AS.record(home, { kind: 'armed', id: 'x', at: new Date(T0).toISOString() }), /not an armed-authorization event/);
-  assert.deepStrictEqual(AS.summary(tmpDir(), { now: new Date(T0) }), { authorized: 0, used: 0, cancelled: 0, expiredUnused: 0, live: 0 });
+  assert.deepStrictEqual(AS.summary(tmpDir(), { now: new Date(T0) }), { authorized: 0, used: 0, cancelled: 0, expiredUnused: 0, filled: 0, filledPastInvalidation: 0, live: 0 });
 });

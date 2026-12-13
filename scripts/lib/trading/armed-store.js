@@ -6,7 +6,8 @@
  * accuracy report counts the confirmations that never came: expired unused).
  *
  *   FILE
- *   record(home, event)                       append { kind: 'authorized' | 'used' | 'cancelled', ... } (at, id required)
+ *   record(home, event)                       append { kind: 'authorized' | 'used' | 'cancelled' | 'push' | 'filled', ... }
+ *                                             (at, id required; push: the extreme the runner saw; filled: pastInvalidation)
  *   states(home)                              id -> { auth, used: { at, orderId } | null, cancelled: { at, why } | null }
  *   live(home, { account, root, now })       the one authorization of that account and family neither used, cancelled
  *                                             nor expired at `now`, or null (one armed entry at a time: a second is
@@ -14,7 +15,8 @@
  *   arm(home, auth, { now })                  records it, or throws when one is live for its account and family
  *   use(home, id, { at, orderId })            marks it used (single use), or throws when it is not live
  *   pushOf(home, id)                          the push extreme the runner last recorded for it ({ extreme }), or null
- *   summary(home, { now })                    { authorized, used, cancelled, expiredUnused, live } over the file
+ *   summary(home, { now })                    { authorized, used, cancelled, expiredUnused, filled, filledPastInvalidation,
+ *                                             live } over the file
  */
 
 const fs = require('fs');
@@ -24,7 +26,7 @@ const FILE = 'armed-authorizations.jsonl';
 const isObj = x => Boolean(x) && typeof x === 'object' && !Array.isArray(x);
 
 function record(home, event) {
-  if (!isObj(event) || !['authorized', 'used', 'cancelled', 'push'].includes(event.kind) || !event.id || !Number.isFinite(Date.parse(event.at))) {
+  if (!isObj(event) || !['authorized', 'used', 'cancelled', 'push', 'filled'].includes(event.kind) || !event.id || !Number.isFinite(Date.parse(event.at))) {
     throw new Error(`not an armed-authorization event: ${JSON.stringify(event)}`);
   }
   fs.mkdirSync(home, { recursive: true });
@@ -39,12 +41,14 @@ function states(home) {
     let e;
     try { e = JSON.parse(line); } catch (_err) { continue; }
     if (!isObj(e) || !e.id) continue;
-    if (e.kind === 'authorized') out.set(e.id, { auth: e, used: null, cancelled: null });
+    // The authorization rides in its event whole (`auth`): its own `kind` (the plan's) never meets the event's.
+    if (e.kind === 'authorized' && isObj(e.auth)) out.set(e.id, { auth: e.auth, used: null, cancelled: null, filled: null });
     const s = out.get(e.id);
     if (!s) continue;
     if (e.kind === 'used' && !s.used) s.used = { at: e.at, orderId: e.orderId ?? null };
     if (e.kind === 'cancelled' && !s.cancelled) s.cancelled = { at: e.at, why: e.why || null };
     if (e.kind === 'push' && Number.isFinite(e.extreme)) s.push = { extreme: e.extreme, at: e.at };
+    if (e.kind === 'filled' && !s.filled) s.filled = { at: e.at, pastInvalidation: e.pastInvalidation === true };
   }
   return out;
 }
@@ -59,7 +63,7 @@ function live(home, { account, root, now }) {
 function arm(home, auth, { now }) {
   const held = live(home, { account: auth.account, root: auth.root, now });
   if (held) throw new Error(`an armed entry is already live for ${auth.root} (armed ${held.at}, expires ${held.expiresAt}): one at a time; cancel it first`);
-  record(home, { ...auth, kind: 'authorized' });
+  record(home, { kind: 'authorized', id: auth.id, at: auth.at, auth });
 }
 
 function use(home, id, { at, orderId = null }) {
@@ -81,6 +85,8 @@ function summary(home, { now }) {
     used: all.filter(s => s.used).length,
     cancelled: all.filter(s => !s.used && s.cancelled).length,
     expiredUnused: all.filter(s => !s.used && !s.cancelled && Date.parse(s.auth.expiresAt) <= now.getTime()).length,
+    filled: all.filter(s => s.filled).length,
+    filledPastInvalidation: all.filter(s => s.filled && s.filled.pastInvalidation).length,
     live: all.filter(s => alive(s, now)).length,
   };
 }

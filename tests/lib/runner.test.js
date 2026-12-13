@@ -2660,3 +2660,24 @@ test('a close that fails on the previous-high rejection is sent again on the nex
   assert.strictEqual(r.logs.filter(l => /previous high 21530 rejected.*closed trendy at market/.test(l)).length, 1, 'closed (and saved) once, after the retry');
   assert.ok(r.events.filter(e => e.kind === 'position_closed').length === 1);
 });
+
+test('armed entries: the runner\'s housekeeping hands each pass to the armed pass (with the account read and whether cycles may run); off (null), never', async () => {
+  const calls = [];
+  const clockRef = { t: et(10, 0, 2) };
+  const base = fakeMarket({ minutes: 3, accountState: { positions: [], orders: [{ id: 41, customTag: 'fth-armed:x' }] } }).client(clockRef);
+  const make = armed => createRunner({
+    cfg: validateConfig({ harness: 'qwen', premarketAt: '', eodAt: '15:50@America/New_York', timeframe: 3, account: '7' }), root: '/r',
+    client: { ...base, async cancelOrder() {} },
+    clock: { now: () => new Date(clockRef.t) },
+    runCycle: async () => ({ ok: true, timedOut: false, result: 'CYCLE RESULT: no-trade - x' }),
+    isKillSwitchOn: () => false, createKillSwitch: () => {}, loadState: () => null, saveState: () => {}, writeBars: () => '/b.json', scanFor: () => [],
+    composed: { due: () => [], stamped: () => false, onlyComposed: () => false, unrecorded: () => [], forItem: () => [], byOrder: () => ({}) },
+    armed,
+  });
+  await make({ pass: async (client, item, account, o) => { calls.push([item.symbol, account.orders.length, o.noCycles, typeof client.cancelOrder]); } }).step();
+  assert.ok(calls.length >= 1, 'called on the pass');
+  assert.deepStrictEqual(calls[0], ['MNQ', 1, false, 'function']);
+  // A failing armed pass is logged, never stops the housekeeping.
+  await make({ pass: async () => { throw new Error('boom'); } }).step();
+  await make(null).step();
+});

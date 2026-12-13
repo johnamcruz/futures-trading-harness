@@ -213,6 +213,10 @@ function createRunner(deps) {
     // contractId) the working entry limits the gateway never recorded, forItem(item) the compose records on an item's
     // bar, byOrder() order id -> its record id. null: none.
     composed = null,
+    // Armed entries (trading/armed-runner.js; the runner config's armedEntries, a replay only): pass(client, item,
+    // account, { noCycles }) places a live plan's trailing stop-entry at the push, cancels a dying one, checks a fill.
+    // null: off.
+    armed = null,
     // How often a running cycle's composed limits are checked for expiry (watchComposed).
     composedWatchMs = RUN.composedWatchMs,
     // Setup-focused practice (learning/setup-moments.js selectBar, wired only on a practice replay): (item, open) ->
@@ -1308,6 +1312,9 @@ function createRunner(deps) {
     try {
       const account = await client.accountState(cfg.account);
       await expireComposed(item, account, { unrecorded: true });
+      if (armed) {
+        try { await armed.pass(client, item, account, { noCycles }); } catch (err) { log(`${item.symbol}: armed entry: ${err.message}`, 'error'); }
+      }
       await cleanupFlat(item, account, { noCycles });
       // The kill switch on: no cycle will come, so a position whose stops don't cover it exactly is closed, as before.
       if (noCycles && isKillSwitchOn() && await flattenUncovered(item, account)) return;

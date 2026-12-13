@@ -306,6 +306,10 @@ function createAdapter({ mcp, writeMcp = mcp }) {
     },
 
     /** Cut a protective stop's size (only ever down: the gateway refuses more), so it can't reverse the position. */
+    /** An armed entry the runner places (trading/armed-runner.js): the gateway checks it against its authorization. */
+    async placeArmed(accountId, args) {
+      return outcome(await order('place_order', { ...args, accountId: Number(accountId) }), `armed entry on ${args.contractId}`);
+    },
     async resizeStop(accountId, orderId, size, reason) {
       return outcome(await order('modify_order', { accountId: Number(accountId), orderId: Number(orderId), size: Number(size), reason: String(reason) }), `modify order ${orderId}`);
     },
