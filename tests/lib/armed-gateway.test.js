@@ -10,7 +10,7 @@ const AS = require('../../scripts/lib/trading/armed-store');
 const { tmpDir } = require('../helpers');
 
 const NOW = new Date('2026-10-07T14:00:02Z');
-const record = { id: 'r1', reads: [{ step: 'location', kind: 'at', form: 'at prior VAH', value: 21530 }], plan: { stop: { price: 21512.5 } } };
+const record = { id: 'r1', reads: [{ step: 'location', kind: 'at', form: 'at prior VAH', value: 21530, matched: 21530, check: true }], plan: { stop: { price: 21512.5 } } };
 const deps = { readRecord: (_h, _r, id) => (id === 'r1' ? record : null), price: () => 21534, tick: () => 0.25 };
 const armArgs = { accountId: 1, contractId: 'MNQ', side: 'buy', size: 1, customTag: 'fth-arm:confirm-stop', rationale: 'setup:trade_lifecycle long ...' };
 
