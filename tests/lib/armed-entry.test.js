@@ -89,6 +89,9 @@ test('armed entry: a placement goes only on its authorization, every term equal,
   assert.match(p(auth, { ...order, side: 'short' }), /the side/);
   assert.match(p(auth, order, { account: 8 }), /the account "8"/);
   assert.match(p(auth, order, { root: 'MES' }), /the contract family/);
+  assert.match(p(auth, { ...order, kind: 'limit' }), /the kind "limit" is not the authorization's "confirm-stop"/);
+  assert.match(p(auth, order, { price: null }), /the price now and the tick are needed to place it/);
+  assert.match(p(auth, order, { tick: 0 }), /the price now and the tick are needed to place it/);
   // The trail is the authorized confirmTicks exactly; the type a trailing stop; the bracket the plan's stop.
   assert.match(p(auth, { ...order, trailPrice: 21491 }), /its trail is 6 ticks, not the authorized confirmTicks 4/);
   assert.match(p(auth, { ...order, trailPrice: undefined }), /its trail is missing/);
