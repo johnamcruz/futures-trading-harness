@@ -305,8 +305,8 @@ const ANALYSIS = {
   // The read audit (learning/read-audit.js, an offline report): a pass's forward window in base bars and its standard
   // stop in ATR(20) multiples, the outcome column only (hindsight; never read by a decision, a read or a prompt).
   readAudit: { forwardBars: int(1), stopAtr: pos() },
-  // The gamma line (trading/gamma-line.js): |net| / gross below this prints the word `unclear`; a file whose asOf is more than maxAsOfGapDays days before the day prints no line. Display only: recorded context.
-  gammaLine: { unclearBelow: frac(), maxAsOfGapDays: int(1) },
+  // The gamma line (trading/gamma-line.js): |net| / gross below this prints the word `unclear`; a file whose asOf is more than maxAsOfGapDays days before the day prints no line; an intraday file older than intradayMaxAgeMin minutes, or with an IV above intradayIvMax vol points or a flow above intradayFlowMax contracts (a broken producer), prints nothing. Display only: no gate, size or exit reads it.
+  gammaLine: { unclearBelow: frac(), maxAsOfGapDays: int(1), intradayMaxAgeMin: int(1), intradayIvMax: int(1), intradayFlowMax: int(1) },
   // The level states (trading/level-states.js): how many of the nearest levels print, how close a bar's extreme must come to
   // count as a touch (ATR), the least trade beyond a level that counts as a sweep (ticks), the closes beyond that make a sweep
   // accepted, how old a taken-back sweep may be and still print, the byte budget of a server's described bar values on a
@@ -464,12 +464,12 @@ const BUILT_IN = deepFreeze({
     marketState: { behaviorBars: 10, edgeBars: 20, structBars: 20, followBars: 3, dispBars: 3, m15Bars: 4, equalAtr: 0.05, interior: 0.25, overlapHigh: 0.7, effLow: 0.3, rejectMin: 2, chopMinFacts: 3, pressBars: 6, lossStale: 10, rotStale: 20, rotCross: 3, odStart: 3, odBars: 20, odStale: 3, trendNetAtr: 1, earlyBars: 3, early15: 2, lineBytes: 280 },
     evaluator: { windowBars: 500 },
     readAudit: { forwardBars: 20, stopAtr: 1 },
-    gammaLine: { unclearBelow: 0.125, maxAsOfGapDays: 5 },
+    gammaLine: { unclearBelow: 0.125, maxAsOfGapDays: 5, intradayMaxAgeMin: 10, intradayIvMax: 300, intradayFlowMax: 10000000 },
     swingValues: { swings: 2, lineBytes: 1300 },
     sessionPath: { points: 8, fields: 3, every: 15, lineBytes: 820 },
     levelStates: {
       maxLevels: 6, touchAtr: 0.1, minBeyondTicks: 1, acceptBars: 2, maxAgeBars: 10, fieldBytes: 360, movingBars: 40, movingMinBars: 10, movingNearAtr: 4,
-      levels: { 'prior RTH high': 'high', 'prior RTH low': 'low', 'overnight high': 'high', 'overnight low': 'low', 'prior VAH': 'high', 'prior VAL': 'low', '15m swing high': 'high', '15m swing low': 'low', '1h swing high': 'high', '1h swing low': 'low', 'untested 1h swing high': 'high', 'untested 1h swing low': 'low', 'session VAH': 'high', 'session VAL': 'low', 'session POC': 'mid' },
+      levels: { 'prior RTH high': 'high', 'prior RTH low': 'low', 'overnight high': 'high', 'overnight low': 'low', 'prior VAH': 'high', 'prior VAL': 'low', '15m swing high': 'high', '15m swing low': 'low', '1h swing high': 'high', '1h swing low': 'low', 'untested 1h swing high': 'high', 'untested 1h swing low': 'low', 'session VAH': 'high', 'session VAL': 'low', 'session POC': 'mid', 'call wall': 'mid', 'put wall': 'mid', 'gamma flip': 'mid', 'same-day gamma strike': 'mid' },
     },
   },
 });
