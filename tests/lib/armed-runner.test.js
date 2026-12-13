@@ -105,3 +105,29 @@ test('armed runner: in shadow the same steps run and the would-be order is logge
   assert.deepStrictEqual([r.action, r.order.type, r.order.trailPrice], ['shadow', 'trailing_stop', 21490.5]);
   assert.match(logs.join('\n'), /would place \(shadow, not sent\) the armed entry .*trailPrice 21490.5, stop bracket 22 ticks/);
 });
+
+test('armed runner, broker reply faults: a lost or late reply (the order did go), a refusal or an error (it did not): never a second order on one plan', async () => {
+  const P = [[21500, 21505], [21489, 21494]];
+  for (const [fault, went] of [['lost reply', true], ['late reply', true], ['refused', false], ['errored', false]]) {
+    const d = day();
+    let sends = 0;
+    const client = {
+      // The gateway spends the authorization before the send (armed-gateway.js); then the fault.
+      placeArmed: async (account, args) => {
+        sends += 1;
+        AS.use(d.home, d.auth.id, { at: new Date(T0 + 2 * MIN).toISOString() });
+        if (went) d.orders.push({ id: 51, customTag: args.customTag });
+        throw new Error(fault === 'refused' ? 'order refused by the broker' : `${fault}: no answer`);
+      },
+      cancelOrder: async () => {},
+      closePosition: async () => {},
+    };
+    const r = await AR.armedPass({ home: d.home, client, account: 7, item: { symbol: 'MNQ', contractId: 'MNQ', bars: bars(P) }, orders: d.orders, positions: [], now: new Date(T0 + 2 * MIN), tick });
+    assert.strictEqual(r.action, 'refused', fault);
+    // The next passes: the authorization is spent, so no second send whatever happened; an order that did go is managed.
+    for (const at of [3, 4]) await AR.armedPass({ home: d.home, client, account: 7, item: { symbol: 'MNQ', contractId: 'MNQ', bars: bars(P) }, orders: d.orders, positions: [], now: new Date(T0 + at * MIN), tick });
+    assert.strictEqual(sends, 1, `${fault}: one send`);
+    const late = await AR.armedPass({ home: d.home, client, account: 7, item: { symbol: 'MNQ', contractId: 'MNQ', bars: bars(P) }, orders: d.orders, positions: [], now: new Date(T0 + 21 * MIN), tick });
+    assert.strictEqual(late ? late.action : null, went ? 'cancel' : null, `${fault}: an order that went is cancelled at the plan's expiry; none to cancel otherwise`);
+  }
+});
