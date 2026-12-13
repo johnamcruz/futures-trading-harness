@@ -1170,3 +1170,105 @@ async function mtfChain(arm) {
 
 test('mock trading, MTF arm A (replay): compose_check, order_plan and the gateway carry the MTF entry with its structural stop; the gate stamps it; the runner locks and trails it', { timeout: 240000 }, () => mtfChain('A'));
 test('mock trading, MTF arm B (replay): the 1m execution record\'s candidate reaches the gateway the same way (stamped, the structural stop, the lock and the trail)', { timeout: 240000 }, () => mtfChain('B'));
+
+/**
+ * Armed entries end to end (docs/EXPERT-READS.md step 3): the composed order tagged fth-arm:confirm-stop goes through the
+ * real gateway (every entry check), is recorded as its authorization and never reaches the broker; the runner's armed
+ * pass places the plain stop-entry at the push through the same gateway (the gate checks it against the authorization);
+ * the exchange fills it on the turn with its bracket attached; the fill is counted and nothing closes it at market. Arm A
+ * (armedEntries off): the arm is refused and nothing is sent. Shadow: every step, no order.
+ */
+function armedWorld(mode) {
+  const LC = require('../fixtures/lifecycle');
+  const LE = require('../../scripts/lib/trading/late-entry');
+  const at = '2026-10-07T14:00:02.000Z';
+  const w = world(at);
+  const reads = [...LC.READS.slice(0, 2), { step: 'location', skill: 'levels-and-reactions', read: 'at prior VAH', why: 'the bar traded at the prior VAH' }, ...LC.READS.slice(2)];
+  LC.writeScenario(w.home, { reads });
+  fs.appendFileSync(w.journal, `${JSON.stringify({ ts: '2026-10-07T13:59:30.000Z', kind: 'plan', contractId: 'MNQ', tags: ['setup:trade_lifecycle', 'MNQ'], text: 'plan' })}\n`);
+  fs.mkdirSync(path.join(w.home, 'mtf'), { recursive: true });
+  fs.writeFileSync(path.join(w.home, 'mtf', 'MNQ.json'), JSON.stringify({ symbol: 'MNQ', asOf: LC.BAR, closedAt: LC.BAR, biases: { 240: 1, 60: 1, 15: 1 } }));
+  // Price approaching the prior VAH (21530.13) from above: 19 ticks off it, within reach.
+  LE.recordPrice(w.home, 'MNQ', { price: 21535, closedAt: '2026-10-07T14:00:00Z', minutes: 1, source: 'runner-entry' });
+  exchange.update(w.state, s => { s.prices[MNQ_ID] = 21535; });
+  w.env = { ...w.env, FTH_STRATEGIES_DIRS: path.join(ROOT, 'strategies'), FTH_CYCLE_BARS: JSON.stringify({ MNQ: LC.BAR }), ...(mode ? { FTH_ARMED_ENTRIES: mode } : {}) };
+  return { w, LC, LE };
+}
+
+test('mock trading, armed entries arm B (on, price confirms): armed through the gateway, placed at the push as a plain stop with its bracket, filled on the turn, never closed at market', async () => {
+  const AR = require('../../scripts/lib/trading/armed-runner');
+  const AS = require('../../scripts/lib/trading/armed-store');
+  const { w, LC, LE } = armedWorld('1');
+  const gw = gatewayClient(w);
+  try {
+    await gw.call('search_contracts', { searchText: 'MNQ' });
+    await gw.call('get_server_config', {});
+    // 1. The arm: every entry check ran; recorded, not sent.
+    const armed = await attempt(gw, 'place_order', LC.order({ accountId: 7, customTag: 'fth-arm:confirm-stop' }));
+    assert.ok(armed.ok, armed.error);
+    const reply = armed.result;
+    assert.deepStrictEqual([reply.armed, reply.kind, reply.level, reply.stop], [true, 'confirm-stop', 21530.13, 21512.5]);
+    assert.ok(!exchange.read(w.state).calls.some(c => c.tool === 'place_order'), 'the arm never reaches the broker');
+    // 2. The push into the zone (low 21529.75), price 21530.25: the runner's pass places the stop-entry through the gateway.
+    const bars = [{ t: '2026-10-07T14:01:00.000Z', o: 21535, h: 21536, l: 21532, c: 21533 }, { t: '2026-10-07T14:02:00.000Z', o: 21533, h: 21533.5, l: 21529.75, c: 21530.25 }];
+    LE.recordPrice(w.home, 'MNQ', { price: 21530.25, closedAt: '2026-10-07T14:00:01Z', minutes: 1, source: 'runner-entry' });
+    exchange.update(w.state, s => { s.prices[MNQ_ID] = 21530.25; });
+    const client = { placeArmed: (_a, args) => gw.call('place_order', args), cancelOrder: (_a, id) => gw.call('cancel_order', { accountId: 7, orderId: id }) };
+    const pass = (positions = [], orders = working(w)) => AR.armedPass({ home: w.home, client, account: 7, item: { symbol: 'MNQ', contractId: 'MNQ', bars }, orders: orders.map(o => ({ ...o })), positions, now: new Date('2026-10-07T14:02:30Z'), tick: 0.25 });
+    const placed = await pass();
+    assert.strictEqual(placed.action, 'place', JSON.stringify(placed));
+    const sent = exchange.read(w.state).calls.filter(c => c.tool === 'place_order');
+    assert.strictEqual(sent.length, 1);
+    assert.deepStrictEqual([sent[0].args.type, sent[0].args.stopPrice, sent[0].args.stopLossBracket.ticks, 'trailPrice' in sent[0].args], ['stop', 21530.75, 73, false]);
+    const entryOrder = working(w).find(o => o.type === 4 && o.side === 0);
+    assert.ok(entryOrder, 'the stop-entry rests at the broker');
+    // 3. A second pass: never a second order, never moved.
+    await pass();
+    assert.strictEqual(exchange.read(w.state).calls.filter(c => c.tool === 'place_order' || c.tool === 'modify_order').length, 1);
+    // 4. The turn: price trades up through the trigger; filled with its bracket stop and target working.
+    exchange.setPrice(w.state, MNQ_ID, 21531);
+    const pos = position(w);
+    assert.deepStrictEqual([pos.type, pos.size], [1, 1]);
+    const legs = working(w);
+    assert.ok(legs.some(o => o.type === 4 && o.side === 1), 'its bracket stop');
+    assert.ok(legs.some(o => o.type === 1 && o.side === 1), 'its bracket target');
+    // 5. The fill counted; nothing closes it at market.
+    // The runner reads the account through the translator: standard contract names.
+    const filled = await pass([{ ...pos, contractId: 'MNQ' }], legs.map(o => ({ ...o, contractId: 'MNQ' })));
+    assert.strictEqual(filled.action, 'filled');
+    assert.ok(!exchange.read(w.state).calls.some(c => c.tool === 'close_position' || (c.tool === 'place_order' && c.args.type === 'market')));
+    assert.strictEqual(AS.summary(w.home, { now: new Date('2026-10-07T14:03:00Z') }).filled, 1);
+  } finally {
+    gw.close();
+  }
+});
+
+test('mock trading, armed entries arm A (off) refuses the arm and sends nothing; shadow arms and decides but sends nothing', async () => {
+  const AR = require('../../scripts/lib/trading/armed-runner');
+  const off = armedWorld(null);
+  const gwOff = gatewayClient(off.w);
+  try {
+    await gwOff.call('search_contracts', { searchText: 'MNQ' });
+    await gwOff.call('get_server_config', {});
+    const r = await attempt(gwOff, 'place_order', off.LC.order({ accountId: 7, customTag: 'fth-arm:confirm-stop' }));
+    assert.ok(!r.ok && /\[armed\] Armed entries are off/.test(r.error), r.error);
+    assert.ok(!exchange.read(off.w.state).calls.some(c => c.tool === 'place_order'));
+  } finally {
+    gwOff.close();
+  }
+  const sh = armedWorld('shadow');
+  const gw = gatewayClient(sh.w);
+  try {
+    await gw.call('search_contracts', { searchText: 'MNQ' });
+    await gw.call('get_server_config', {});
+    assert.ok((await attempt(gw, 'place_order', sh.LC.order({ accountId: 7, customTag: 'fth-arm:confirm-stop' }))).ok);
+    sh.LE.recordPrice(sh.w.home, 'MNQ', { price: 21530.25, closedAt: '2026-10-07T14:00:01Z', minutes: 1, source: 'runner-entry' });
+    const bars = [{ t: '2026-10-07T14:01:00.000Z', o: 21535, h: 21536, l: 21532, c: 21533 }, { t: '2026-10-07T14:02:00.000Z', o: 21533, h: 21533.5, l: 21529.75, c: 21530.25 }];
+    const client = { placeArmed: (_a, args) => gw.call('place_order', args), cancelOrder: async () => {} };
+    const r = await AR.armedPass({ home: sh.w.home, client, account: 7, item: { symbol: 'MNQ', contractId: 'MNQ', bars }, orders: [], positions: [], now: new Date('2026-10-07T14:02:30Z'), tick: 0.25 });
+    assert.deepStrictEqual([r.action, r.order.type, r.order.stopPrice], ['shadow', 'stop', 21530.75], 'the same decision as arm B');
+    assert.ok(!exchange.read(sh.w.state).calls.some(c => c.tool === 'place_order'), 'shadow sends nothing');
+  } finally {
+    gw.close();
+  }
+});

@@ -658,7 +658,7 @@ test('order gate hook: an arm or an armed placement with armed entries off is re
   const arm = gate(orderPayload(LC.order({ customTag: 'fth-arm:confirm-stop' })), env);
   assert.strictEqual(arm.code, 2, arm.stderr);
   assert.match(arm.stderr, /\[armed\] Armed entries are off/);
-  const placement = { accountId: 1, contractId: 'MNQ', side: 'buy', type: 'trailing_stop', trailPrice: 21541, size: 1, stopLossBracket: { ticks: 114, type: 'stop' }, rationale: 'setup:trade_lifecycle long [armed] MNQ:1:0, stop 21512.5' };
+  const placement = { accountId: 1, contractId: 'MNQ', side: 'buy', type: 'stop', stopPrice: 21541, size: 1, stopLossBracket: { ticks: 114, type: 'stop' }, rationale: 'setup:trade_lifecycle long [armed] MNQ:1:0, stop 21512.5' };
   assert.match(gate(orderPayload(placement), env).stderr, /\[armed\] Armed entries are off/);
   // On (a replay clock and a replay broker): no live authorization, refused.
   const brokers = JSON.parse(fs.readFileSync(FAKE_BROKERS, 'utf8'));
