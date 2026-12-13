@@ -357,7 +357,7 @@ function captureReport({ runDir, home = path.resolve(runDir, '..', '..'), days =
     let tick = num(plan.tick);
     if (tick === null) { try { tick = require('../trading/contracts').tickOf(o.contractId || (rt && rt.contractId)); } catch (_err) { /* unknown: no ticks */ } }
     const b = bounds(ms);
-    return EA.entryAccuracy({ side: o.composed.side, fill: fillPx, fillMs: ms, exitMs: rt && rt.open !== true ? Date.parse(rt.exitTime || t.creationTimestamp) || null : null, riskPts: h && num(h.risk) > 0 ? h.risk : planRisk, tick, record: rec, bars: fine.bars, stepMs: fine.stepMs, sessionStartMs: b.start, sessionEndMs: b.end, mfeR: h ? h.mfeR : null });
+    return EA.entryAccuracy({ side: o.composed.side, fill: fillPx, fillMs: ms, riskPts: h && num(h.risk) > 0 ? h.risk : planRisk, tick, record: rec, bars: fine.bars, stepMs: fine.stepMs, sessionStartMs: b.start, sessionEndMs: b.end, mfeR: h ? h.mfeR : null, maeR: h ? h.maeR : null });
   };
   // The day's other known legs (a windowed run's undrawn census legs): they classify entries only, never a leg here.
   const kindLegs = (Array.isArray(context) ? context : []).filter(g => isObj(g) && g.start && g.end && g.side).map(g => ({ id: g.id || `${g.day}|${g.side}|${g.start}`, side: g.side, start: g.start, end: g.end }));

@@ -52,7 +52,7 @@ test('entry accuracy: a long filled 6 ticks above the support it cited, 4 minute
   const b = bars([[21500, 21510], [21495, 21505], [21489, 21499], [21488, 21493], [21489, 21494], [21490, 21495], [21491, 21496], [21494, 21512], [21505, 21515]]);
   const rec = record([at('location', 'at', { form: 'at day low', value: 21490 })], { inTheWay: { name: 'day high', price: 21530 } });
   const fillMs = T0 + 6 * MIN + 2000;
-  const a = EA.entryAccuracy({ side: 'long', fill: 21491.5, fillMs, exitMs: T0 + 8 * MIN + 30000, riskPts: 10, tick: 0.25, record: rec, bars: b, stepMs: MIN, sessionStartMs: T0, sessionEndMs: T0 + 150 * MIN, mfeR: 2.3, params: PARAMS });
+  const a = EA.entryAccuracy({ side: 'long', fill: 21491.5, fillMs, riskPts: 10, tick: 0.25, record: rec, bars: b, stepMs: MIN, sessionStartMs: T0, sessionEndMs: T0 + 150 * MIN, mfeR: 2.3, params: PARAMS });
   assert.deepStrictEqual(a.level, { price: 21490, source: 'location:at:value' });
   assert.deepStrictEqual([a.levelTicks, a.levelR], [6, 0.15], 'positive: past the level the trade\'s way');
   // One episode (price never left by more than 16 ticks, 4 points): it began at the session's first touch.
@@ -64,11 +64,19 @@ test('entry accuracy: a long filled 6 ticks above the support it cited, 4 minute
   assert.deepStrictEqual([a.late, a.lateWhy], [true, ['after-touch']]);
 });
 
+test('entry accuracy: the extreme is the reaction\'s by the fill, never the trade\'s later adverse move (that is adverseR)', () => {
+  // Support 21490: the push makes 21488 (bar 1), the long fills at 21492 in bar 2; afterwards price dips to 21484 (bar 3).
+  const b = bars([[21489, 21495], [21488, 21493], [21490, 21494], [21484, 21491], [21486, 21500]]);
+  const rec = record([at('location', 'at', { value: 21490 })]);
+  const a = EA.entryAccuracy({ side: 'long', fill: 21492, fillMs: T0 + 2 * MIN + 5000, riskPts: 10, tick: 0.25, record: rec, bars: b, stepMs: MIN, sessionStartMs: T0, mfeR: 0.8, maeR: 0.8, params: PARAMS });
+  assert.deepStrictEqual([a.extreme, a.extremeWhen, a.extremeTicks, a.extremeR, a.adverseR], [21488, 'before', 16, 0.4, 0.8]);
+});
+
 test('entry accuracy: a short is signed its own way; a fill better than the level is negative; the stop ends the room to the stop', () => {
   // Resistance 21510; the short fills at 21511 (4 ticks better than the level, above it) in bar 1, the first touch.
   const b = bars([[21500, 21508], [21505, 21512], [21495, 21509], [21490, 21500], [21499, 21522], [21480, 21490]]);
   const rec = record([at('setup', 'relation', { form: '1m rejected 21510 down' })], { inTheWay: { name: 'day low', price: 21500 } });
-  const a = EA.entryAccuracy({ side: 'short', fill: 21511, fillMs: T0 + MIN + 30000, exitMs: null, riskPts: 10, tick: 0.25, record: rec, bars: b, stepMs: MIN, sessionStartMs: T0, sessionEndMs: T0 + 150 * MIN, mfeR: null, params: PARAMS });
+  const a = EA.entryAccuracy({ side: 'short', fill: 21511, fillMs: T0 + MIN + 30000, riskPts: 10, tick: 0.25, record: rec, bars: b, stepMs: MIN, sessionStartMs: T0, sessionEndMs: T0 + 150 * MIN, mfeR: null, params: PARAMS });
   assert.deepStrictEqual([a.levelTicks, a.levelR, a.secondsFromTouch], [-4, -0.1, 30]);
   // Open: the extreme runs to the fill's bar only: 21512, in it.
   assert.deepStrictEqual([a.extreme, a.extremeWhen, a.extremeTicks], [21512, 'fill bar', 4]);
@@ -80,7 +88,7 @@ test('entry accuracy: a short is signed its own way; a fill better than the leve
 
 test('entry accuracy: no level cited is unmeasured (late null), never on time; no room named is not crowded (null); the extreme from the plan\'s bar', () => {
   const b = bars([[21500, 21510], [21495, 21505], [21499, 21515]]);
-  const a = EA.entryAccuracy({ side: 'long', fill: 21500, fillMs: T0 + 2 * MIN, exitMs: T0 + 2 * MIN + 59000, riskPts: 8, tick: 0.25, record: record([at('entry', 'momentum', { form: '3m momentum up' })]), bars: b, stepMs: MIN, sessionStartMs: T0, mfeR: 0.5, params: PARAMS });
+  const a = EA.entryAccuracy({ side: 'long', fill: 21500, fillMs: T0 + 2 * MIN, riskPts: 8, tick: 0.25, record: record([at('entry', 'momentum', { form: '3m momentum up' })]), bars: b, stepMs: MIN, sessionStartMs: T0, mfeR: 0.5, params: PARAMS });
   assert.deepStrictEqual([a.level, a.levelTicks, a.touchAt, a.secondsFromEpisode, a.roomR, a.late, a.lateWhy, a.crowded], [null, null, null, null, null, null, [], null]);
   assert.deepStrictEqual([a.extreme, a.extremeWhen, a.extremeTicks], [21495, 'before', 20]);
   // The fill's own bar is never read for the room to the stop (its high may have come before the fill): no bar after it.
@@ -131,14 +139,14 @@ test('entry accuracy: sessionBounds gives the window holding a moment, else the 
 });
 
 test('entry accuracy: summarize gives medians, the share within N ticks, the share with 2R left, LATE by why, CROWDED by the level in the way', () => {
-  const e = (levelTicks, secs, leftR, leftToStopR, late, lateWhy, roomR, roomLevel) => ({ levelTicks, levelR: levelTicks === null ? null : levelTicks / 40, secondsFromEpisode: secs, secondsFromTouch: secs === null ? null : secs * 2, secondsFromLastTouch: secs === null ? null : 0, extremeTicks: 20, extremeR: 0.5, extremeWhen: 'before', leftR, leftToStopR, roomR, roomLevel, crowded: roomR === null ? null : roomR < 2, resolutionSeconds: 60, late, lateWhy });
+  const e = (levelTicks, secs, leftR, leftToStopR, late, lateWhy, roomR, roomLevel) => ({ levelTicks, levelR: levelTicks === null ? null : levelTicks / 40, secondsFromEpisode: secs, secondsFromTouch: secs === null ? null : secs * 2, secondsFromLastTouch: secs === null ? null : 0, extremeTicks: 20, extremeR: 0.5, extremeWhen: 'before', adverseR: leftR === null ? null : 0.3, leftR, leftToStopR, roomR, roomLevel, crowded: roomR === null ? null : roomR < 2, resolutionSeconds: 60, late, lateWhy });
   const list = [
     e(-4, 30, 2.5, 3, false, [], 3, 'day high'), e(6, 240, 1, 0.5, true, ['after-touch'], 0.5, 'session POC'),
     e(20, 900, 2, 2, true, ['past-level', 'after-touch'], 0.2, 'session POC'), e(null, null, 0.2, 0.1, null, [], 1, null), e(null, null, null, null, null, [], null, null),
   ];
   const s = EA.summarize(list, PARAMS);
   assert.deepStrictEqual([s.entries, s.cited, s.touched, s.resolutionSeconds], [5, 3, 3, [60]]);
-  assert.deepStrictEqual([s.levelTicks, s.levelTicksAbs, s.secondsFromEpisode, s.secondsFromTouch, s.secondsFromLastTouch], [6, 6, 240, 480, 0]);
+  assert.deepStrictEqual([s.levelTicks, s.levelTicksAbs, s.secondsFromEpisode, s.secondsFromTouch, s.secondsFromLastTouch, s.extremeR, s.adverseR], [6, 6, 240, 480, 0, 0.5, 0.3]);
   assert.deepStrictEqual(s.withinTicks, { ticks: 8, n: 2, of: 3, share: 0.67 });
   assert.deepStrictEqual(s.leftR, { mark: 2, median: 1.5, n: 4, atLeast: 2, share: 0.5 });
   assert.deepStrictEqual(s.leftToStopR, { mark: 2, median: 1.25, n: 4, atLeast: 2, share: 0.5 });

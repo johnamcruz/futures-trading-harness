@@ -25,10 +25,11 @@
  *                    secondsFromTouch from the session's first touch, secondsFromLastTouch from the latest bar holding it.
  *                    The replay's own fills are stamped to the minute (a resting fill at its one-minute bar's close), so no
  *                    finer bars make these better than a minute.
- *   extreme          the reaction's extreme: the most adverse price (a long's lowest low, a short's highest high) from the
- *                    episode's first bar (no touch or no level: the plan's bar) through the bar holding the exit (open: the fill's).
- *                    extremeWhen says whether that price printed before the fill's bar (a late fill: the turn was missed),
- *                    in it (unknown order) or after it (an early fill: price went on against it first).
+ *   extreme          the reaction's extreme by the fill: the most adverse price (a long's lowest low, a short's highest
+ *                    high) from the episode's first bar (no touch or no level: the plan's bar) through the fill's bar, so
+ *                    extremeTicks/extremeR say how much of the turn was gone when the entry filled. extremeWhen: 'before'
+ *                    the fill's bar, or in it ('fill bar': the order inside the bar is unknown). What price did against the
+ *                    trade after the fill is adverseR (the round trip's maeR on the stop it held, negative), never the extreme.
  *   leftR            the R left after entry: the favourable excursion before the stop or the exit (the round trip's mfeR on
  *                    the stop it held: what the trade could have banked as managed).
  *   leftToStopR      the same with no exit: the best excursion on the bars after the fill's bar until a bar touches the held
@@ -49,7 +50,7 @@
  *   citedLevel(record)                        { price, source } or null (pure)
  *   firstTouch(bars, { level, fromMs, toMs, tolerance })   { at, ms } of the first bar holding the level, or null
  *   episodeStart(bars, { level, fromMs, toMs, tolerance, away })   { at, ms } of the touch episode's first bar, or null
- *   entryAccuracy({ side, fill, fillMs, exitMs, riskPts, tick, record, bars, stepMs, sessionStartMs, sessionEndMs, mfeR, params })
+ *   entryAccuracy({ side, fill, fillMs, riskPts, tick, record, bars, stepMs, sessionStartMs, sessionEndMs, mfeR, maeR, params })
  *                                             the entry's measures (see the header) (pure)
  *   summarize(list, params)                   the run's aggregates: medians, the share within withinTicks of the level, the
  *                                             share with leftR (and leftToStopR) at least the leftR mark, the LATE share by
@@ -140,7 +141,7 @@ function episodeStart(bars, { level, fromMs, toMs, tolerance = 0, away }) {
 }
 
 /** The measures of one filled entry (see the header). Pure. */
-function entryAccuracy({ side, fill, fillMs, exitMs = null, riskPts, tick, record = null, bars = [], stepMs, sessionStartMs = null, sessionEndMs = null, mfeR = null, params = PARAMS }) {
+function entryAccuracy({ side, fill, fillMs, riskPts, tick, record = null, bars = [], stepMs, sessionStartMs = null, sessionEndMs = null, mfeR = null, maeR = null, params = PARAMS }) {
   const s = sign(side);
   const risk = num(riskPts) > 0 ? riskPts : null;
   const tk = num(tick) > 0 ? tick : null;
@@ -159,16 +160,16 @@ function entryAccuracy({ side, fill, fillMs, exitMs = null, riskPts, tick, recor
   const lastTouch = touch ? [...all].reverse().find(b => barMs(b) <= fillBarMs && barMs(b) >= touch.ms && holds(b)) : null;
   const episode = touch ? episodeStart(all, { level: level.price, fromMs: from, toMs: fillBarMs, tolerance: tol, away: params.late.awayTicks * (tk || 0) }) : null;
   const past = level && num(fill) !== null ? s * (fill - level.price) : null;
-  // The reaction's extreme: from the episode's start (else the plan's bar) through the exit's bar (open: the fill's).
+  // The reaction's extreme: the most adverse price from the episode's start (else the plan's bar) through the fill's bar:
+  // how much of the turn was gone when the entry filled. Never past the fill (that is the trade's adverse excursion, adverseR).
   const planBarMs = isObj(record) && Number.isFinite(Date.parse(record.bar)) ? Date.parse(record.bar) : fillBarMs;
   const xFrom = episode ? episode.ms : Math.min(planBarMs, fillBarMs);
-  const xTo = num(exitMs) !== null ? exitMs : fillBarMs;
   let extreme = null;
-  for (const b of all.filter(x => barMs(x) >= xFrom && barMs(x) <= xTo)) {
+  for (const b of all.filter(x => barMs(x) >= xFrom && barMs(x) <= fillBarMs)) {
     const p = s > 0 ? b.l : b.h;
     if (!extreme || s * (extreme.price - p) > 0) extreme = { price: p, ms: barMs(b) };
   }
-  const extremeWhen = extreme ? (extreme.ms < fillBarMs ? 'before' : extreme.ms === fillBarMs ? 'fill bar' : 'after') : null;
+  const extremeWhen = extreme ? (extreme.ms < fillBarMs ? 'before' : 'fill bar') : null;
   // The room the reaction gave: the bars after the fill's bar until one touches the held stop or the session ends.
   let leftToStopR = null;
   if (risk !== null && num(fill) !== null) {
@@ -198,7 +199,7 @@ function entryAccuracy({ side, fill, fillMs, exitMs = null, riskPts, tick, recor
     resolutionSeconds: Math.round(stepMs / 1000),
     extreme: extreme ? extreme.price : null, extremeWhen,
     extremeTicks: extreme ? ticks(s * (fill - extreme.price)) : null, extremeR: extreme ? inR(s * (fill - extreme.price)) : null,
-    leftR: round2(num(mfeR)), leftToStopR,
+    leftR: round2(num(mfeR)), leftToStopR, adverseR: round2(num(maeR)),
     roomR, roomLevel: way !== null && typeof inWay.name === 'string' ? inWay.name : null,
     late: measured ? why.length > 0 : null, lateWhy: why,
     crowded: roomR === null ? null : roomR < params.crowded.roomR,
@@ -231,6 +232,7 @@ function summarize(list, params = PARAMS) {
     withinTicks: { ticks: params.withinTicks, n: within, of: cited.length, share: share(within, cited.length) },
     extremeTicks: median(a.map(x => x.extremeTicks)), extremeR: median(a.map(x => x.extremeR)),
     extremeBefore: a.filter(x => x.extremeWhen === 'before').length,
+    adverseR: median(a.map(x => x.adverseR)),
     secondsFromEpisode: median(touched.map(x => x.secondsFromEpisode)),
     secondsFromTouch: median(touched.map(x => x.secondsFromTouch)),
     secondsFromLastTouch: median(touched.map(x => x.secondsFromLastTouch)),
@@ -253,7 +255,7 @@ function reportLines(t) {
   return [
     `Entry accuracy: ${t.entries} filled entr${t.entries === 1 ? 'y' : 'ies'}, ${t.cited} citing a priced level, ${t.touched} after a touch (bars of ${t.resolutionSeconds.join('/') || '-'} s)`,
     `  from the level: median ${fmt(t.levelTicks)} ticks (|${fmt(t.levelTicksAbs)}|), ${fmt(t.levelR, 'R')}; within ${t.withinTicks.ticks} ticks ${t.withinTicks.n} of ${t.withinTicks.of} (${pct(t.withinTicks.share)})`,
-    `  from the reaction's extreme: median ${fmt(t.extremeTicks)} ticks, ${fmt(t.extremeR, 'R')} (${t.extremeBefore} printed before the fill's bar); from the touch episode's start: median ${fmt(t.secondsFromEpisode)} s (the session's first touch ${fmt(t.secondsFromTouch)} s, the latest ${fmt(t.secondsFromLastTouch)} s)`,
+    `  from the reaction's extreme by the fill: median ${fmt(t.extremeTicks)} ticks, ${fmt(t.extremeR, 'R')} (${t.extremeBefore} printed before the fill's bar); against it after the fill ${fmt(t.adverseR, 'R')}; from the touch episode's start: median ${fmt(t.secondsFromEpisode)} s (the session's first touch ${fmt(t.secondsFromTouch)} s, the latest ${fmt(t.secondsFromLastTouch)} s)`,
     `  R left: median ${fmt(t.leftR.median, 'R')} as managed, ${t.leftR.atLeast} of ${t.leftR.n} (${pct(t.leftR.share)}) >= ${t.leftR.mark}R; to the stop ${fmt(t.leftToStopR.median, 'R')}, ${t.leftToStopR.atLeast} of ${t.leftToStopR.n} (${pct(t.leftToStopR.share)}) >= ${t.leftToStopR.mark}R`,
     `  LATE (> ${L.ticks} ticks past the level, or > ${L.seconds} s after the touch episode's start): ${L.n} of ${L.of} (${pct(L.share)})${Object.keys(L.why).length ? `: ${list(L.why)}` : ''}`,
     `  CROWDED (< ${C.roomR}R to the plan's first level in the way, at entry): ${C.n} of ${C.of} (${pct(C.share)}), median room ${fmt(C.median, 'R')}${Object.keys(C.byLevel).length ? `: ${list(C.byLevel)}` : ''}`,
