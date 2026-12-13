@@ -179,7 +179,7 @@ test('entry accuracy: summarize gives medians, the share within N ticks, the sha
     e(20, 900, 2, 2, true, ['past-level', 'after-touch'], 0.2, 'session POC'), e(null, null, 0.2, 0.1, null, [], 1, null), e(null, null, null, null, null, [], null, null),
   ];
   const s = EA.summarize(list, PARAMS);
-  assert.deepStrictEqual([s.entries, s.cited, s.touched, s.resolutionSeconds], [5, 3, 3, [60]]);
+  assert.deepStrictEqual([s.entries, s.cited, s.touched, s.resolutionSeconds], [5, 3, 3, { 60: 5 }]);
   assert.deepStrictEqual([s.levelTicks, s.levelTicksAbs, s.secondsFromEpisode, s.secondsFromTouch, s.secondsFromLastTouch, s.extremeR, s.adverseR], [6, 6, 240, 480, 0, 0.5, 0.3]);
   assert.deepStrictEqual(s.withinTicks, { ticks: 8, n: 2, of: 3, share: 0.67 });
   assert.deepStrictEqual(s.leftR, { mark: 2, median: 1.5, n: 4, atLeast: 2, share: 0.5 });
@@ -187,7 +187,7 @@ test('entry accuracy: summarize gives medians, the share within N ticks, the sha
   assert.deepStrictEqual(s.late, { ticks: 8, seconds: 180, awayTicks: 16, n: 2, of: 3, share: 0.67, why: { 'after-touch': 2, 'past-level': 1 } });
   assert.deepStrictEqual(s.crowded, { roomR: 2, median: 0.75, n: 3, of: 4, share: 0.75, byLevel: { 'session POC': 2, unnamed: 1 } });
   const lines = EA.reportLines(s);
-  assert.match(lines[0], /^Entry accuracy: 5 filled entries, 3 citing a priced level, 3 after a touch \(bars of 60 s\)$/);
+  assert.match(lines[0], /^Entry accuracy: 5 filled entries, 3 citing a priced level, 3 after a touch \(bars of 60 s 5\)$/);
   assert.ok(lines.includes('  LATE (> 8 ticks past the level, or > 180 s after the touch episode\'s start): 2 of 3 (67%): after-touch 2, past-level 1'), lines.join('\n'));
   assert.ok(lines.includes('  CROWDED (< 2R to the plan\'s first level in the way, at entry): 3 of 4 (75%), median room 0.75R: session POC 2, unnamed 1'), lines.join('\n'));
   assert.deepStrictEqual(EA.reportLines(EA.summarize([], PARAMS)), []);
@@ -334,4 +334,37 @@ test('entry accuracy (A-N6): a mid-minute fill\'s own bar counts for the touch a
   const r2 = record([at('location', 'at', { value: 21493, matched: 21493 })]);
   const t = EA.entryAccuracy({ side: 'long', fill: 21492, fillMs: T0 + MIN + 20000, riskPts: 10, tick: 0.25, record: r2, bars: b, stepMs: MIN, sessionStartMs: T0, params: tunedP });
   assert.deepStrictEqual([t.touchAt, t.secondsFromEpisode], [b[1].t, 0]);
+});
+
+test('entry accuracy (A-N3): the one-minute bars serve an entry only when they cover its whole span, else its base bars; resolution per entry', () => {
+  // 3m base bars over the session's first hour; the long fills at 21490 at 10:10:00 (the 3m 10:07 bar's close).
+  const MIN3 = 3 * MIN;
+  const base = Array.from({ length: 20 }, (_, i) => ({ t: new Date(T0 + i * MIN3).toISOString(), o: 21500, h: 21505, l: 21495, c: 21500 }));
+  base[1] = { ...base[1], l: 21489 }; // touched the 21490 level in the 09:33 bar
+  const one = Array.from({ length: 60 }, (_, i) => ({ t: new Date(T0 + i * MIN).toISOString(), o: 21500, h: 21505, l: 21495, c: 21500 }));
+  one[4] = { ...one[4], l: 21489 }; // the 09:34 minute
+  const args = { side: 'long', fill: 21490, fillMs: T0 + 40 * MIN, riskPts: 10, tick: 0.25, record: recAt, sessionStartMs: T0, sessionEndMs: T0 + 60 * MIN, params: tunedP };
+  const full = EA.entryAccuracyOn([{ bars: one, stepMs: MIN }, { bars: base, stepMs: MIN3 }], args);
+  assert.deepStrictEqual([full.resolutionSeconds, full.touchAt], [60, one[4].t]);
+  assert.deepStrictEqual(full, EA.entryAccuracy({ ...args, bars: one, stepMs: MIN }));
+  // A gap in the one-minute bars that ends 30 minutes before the fill (none from 09:30 to 09:40): the episode search from
+  // the session's start isn't covered, so the base bars serve this entry.
+  const gap = one.filter(b => Date.parse(b.t) >= T0 + 10 * MIN);
+  const g = EA.entryAccuracyOn([{ bars: gap, stepMs: MIN }, { bars: base, stepMs: MIN3 }], args);
+  assert.deepStrictEqual([g.resolutionSeconds, g.touchAt], [180, base[1].t]);
+  // Short after the fill (the room to the stop runs to the session's end at 10:30; the bars stop at 10:20): base bars too.
+  const short = one.filter(b => Date.parse(b.t) < T0 + 50 * MIN);
+  assert.strictEqual(EA.entryAccuracyOn([{ bars: short, stepMs: MIN }, { bars: base, stepMs: MIN3 }], args).resolutionSeconds, 180);
+  // One missing minute inside the span: base bars.
+  const hole = one.filter((_, i) => i !== 20);
+  assert.strictEqual(EA.entryAccuracyOn([{ bars: hole, stepMs: MIN }, { bars: base, stepMs: MIN3 }], args).resolutionSeconds, 180);
+  // The span ends at the bar that takes the stop: bars missing after it don't matter.
+  const stopped = one.slice(0, 46).map((b, i) => (i === 45 ? { ...b, l: 21479 } : b));
+  const s = EA.entryAccuracyOn([{ bars: stopped, stepMs: MIN }, { bars: base, stepMs: MIN3 }], args);
+  assert.deepStrictEqual([s.resolutionSeconds, s.leftToStopR], [60, 1.5]);
+  // No one-minute bars at all: the base bars (the last series serves whatever it covers).
+  assert.strictEqual(EA.entryAccuracyOn([{ bars: [], stepMs: MIN }, { bars: base, stepMs: MIN3 }], args).resolutionSeconds, 180);
+  // The run's totals count the entries per resolution.
+  assert.deepStrictEqual(EA.summarize([full, g, s]).resolutionSeconds, { 60: 2, 180: 1 });
+  assert.match(EA.reportLines(EA.summarize([full, g, s]))[0], /\(bars of 60 s 2, 180 s 1\)$/);
 });

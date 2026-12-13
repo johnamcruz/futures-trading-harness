@@ -42,11 +42,12 @@
  *   legsOf(bars, { session, minMoveAtr })    [{ day, side, start, end, from, to, points, pct, scale }] (pure; session:
  *                                            a runner session spec, '09:30-12:00@America/New_York'; bars sorted, base tf)
  *   classifyCycle(cycle, { side, records, gate })   { bar, planned, side, step, by, code, message, reads, role }
- *   captureReport({ runDir, home, days, manifest, legs, context, accuracyBars, accuracyMinutes })   the trend-capture document
- *                                            (see writeCapture); legs: given ones (the census's, for a stepped-windows run)
- *                                            instead of the detector's; accuracyBars: finer bars (accuracyMinutes each, on the
- *                                            run's prices) for the entry accuracy's touch and extreme, else the run's served
- *                                            one-minute bars when its archive holds them, else its served base bars
+ *   captureReport({ runDir, home, days, manifest, legs, context })   the trend-capture document (see writeCapture); legs:
+ *                                            given ones (the census's, for a stepped-windows run) instead of the detector's.
+ *                                            The entry accuracy reads each entry's contract's one-minute bars fetched after
+ *                                            the run (accuracy-bars.js, the run's folder) where they cover it, else the run's
+ *                                            served base bars
+ *   entryFills({ runDir, home, days })        { session, fills: [{ contractId, fillMs }] }: the run's filled entries
  *   cyclesOf(home)                            the run home's trade and manage cycle logs (the trend facts read them too)
  *   servedBars(runDir, minutes)               the run's served bars of that timeframe (its bars archive), by time
  *   writeCapture(runDir, doc), readCapture(runDir)   trend-capture.json in the run's folder
@@ -65,6 +66,7 @@ const TR = require('./trend-ride');
 const ES = require('./exit-scorecard');
 const TB = require('./trade-basis');
 const EA = require('./entry-accuracy');
+const { MINUTE } = require('../backtest/data'); // ms in a minute: the fetched bars' step
 
 const TUN = require('../tunables').replay().trendCapture; // config/replay.json
 const DETECTOR = 'zigzag-session-tr-v1';
@@ -241,10 +243,34 @@ const stageOf = c => STAGE.indexOf(c.code === 'outside-session' ? 'outside-sessi
  * The trend-capture document for a run (see the header): { v, runId, treeDigest, barsDigest, detector, legs, totals,
  * noLegDays }. runDir: the run's folder (its served bars, autotrader.json, day records); home: the run home.
  */
-function captureReport({ runDir, home = path.resolve(runDir, '..', '..'), days = {}, manifest = {}, legs: given = null, context = [], accuracyBars = null, accuracyMinutes = null }) {
+/** The run's session spec (its runner config's sessions, else the defaults) and timeframe. */
+function runSessions(runDir) {
   const cfg = readJson(path.join(runDir, 'autotrader.json')) || {};
-  const minutes = Number(cfg.timeframe) || null;
-  const session = (Array.isArray(cfg.sessions) && cfg.sessions.length ? cfg.sessions : SESSION_DEFAULTS.sessions).join(',');
+  return { minutes: Number(cfg.timeframe) || null, session: (Array.isArray(cfg.sessions) && cfg.sessions.length ? cfg.sessions : SESSION_DEFAULTS.sessions).join(',') };
+}
+
+/** The entries placed (the runner's entry records) and their fills (the day records' round trips): the lookups both readers share. */
+function entryFillsOf(home, days) {
+  const orders = readJson(path.join(home, 'entry-orders.json')) || [];
+  const fills = Object.values(isObj(days) ? days : {}).flat().flatMap(r => (isObj(r) && Array.isArray(r.trades) ? r.trades : []));
+  const filled = id => fills.find(f => f.orderId === id && f.profitAndLoss === null);
+  const tripOf = f => (f ? fills.find(x => x.roundTripId === f.roundTripId && isObj(x.roundTrip)) : null);
+  // An entry's fill time: its round trip's entry, else its opening fill's.
+  const filledAt = o => { const f = filled(o.orderId); if (!f) return NaN; const t = tripOf(f); const ms = t ? Date.parse(t.roundTrip.entryTime) : NaN; return Number.isFinite(ms) ? ms : Date.parse(f.creationTimestamp); };
+  // Its contract: the entry record's, else its round trip's, else its fill's.
+  const contractOf = o => { const f = filled(o.orderId); const t = tripOf(f); return o.contractId || (t && t.roundTrip.contractId) || (f && f.contractId) || null; };
+  return { orders, filled, tripOf, filledAt, contractOf };
+}
+
+/** The run's filled entries' contracts and fill times, and its session spec (accuracy-bars.js fetches their windows). */
+function entryFills({ runDir, home = path.resolve(runDir, '..', '..'), days = {} }) {
+  const { orders, filled, filledAt, contractOf } = entryFillsOf(home, days);
+  const fills = (Array.isArray(orders) ? orders : []).filter(o => isObj(o) && isObj(o.composed) && filled(o.orderId)).map(o => ({ contractId: contractOf(o), fillMs: filledAt(o) }));
+  return { session: runSessions(runDir).session, fills };
+}
+
+function captureReport({ runDir, home = path.resolve(runDir, '..', '..'), days = {}, manifest = {}, legs: given = null, context = [] }) {
+  const { minutes, session } = runSessions(runDir);
   const bars = minutes ? servedBars(runDir, minutes) : [];
   const stepMs = (minutes || 0) * 60000;
   // Given legs (the training loop's stepped windows: the census's legs, found on the whole session's bars, which a
@@ -257,12 +283,7 @@ function captureReport({ runDir, home = path.resolve(runDir, '..', '..'), days =
   const cycles = cyclesOf(home).filter(c => c.action === 'trade' || c.action === 'manage');
   const byBar = new Map(cycles.map(c => [Date.parse(c.timing.barClose), c]));
   // The entries placed (the runner's entry records) and their fills (the day records' round trips).
-  const orders = readJson(path.join(home, 'entry-orders.json')) || [];
-  const fills = Object.values(days).flat().flatMap(r => (Array.isArray(r.trades) ? r.trades : []));
-  const filled = id => fills.find(f => f.orderId === id && f.profitAndLoss === null);
-  const tripOf = f => (f ? fills.find(x => x.roundTripId === f.roundTripId && isObj(x.roundTrip)) : null);
-  // An entry's fill time: its round trip's entry, else its opening fill's.
-  const filledAt = o => { const f = filled(o.orderId); if (!f) return NaN; const t = tripOf(f); const ms = t ? Date.parse(t.roundTrip.entryTime) : NaN; return Number.isFinite(ms) ? ms : Date.parse(f.creationTimestamp); };
+  const { orders, filled, tripOf, filledAt, contractOf } = entryFillsOf(home, days);
   // A trade's round trip on the stop it held (trade-basis.js: the runner's move to the plan's stop after the fill).
   const moves = TB.readPlanStops(home);
   const heldOf = (o, t) => {
@@ -338,18 +359,16 @@ function captureReport({ runDir, home = path.resolve(runDir, '..', '..'), days =
     byStep[s].missedR = round2(byStep[s].missedR + (l.availableR || 0));
   }
   // Each filled entry's accuracy (entry-accuracy.js): its fill against the level its plan cited, the reaction's extreme and
-  // the first touch, the R left after it, LATE or not; on the finer bars when given (accuracyBars: aligned to the run's
-  // prices), else the served base bars.
-  // The finest bars at hand: the given ones, else the run's served one-minute bars when it archived them, else its base bars.
-  const served1 = minutes && minutes > 1 ? servedBars(runDir, 1) : [];
-  const oneMinuteMs = stepMs / minutes;
-  const fine = Array.isArray(accuracyBars) && accuracyBars.length && num(accuracyMinutes) > 0 ? { bars: accuracyBars, stepMs: accuracyMinutes * 60000 }
-    : served1.length ? { bars: served1, stepMs: oneMinuteMs } : { bars, stepMs };
+  // the first touch, the R left after it, LATE or not; on its contract's one-minute bars fetched after the run
+  // (accuracy-bars.js) where they cover the entry's span, else on the run's served base bars.
+  const oneMinute = require('./accuracy-bars').readAccuracyBars(runDir).bars;
   const bounds = EA.sessionBounds(session);
   const accuracyOf = (o, t, h) => {
     const f = filled(o.orderId);
     const ms = filledAt(o);
-    if (!f || !Number.isFinite(ms) || !fine.stepMs) return null;
+    if (!f || !Number.isFinite(ms) || !stepMs) return null;
+    const cid = contractOf(o);
+    const fine = cid && Array.isArray(oneMinute[cid]) ? oneMinute[cid] : [];
     const rt = t ? t.roundTrip : null;
     const fillPx = rt ? num(rt.averageEntryPrice) ?? num(rt.entryPrice) ?? num(Number(f.price)) : num(Number(f.price));
     const rec = records.get(o.composed.record) || null;
@@ -358,7 +377,7 @@ function captureReport({ runDir, home = path.resolve(runDir, '..', '..'), days =
     let tick = num(plan.tick);
     if (tick === null) { try { tick = require('../trading/contracts').tickOf(o.contractId || (rt && rt.contractId)); } catch (_err) { /* unknown: no ticks */ } }
     const b = bounds(ms);
-    return EA.entryAccuracy({ side: o.composed.side, fill: fillPx, fillMs: ms, riskPts: h && num(h.risk) > 0 ? h.risk : planRisk, tick, record: rec, bars: fine.bars, stepMs: fine.stepMs, sessionStartMs: b.start, sessionEndMs: b.end, mfeR: h ? h.mfeR : null, maeR: h ? h.maeR : null });
+    return EA.entryAccuracyOn([{ bars: fine, stepMs: MINUTE }, { bars, stepMs }], { side: o.composed.side, fill: fillPx, fillMs: ms, riskPts: h && num(h.risk) > 0 ? h.risk : planRisk, tick, record: rec, sessionStartMs: b.start, sessionEndMs: b.end, mfeR: h ? h.mfeR : null, maeR: h ? h.maeR : null });
   };
   // The day's other known legs (a windowed run's undrawn census legs): they classify entries only, never a leg here.
   const kindLegs = (Array.isArray(context) ? context : []).filter(g => isObj(g) && g.start && g.end && g.side).map(g => ({ id: g.id || `${g.day}|${g.side}|${g.start}`, side: g.side, start: g.start, end: g.end }));
@@ -413,4 +432,4 @@ function reportLines(doc) {
   return lines;
 }
 
-module.exports = { FLOW_STEPS, DETECTOR, FILE, legsOf, classifyCycle, cyclesOf, servedBars, captureReport, writeCapture, readCapture, reportLines };
+module.exports = { FLOW_STEPS, DETECTOR, FILE, legsOf, classifyCycle, cyclesOf, servedBars, entryFills, captureReport, writeCapture, readCapture, reportLines };

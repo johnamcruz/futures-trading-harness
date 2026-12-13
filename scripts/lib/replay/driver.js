@@ -208,6 +208,10 @@ function defaultDeps(run, root) {
         return Math.min(openLow, tripLow);
       });
     },
+    // After the run: the one-minute bars of each session with an entry (replay/accuracy-bars.js), in the run's folder.
+    async accuracyBars(env, log) {
+      return require('./accuracy-bars').fetchForRun({ runDir: run.paths.runDir, home: run.paths.runHome, using: fn => withAdapter({ root, env }, fn), log });
+    },
     async trades(env, account, since, until) {
       // The run home's broker specs (env carries the run's FTH_HOME and FTH_BROKER).
       return withAdapter({ root, env }, a => fillsBetween(a, account, since, until, { entries: entryOrders(run.paths.runHome), specOf: liveSpecs(env) }));
@@ -635,6 +639,11 @@ async function replayLoop({ run, baseEnv = process.env, root, deps = defaultDeps
   }
   if (run.accountStates) endEpisode(run, accountNamed(root || run.root, run.accountStates.account, startEnv));
   if (run.combine) await combineRun.finishCombine(run, replayEnv(baseEnv, run, { at: new Date(latency.runAt(points[points.length - 1], clockMs)) }), deps, { ...combineCtx, at: new Date(latency.runAt(points[points.length - 1], clockMs)) });
+  // Every step ran: the entry accuracy's one-minute bars, read from the broker after the run (outside any charged clock),
+  // by the same code a live session's report uses (accuracy-bars.js). A failure is logged; the run is done regardless.
+  if (deps.accuracyBars && points.length) {
+    try { await deps.accuracyBars(replayEnv(baseEnv, run, { at: new Date(latency.runAt(points[points.length - 1], clockMs)) }), log); } catch (err) { log(`entry accuracy's one-minute bars not fetched (${err.message}); its entries read the run's own bars`); }
+  }
   return finished(paths, manifest, cycles, points);
 }
 

@@ -188,8 +188,8 @@ function episodeStart(bars, { level, fromMs, toMs, tolerance = 0, away }) {
   return ep ? { at: ep.t, ms: barMs(ep) } : null;
 }
 
-/** The measures of one filled entry (see the header). Pure. */
-function entryAccuracy({ side, fill, fillMs, riskPts, tick, record = null, bars = [], stepMs, sessionStartMs = null, sessionEndMs = null, mfeR = null, maeR = null, params = PARAMS }) {
+/** The measures of one filled entry on one series of bars, and the span they read ({ from, to }, ms). Pure. */
+function measure({ side, fill, fillMs, riskPts, tick, record = null, bars = [], stepMs, sessionStartMs = null, sessionEndMs = null, mfeR = null, maeR = null, params = PARAMS }) {
   const s = sign(side);
   const risk = num(riskPts) > 0 ? riskPts : null;
   const tk = num(tick) > 0 ? tick : null;
@@ -236,6 +236,7 @@ function entryAccuracy({ side, fill, fillMs, riskPts, tick, record = null, bars 
   // mid-bar fill; for a boundary stamp, the bar ending at it, the minute a resting fill stamped at its close filled in)
   // reaching the stop leaves no room, whatever came after.
   let leftToStopR = null;
+  let spanTo = fillMs; // the span read: to the fill, and through the room to the stop's walk
   if (risk !== null && num(fill) !== null) {
     const stop = fill - s * risk;
     const reaches = b => (s > 0 ? b.l <= stop : b.h >= stop);
@@ -244,8 +245,9 @@ function entryAccuracy({ side, fill, fillMs, riskPts, tick, record = null, bars 
     let best = null;
     if (own.some(reaches)) best = 0;
     else {
+      spanTo = end;
       for (const b of all.filter(x => barMs(x) >= fillMs && barMs(x) < end)) {
-        if (reaches(b)) { best = best === null ? 0 : best; break; }
+        if (reaches(b)) { best = best === null ? 0 : best; spanTo = barMs(b) + stepMs; break; }
         best = Math.max(best === null ? 0 : best, s > 0 ? b.h - fill : fill - b.l);
       }
     }
@@ -260,7 +262,7 @@ function entryAccuracy({ side, fill, fillMs, riskPts, tick, record = null, bars 
   if (past !== null && tk !== null && past / tk > L.ticks) why.push('past-level');
   if (secondsFromEpisode !== null && secondsFromEpisode > L.seconds) why.push('after-touch');
   const measured = (past !== null && tk !== null) || secondsFromEpisode !== null;
-  return {
+  const out = {
     level: level ? { price: level.price, source: level.source } : null,
     levelTicks: ticks(past), levelR: inR(past),
     touchAt: touch ? touch.at : null, episodeAt: episode ? episode.at : null,
@@ -273,6 +275,38 @@ function entryAccuracy({ side, fill, fillMs, riskPts, tick, record = null, bars 
     late: measured ? why.length > 0 : null, lateWhy: why,
     crowded: roomR === null ? null : roomR < params.crowded.roomR,
   };
+  // From where the touch episode is searched (the session's start, else the plan's bar) to the fill and through the walk.
+  const span = { from: num(sessionStartMs) !== null ? sessionStartMs : Math.min(planBarMs, fillMs), to: Number.isFinite(spanTo) ? Math.max(spanTo, fillMs) : fillMs };
+  return { out, span };
+}
+
+/** The measures of one filled entry (see the header) on one series of bars. Pure. */
+function entryAccuracy(args) {
+  return measure(args).out;
+}
+
+/** Whether `bars` hold every bar of `stepMs` opening in [fromMs, toMs) (fromMs on the grid's own bar): no gap. Pure. */
+function covers(bars, stepMs, fromMs, toMs) {
+  if (!(stepMs > 0) || !Number.isFinite(fromMs) || !Number.isFinite(toMs)) return false;
+  const have = new Set(sorted(bars).map(barMs));
+  for (let t = fromMs - (((fromMs % stepMs) + stepMs) % stepMs); t < toMs; t += stepMs) if (!have.has(t)) return false;
+  return true;
+}
+
+/**
+ * The measures of one filled entry on the finest series that covers its whole span (covers: from the session's start,
+ * where the touch episode is searched, to the fill and through the room to the stop's walk), each series { bars, stepMs },
+ * finest first; none covering: the last (the run's base bars). The entry's resolutionSeconds says which served. Pure.
+ */
+function entryAccuracyOn(series, args) {
+  const list = (Array.isArray(series) ? series : []).filter(x => isObj(x) && x.stepMs > 0);
+  if (!list.length) return null;
+  for (const x of list.slice(0, -1)) {
+    const m = measure({ ...args, bars: x.bars, stepMs: x.stepMs });
+    if (covers(x.bars, x.stepMs, m.span.from, m.span.to)) return m.out;
+  }
+  const last = list[list.length - 1];
+  return entryAccuracy({ ...args, bars: last.bars, stepMs: last.stepMs });
 }
 
 const median = xs => {
@@ -296,7 +330,8 @@ function summarize(list, params = PARAMS) {
   const crowded = roomed.filter(x => x.crowded);
   return {
     entries: a.length, cited: cited.length, touched: touched.length,
-    resolutionSeconds: [...new Set(a.map(x => x.resolutionSeconds).filter(x => num(x) !== null))].sort((p, q) => p - q),
+    // The entries per resolution (entryAccuracyOn: the one-minute bars where they cover the entry, else the base bars).
+    resolutionSeconds: Object.fromEntries(Object.entries(tally(a.map(x => x.resolutionSeconds).filter(x => num(x) !== null))).sort((p, q) => Number(p[0]) - Number(q[0]))),
     levelTicks: median(cited.map(x => x.levelTicks)), levelTicksAbs: median(cited.map(x => Math.abs(x.levelTicks))), levelR: median(cited.map(x => x.levelR)),
     withinTicks: { ticks: params.withinTicks, n: within, of: cited.length, share: share(within, cited.length) },
     extremeTicks: median(a.map(x => x.extremeTicks)), extremeR: median(a.map(x => x.extremeR)),
@@ -322,7 +357,7 @@ function reportLines(t) {
   const L = t.late;
   const C = t.crowded;
   return [
-    `Entry accuracy: ${t.entries} filled entr${t.entries === 1 ? 'y' : 'ies'}, ${t.cited} citing a priced level, ${t.touched} after a touch (bars of ${t.resolutionSeconds.join('/') || '-'} s)`,
+    `Entry accuracy: ${t.entries} filled entr${t.entries === 1 ? 'y' : 'ies'}, ${t.cited} citing a priced level, ${t.touched} after a touch (bars of ${Object.entries(t.resolutionSeconds || {}).map(([k, n]) => `${k} s ${n}`).join(', ') || '-'})`,
     `  from the level: median ${fmt(t.levelTicks)} ticks (|${fmt(t.levelTicksAbs)}|), ${fmt(t.levelR, 'R')}; within ${t.withinTicks.ticks} ticks ${t.withinTicks.n} of ${t.withinTicks.of} (${pct(t.withinTicks.share)})`,
     `  from the reaction's extreme by the fill: median ${fmt(t.extremeTicks)} ticks, ${fmt(t.extremeR, 'R')} (${t.extremeBefore} printed before the fill's bar); against it after the fill ${fmt(t.adverseR, 'R')}; from the touch episode's start: median ${fmt(t.secondsFromEpisode)} s (the session's first touch ${fmt(t.secondsFromTouch)} s, the latest ${fmt(t.secondsFromLastTouch)} s)`,
     `  R left: median ${fmt(t.leftR.median, 'R')} as managed, ${t.leftR.atLeast} of ${t.leftR.n} (${pct(t.leftR.share)}) >= ${t.leftR.mark}R; to the stop ${fmt(t.leftToStopR.median, 'R')}, ${t.leftToStopR.atLeast} of ${t.leftToStopR.n} (${pct(t.leftToStopR.share)}) >= ${t.leftToStopR.mark}R`,
@@ -331,4 +366,4 @@ function reportLines(t) {
   ];
 }
 
-module.exports = { PARAMS, sessionBounds, citedLevel, firstTouch, episodeStart, entryAccuracy, summarize, reportLines };
+module.exports = { PARAMS, sessionBounds, citedLevel, firstTouch, episodeStart, entryAccuracy, covers, entryAccuracyOn, summarize, reportLines };

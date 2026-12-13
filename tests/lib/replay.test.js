@@ -1623,3 +1623,28 @@ test('runner wiring: the server\'s own words for its bar fields are read once at
   assert.strictEqual((await viaOpen(async () => ({}))).barFieldDocs, null);
   assert.strictEqual((await viaOpen(async () => { throw new Error('down'); })).barFieldDocs, null, 'a failing call costs nothing: the run opens, no words');
 });
+
+test('driver: the run done, the entry accuracy\'s one-minute bars are fetched once, after every step (outside the charged clock); a failure never fails the run', async () => {
+  const w = userWorld({ end: '2026-10-07T19:53:00Z', start: '2026-10-07T19:40:00Z' });
+  seedRunHome(w.run, { root: ROOT, userEnv: w.env });
+  const calls = [];
+  const deps = {
+    serverCheck: async () => null,
+    async step(point) {
+      calls.push(`step@${point.t.toISOString().slice(11, 19)}`);
+      if (point.kind === 'eod') fs.writeFileSync(path.join(w.run.paths.runHome, 'autotrader-state.json'), JSON.stringify({ day: point.day, eodDone: true }));
+      return { code: 0, output: `REPLAY STEP ${JSON.stringify({ asked: point.kind, ran: [] })}\n` };
+    },
+    async trades() { return []; },
+    async accuracyBars(env) { calls.push(`accuracy@${env.FTH_REPLAY_NOW.slice(11, 19)}`); throw new Error('broker down'); },
+  };
+  // Stopped early (max cycles): not done, nothing fetched.
+  assert.strictEqual((await runReplay({ run: w.run, baseEnv: w.env, root: ROOT, deps, maxCycles: 1 })).done, false);
+  assert.ok(!calls.some(c => c.startsWith('accuracy')));
+  const r = await runReplay({ run: w.run, baseEnv: w.env, root: ROOT, deps });
+  assert.strictEqual(r.done, true, 'a failed fetch never fails the run');
+  assert.deepStrictEqual(calls.filter(c => c.startsWith('accuracy')), ['accuracy@19:50:00'], 'once, at the last step\'s time');
+  assert.strictEqual(calls.at(-1), 'accuracy@19:50:00', 'after every step');
+  // The driver's own dependency reads through the adapter (accuracy-bars.js fetchForRun).
+  assert.strictEqual(typeof require('../../scripts/lib/replay/driver').defaultDeps(w.run, ROOT).accuracyBars, 'function');
+});
