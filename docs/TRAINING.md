@@ -1333,8 +1333,8 @@ carries `accuracy`; `totals.accuracy` sums them for the run.
   `crowded.roomR` of room to the plan's first level in the way, as known
   at entry.
 
-The flags' thresholds are pinned exactly in `config/replay.json`
-`entryAccuracy`. The replay report prints an "Entry accuracy" block with
+The flags' thresholds and the touch tolerance (`touchTicks`) are pinned
+exactly in `config/replay.json` `entryAccuracy`. The replay report prints an "Entry accuracy" block with
 the medians, the share within `withinTicks` of the level, the share with
 2R left, LATE by reason, and CROWDED by the level in the way. The replay
 broker stamps its fills to the minute, so nothing here is finer than a

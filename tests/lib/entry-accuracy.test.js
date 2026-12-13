@@ -25,6 +25,16 @@ test('entry accuracy: the frozen config is the module\'s PARAMS', () => {
   assert.ok(Object.isFrozen(EA.PARAMS.late));
 });
 
+test('entry accuracy: the touch tolerance is pinned exactly like the LATE thresholds (a wider touch is refused on load)', () => {
+  const T = require('../../scripts/lib/tunables');
+  const C = require('../../scripts/lib/config-files');
+  assert.strictEqual(T.SPECS.replay.tightenOnly['entryAccuracy.touchTicks'], 'exact');
+  assert.strictEqual(T.PINS.replay['entryAccuracy.touchTicks'], 0);
+  const cfg = JSON.parse(JSON.stringify(require('../../config/replay.json')));
+  cfg.entryAccuracy.touchTicks = 1;
+  assert.strictEqual(C.loosened(T.SPECS.replay, T.PINS.replay, cfg).length, 1);
+});
+
 test('entry accuracy: citedLevel takes the location "at" price first, then a setup level read, never the stop or the level in the way', () => {
   const at1 = at('location', 'at', { form: 'at day low', value: 21490.5 });
   const rel = at('setup', 'relation', { form: '15m rejected 15m swing low 21480 up', value: 'rejected up' });
