@@ -1310,8 +1310,11 @@ docs/EXPERT-READS.md step 1). Each filled entry in `trend-capture.json`
 carries `accuracy`; `totals.accuracy` sums them for the run.
 
 - **Distance from the level.** The fill's distance from the level its
-  plan cited: the compose record's location `at` read, else a setup level
-  read naming a price. A plan that cites no priced level has none.
+  plan cited, from structured fields only: the compose record's location
+  `at` read's checked price, else a setup level read whose level name ends
+  in its price. A number in free text ("200 EMA", a why) is never one, and
+  a name with two prices cites none. A plan that cites no priced level has
+  none.
 - **Distance from the extreme.** The fill's distance from the reaction's
   extreme. Distances are in ticks and in R; positive means past the
   reference in the trade's direction.

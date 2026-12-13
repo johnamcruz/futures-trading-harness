@@ -242,3 +242,20 @@ test('entry accuracy: the lag is timed from the touch bar\'s close (a lower boun
   const l = EA.entryAccuracy({ side: 'long', fill: 21491, fillMs: T0 + 13 * MIN + 1000, riskPts: 10, tick: 0.25, record: recAt, bars: b3, stepMs: MIN3, sessionStartMs: T0, params: tunedP });
   assert.deepStrictEqual([l.secondsFromEpisode, l.lateWhy], [601, ['after-touch']]);
 });
+
+test('entry accuracy: citedLevel cites only a structured level: the at read\'s price or a level read\'s priced name, never a free-text number', () => {
+  // "200 ema": a moving average's length, never a price.
+  assert.strictEqual(EA.citedLevel(record([at('setup', 'relation', { form: '15m rejected 200 ema up', value: 'rejected up' })])), null);
+  assert.strictEqual(EA.citedLevel(record([at('location', 'boxAt', { form: '3m box at 200 ema', value: null })])), null);
+  // A form naming two prices cites none (late stays null), even with a later read naming one.
+  const two = at('setup', 'relation', { form: '15m rejected 15m swing low 21480 21490 up', value: 'rejected up' });
+  const one = at('location', 'swept', { form: 'swept prior day low 21470', value: 'prior day low' });
+  assert.strictEqual(EA.citedLevel(record([two, one])), null);
+  const fill = { side: 'long', fill: 21495, fillMs: T0 + MIN + 5000, riskPts: 10, tick: 0.25, bars: bars([[21485, 21495], [21490, 21500]]), stepMs: MIN, sessionStartMs: T0, params: tunedP };
+  assert.deepStrictEqual([EA.entryAccuracy({ ...fill, record: record([two]) }).late, EA.entryAccuracy({ ...fill, record: record([two]) }).level], [null, null]);
+  // A number in free text (the why, a momentum value) is never a level; a level name's one price is.
+  assert.strictEqual(EA.citedLevel(record([{ ...at('setup', 'relation', { form: '15m rejected vwap rth up', value: 'rejected up' }), why: 'held 21480 twice' }])), null);
+  assert.deepStrictEqual(EA.citedLevel(record([one])), { price: 21470, source: 'location:swept:form' });
+  // A price in the middle of a name is not the level's price ("1h 200 ema high").
+  assert.strictEqual(EA.citedLevel(record([at('setup', 'absorption', { form: '15m absorption at 1h 200 ema high up', value: 'up' })])), null);
+});

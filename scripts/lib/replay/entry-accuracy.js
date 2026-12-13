@@ -11,10 +11,12 @@
  * (a long filled above, a short below: paid up, chased), negative is better than it. In ticks (the plan's tick) and in R
  * (the stop the trade held: trade-basis.js, else the plan's).
  *
- *   level            the level the plan cited (citedLevel): the compose record's location `at` read with a numeric value
- *                    first, else a setup or location read naming a price (its value, its form, or for a candle relation
- *                    its fact when that names exactly one price). Never the stop or a level in the way. An entry whose
- *                    plan cites no priced level (a momentum or market setup) has none: counted apart, never guessed.
+ *   level            the level the plan cited (citedLevel), from structured fields only: the compose record's location
+ *                    `at` read's checked price first, else a setup (then location) read's level whose name ends in its
+ *                    price ("15m swing low 21480"), else a candle relation's gap edge priced in its check's fact. Never a
+ *                    number in free text (a why, "200 ema"), the stop or a level in the way; a level name with two prices
+ *                    cites none. An entry whose plan cites no priced level (a momentum or market setup) has none: counted
+ *                    apart, never guessed (late null).
  *   seen             the bars the fill had seen: those that closed at or before the fill, and the bar holding it only when
  *                    the fill is strictly inside it. The replay stamps a resting fill at its one-minute bar's close and a
  *                    market fill at a bar's open, both on a boundary: the bar that opens at the fill is after it, never read
@@ -67,6 +69,7 @@
  */
 
 const TUN = require('../tunables').replay().entryAccuracy; // config/replay.json
+const { parseRead } = require('../trading/composed-reads');
 const { parseWindows, inWindow } = require('../trading/clock');
 
 const PARAMS = TUN;
@@ -74,20 +77,44 @@ const isObj = x => Boolean(x) && typeof x === 'object' && !Array.isArray(x);
 const num = x => (typeof x === 'number' && Number.isFinite(x) ? x : null);
 const round2 = x => (num(x) === null ? null : Math.round(x * 100) / 100);
 const sign = side => (side === 'short' ? -1 : 1);
-// A price as a read's words name one: digits with an optional fraction, never part of a timeframe ("15m") or a ratio.
-const PRICE = /(?:^|\s)(\d{3,}(?:\.\d+)?)(?=\s|$)/g;
-const pricesIn = text => (typeof text === 'string' ? [...text.matchAll(PRICE)].map(m => Number(m[1])).filter(Number.isFinite) : []);
 const LEVEL_KINDS = new Set(['at', 'relation', 'boxAt', 'swept', 'absorption']);
+const NUMBER = /^-?\d+(\.\d+)?$/;
 
-/** The level the plan cited: the location `at` read's price first, then a level read naming one (see the header). */
+/**
+ * A read's level and the prices its name holds, from the read's parsed form (composed-reads.js parseRead: the level a
+ * relation, absorption, box, sweep or `at` read names, never its why or any other text). A level name holds its price
+ * as its last word ("15m swing low 21480", "1h swing high 21598"); a number elsewhere in it is part of the name
+ * ("200 ema"), never a price.
+ */
+function levelOf(r) {
+  const p = parseRead(typeof r.form === 'string' && r.form ? r.form : r.read);
+  const level = LEVEL_KINDS.has(p.kind) && typeof p.level === 'string' ? p.level : null;
+  const words = level ? level.split(' ') : [];
+  const numbers = words.filter(w => NUMBER.test(w));
+  const last = words.length && NUMBER.test(words[words.length - 1]) ? Number(words[words.length - 1]) : null;
+  return { level, numbers: numbers.length, price: numbers.length === 1 ? last : null };
+}
+const FVG_EDGE = /^(1m|3m|5m|15m|1h|4h) fvg (low|high)$/;
+
+/**
+ * The level the plan cited (see the header): from structured fields only, the location `at` read's checked price, else a
+ * level read's priced name, else a candle relation's gap edge as its check states it ("... 15m fvg high 21485.25", the one
+ * price after the edge's name). The first read in that order naming any price decides: a name with two prices cites none.
+ */
 function citedLevel(record) {
   const reads = isObj(record) && Array.isArray(record.reads) ? record.reads.filter(isObj) : [];
+  const AMBIGUOUS = 'ambiguous';
   const pick = r => {
-    if (num(r.value) !== null) return { price: r.value, source: `${r.step}:${r.kind}:value` };
-    const inForm = pricesIn(r.form);
-    if (inForm.length) return { price: inForm[inForm.length - 1], source: `${r.step}:${r.kind}:form` };
-    const inFact = r.kind === 'relation' ? pricesIn(r.fact) : [];
-    return inFact.length === 1 ? { price: inFact[0], source: `${r.step}:${r.kind}:fact` } : null;
+    const l = levelOf(r);
+    if (l.numbers > 1) return AMBIGUOUS;
+    if (r.kind === 'at' && num(r.value) !== null) return { price: r.value, source: `${r.step}:${r.kind}:value` };
+    if (l.price !== null) return { price: l.price, source: `${r.step}:${r.kind}:form` };
+    if (r.kind === 'relation' && l.level && FVG_EDGE.test(l.level) && typeof r.fact === 'string') {
+      const m = r.fact.match(/ (\S+)$/);
+      const edgeAt = r.fact.lastIndexOf(` ${l.level} `);
+      if (m && NUMBER.test(m[1]) && edgeAt >= 0 && edgeAt + l.level.length + 2 + m[1].length === r.fact.length) return { price: Number(m[1]), source: `${r.step}:${r.kind}:fact` };
+    }
+    return null;
   };
   const order = [
     r => r.step === 'location' && r.kind === 'at',
@@ -95,7 +122,11 @@ function citedLevel(record) {
     r => r.step === 'location' && LEVEL_KINDS.has(r.kind),
   ];
   for (const want of order) {
-    for (const r of reads.filter(want)) { const got = pick(r); if (got) return got; }
+    for (const r of reads.filter(want)) {
+      const got = pick(r);
+      if (got === AMBIGUOUS) return null;
+      if (got) return got;
+    }
   }
   return null;
 }
