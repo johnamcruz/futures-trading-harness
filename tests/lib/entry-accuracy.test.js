@@ -337,18 +337,22 @@ test('entry accuracy (A-N6): a mid-minute fill\'s own bar counts for the touch a
 });
 
 test('entry accuracy (A-N3): the one-minute bars serve an entry only when they cover its whole span, else its base bars; resolution per entry', () => {
-  // 3m base bars over the session's first hour; the long fills at 21490 at 10:10:00 (the 3m 10:07 bar's close).
+  // 3m base bars over the session's first hour; the long fills at 21491 at 10:10:00 (inside the 3m 10:09 bar: its open
+  // 21500 to the fill never reaches the 21490 level).
   const MIN3 = 3 * MIN;
   const base = Array.from({ length: 20 }, (_, i) => ({ t: new Date(T0 + i * MIN3).toISOString(), o: 21500, h: 21505, l: 21495, c: 21500 }));
   base[1] = { ...base[1], l: 21489 }; // touched the 21490 level in the 09:33 bar
   const one = Array.from({ length: 60 }, (_, i) => ({ t: new Date(T0 + i * MIN).toISOString(), o: 21500, h: 21505, l: 21495, c: 21500 }));
   one[4] = { ...one[4], l: 21489 }; // the 09:34 minute
-  const args = { side: 'long', fill: 21490, fillMs: T0 + 40 * MIN, riskPts: 10, tick: 0.25, record: recAt, sessionStartMs: T0, sessionEndMs: T0 + 60 * MIN, params: tunedP };
+  const args = { side: 'long', fill: 21491, fillMs: T0 + 40 * MIN, riskPts: 10, tick: 0.25, record: recAt, sessionStartMs: T0, sessionEndMs: T0 + 60 * MIN, params: tunedP };
   const full = EA.entryAccuracyOn([{ bars: one, stepMs: MIN }, { bars: base, stepMs: MIN3 }], args);
-  assert.deepStrictEqual([full.resolutionSeconds, full.touchAt], [60, one[4].t]);
-  assert.deepStrictEqual(full, EA.entryAccuracy({ ...args, bars: one, stepMs: MIN }));
-  // A gap in the one-minute bars that ends 30 minutes before the fill (none from 09:30 to 09:40): the episode search from
-  // the session's start isn't covered, so the base bars serve this entry.
+  // The touch and LATE are the base bars' (the 09:33 bar); the one-minute bars refine the diagnostics: the episode's first
+  // minute touching (09:34, closed 09:35: 2100 s before the 10:10 fill), the extreme, the room to the stop.
+  assert.deepStrictEqual([full.resolutionSeconds, full.touchAt, full.secondsFromEpisode, full.secondsFromEpisodeFine], [60, base[1].t, 2040, 2100]);
+  const fine = EA.entryAccuracy({ ...args, bars: one, stepMs: MIN });
+  assert.deepStrictEqual([full.extreme, full.extremeTicks, full.leftToStopR], [fine.extreme, fine.extremeTicks, fine.leftToStopR]);
+  // A gap in the one-minute bars that ends 30 minutes before the fill (none from 09:30 to 09:40): the extreme's read from
+  // the episode's start (09:33) isn't covered, so the base bars serve this entry.
   const gap = one.filter(b => Date.parse(b.t) >= T0 + 10 * MIN);
   const g = EA.entryAccuracyOn([{ bars: gap, stepMs: MIN }, { bars: base, stepMs: MIN3 }], args);
   assert.deepStrictEqual([g.resolutionSeconds, g.touchAt], [180, base[1].t]);
@@ -361,7 +365,7 @@ test('entry accuracy (A-N3): the one-minute bars serve an entry only when they c
   // The span ends at the bar that takes the stop: bars missing after it don't matter.
   const stopped = one.slice(0, 46).map((b, i) => (i === 45 ? { ...b, l: 21479 } : b));
   const s = EA.entryAccuracyOn([{ bars: stopped, stepMs: MIN }, { bars: base, stepMs: MIN3 }], args);
-  assert.deepStrictEqual([s.resolutionSeconds, s.leftToStopR], [60, 1.5]);
+  assert.deepStrictEqual([s.resolutionSeconds, s.leftToStopR], [60, 1.4]);
   // No one-minute bars at all: the base bars (the last series serves whatever it covers).
   assert.strictEqual(EA.entryAccuracyOn([{ bars: [], stepMs: MIN }, { bars: base, stepMs: MIN3 }], args).resolutionSeconds, 180);
   // The run's totals count the entries per resolution.
@@ -409,6 +413,90 @@ test('entry accuracy (A-N2): a market fill stamped at a bar\'s open is judged on
   const b = bars([[21479, 21495], [21489, 21530]]);
   const a = EA.entryAccuracy({ side: 'long', fill: 21490, fillMs: T0 + MIN, riskPts: 10, tick: 0.25, record: recAt, bars: b, stepMs: MIN, sessionStartMs: T0, sessionEndMs: T0 + 150 * MIN, params: tunedP });
   assert.strictEqual(a.leftToStopR, 0);
+});
+
+// Review round 3. One-minute bars from [low, high] pairs from `startMs`, and the base bars they aggregate to.
+const minutes = (startMs, ranges) => ranges.map(([l, h], i) => ({ t: new Date(startMs + i * MIN).toISOString(), o: l, h, l, c: h }));
+const aggregate = (one, stepMs) => {
+  const out = new Map();
+  for (const b of one) {
+    const ms = Date.parse(b.t);
+    const k = ms - (ms % stepMs);
+    const x = out.get(k);
+    out.set(k, x ? { ...x, h: Math.max(x.h, b.h), l: Math.min(x.l, b.l), c: b.c } : { ...b, t: new Date(k).toISOString() });
+  }
+  return [...out.values()];
+};
+const LATE_FIELDS = ['touchAt', 'episodeAt', 'secondsFromEpisode', 'secondsFromTouch', 'secondsFromLastTouch', 'late', 'lateWhy'];
+const pickLate = a => Object.fromEntries(LATE_FIELDS.map(k => [k, a[k]]));
+// The review's scenario: a long at 21490; touched at 09:31, away 09:32-09:33 at 5 points (over awayTicks 16 = 4 points),
+// near it again from 09:34, touched at 09:45, filled at 21491 at 09:46:00 (the 09:45 minute's close).
+const NEAR = [21492, 21496];
+const lateScenario = () => minutes(T0, [NEAR, [21489, 21494], [21495, 21499], [21495, 21499], ...Array(11).fill(NEAR), [21490, 21494], ...Array(5).fill([21492, 21500])]);
+const lateArgs = { side: 'long', fill: 21491, fillMs: T0 + 16 * MIN, riskPts: 10, tick: 0.25, record: recAt, sessionStartMs: T0, sessionEndMs: T0 + 21 * MIN, params: tunedP };
+
+test('entry accuracy (R3-1): one yardstick for LATE: the touch episode and its lag are read on the base bars, whatever finer bars cover the entry', () => {
+  const one = lateScenario();
+  const base = aggregate(one, 3 * MIN);
+  const both = EA.entryAccuracyOn([{ bars: one, stepMs: MIN }, { bars: base, stepMs: 3 * MIN }], lateArgs);
+  const only = EA.entryAccuracyOn([{ bars: base, stepMs: 3 * MIN }], lateArgs);
+  // On the one-minute bars alone the 09:32-09:33 excursion starts a new episode at 09:45 (lag 0, on time); on the 3m bars
+  // the 09:33 bar is near the level, so the episode is the 09:30 bar's: 780 s from its close, LATE. Both resolutions: LATE.
+  assert.strictEqual(EA.entryAccuracy({ ...lateArgs, bars: one, stepMs: MIN }).secondsFromEpisode, 0, 'the one-minute episode differs');
+  assert.deepStrictEqual(pickLate(both), pickLate(only));
+  assert.deepStrictEqual([both.late, both.lateWhy, both.secondsFromEpisode, both.episodeAt], [true, ['after-touch'], 780, base[0].t]);
+  // The one-minute bars refine the diagnostics only: the lag from the episode's first one-minute touch (09:31, closed
+  // 09:32), the extreme, the room to the stop. The resolution counts the diagnostics' bars.
+  assert.deepStrictEqual([both.resolutionSeconds, both.secondsFromEpisodeFine, only.resolutionSeconds, only.secondsFromEpisodeFine], [60, 840, 180, null]);
+  assert.deepStrictEqual([both.extreme, both.extremeTicks], [21489, 8]);
+});
+
+test('entry accuracy (R3-5): the one-minute bars need only cover the bars they are read on (the extreme and the walk), never the session\'s start', () => {
+  // The session opens an hour before the scenario (18:00 in a full-day session, say): its one-minute bars miss a quiet
+  // overnight minute 30 minutes before the episode. Only the bars from the episode's start through the walk are read.
+  const early = minutes(T0 - 60 * MIN, Array(60).fill([21520, 21530]));
+  const one = [...early, ...lateScenario()];
+  const base = aggregate(one, 3 * MIN);
+  const holed = one.filter(b => Date.parse(b.t) !== T0 - 30 * MIN);
+  const args = { ...lateArgs, sessionStartMs: T0 - 60 * MIN };
+  const a = EA.entryAccuracyOn([{ bars: holed, stepMs: MIN }, { bars: base, stepMs: 3 * MIN }], args);
+  assert.deepStrictEqual([a.resolutionSeconds, a.secondsFromEpisode, a.late], [60, 780, true]);
+  // A minute missing inside the read span (09:40, between the episode's start and the fill): the base bars.
+  const inside = one.filter(b => Date.parse(b.t) !== T0 + 10 * MIN);
+  assert.strictEqual(EA.entryAccuracyOn([{ bars: inside, stepMs: MIN }, { bars: base, stepMs: 3 * MIN }], args).resolutionSeconds, 180);
+  // The minute before the episode's first bar is not read either: missing it keeps the one-minute bars.
+  const before = one.filter(b => Date.parse(b.t) !== T0 - MIN);
+  assert.strictEqual(EA.entryAccuracyOn([{ bars: before, stepMs: MIN }, { bars: base, stepMs: 3 * MIN }], args).resolutionSeconds, 60);
+});
+
+test('entry accuracy (R3-2): the roll guard compares only the entry\'s own window: another day\'s shifted minutes never send it to the base bars', () => {
+  const DAY = 86400000;
+  const day2 = lateScenario().map(b => ({ ...b, t: new Date(Date.parse(b.t) + DAY).toISOString() }));
+  const day1 = lateScenario().map(b => ({ ...b, o: b.o + 150, h: b.h + 150, l: b.l + 150, c: b.c + 150 })); // another month's
+  const base = [...aggregate(lateScenario(), 3 * MIN), ...aggregate(day2, 3 * MIN)];
+  const one = [...day1, ...day2];
+  const on = (fillMs, from) => EA.entryAccuracyOn([{ bars: one, stepMs: MIN }, { bars: base, stepMs: 3 * MIN }], { ...lateArgs, fillMs, sessionStartMs: from, sessionEndMs: from + 21 * MIN });
+  assert.strictEqual(on(T0 + DAY + 16 * MIN, T0 + DAY).resolutionSeconds, 60, 'day 2 is on the run\'s prices');
+  assert.strictEqual(on(T0 + 16 * MIN, T0).resolutionSeconds, 180, 'day 1 is shifted 150 points');
+});
+
+test('entry accuracy (R3-4): the roll guard is within a tick, on the high and on the low (pinned exactly as entryAccuracy.agreeTicks)', () => {
+  const one = lateScenario();
+  const base = aggregate(one, 3 * MIN);
+  const on = fine => EA.entryAccuracyOn([{ bars: fine, stepMs: MIN }, { bars: base, stepMs: 3 * MIN }], lateArgs).resolutionSeconds;
+  const at10 = (f, i = 10) => one.map((b, k) => (k === i ? f(b) : b));
+  assert.strictEqual(on(at10(b => ({ ...b, l: b.l - 0.25 }))), 60, 'a tick low: the same prices');
+  assert.strictEqual(on(at10(b => ({ ...b, l: b.l - 0.5 }))), 180, 'two ticks low, highs equal: other prices');
+  assert.strictEqual(on(at10(b => ({ ...b, h: b.h + 0.5 }))), 180, 'two ticks high: other prices');
+  assert.strictEqual(on(one.map(b => ({ ...b, o: b.o + 0.5, h: b.h + 0.5, l: b.l + 0.5, c: b.c + 0.5 }))), 180, 'every minute two ticks up');
+  const T = require('../../scripts/lib/tunables');
+  const C = require('../../scripts/lib/config-files');
+  assert.strictEqual(EA.PARAMS.agreeTicks, 1);
+  assert.strictEqual(T.SPECS.replay.tightenOnly['entryAccuracy.agreeTicks'], 'exact');
+  assert.strictEqual(T.PINS.replay['entryAccuracy.agreeTicks'], 1);
+  const cfg = JSON.parse(JSON.stringify(require('../../config/replay.json')));
+  cfg.entryAccuracy.agreeTicks = 2;
+  assert.strictEqual(C.loosened(T.SPECS.replay, T.PINS.replay, cfg).length, 1);
 });
 
 test('entry accuracy (R3-6): citedLevel cites only reads whose check is true; a failed read is skipped, never cited', () => {

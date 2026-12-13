@@ -32,14 +32,17 @@
  *                    first touch: repeated touches of a level price keeps returning to (VWAP, a POC) are one episode only
  *                    while price stays near it. secondsFromEpisode is the fill time minus that episode's first bar's CLOSE
  *                    (0 when the fill is inside that bar): the level was touched by then, so it is a LOWER bound, short of
- *                    the true lag by at most the bars' resolution (`resolutionSeconds`: 60 on the one-minute bars fetched
- *                    after the run where they cover the entry, accuracy-bars.js and entryAccuracyOn, else the run's base
- *                    timeframe's), and LATE on time is never a bar's width early; null (and touchAt null) when no seen
- *                    bar touched the level (a resting order filled first, or a gap). Diagnostics beside it:
+ *                    the true lag by at most one base bar, and LATE on time is never a bar's width early; null (and
+ *                    touchAt null) when no seen bar touched the level (a resting order filled first, or a gap). The
+ *                    touch, the episode, these lags and LATE are read on the run's BASE bars only, for every entry
+ *                    (entryAccuracyOn): an episode's boundaries depend on the bars' resolution (a one-minute excursion
+ *                    away is inside a 3m bar near the level), so one yardstick per run. Diagnostics beside it:
  *                    secondsFromTouch from the session's first touch, secondsFromLastTouch from the latest seen bar
- *                    holding it, timed from those bars' closes the same way.
+ *                    holding it, timed from those bars' closes the same way; secondsFromEpisodeFine, where the
+ *                    one-minute bars serve the entry, from the close of their first minute holding the level from the
+ *                    base episode's first bar (its start refined; null on the base bars alone).
  *   extreme          the reaction's extreme by the fill: the most adverse price (a long's lowest low, a short's highest
- *                    high) on the seen bars from the episode's first bar (no touch or no level: the plan's bar), so
+ *                    high) on the seen bars from the base episode's first bar (no touch or no level: the plan's bar), so
  *                    extremeTicks/extremeR say how much of the turn was gone when the entry filled. extremeWhen: 'before'
  *                    the fill, or in the bar holding it ('fill bar': the order inside the bar is unknown). What price did
  *                    against the trade after the fill is adverseR (the round trip's maeR on the stop it held), never the
@@ -71,11 +74,13 @@
  *   entryAccuracy({ side, fill, fillMs, riskPts, tick, record, bars, stepMs, sessionStartMs, sessionEndMs, mfeR, maeR, params })
  *                                             the entry's measures (see the header) (pure)
  *   covers(bars, stepMs, fromMs, toMs)        every bar opening in [fromMs, toMs) is there (pure)
- *   entryAccuracyOn(series, args)             the measures on the finest series ({ bars, stepMs }, finest first) that covers
- *                                             the entry's span (the session's start, or the plan's bar when the extreme
- *                                             reads from it, through the fill and the room to the stop's walk) and agrees
- *                                             with the last's prices (within a tick), else on the last (the run's base
- *                                             bars) (pure)
+ *   entryAccuracyOn(series, args)             the measures on the last series (the run's base bars: the touch, the episode,
+ *                                             LATE), with the diagnostics (REFINED: the extreme, the room to the stop,
+ *                                             secondsFromEpisodeFine; resolutionSeconds says which bars) from the finest
+ *                                             series ({ bars, stepMs }, finest first) that covers the bars it reads (from
+ *                                             the base episode's first bar, else the plan's bar, or the bar ending at the
+ *                                             fill, through the fill and the room to the stop's walk) and, over that
+ *                                             window, agrees with the base bars within agreeTicks (pinned) (pure)
  *   summarize(list, params)                   the run's aggregates: the entries per resolution, medians, the share within
  *                                             withinTicks of the level, the share with leftR (and leftToStopR) at least the
  *                                             leftR mark, the LATE share by why, the CROWDED share by the level in the way
@@ -197,7 +202,7 @@ function episodeStart(bars, { level, fromMs, toMs, tolerance = 0, away }) {
 }
 
 /** The measures of one filled entry on one series of bars, and the span they read ({ from, to }, ms). Pure. */
-function measure({ side, fill, fillMs, riskPts, tick, record = null, bars = [], stepMs, sessionStartMs = null, sessionEndMs = null, mfeR = null, maeR = null, params = PARAMS }) {
+function measure({ side, fill, fillMs, riskPts, tick, record = null, bars = [], stepMs, sessionStartMs = null, sessionEndMs = null, mfeR = null, maeR = null, params = PARAMS, anchor = undefined }) {
   const s = sign(side);
   const risk = num(riskPts) > 0 ? riskPts : null;
   const tk = num(tick) > 0 ? tick : null;
@@ -231,7 +236,11 @@ function measure({ side, fill, fillMs, riskPts, tick, record = null, bars = [], 
   // The reaction's extreme: the most adverse price the fill had seen from the episode's start (else the plan's bar): how
   // much of the turn was gone when the entry filled. Never past the fill (that is the trade's adverse excursion, adverseR).
   const planBarMs = isObj(record) && Number.isFinite(Date.parse(record.bar)) ? Date.parse(record.bar) : fillMs;
-  const xFrom = episode ? episode.ms : Math.min(planBarMs, fillMs);
+  // A finer series (anchor: the base bars' episode start, or null) reads from the base episode, never its own.
+  const fromEpisode = anchor !== undefined ? anchor : episode ? episode.ms : null;
+  const xFrom = fromEpisode !== null ? fromEpisode : Math.min(planBarMs, fillMs);
+  // On a finer series: the first of its bars from the base episode's start holding the level (the episode's start refined).
+  const fineTouch = anchor !== undefined && anchor !== null && level ? seen.find(b => barMs(b) >= anchor && holds(b)) : null;
   let extreme = null;
   for (const b of seen.filter(x => barMs(x) >= xFrom)) {
     const p = s > 0 ? b.l : b.h;
@@ -272,6 +281,7 @@ function measure({ side, fill, fillMs, riskPts, tick, record = null, bars = [], 
   const measured = (past !== null && tk !== null) || secondsFromEpisode !== null;
   const out = {
     level: level ? { price: level.price, source: level.source } : null,
+    secondsFromEpisodeFine: fineTouch ? secs(closeOf(barMs(fineTouch))) : null,
     levelTicks: ticks(past), levelR: inR(past),
     touchAt: touch ? touch.at : null, episodeAt: episode ? episode.at : null,
     secondsFromEpisode, secondsFromTouch: touch ? secs(closeOf(touch.ms)) : null, secondsFromLastTouch: lastTouch ? secs(closeOf(barMs(lastTouch))) : null,
@@ -283,11 +293,10 @@ function measure({ side, fill, fillMs, riskPts, tick, record = null, bars = [], 
     late: measured ? why.length > 0 : null, lateWhy: why,
     crowded: roomR === null ? null : roomR < params.crowded.roomR,
   };
-  // From where the touch episode is searched (the session's start) or the extreme is read from, whichever is earlier
-  // (with no episode: the plan's bar), to the fill and through the walk
-  // (with no episode the extreme reads from the plan's bar, which may be before the session).
-  const span = { from: Math.min(num(sessionStartMs) !== null ? sessionStartMs : Infinity, xFrom), to: Number.isFinite(spanTo) ? Math.max(spanTo, fillMs) : fillMs };
-  return { out, span };
+  // The span a finer series is read on: from the extreme's first bar (the base episode's start, else the plan's bar) or
+  // the bar ending at the fill (the room to the stop's own bar), whichever is earlier, to the fill and through the walk.
+  const span = { from: Math.min(xFrom, fillMs - stepMs), to: Number.isFinite(spanTo) ? Math.max(spanTo, fillMs) : fillMs };
+  return { out, span, episodeMs: episode ? episode.ms : null };
 }
 
 /** The measures of one filled entry (see the header) on one series of bars. Pure. */
@@ -304,14 +313,16 @@ function covers(bars, stepMs, fromMs, toMs) {
 }
 
 /**
- * Whether the finer bars are on the run's own prices: every base bar whose minutes the finer bars all hold has their
+ * Whether the finer bars are on the run's own prices over [fromMs, toMs) (the entry's own window: another day's minutes,
+ * another month's after a roll, never decide it): every base bar there whose minutes the finer bars all hold has their
  * highest high and lowest low within `tol` points (a later contract month's back history, shifted by the spread, never
  * is). At least one such bar, else unknown: false. Pure.
  */
-function agrees(fine, fineStep, base, baseStep, tol) {
+function agrees(fine, fineStep, base, baseStep, tol, fromMs = -Infinity, toMs = Infinity) {
   const byT = new Map(sorted(fine).map(b => [barMs(b), b]));
   let compared = 0;
   for (const b of sorted(base)) {
+    if (barMs(b) + baseStep <= fromMs || barMs(b) >= toMs) continue; // outside the window: another entry's minutes
     const mins = [];
     for (let t = barMs(b); t < barMs(b) + baseStep; t += fineStep) { if (!byT.has(t)) break; mins.push(byT.get(t)); }
     if (mins.length * fineStep < baseStep) continue;
@@ -322,22 +333,30 @@ function agrees(fine, fineStep, base, baseStep, tol) {
 }
 
 /**
- * The measures of one filled entry on the finest series that covers its whole span (covers: from the session's start,
- * where the touch episode is searched, to the fill and through the room to the stop's walk), each series { bars, stepMs },
- * finest first, on the last's prices (agrees: the last is the run's own bars); none: the last (the run's base bars). The
- * entry's resolutionSeconds says which served. Pure.
+ * The measures of one filled entry: the touch, the episode and LATE on the last series (the run's base bars), the
+ * diagnostics (REFINED) on the finest series that covers the bars it reads (covers: the measure's span) and agrees with
+ * the base bars over that window; none: the base bars' own. The entry's resolutionSeconds says which served. Pure.
  */
 function entryAccuracyOn(series, args) {
   const list = (Array.isArray(series) ? series : []).filter(x => isObj(x) && x.stepMs > 0);
   if (!list.length) return null;
   const last = list[list.length - 1];
-  const tol = num(args.tick) > 0 ? args.tick : 0;
+  const params = args.params || PARAMS;
+  const tol = num(args.tick) > 0 ? params.agreeTicks * args.tick : 0;
+  // The yardstick: the touch episode, its lag and LATE, always on the base bars.
+  const base = measure({ ...args, bars: last.bars, stepMs: last.stepMs });
   for (const x of list.slice(0, -1)) {
-    const m = measure({ ...args, bars: x.bars, stepMs: x.stepMs });
-    if (covers(x.bars, x.stepMs, m.span.from, m.span.to) && agrees(x.bars, x.stepMs, last.bars, last.stepMs, tol)) return m.out;
+    const m = measure({ ...args, bars: x.bars, stepMs: x.stepMs, anchor: base.episodeMs });
+    if (!covers(x.bars, x.stepMs, m.span.from, m.span.to) || !agrees(x.bars, x.stepMs, last.bars, last.stepMs, tol, m.span.from, m.span.to)) continue;
+    const fine = {};
+    for (const k of REFINED) fine[k] = m.out[k];
+    return { ...base.out, ...fine };
   }
-  return entryAccuracy({ ...args, bars: last.bars, stepMs: last.stepMs });
+  return base.out;
 }
+
+/** The diagnostics a finer series refines (entryAccuracyOn); everything else is the base bars'. */
+const REFINED = ['secondsFromEpisodeFine', 'resolutionSeconds', 'extreme', 'extremeWhen', 'extremeTicks', 'extremeR', 'leftToStopR'];
 
 const median = xs => {
   const v = xs.filter(x => num(x) !== null).sort((a, b) => a - b);

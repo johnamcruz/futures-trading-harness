@@ -448,9 +448,10 @@ test('trend capture: each filled entry carries its accuracy against the level it
   const fine = x.bars.flatMap(b => [0, 1, 2].map(k => ({ t: new Date(Date.parse(b.t) + k * 60000).toISOString(), o: b.o, h: b.h, l: b.l, c: b.c })));
   AB.writeAccuracyBars(x.runDir, { bars: { MNQ: fine } });
   const f = tc.captureReport({ runDir: x.runDir, days: x.days }).entries[0].accuracy;
-  assert.deepStrictEqual([f.resolutionSeconds, f.secondsFromEpisode], [60, 480], 'the first one-minute bar holding it closed a minute in');
+  // LATE's lag stays the base bars' (360 s); the one-minute bars refine it apart: the first minute holding it closed a minute in.
+  assert.deepStrictEqual([f.resolutionSeconds, f.secondsFromEpisode, f.secondsFromEpisodeFine], [60, 360, 480]);
   assert.deepStrictEqual(tc.captureReport({ runDir: x.runDir, days: x.days }).totals.accuracy.resolutionSeconds, { 60: 1 });
-  // A gap in them from the session's start (none before 09:40): they don't cover the entry; its base bars serve it.
+  // A gap in them from the episode's start (none before 09:46): they don't cover the entry; its base bars serve it.
   AB.writeAccuracyBars(x.runDir, { bars: { MNQ: fine.filter(b => Date.parse(b.t) >= Date.parse(x.bars[2].t) + 10 * 60000) } });
   const g = tc.captureReport({ runDir: x.runDir, days: x.days }).entries[0].accuracy;
   assert.deepStrictEqual([g.resolutionSeconds, g.secondsFromEpisode], [180, 360]);

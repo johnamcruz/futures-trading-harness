@@ -1310,7 +1310,8 @@ docs/EXPERT-READS.md step 1). Each filled entry in `trend-capture.json`
 carries `accuracy`; `totals.accuracy` sums them for the run.
 
 - **Distance from the level.** The fill's distance from the level its
-  plan cited, from structured fields only: the compose record's location
+  plan cited, from structured fields only, of the reads whose check is
+  true (a failed read is skipped, never cited): the compose record's location
   `at` read's accepted price (its check's `matched`, the one price inside
   the bar or near and met; never `value`, the first price listed, which
   the gate reads), else a setup level read whose level name ends in its
@@ -1326,7 +1327,11 @@ carries `accuracy`; `totals.accuracy` sums them for the run.
   touches do not count as one old touch. The seconds from the session's
   first touch and from the latest touch are kept as diagnostics. Each is
   timed from the touch bar's close, so it is a lower bound, short by at
-  most one bar: a bar's width never makes an entry LATE.
+  most one bar: a bar's width never makes an entry LATE. The touch, the
+  episode, these lags and LATE are always read on the run's base bars:
+  an episode's boundaries depend on the bars' resolution (a two-minute
+  excursion away from the level can sit inside a 3m bar that stays near
+  it), so the LATE share is one yardstick per run.
 - **What the fill had seen.** The bars that closed by the fill. A fill
   inside a bar counts that bar only as far as is knowable by the fill:
   its open and the fill's own price, never its high or low, which may have
@@ -1348,7 +1353,7 @@ The flags' thresholds and the touch tolerance (`touchTicks`) are pinned
 exactly in `config/replay.json` `entryAccuracy`. The replay report prints an "Entry accuracy" block with
 the medians, the share within `withinTicks` of the level, the share with
 2R left, LATE by reason, CROWDED by the level in the way, and the entries
-per bar resolution. Like the ride, this is analysis after the run: no
+per resolution of the diagnostics' bars. Like the ride, this is analysis after the run: no
 screen, keep rule or prompt reads it.
 
 The bars. Once every step of a replay has run, the driver fetches one-minute
@@ -1358,24 +1363,31 @@ start to its end. The fetch runs outside any charged clock and is the same
 code a live session's report would use; only the client differs (no live
 report builds a trend capture today). The bars go to `accuracy-bars.json` in
 the run's folder, never to the bars archive, which holds what the model was
-served. An entry reads them only when they hold every minute from the
-session's start (or the plan's bar, when the extreme reads from it) through
-the fill and the room to the stop's walk, and agree with the run's own bars
-within a tick. The fills name a contract by its root (the front month that
-day), so after a roll the fetch can return the later front month's history,
-shifted by the spread: the agreement check sends such an entry to its base
-bars. Otherwise, or when the fetch failed, it reads the run's base bars. Each
-entry records its `resolutionSeconds` (60 or the run's timeframe). A run
-without the file (finished before it existed) reads the base bars; running
-`replay.js run` again on a finished run fetches it. `replay.js report` reads
-the file and never fetches.
+served. A fetch that fails for a window (or returns no bars) never replaces
+that window's bars from an earlier fetch: they are kept, and the window
+records the failure. The one-minute bars refine an entry's diagnostics only:
+the reaction's extreme and its distance, the room to the stop, and
+`secondsFromEpisodeFine` (from the first minute holding the level within
+the base episode). They serve an entry only when they hold every minute it
+reads (from the base episode's first bar, else the plan's bar, through the
+fill and the room to the stop's walk) and, over that same window, agree with
+the run's own bars within `agreeTicks` (pinned at 1). The fills name a
+contract by its root (the front month that day), so after a roll the fetch
+can return the later front month's history, shifted by the spread: the
+agreement check sends such an entry to its base bars. Otherwise, or when
+the fetch failed, it reads the run's base bars. Each entry records its
+`resolutionSeconds` (60 or the run's timeframe), the resolution of its
+diagnostics; its LATE is the base bars' either way. A run without the file
+(finished before it existed) reads the base bars; running `replay.js run`
+again on a finished run fetches it. `replay.js report` reads the file and
+never fetches.
 
 The fill stamps. A resting fill on the bar rule is stamped at its minute's
 close; on the trade tape (the queue fill model) at the print that filled it;
 a market fill under `marketFill` "now" at the replay moment it arrived,
 inside its minute or on a bar's open; under "next-bar" at the next bar's
-open. On one-minute bars the touch lag is short of the true lag by at most
-60 s, at the base timeframe by at most one bar.
+open. The touch lag LATE reads is short of the true lag by at most one base
+bar; `secondsFromEpisodeFine` by at most 60 s.
 
 The twelve legs of `tests/fixtures/trend-moves` are a regression and
 diagnosis set, never a tuning target. The follow-up for the training loop's
