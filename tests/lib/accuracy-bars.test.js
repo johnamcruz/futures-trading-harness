@@ -86,3 +86,55 @@ test('accuracy bars: a run\'s step fetches the windows of its entries\' fills an
   assert.strictEqual(await AB.fetchForRun({ runDir, home, days, using: async () => { throw new Error('no server'); }, log: m => logs.push(m) }), null);
   assert.match(logs[0], /not fetched \(no server\)/);
 });
+
+// Review round 3: a run fetched again (a finished run run again) while the broker can't answer.
+function runHome() {
+  const home = tmp();
+  const runDir = path.join(home, 'replay', 'r1');
+  fs.mkdirSync(runDir, { recursive: true });
+  fs.writeFileSync(path.join(runDir, 'autotrader.json'), JSON.stringify({ timeframe: 3, sessions: [SESSION] }));
+  fs.writeFileSync(path.join(home, 'entry-orders.json'), JSON.stringify([{ orderId: 7, contractId: 'MNQ', composed: { side: 'long', record: 'r' } }, { orderId: 8, contractId: 'MNQ', composed: { side: 'long', record: 'r' } }]));
+  const fill = (orderId, ms) => ({ orderId, profitAndLoss: null, contractId: 'MNQ', creationTimestamp: new Date(ms).toISOString() });
+  const days = { '2026-04-23': [{ t: 'x', trades: [fill(7, OPEN1 + 15 * MIN)] }], '2026-04-24': [{ t: 'y', trades: [fill(8, OPEN2 + 15 * MIN)] }] };
+  return { home, runDir, days };
+}
+
+test('accuracy bars (R3-3): a failed fetch never overwrites good bars: the window keeps them and records the failure', async () => {
+  const { home, runDir, days } = runHome();
+  await AB.fetchForRun({ runDir, home, days, client: { history: async (c, o) => [bar(o.from.getTime()), bar(o.from.getTime() + MIN)] } });
+  assert.strictEqual(AB.readAccuracyBars(runDir).bars.MNQ.length, 4);
+  // Run again while the store is rebuilding: every window fails. The file keeps every earlier bar and says why.
+  const logs = [];
+  await AB.fetchForRun({ runDir, home, days, client: { history: async () => { throw new Error('store is rebuilding'); } }, log: m => logs.push(m) });
+  const doc = AB.readAccuracyBars(runDir);
+  assert.strictEqual(doc.bars.MNQ.length, 4);
+  assert.deepStrictEqual(doc.windows.map(w => [w.from, w.bars, w.error, w.kept]), [['2026-04-23T13:30:00.000Z', 0, 'store is rebuilding', 2], ['2026-04-24T13:30:00.000Z', 0, 'store is rebuilding', 2]]);
+  assert.match(logs[0], /store is rebuilding/);
+  // An empty answer (no error) is no better: the earlier bars stay. One window answered, the other failed: only the
+  // answered one is replaced.
+  await AB.fetchForRun({ runDir, home, days, client: { history: async () => [] } });
+  assert.strictEqual(AB.readAccuracyBars(runDir).bars.MNQ.length, 4);
+  assert.deepStrictEqual(AB.readAccuracyBars(runDir).windows.map(w => [w.bars, w.error, w.kept]), [[0, 'no bars returned', 2], [0, 'no bars returned', 2]]);
+  const fresh = ms => ({ ...bar(ms), h: 9 });
+  await AB.fetchForRun({ runDir, home, days, client: { history: async (c, o) => { if (o.from.getTime() === OPEN2) throw new Error('down'); return [fresh(OPEN1), fresh(OPEN1 + 2 * MIN), fresh(OPEN1 + 3 * MIN)]; } } });
+  const mixed = AB.readAccuracyBars(runDir);
+  assert.deepStrictEqual(mixed.bars.MNQ.map(b => [b.t, b.h]), [[OPEN1, 9], [OPEN1 + 2 * MIN, 9], [OPEN1 + 3 * MIN, 9], [OPEN2, 2], [OPEN2 + MIN, 2]].map(([ms, h]) => [new Date(ms).toISOString(), h]));
+  assert.deepStrictEqual(mixed.windows.map(w => [w.bars, w.error, w.kept]), [[3, null, undefined], [0, 'down', 2]]);
+});
+
+test('accuracy bars (R3-5): a window past the server\'s clock gets the bars up to the clock, never an error', async () => {
+  // The adapter's history (broker/adapter.js) against a server whose get_bars stops at its clock (a replay server mid-run,
+  // or a live one: no bar from the future): the window to the session's end returns the bars to the clock.
+  const { createAdapter } = require('../../scripts/lib/broker/adapter');
+  const clock = OPEN1 + 40 * MIN;
+  const server = Array.from({ length: 150 }, (_, i) => bar(OPEN1 + i * MIN)).filter(b => Date.parse(b.t) + MIN <= clock);
+  const mcp = { call: async (name, a) => {
+    assert.strictEqual(name, 'get_bars');
+    const lo = Date.parse(a.startTime); const hi = Date.parse(a.endTime);
+    return { bars: server.filter(b => Date.parse(b.t) >= lo && Date.parse(b.t) <= hi).slice(0, a.limit) };
+  } };
+  const client = createAdapter({ mcp });
+  const doc = await AB.fetchBars(client, [{ contractId: 'MNQ', from: OPEN1, to: OPEN1 + 150 * MIN }]);
+  assert.deepStrictEqual([doc.windows[0].error, doc.windows[0].bars], [null, 40]);
+  assert.strictEqual(doc.bars.MNQ[doc.bars.MNQ.length - 1].t, new Date(clock - MIN).toISOString());
+});
