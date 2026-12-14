@@ -184,11 +184,13 @@ test('a backtest run on the parity data writes a report; trades match the live e
   assert.match(fs.readFileSync(path.join(runDir, 'report.md'), 'utf8'), /- Provenance: harness /);
 });
 
-test('engine: a bar closing through the new trail level closes nothing (the resting stop stays, the move waits) and, the trade open, makes no entry; the move lands on a bar closing beyond it and fills on the next', () => {
+test('engine: a bar closing through the new trail level closes nothing at market: the stop moves to the nearest level that can rest, a tick beyond that close (trail.js restAfter), never left behind; the trade open, no entry; the next bar through that level fills at it', () => {
   // Entry 101, 1R = 1. The 105 bar wants the stop at 104.5 but closes at 104, through it: the old rule closed at 104 here.
+  // Now the stop goes to 103.75 (a tick under the close), and the next bar, down to 103.7, fills it there. (Left at the
+  // resting stop instead, that bar would fill nothing.)
   const s = strategy({ rules: undefined, compiledRules: compileRules({ long: ['close > open'] }).compiled, exit: { trail_activate_r: 2, trail_giveback_r: 0.5 } });
-  const trades = run([[100, 101, 99.9, 101], [101, 103.2, 102.8, 103], [103, 105, 103.8, 104], [104, 104.75, 104.6, 104.7], [104.6, 104.7, 104, 104.2]], s);
-  assert.deepStrictEqual(trades.map(t => [t.entry, t.reason, t.exit]), [[101, 'trail', 104.5]], JSON.stringify(trades.map(t => [t.entryTime, t.exitTime, t.reason, t.exit])));
+  const trades = run([[100, 101, 99.9, 101], [101, 103.2, 102.8, 103], [103, 105, 103.8, 104], [104, 104.3, 103.7, 103.9]], s);
+  assert.deepStrictEqual(trades.map(t => [t.entry, t.reason, t.exit]), [[101, 'trail', 103.75]], JSON.stringify(trades.map(t => [t.entryTime, t.exitTime, t.reason, t.exit])));
   // The rule fired on the 105 bar (close over open) while the trade was open: no second entry.
   assert.strictEqual(trades.length, 1);
 });

@@ -1209,6 +1209,15 @@ test('trailing, over the position (the review\'s round-5 L2): a bar where every 
   assert.strictEqual(r.saved.trails.MNQ.refusals, 1, r.logs.join('\n'));
 });
 
+test('trailing, two bars in one pass (a catch-up; the review\'s round 9): bar k sets the trail\'s level, bar k+1 trades through it and closes back beyond it: the stop goes a tick beyond that close, never to the level a bar already went through', async () => {
+  // The runner starts at 10:07, so its first pass reads the 10:00 and 10:03 bars together. The 10:00 bar's best 21525
+  // (2.5R) sets the level at 21520; the 10:03 bar trades down to 21518 (through 21520) and closes at 21524.
+  const r = await trailSim({ tape: { 0: [21525, 21521, 21524], 3: [21524, 21518, 21524] }, startAt: et(10, 7) + 2000, until: et(10, 8) });
+  assert.deepStrictEqual(r.modifiedIds, [[9, 21523.75]], r.logs.join('\n'));
+  assert.ok(r.logs.some(l => /a bar went through the new stop 21520 \(last 21524\); the stop to 21523\.75, one tick beyond the market/.test(l)), r.logs.join('\n'));
+  assert.deepStrictEqual(r.closedIds, [], r.logs.join('\n'));
+});
+
 test('trailing (the review\'s round-5 L4): the same stop listed twice on a position of 1 is one stop to the trail (stopPlan merges the twin): trailed bar after bar, never over-coverage, no deferral or ALERT', async () => {
   const tape = { 0: [21525, 21521, 21524], 3: [21530, 21526, 21529], 6: [21540, 21536, 21539], 9: [21550, 21546, 21549] };
   // A copy of the row (a server lists it twice); the bracket invariant off (its own reading is main's: see below).
