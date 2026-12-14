@@ -151,7 +151,8 @@ two agree (a units mix-up must not size a trade ten times too large).
 
 ## Tools
 
-20 tools. **Bold** inputs are required; defaults in parentheses. Results list
+21 tools, one of them optional (`get_level_flow`: a server without the data
+omits it). **Bold** inputs are required; defaults in parentheses. Results list
 every field a server returns; a server may add fields.
 
 ### Session and accounts
@@ -162,7 +163,7 @@ Input: none.
 
 Result: `{ apiUrl, username, tradingEnabled, allowedAccountIds (integer[] | "any"),
 allowedSymbols (string[] | "any"), maxOrderSize, maxPositionSize,
-maxDailyLoss (number | "off"), journalPath, tradingDayStartedAt, serverTime, replay?, dataGaps?, barFields? }`.
+maxDailyLoss (number | "off"), journalPath, tradingDayStartedAt, serverTime, replay?, dataGaps?, barFields?, levelFields? }`.
 Never returns credentials. `replay` (optional boolean) is `true` only for a
 replay server, which simulates history; its `serverTime` is then the replayed
 time. Live servers omit it. The gateway honors `FTH_REPLAY_NOW` only when the
@@ -205,6 +206,9 @@ lists the fields a reader needs, not all of them: the rest stay in the
 bar's JSON. The conformance check refuses a malformed entry and warns about
 one the harness would leave out. What the live and replay servers add:
 [ORDER-FLOW-BAR-FIELDS-HANDOFF.md](ORDER-FLOW-BAR-FIELDS-HANDOFF.md).
+`levelFields` (optional, with `get_level_flow`) is the same for the keys of a
+`get_level_flow` level entry: `{ "<key>": { meaning } }`, each entry under the
+`barFields` rules; the conformance check refuses a malformed one.
 `maxOrderSize` is a whole number of contracts, 1 or more: the contract
 translator records it from each successful answer (`server` in the same local file as
 the tick specs), and the order gate refuses an entry larger than it, and
@@ -288,6 +292,85 @@ Input: **`contractId`**, `timeoutMs` (500-15,000; 5,000).
 Result: `{ contractId, ageMs, quote: { lastPrice, bestBid, bestAsk, change,
 changePercent, open, high, low, volume, lastUpdated, timestamp } }`, or
 `{ contractId, quote: null, note }` when none arrives (market closed).
+
+#### `get_level_flow` (read, optional)
+
+The tape and the book at given prices since a given time: what traded at and
+around each price, how far price got past it, what rests there now, and how
+that size changed, each value also against the session's normal. The server
+computes every value and describes it in words (`levelFields` in
+`get_server_config`); the harness compares the values a plan names with the
+plan's thresholds and does no arithmetic on them (docs/EXPERT-READS.md, step 4).
+A server without tick-level trades and a per-price book omits the tool: the
+harness then has no at-level values, prints no `Tape` line, and an armed plan
+that names a flow condition is refused.
+
+Input: **`contractId`**, **`prices`** (1 to 8 prices), **`since`** (ISO),
+`until` (ISO; default the server's now, and never later than it), `bandTicks`
+(whole ticks 0 to 8; 2).
+
+Result:
+
+```text
+{ contractId, since, asOf, tickSize, bandTicks, complete, note?,
+  normal: { basis, from, minutes, ... } | null,
+  levels: [{ price, levelPrice, <field>: number | string | null, ... }] }
+```
+
+- `asOf` is the end of the window: `until`, or the server's now when `until` is
+  absent or later. A replay server's now is its clock: nothing after it is read.
+- `since` later than `asOf`, or a window longer than 240 minutes, is an error.
+- `levels` has one entry per asked price, in the order asked. `price` is the
+  price as asked; `levelPrice` is it on the tick grid (the nearest tick).
+- Every other key of a level entry is a value the server describes in
+  `levelFields`: `{ "<key>": { meaning } }`, the same entry rules as
+  `barFields` (a one-line meaning in the server's words, printed verbatim).
+  A key without an entry is unknown to the harness: never printed, never read
+  by a plan.
+- `complete` is true only when the server saw everything the window needs: the
+  feed up through the window, every print with its side, the book valid and
+  never reset in the window, and nothing dropped from its bounded history.
+  `note` says what was missing. The harness reads values only from a complete
+  result.
+
+**What the reference servers serve** (the live server computes it; the replay
+server reproduces it, proven by the live server's golden vectors). `P` is
+`levelPrice`; the window is `since` to `asOf`, both included; the band is the
+prices within `bandTicks` ticks of `P`; a print's side is its aggressor (`buy`
+lifted the offer, `sell` hit the bid). Prints are timed by the exchange, book
+changes by when the server applied them.
+
+| Key | Value |
+|---|---|
+| `approach` | `"above"`, `"below"` or `"at"`: where the last print at or before `since` traded against `P`; null when none is kept |
+| `atBuy`, `atSell` | Volume traded at `P` in the window, by side |
+| `nearBuy`, `nearSell` | Volume traded in the band in the window, by side |
+| `highTicks`, `lowTicks` | The window's highest and lowest print, in ticks from `P` (signed); null with no print |
+| `progressTicks` | Ticks traded past `P` in the window in the direction of the approach (from above: below `P`; from below: above it; at: the larger of the two), 0 or more; null without an approach or a print |
+| `restingBid`, `restingAsk` | Visible size at `P` on each side of the book at `asOf`; 0 when none; null when the book is not valid |
+| `bidAdded`, `askAdded` | The sum of every increase of the visible size at `P` on that side in the window |
+| `bidPulled`, `askPulled` | Size that left `P` other than by trading: the sum of the decreases at `P` on that side, less the volume traded against it at `P` (sell volume for the bid, buy volume for the ask), not below 0 |
+| `bidRefilled`, `askRefilled` | Size that came back at `P` after size left it: walking the changes at `P` on that side in order, a decrease adds to what is owed, an increase refills what it can of it; the total refilled, at most the volume traded against that side at `P` |
+| `largestPrint`, `largestPrintPrice`, `largestPrintSide` | The largest single print in the band in the window (the first of equal ones); null with none |
+| `delta30s`, `delta60s` | Buy minus sell volume of the prints in the band in the last 30 and 60 seconds before `asOf` (not limited to the window) |
+| `nearVolumeVsNormal` | The band's volume per minute of the window over the session's normal volume per minute |
+| `delta30sVsNormal`, `delta60sVsNormal` | `delta30s` over half, `delta60s` over the whole, of the normal absolute delta per minute |
+| `largestPrintVsNormal` | `largestPrint` over the session's mean print size |
+| `restingBidVsNormal`, `restingAskVsNormal`, `bidRefilledVsNormal`, `askRefilledVsNormal`, `bidPulledVsNormal`, `askPulledVsNormal` | The value over the normal resting size per level |
+
+`normal` holds the baselines: `basis` (`"session"`: the session so far; no
+server serves a same-time-of-day basis yet), `from` (its first minute),
+`minutes` (how many), `volumePerMin` and `absDeltaPerMin` (the medians, over the
+session's complete minutes before `since`'s minute, of each minute's volume and
+of its absolute buy minus sell volume), `meanPrint` (their volume over their
+prints) and `restingPerLevel` (the median visible size of the 10 best levels of
+each side at `asOf`). With fewer than 5 such minutes the session baselines are
+null, and so is every ratio on them. A ratio is rounded to 2 decimals; it is
+null when its baseline is null or 0.
+
+The book is the visible book: a level that comes into view as price nears it
+counts as added, and one dropped from view as removed. A depth reset or a
+disconnect in the window makes the result incomplete.
 
 ### Positions, orders, fills (read)
 
@@ -522,8 +605,9 @@ a bar that closes after that clock fails the check (look-ahead).
 
 ## Not in the interface
 
-- Market data beyond OHLCV bars and quotes. A server may add fields to its
-  bars (`get_bars`, above); the harness computes nothing of the kind itself.
+- Market data beyond OHLCV bars, quotes and the at-level values of
+  `get_level_flow`. A server may add fields to its bars (`get_bars`, above);
+  the harness computes nothing of the kind itself.
 
 ## In the harness
 
