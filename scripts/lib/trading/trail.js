@@ -56,9 +56,10 @@ function trailStep(trade, bar, plan, tickSize) {
 /**
  * Whether a protective stop at `stop` can rest with the market at `price` (a long's sell stop below it, a short's buy stop
  * above it), tick-snapped on the safe side first. One at or through the market would fill at once: a market order in
- * effect, which the live runner never sends to trail (the owner's rule: trailing only modifies the existing stop). The
- * runner keeps the resting stop and retries the move on the next bar (snap, keep the last confirmed level on a failed
- * move, retry).
+ * effect, which the live runner never sends to trail (the owner's rule: trailing only modifies the existing stop). A
+ * level that can't rest (or that a bar already went through) is replaced by the nearest one that can, a tick beyond the
+ * market (restAfter); with nothing tighter than the resting stop there, the resting stop stays. A modify that fails
+ * keeps the last confirmed level, and the move is retried on the next bar.
  */
 function canRest(stop, price, sign, tickSize) {
   if (![stop, price, tickSize].every(x => typeof x === 'number' && Number.isFinite(x)) || !(tickSize > 0) || (sign !== 1 && sign !== -1)) return false;
