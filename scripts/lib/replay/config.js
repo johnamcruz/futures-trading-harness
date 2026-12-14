@@ -18,6 +18,9 @@
  *   everyNthBar    1 (every closed bar) or more
  *   premarket      run premarket at premarketAt (default true)
  *   endOfDay       the agents' end-of-day review (default true); end of day always flattens
+ *   flowCheck      "on" (default) or "off": at a fresh start the driver refuses a broker whose bars carry flow that is
+ *                  all null or incomplete (replay/flow-served.js); "off" is a deliberate run without flow (a CSV series),
+ *                  named in the config hash and shown by the training preflight
  *   prop           a prop account profile (e.g. topstep_100k): a fresh run starts its attempt at `start`, before the
  *                  first decision, so every trade of the window is inside it (default: none)
  *   practice       setup-focused practice (learning/setup-moments.js): { mode: 'setup-focus', setupTf, quietSample, seed };
@@ -211,6 +214,7 @@ function resolveReplay(raw, { baseDir = process.cwd(), env = process.env, home =
   const everyNth = r.everyNthBar === undefined ? 1 : r.everyNthBar;
   if (!(Number.isInteger(everyNth) && everyNth >= 1)) errors.push('everyNthBar: 1 or more');
   for (const k of ['premarket', 'endOfDay', 'learning']) if (r[k] !== undefined && typeof r[k] !== 'boolean') errors.push(`${k}: true or false`);
+  if (r.flowCheck !== undefined && !['on', 'off'].includes(r.flowCheck)) errors.push('flowCheck: "on" (the default) or "off" (a deliberate run without flow on its bars)');
   if (r.experienceIndex !== undefined && !(typeof r.experienceIndex === 'string' && r.experienceIndex.trim())) errors.push('experienceIndex: an experience index file (scripts/experience-index.js build)');
   if (r.setupLibrary !== undefined && !(typeof r.setupLibrary === 'string' && r.setupLibrary.trim())) errors.push('setupLibrary: a history library index file (scripts/setup-library.js index)');
   if (r.libraryDisplay !== undefined && typeof r.libraryDisplay !== 'boolean') errors.push('libraryDisplay: true or false');
@@ -376,7 +380,7 @@ function resolveReplay(raw, { baseDir = process.cwd(), env = process.env, home =
   const limitsAccount = propAccount || statesAccount || combineAccount || dayAccount || policyAccount(root, env);
   const ownAccount = propAccount || statesAccount || combineAccount || dayAccount;
   return {
-    runId: r.runId, broker: r.broker, start, end, everyNth, premarket: r.premarket !== false, endOfDay: r.endOfDay !== false,
+    runId: r.runId, broker: r.broker, start, end, everyNth, premarket: r.premarket !== false, endOfDay: r.endOfDay !== false, flowCheck: r.flowCheck === 'off' ? 'off' : 'on',
     // A learning run unless declared otherwise (learning/run-gate.js): it lies in one window of the learning split.
     learning: r.learning !== false,
     // The experience index the run pins at its start (learning/experience-index.js pinIndex), or null.
@@ -580,6 +584,8 @@ function configHash(run, base = process.env, mtfEntry = MTF_ENTRY) {
   const body = {
     cfg: run.cfg, broker: run.broker, start: run.start.toISOString(), end: run.end.toISOString(), everyNth: run.everyNth,
     premarket: run.premarket, endOfDay: run.endOfDay, prop: run.prop || null, command: harnessCommand(run, base), gate,
+    // The flow check turned off (replay/flow-served.js), named only then: a run with it on keeps the hash it had.
+    ...(run.flowCheck === 'off' ? { flowCheck: 'off' } : {}),
     // Named only when charged, so a run with a pinned clock keeps the hash it had before the setting existed.
     ...(run.latency ? { latency: true } : {}),
     // The training stage, named only when set, so a run without one keeps the hash it had.

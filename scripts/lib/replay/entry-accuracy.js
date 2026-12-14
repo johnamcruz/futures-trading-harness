@@ -32,9 +32,9 @@
  *                    first touch: repeated touches of a level price keeps returning to (VWAP, a POC) are one episode only
  *                    while price stays near it. secondsFromEpisode is the fill time minus that episode's first bar's CLOSE
  *                    (0 when the fill is inside that bar): the level was touched by then, so it is a LOWER bound, short of
- *                    the true lag by at most one base bar, and LATE on time is never a bar's width early; null (and
+ *                    the true lag by at most one base bar; a diagnostic, never part of LATE (LATE is distance only); null (and
  *                    touchAt null) when no seen bar touched the level (a resting order filled first, or a gap). The
- *                    touch, the episode, these lags and LATE are read on the run's BASE bars only, for every entry
+ *                    touch, the episode and these lags are read on the run's BASE bars only, for every entry
  *                    (entryAccuracyOn): an episode's boundaries depend on the bars' resolution (a one-minute excursion
  *                    away is inside a 3m bar near the level), so one yardstick per run. Diagnostics beside it:
  *                    secondsFromTouch from the session's first touch, secondsFromLastTouch from the latest seen bar
@@ -60,10 +60,11 @@
  *                    stamped at its close filled in; a market fill at a bar's open is judged on both bars beside it).
  *   roomR            the room known AT entry: the plan's first opposing level in the way (the compose record's inTheWay)
  *                    from the fill, in R, and that level's name (roomLevel); null when the plan named none in the way.
- *   late             the entry is LATE when its fill is more than late.ticks past the cited level ('past-level') or more
- *                    than late.seconds after its touch episode's start ('after-touch') (config/replay.json
- *                    entryAccuracy.late, pinned exactly). `lateWhy` lists which ([] when on time); `late` is null when
- *                    neither could be measured (no level cited).
+ *   late             the entry is LATE when its fill is more than late.ticks past the cited level ('past-level')
+ *                    (config/replay.json entryAccuracy.late.ticks, pinned exactly): distance only. The time since the
+ *                    touch is no part of it (review round 3: on the base 3m episodes it did not separate the outcomes);
+ *                    it is reported (secondsFromEpisode). `lateWhy` is ['past-level'] or []; `late` is null when it
+ *                    can't be measured (no level cited).
  *   crowded          its own flag, never part of LATE: the room known at entry is under crowded.roomR (pinned exactly);
  *                    null when the plan named no level in the way. The summary counts it by the level in the way.
  *
@@ -223,8 +224,7 @@ function measure({ side, fill, fillMs, riskPts, tick, record = null, bars = [], 
   const L = params.late;
   const why = [];
   if (past !== null && tk !== null && past / tk > L.ticks) why.push('past-level');
-  if (secondsFromEpisode !== null && secondsFromEpisode > L.seconds) why.push('after-touch');
-  const measured = (past !== null && tk !== null) || secondsFromEpisode !== null;
+  const measured = past !== null && tk !== null;
   const out = {
     level: level ? { price: level.price, source: level.source } : null,
     secondsFromEpisodeFine: fineTouch ? secs(closeOf(barMs(fineTouch))) : null,
@@ -339,7 +339,7 @@ function summarize(list, params = PARAMS) {
     secondsFromExtreme: median(a.map(x => x.secondsFromExtreme)),
     leftR: { mark: params.leftR, ...at('leftR', params.leftR) },
     leftToStopR: { mark: params.leftR, ...at('leftToStopR', params.leftR) },
-    late: { ticks: params.late.ticks, seconds: params.late.seconds, awayTicks: params.late.awayTicks, n: judged.filter(x => x.late).length, of: judged.length, share: share(judged.filter(x => x.late).length, judged.length), why: tally(judged.flatMap(x => x.lateWhy || [])) },
+    late: { ticks: params.late.ticks, awayTicks: params.late.awayTicks, n: judged.filter(x => x.late).length, of: judged.length, share: share(judged.filter(x => x.late).length, judged.length), why: tally(judged.flatMap(x => x.lateWhy || [])) },
     crowded: { roomR: params.crowded.roomR, median: median(roomed.map(x => x.roomR)), n: crowded.length, of: roomed.length, share: share(crowded.length, roomed.length), byLevel: tally(crowded.map(x => x.roomLevel || 'unnamed')) },
   };
 }
@@ -354,11 +354,11 @@ function reportLines(t) {
   const L = t.late;
   const C = t.crowded;
   return [
-    `Entry accuracy: ${t.entries} filled entr${t.entries === 1 ? 'y' : 'ies'}, ${t.cited} citing a priced level, ${t.touched} after a touch (touch and LATE on the base bars; diagnostics on bars of ${Object.entries(t.resolutionSeconds || {}).map(([k, n]) => `${k} s ${n}`).join(', ') || '-'})`,
+    `Entry accuracy: ${t.entries} filled entr${t.entries === 1 ? 'y' : 'ies'}, ${t.cited} citing a priced level, ${t.touched} after a touch (touch and its lag on the base bars; diagnostics on bars of ${Object.entries(t.resolutionSeconds || {}).map(([k, n]) => `${k} s ${n}`).join(', ') || '-'})`,
     `  from the level: median ${fmt(t.levelTicks)} ticks (|${fmt(t.levelTicksAbs)}|), ${fmt(t.levelR, 'R')}; within ${t.withinTicks.ticks} ticks ${t.withinTicks.n} of ${t.withinTicks.of} (${pct(t.withinTicks.share)})`,
     `  from the reaction's extreme by the fill: median ${fmt(t.extremeTicks)} ticks, ${fmt(t.extremeR, 'R')} (${t.extremeBefore} printed before the fill's bar); against it after the fill ${fmt(t.adverseR, 'R')}; confirmation lag (extreme to fill) median ${fmt(t.secondsFromExtreme)} s; from the touch episode's start: median ${fmt(t.secondsFromEpisode)} s (the session's first touch ${fmt(t.secondsFromTouch)} s, the latest ${fmt(t.secondsFromLastTouch)} s)`,
     `  R left: median ${fmt(t.leftR.median, 'R')} as managed, ${t.leftR.atLeast} of ${t.leftR.n} (${pct(t.leftR.share)}) >= ${t.leftR.mark}R; to the stop ${fmt(t.leftToStopR.median, 'R')}, ${t.leftToStopR.atLeast} of ${t.leftToStopR.n} (${pct(t.leftToStopR.share)}) >= ${t.leftToStopR.mark}R`,
-    `  LATE (> ${L.ticks} ticks past the level, or > ${L.seconds} s after the touch episode's start): ${L.n} of ${L.of} (${pct(L.share)})${Object.keys(L.why).length ? `: ${list(L.why)}` : ''}`,
+    `  LATE (> ${L.ticks} ticks past the level): ${L.n} of ${L.of} (${pct(L.share)})${Object.keys(L.why).length ? `: ${list(L.why)}` : ''}`,
     ...(isObj(t.armed) ? [`  armed plans: ${t.armed.authorized} armed, ${t.armed.used} placed, ${t.armed.filled} filled (${t.armed.filledPastInvalidation} past invalidation, left to the bracket), ${t.armed.cancelled} cancelled, ${t.armed.expiredUnused} expired unused and ${t.armed.placedUnfilled || 0} placed unfilled (the confirmation never came, a miss); fill to the push extreme: median ${t.armed.fillToExtremeTicks === null || t.armed.fillToExtremeTicks === undefined ? '-' : t.armed.fillToExtremeTicks} ticks (the target: <= K ${PARAMS_ARMED.chaseTicks})`] : []),
     `  CROWDED (< ${C.roomR}R to the plan's first level in the way, at entry): ${C.n} of ${C.of} (${pct(C.share)}), median room ${fmt(C.median, 'R')}${Object.keys(C.byLevel).length ? `: ${list(C.byLevel)}` : ''}`,
   ];
