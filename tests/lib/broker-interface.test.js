@@ -263,6 +263,16 @@ test('an order\'s bracket field is optional, and checked only where present', ()
   assert.strictEqual(TOOLS.list_open_orders.result['[].bracket'].required, false);
 });
 
+test('an order row\'s fillStamp (a replay server\'s: how its fill was stamped) is optional, "trade" or "bar-close" exactly, checked where present', () => {
+  const o = { id: 1, contractId: MNQ, type: 4, side: 0, size: 1, status: 2, stopPrice: 21490, limitPrice: null };
+  assert.deepStrictEqual(validateResult('search_orders', [o]), [], 'absent (live omits it): not a problem');
+  for (const stamp of ['trade', 'bar-close']) assert.deepStrictEqual(validateResult('search_orders', [{ ...o, fillStamp: stamp }]), [], stamp);
+  for (const bad of ['bar', 'Trade', 'bar_close', '', null, 1, {}]) {
+    assert.deepStrictEqual(validateResult('search_orders', [{ ...o, fillStamp: bad }]), ['search_orders: [0].fillStamp is malformed'], JSON.stringify(bad));
+  }
+  assert.strictEqual(TOOLS.search_orders.result['[].fillStamp'].required, false);
+});
+
 test('the spec document names every tool, required input, and required result field of the interface', () => {
   const doc = fs.readFileSync(path.join(ROOT, 'docs', 'BROKER-MCP-INTERFACE.md'), 'utf8');
   for (const [name, t] of Object.entries(TOOLS)) {

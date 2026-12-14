@@ -105,7 +105,10 @@ function pushOf(home, id) {
 function summary(home, { now, from = -Infinity, to = Infinity }) {
   const every = [...states(home).values()];
   const all = every.filter(s => { const t = Date.parse(s.auth.at); return t >= from && t < to; });
-  const fills = key => all.filter(s => s.filled && Number.isFinite(s.filled[key]));
+  // The targets' fills: tick resolution only (a bar-resolution fill's measures are lower bounds, reported apart).
+  const tickRes = s => s.filled && s.filled.resolution !== 'bar';
+  const fills = key => all.filter(s => tickRes(s) && Number.isFinite(s.filled[key]));
+  const barRes = all.filter(s => s.filled && s.filled.resolution === 'bar');
   const isLimit = s => s.auth.kind === 'limit';
   return {
     authorized: all.length,
@@ -132,8 +135,9 @@ function summary(home, { now, from = -Infinity, to = Infinity }) {
     // How far the push extended past the extreme it had made at the placement, by the fill (ticks, in the trade's
     // direction: further against it is positive): reported, never a target; null with none.
     extensionTicks: median(fills('extensionTicks').map(s => s.filled.extensionTicks)),
-    // Fills stamped at their bar's close (measured at bar resolution: that bar read from its open to the fill price).
-    barResolution: all.filter(s => s.filled && s.filled.resolution === 'bar').length,
+    // Fills stamped at their bar's close (bar resolution: that bar read from its open to the fill price), never in the
+    // medians above: how many, and their fill-to-extreme median, a lower bound.
+    barResolution: { n: barRes.length, fillToExtremeTicks: median(barRes.filter(s => Number.isFinite(s.filled.extremeTicks)).map(s => s.filled.extremeTicks)) },
     // Plans whose arm time can't be read: in no window, so counted here, never dropped silently.
     unreadable: every.filter(s => !Number.isFinite(Date.parse(s.auth.at))).length,
     live: all.filter(s => alive(s, now)).length,

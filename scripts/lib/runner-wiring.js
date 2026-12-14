@@ -130,6 +130,32 @@ async function openRunnerBroker({ cfg, root, env = process.env, open = openAdapt
 
 const LOCK_UNKNOWN = 'ALERT: the account lock can\'t be confirmed as this runner\'s (unreadable, another host\'s, or a holder that can\'t be positively identified): no new entries (this kill switch); full risk management of the account continues (trailing, protection, exits, end-of-day flatten). Find out which runner should trade the account, stop any other, then remove this file to resume.';
 
+/**
+ * Armed entries' runner side (trading/armed-runner.js): the runner config's armedEntries, "on" or "shadow" (the gateway
+ * then sends nothing), live or replay alike; null when off. `armedPass` for a test only.
+ *   busy()                                 any plan live or placed and unsettled in the local store (no broker read)
+ *   pass(client, item, account, { noCycles, noPlace })   one armed pass on the closed 1m bars; a failed or empty read
+ *                                          places nothing (cancels and fill checks still run on the item's own bars)
+ */
+function armedFor({ cfg, home, now, log, event, armedPass = require('./trading/armed-runner').armedPass }) {
+  if (cfg.armedEntries !== 'on' && cfg.armedEntries !== 'shadow') return null;
+  const { MINUTE } = require('./backtest/data');
+  return {
+    // An unplaced plan counts only while unexpired (one that expired unplaced is never settled by an event).
+    busy: () => [...require('./trading/armed-store').states(home).values()].some(s => !s.cancelled && !s.filled && (s.used || Date.parse(s.auth.expiresAt) > now().getTime())),
+    pass: async (c, item, account, { noCycles = false, noPlace = false } = {}) => {
+      let bars = null;
+      try { bars = await c.closedBars(item.contractId, { minutes: 1, limit: require('./tunables').runner().armed.maxExpiryMin, now: now() }); } catch (err) { log(`${item.symbol}: armed entry: the 1m bars could not be read (${err.message}); nothing placed this pass`, 'error'); }
+      const ok = Array.isArray(bars) && Boolean(bars.length);
+      return armedPass({
+        home, client: c, account: cfg.account, item: { ...item, bars: ok ? bars : item.bars }, orders: (account && account.orders) || [], positions: (account && account.positions) || [], now: now(),
+        // The bars' length: the 1m read's, or on its fallback the item's own (its lane's minutes); unknown: their spacing.
+        barMs: ok ? MINUTE : Number(item.minutes) > 0 ? Number(item.minutes) * MINUTE : null, noCycles, noPlace: noPlace || !ok, tick: item.tickSize, log, emit: event,
+      });
+    },
+  };
+}
+
 /** Append `reason` to the kill switch unless it already says it (re-armed after the user removed it). */
 function armKillSwitch(killSwitchFile, reason) {
   let text;
@@ -888,23 +914,7 @@ function wireRunner({ cfg, root, home, env = process.env, client, prop = null, d
     entryOrders: () => entryOrders(home),
     // The trade lifecycle's composed limits: stamped with their record's expiry after a cycle, cancelled at it.
     // Armed entries: the runner config's armedEntries, "on" or "shadow" (the gateway then sends nothing), live or replay alike.
-    armed: cfg.armedEntries === 'on' || cfg.armedEntries === 'shadow' ? {
-      // The watcher reads closed 1m bars (the push extreme and the trigger at that resolution, not the lane's); a failed
-      // read places nothing (cancels still run on the lane's bars).
-      // Any plan live or placed and unsettled in the local store (no broker read otherwise).
-      // An unplaced plan counts only while unexpired (one that expired unplaced is never settled by an event).
-      busy: () => [...require('./trading/armed-store').states(home).values()].some(s => !s.cancelled && !s.filled && (s.used || Date.parse(s.auth.expiresAt) > now().getTime())),
-      pass: async (c, item, account, { noCycles = false, noPlace = false } = {}) => {
-        let bars = null;
-        try { bars = await c.closedBars(item.contractId, { minutes: 1, limit: require('./tunables').runner().armed.maxExpiryMin, now: now() }); } catch (err) { log(`${item.symbol}: armed entry: the 1m bars could not be read (${err.message}); nothing placed this pass`, 'error'); }
-        const ok = Array.isArray(bars) && Boolean(bars.length);
-        return require('./trading/armed-runner').armedPass({
-          home, client: c, account: cfg.account, item: { ...item, bars: ok ? bars : item.bars }, orders: (account && account.orders) || [], positions: (account && account.positions) || [], now: now(),
-          // The bars' length: the 1m read's, or on its fallback the lane's (the configured timeframe).
-          barMs: (ok ? 1 : Number(cfg.timeframe)) * require('./backtest/data').MINUTE, noCycles, noPlace: noPlace || !ok, tick: item.tickSize, log, emit: event,
-        });
-      },
-    } : null,
+    armed: armedFor({ cfg, home, now, log, event }),
     composed: {
       due: (orders, at) => LR.dueComposed({ entries: entryOrders(home), orders, composed: LR.composedSetups(strategies()), now: at }),
       // A composed entry on these roots that may still be working: its expiry not passed when the cycle began, or no
@@ -937,4 +947,4 @@ function wireRunner({ cfg, root, home, env = process.env, client, prop = null, d
   });
 }
 
-module.exports = { exitTextOf, prepareShadowFor, sectionInputsFor, deskFor, deskConcurrencyOf, managedDeskNote, entryFor, lookupsKeyOf, exitsOnly, laneSignals, lookupRoles, lookupNeeds, openRunnerBroker, manualRunBroker, holdAccountLock, wireRunner, barFieldDocsFrom, dayLine, passHold, practiceSelector, barRecorder, briefingRecorder, reportCacheFor, runnerScan, replayUnattested, closedBarsOnly };
+module.exports = { armedFor, exitTextOf, prepareShadowFor, sectionInputsFor, deskFor, deskConcurrencyOf, managedDeskNote, entryFor, lookupsKeyOf, exitsOnly, laneSignals, lookupRoles, lookupNeeds, openRunnerBroker, manualRunBroker, holdAccountLock, wireRunner, barFieldDocsFrom, dayLine, passHold, practiceSelector, barRecorder, briefingRecorder, reportCacheFor, runnerScan, replayUnattested, closedBarsOnly };

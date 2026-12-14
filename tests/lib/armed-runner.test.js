@@ -355,28 +355,45 @@ for (const side of ['long', 'short']) {
     assert.deepStrictEqual([z.st().filled.extremeTicks, z.st().filled.triggerTicks], [null, null]);
   });
 
-  test(`armed runner (${side}): a fill stamped on a bar's close belongs to that bar: read from its open to the fill price, never whole, and marked bar resolution; a bar after the fill reaching the stop is never past invalidation`, async () => {
+  test(`armed runner (${side}): the fill's stamp is its order row's (search_orders fillStamp): "bar-close" reads the bar ending at the fill from its open to the fill price (bar resolution); "trade" on a boundary reads that closed bar whole (tick resolution); absent, a stamp on a boundary is taken as bar-close`, async () => {
     const at = (i, o, l, h, c) => ({ t: new Date(T0 + i * MIN).toISOString(), o, h, l, c });
-    // Bar 2 trades through the trigger, then runs through the plan's stop (its order inside the bar unknown at a bar
-    // stamp); bar 3, after the fill, runs through it again.
+    // Bar 2 trades through the trigger and runs through the plan's stop; bar 3, after the fill, runs through it again.
     const B = side === 'long'
       ? [at(0, 21505, 21500, 21505, 21500.5), at(1, 21494, 21489, 21494, 21489.5), at(2, 21490, 21484, 21493, 21486), at(3, 21486, 21480, 21487, 21481)]
       : [at(0, 21495, 21495, 21500, 21499.5), at(1, 21506, 21506, 21511, 21510.5), at(2, 21510, 21507, 21516, 21514), at(3, 21514, 21513, 21520, 21519)];
-    for (const [stamp, resolution] of [[T0 + 3 * MIN, 'bar'], [T0 + 2 * MIN + 10000, null]]) {
+    const run = async (stampMs, fillStamp, { tagged = true } = {}) => {
       const d = sideDay(side);
       await d.pass(d.P, 2);
-      const r = await AR.armedPass({ home: d.home, client: {}, account: 7, item: { symbol: 'MNQ', contractId: 'MNQ', bars: B }, orders: [], positions: [{ contractId: 'MNQ', size: 2, type: d.L ? 1 : 2, averagePrice: d.L ? 21491 : 21509, creationTimestamp: new Date(stamp).toISOString() }], now: new Date(T0 + 5 * MIN), tick, log: () => {} });
+      const rows = [];
+      const client = { ordersSince: async () => rows };
+      if (fillStamp) rows.push({ id: 41, ...(tagged ? { customTag: `${AR.TAG}${d.auth.id}` } : {}), status: 2, type: 4, side: d.L ? 0 : 1, size: 2, fillStamp });
+      // Another order's row on the account is never this fill's.
+      rows.push({ id: 99, customTag: 'other', status: 2, type: 1, side: 0, size: 1, fillStamp: fillStamp === 'trade' ? 'bar-close' : 'trade' });
+      const r = await AR.armedPass({ home: d.home, client, account: 7, item: { symbol: 'MNQ', contractId: 'MNQ', bars: B }, orders: [], positions: [{ contractId: 'MNQ', size: 2, type: d.L ? 1 : 2, averagePrice: d.L ? 21491 : 21509, creationTimestamp: new Date(stampMs).toISOString() }], now: new Date(T0 + 5 * MIN), tick, log: () => {} });
       const f = d.st().filled;
-      assert.deepStrictEqual([r.action, r.pastInvalidation, f.extremeTicks, f.extensionTicks, f.pastInvalidation, f.resolution ?? null], ['filled', undefined, 8, 0, false, resolution], String(resolution));
+      return [r.action, f.extremeTicks, f.extensionTicks, f.pastInvalidation, f.resolution ?? null];
+    };
+    const B3 = T0 + 3 * MIN;
+    // bar-close: the fill's bar from its open to the fill price; bar 3, after it, never read; not past invalidation.
+    assert.deepStrictEqual(await run(B3, 'bar-close'), ['filled', 8, 0, false, 'bar']);
+    // A genuine print on the boundary: bar 2 closed before it, read whole (its run through the stop was before the fill).
+    assert.deepStrictEqual(await run(B3, 'trade'), ['filled', 28, 20, true, null]);
+    // Its row found by its order id when the row carries no tag.
+    assert.deepStrictEqual(await run(B3, 'trade', { tagged: false }), ['filled', 28, 20, true, null]);
+    // No stamp on the row (live omits it): a stamp on a boundary is taken as bar-close; inside a bar, tick resolution.
+    assert.deepStrictEqual(await run(B3, null), ['filled', 8, 0, false, 'bar']);
+    assert.deepStrictEqual(await run(T0 + 2 * MIN + 10000, null), ['filled', 8, 0, false, null]);
+    // A fill between passes reads its order's row the same way.
+    for (const [fillStamp, want] of [['trade', [28, null]], ['bar-close', [8, 'bar']]]) {
+      const d = sideDay(side);
+      await d.pass(d.P, 2);
+      const client = {
+        ordersSince: async () => [{ id: 41, customTag: `${AR.TAG}${d.auth.id}`, status: 2, type: 4, side: d.L ? 0 : 1, size: 2, fillStamp }],
+        fillsSince: async () => [{ id: 1, contractId: 'MNQ', creationTimestamp: new Date(B3).toISOString(), price: d.L ? 21491 : 21509, profitAndLoss: null, side: d.L ? 0 : 1, size: 2, voided: false, orderId: 41 }],
+      };
+      await AR.armedPass({ home: d.home, client, account: 7, item: { symbol: 'MNQ', contractId: 'MNQ', bars: B }, orders: [], positions: [], now: new Date(T0 + 5 * MIN), tick, log: () => {} });
+      assert.deepStrictEqual([d.st().filled.extremeTicks, d.st().filled.resolution ?? null], want, fillStamp);
     }
-    // The server's own stamp, when the fill carries it, decides (a trade print on a boundary is a trade stamp).
-    const d = sideDay(side);
-    await d.pass(d.P, 2);
-    const fills = [{ id: 1, contractId: 'MNQ', creationTimestamp: new Date(T0 + 3 * MIN).toISOString(), fillStamp: 'trade', price: d.L ? 21491 : 21509, profitAndLoss: null, side: d.L ? 0 : 1, size: 2, voided: false, orderId: 41 }];
-    await AR.armedPass({ home: d.home, client: { fillsSince: async () => fills }, account: 7, item: { symbol: 'MNQ', contractId: 'MNQ', bars: B }, orders: [], positions: [], now: new Date(T0 + 5 * MIN), tick, log: () => {} });
-    assert.deepStrictEqual([d.st().filled.extremeTicks, d.st().filled.resolution ?? null], [8, null]);
-    const sum = AS.summary(d.home, { now: new Date(T0 + 30 * MIN) });
-    assert.strictEqual(sum.barResolution, 0);
   });
 
   test(`armed runner (${side}): the bars' length is theirs (3m lane bars on the 1m read's fallback), and a single bar takes the configured length, never a minute`, async () => {
@@ -455,4 +472,20 @@ test('armed runner: a reply with no order id records an id-less placement; the o
   assert.strictEqual(r.action, 'shadow');
   await AR.armedPass({ home: sh.home, client: shClient, account: 7, item: { symbol: 'MNQ', contractId: 'MNQ', bars: bars(P) }, orders: [{ id: 77, customTag: `${AR.TAG}${sh.auth.id}`, type: 4, side: 0 }], positions: [], now: new Date(T0 + 3 * MIN), tick });
   assert.deepStrictEqual([AS.states(sh.home).get(sh.auth.id).placed.orderId, AS.states(sh.home).get(sh.auth.id).placed.shadow], [null, true]);
+});
+
+test('runner wiring: the armed pass gets the bars\' length it reads: the 1m read\'s, or on its fallback the item\'s own (a 15m lane), never the configured timeframe', async () => {
+  const { armedFor } = require('../../scripts/lib/runner-wiring');
+  const calls = [];
+  const spy = async args => { calls.push(args); return null; };
+  const at = new Date(T0);
+  const lane = [{ t: new Date(T0 - 15 * MIN).toISOString(), o: 1, h: 1, l: 1, c: 1 }];
+  const one = [{ t: new Date(T0 - MIN).toISOString(), o: 1, h: 1, l: 1, c: 1 }];
+  const make = closedBars => armedFor({ cfg: { armedEntries: 'on', account: 7, timeframe: 3 }, home: tmpDir(), now: () => at, log: () => {}, event: () => {}, armedPass: spy }).pass({ closedBars }, { symbol: 'MNQ', contractId: 'MNQ', minutes: 15, bars: lane, tickSize: 0.25 }, { orders: [], positions: [] });
+  await make(async () => one);
+  await make(async () => { throw new Error('down'); });
+  await make(async () => []);
+  assert.deepStrictEqual(calls.map(c => [c.barMs, c.item.bars === lane, c.noPlace]), [[MIN, false, false], [15 * MIN, true, true], [15 * MIN, true, true]]);
+  // Off: no armed wiring at all.
+  assert.strictEqual(armedFor({ cfg: { timeframe: 3 }, home: tmpDir(), now: () => at, log: () => {}, event: () => {} }), null);
 });

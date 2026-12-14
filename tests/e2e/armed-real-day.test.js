@@ -53,6 +53,8 @@ async function runDay(shadow) {
       return { orderId: 1 };
     },
     cancelOrder: async () => { orders.length = 0; },
+    // The order's row as the replay server writes it (search_orders): a bar-rule fill is stamped "bar-close".
+    ordersSince: async () => (position ? [{ id: 1, customTag: sent[0].customTag, status: 2, type: 4, side: 0, size: 1, fillStamp: 'bar-close' }] : []),
   };
   for (let i = 0; i < bars.length; i++) {
     const b = bars[i];
@@ -80,12 +82,12 @@ test('armed entries, a real day (2023-01-26): armed, placed once at the push as 
   assert.strictEqual(on.sent.length, 1, 'placed once, never moved');
   assert.deepStrictEqual([on.sent[0].stopLossBracket.ticks, on.sent[0].takeProfitBracket.ticks], [Math.round((15043.75 - 15037.5) / tick), Math.round((15079.75 - 15043.75) / tick)]);
   assert.deepStrictEqual([on.position.averagePrice, on.decisions.at(-1).action], [15043.75, 'filled']);
-  assert.deepStrictEqual([on.summary.filled, on.summary.filledPastInvalidation, on.summary.fillToExtremeTicks.stop], [1, 0, 8]);
-  // 8 ticks (confirmTicks), at its trigger, no extension, at bar resolution: the fill is stamped at its bar's close, as
-  // the replay's bar rule stamps it, so it belongs to that bar, read from its open to the fill price. The bar's low,
-  // 15040.5, 5 ticks past the placement's extreme, is inside the fill's bar in an order a bar can't tell (it read 13
-  // when that bar was read whole): never counted as before the fill.
-  assert.deepStrictEqual([on.summary.fillToTriggerTicks.stop, on.summary.extensionTicks, on.summary.barResolution], [0, 0, 1]);
+  // Stamped "bar-close" on its order's row (the replay's bar rule): it belongs to the bar ending at the stamp, read from
+  // its open to the fill price. The bar's low, 15040.5, 5 ticks past the placement's extreme, is inside that bar in an
+  // order a bar can't tell (it read 13 when the bar was read whole): never counted as before the fill. 8 ticks
+  // (confirmTicks), a lower bound at bar resolution, so reported apart and never in the targets' tick-resolution medians.
+  assert.deepStrictEqual([on.summary.filled, on.summary.filledPastInvalidation, on.summary.barResolution], [1, 0, { n: 1, fillToExtremeTicks: 8 }]);
+  assert.deepStrictEqual([on.summary.fillToExtremeTicks.stop, on.summary.fillToTriggerTicks.stop, on.summary.extensionTicks], [null, null, null]);
   const shadow = await runDay(true);
   const placedShadow = shadow.decisions.find(d => d.action === 'shadow');
   assert.deepStrictEqual([placedShadow.at, placedShadow.order], [placed.at, placed.order], 'the same decision at the same bar');

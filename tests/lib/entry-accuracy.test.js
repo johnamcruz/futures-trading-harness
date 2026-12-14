@@ -525,7 +525,7 @@ test('entry accuracy: the armed lines print with no filled entry (every plan a m
     '  armed fills: slippage past the order\'s own trigger: stop-entries median 1 ticks (the target: <= 1), limits median -2 ticks; fill to the push extreme by the fill: stop-entries median 9 ticks (against confirmTicks + 3 = 7: a confirm-stop fills at or beyond extreme + confirmTicks by construction), limits median 4 ticks; the push\'s extension past the placement\'s extreme by the fill median 3 ticks (reported, no target)',
   ]);
   // Fills stamped at their bar's close are said.
-  assert.match(EA.reportLines({ entries: 0, armed: { ...armed, barResolution: 1 } })[1], /\(reported, no target\); 1 at bar resolution \(stamped at the bar's close: that bar read from its open to the fill price\)$/);
+  assert.match(EA.reportLines({ entries: 0, armed: { ...armed, barResolution: { n: 2, fillToExtremeTicks: 6 } } })[1], /\(reported, no target\); the targets on tick-resolution fills only: 2 at bar resolution apart \(stamped at the bar's close\), fill to the push extreme median 6 ticks, a lower bound \(bar resolution\)$/);
   // The defaults: config/runner.json armed and config/replay.json entryAccuracy.armed.
   assert.match(EA.reportLines({ entries: 0, armed })[1], /\(the target: <= 2\).*against confirmTicks \+ 2 = 10:/);
 });
