@@ -20,7 +20,7 @@
  *   pushOf(home, id)                          the push extreme the runner last recorded for it ({ extreme }), or null
  *   summary(home, { now, from, to })          { authorized, used, cancelled, expiredUnused, filled, filledPastInvalidation,
  *                                             placedUnfilled, fillToExtremeTicks and fillToTriggerTicks { stop, limit },
- *                                             extensionTicks (medians), unreadable, live } over the plans armed in
+ *                                             extensionTicks (medians), barResolution, unreadable, live } over the plans armed in
  *                                             [from, to) (ms; either absent: unbounded), so a run's report counts its own
  *                                             plans, never another run's in the same home; unreadable: the plans whose
  *                                             arm time can't be read (in no window), counted apart
@@ -62,7 +62,7 @@ function states(home) {
     }
     if (e.kind === 'cancelled' && !s.cancelled) s.cancelled = { at: e.at, why: e.why || null };
     if (e.kind === 'push' && Number.isFinite(e.extreme)) s.push = { extreme: e.extreme, at: e.at };
-    if (e.kind === 'filled' && !s.filled) s.filled = { at: e.at, pastInvalidation: e.pastInvalidation === true, fill: Number.isFinite(e.fill) ? e.fill : null, extremeTicks: Number.isFinite(e.extremeTicks) ? e.extremeTicks : null, triggerTicks: Number.isFinite(e.triggerTicks) ? e.triggerTicks : null, extensionTicks: Number.isFinite(e.extensionTicks) ? e.extensionTicks : null };
+    if (e.kind === 'filled' && !s.filled) s.filled = { at: e.at, pastInvalidation: e.pastInvalidation === true, fill: Number.isFinite(e.fill) ? e.fill : null, extremeTicks: Number.isFinite(e.extremeTicks) ? e.extremeTicks : null, triggerTicks: Number.isFinite(e.triggerTicks) ? e.triggerTicks : null, extensionTicks: Number.isFinite(e.extensionTicks) ? e.extensionTicks : null, resolution: e.resolution === 'bar' ? 'bar' : null };
   }
   return out;
 }
@@ -132,6 +132,8 @@ function summary(home, { now, from = -Infinity, to = Infinity }) {
     // How far the push extended past the extreme it had made at the placement, by the fill (ticks, in the trade's
     // direction: further against it is positive): reported, never a target; null with none.
     extensionTicks: median(fills('extensionTicks').map(s => s.filled.extensionTicks)),
+    // Fills stamped at their bar's close (measured at bar resolution: that bar read from its open to the fill price).
+    barResolution: all.filter(s => s.filled && s.filled.resolution === 'bar').length,
     // Plans whose arm time can't be read: in no window, so counted here, never dropped silently.
     unreadable: every.filter(s => !Number.isFinite(Date.parse(s.auth.at))).length,
     live: all.filter(s => alive(s, now)).length,

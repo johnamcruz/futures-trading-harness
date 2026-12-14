@@ -30,7 +30,7 @@ test('armed store: one live authorization per account and family; single use; de
   AS.arm(home, b, { now: new Date(T0 + 4 * MIN) });
   assert.strictEqual(AS.live(home, { account: 7, root: 'MNQ', now: new Date(T0 + 10 * MIN) }), null, 'expired');
   assert.throws(() => AS.use(home, b.id, { at: new Date(T0 + 10 * MIN).toISOString() }), /is not live/);
-  assert.deepStrictEqual(AS.summary(home, { now: new Date(T0 + 30 * MIN) }), { authorized: 2, used: 1, cancelled: 0, expiredUnused: 1, filled: 0, filledPastInvalidation: 0, placedUnfilled: 0, fillToExtremeTicks: { stop: null, limit: null }, fillToTriggerTicks: { stop: null, limit: null }, extensionTicks: null, unreadable: 0, live: 0 });
+  assert.deepStrictEqual(AS.summary(home, { now: new Date(T0 + 30 * MIN) }), { authorized: 2, used: 1, cancelled: 0, expiredUnused: 1, filled: 0, filledPastInvalidation: 0, placedUnfilled: 0, fillToExtremeTicks: { stop: null, limit: null }, fillToTriggerTicks: { stop: null, limit: null }, extensionTicks: null, barResolution: 0, unreadable: 0, live: 0 });
 });
 
 test('armed store: a cancelled plan is neither live nor an expired confirmation; a bad event is refused', () => {
@@ -39,9 +39,9 @@ test('armed store: a cancelled plan is neither live nor an expired confirmation;
   AS.arm(home, a, { now: new Date(T0) });
   AS.record(home, { kind: 'cancelled', id: a.id, at: new Date(T0 + MIN).toISOString(), why: 'invalidation crossed' });
   assert.strictEqual(AS.live(home, { account: 7, root: 'MNQ', now: new Date(T0 + 2 * MIN) }), null);
-  assert.deepStrictEqual(AS.summary(home, { now: new Date(T0 + 30 * MIN) }), { authorized: 1, used: 0, cancelled: 1, expiredUnused: 0, filled: 0, filledPastInvalidation: 0, placedUnfilled: 0, fillToExtremeTicks: { stop: null, limit: null }, fillToTriggerTicks: { stop: null, limit: null }, extensionTicks: null, unreadable: 0, live: 0 });
+  assert.deepStrictEqual(AS.summary(home, { now: new Date(T0 + 30 * MIN) }), { authorized: 1, used: 0, cancelled: 1, expiredUnused: 0, filled: 0, filledPastInvalidation: 0, placedUnfilled: 0, fillToExtremeTicks: { stop: null, limit: null }, fillToTriggerTicks: { stop: null, limit: null }, extensionTicks: null, barResolution: 0, unreadable: 0, live: 0 });
   assert.throws(() => AS.record(home, { kind: 'armed', id: 'x', at: new Date(T0).toISOString() }), /not an armed-authorization event/);
-  assert.deepStrictEqual(AS.summary(tmpDir(), { now: new Date(T0) }), { authorized: 0, used: 0, cancelled: 0, expiredUnused: 0, filled: 0, filledPastInvalidation: 0, placedUnfilled: 0, fillToExtremeTicks: { stop: null, limit: null }, fillToTriggerTicks: { stop: null, limit: null }, extensionTicks: null, unreadable: 0, live: 0 });
+  assert.deepStrictEqual(AS.summary(tmpDir(), { now: new Date(T0) }), { authorized: 0, used: 0, cancelled: 0, expiredUnused: 0, filled: 0, filledPastInvalidation: 0, placedUnfilled: 0, fillToExtremeTicks: { stop: null, limit: null }, fillToTriggerTicks: { stop: null, limit: null }, extensionTicks: null, barResolution: 0, unreadable: 0, live: 0 });
 });
 
 test('armed store: the scorecard\'s armed fills: filled, past invalidation, and the median fill-to-extreme in ticks (the accuracy target)', () => {
@@ -88,6 +88,10 @@ test('armed store: the slippage (the fill past its own trigger) by kind, stop-en
   AS.arm(one, { id: 'a', kind: 'limit', at: new Date(T0).toISOString(), account: '1', root: 'MNQ', expiresAt: new Date(T0 + 30 * MIN).toISOString() }, { now: new Date(T0) });
   AS.record(one, { kind: 'filled', id: 'a', at: new Date(T0 + MIN).toISOString(), fill: 1, triggerTicks: 4, pastInvalidation: false });
   assert.deepStrictEqual(AS.summary(one, { now: new Date(T0 + 40 * MIN) }).fillToTriggerTicks, { stop: null, limit: 4 });
+  // A fill stamped at its bar's close (its measures read the bar from its open to the fill price): counted apart.
+  AS.arm(one, { id: 'b', kind: 'confirm-stop', at: new Date(T0 + MIN).toISOString(), account: '1', root: 'MES', expiresAt: new Date(T0 + 30 * MIN).toISOString() }, { now: new Date(T0 + MIN) });
+  AS.record(one, { kind: 'filled', id: 'b', at: new Date(T0 + 2 * MIN).toISOString(), fill: 1, resolution: 'bar', pastInvalidation: false });
+  assert.deepStrictEqual([AS.summary(one, { now: new Date(T0 + 40 * MIN) }).barResolution, AS.states(one).get('b').filled.resolution], [1, 'bar']);
 });
 
 test('armed store: a trigger recorded at the placement is carried when a later placed event (its order id learned) names none', () => {

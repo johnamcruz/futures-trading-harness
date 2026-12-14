@@ -20,7 +20,7 @@
  *     position's management is then the runner's, as any composed entry's.
  *
  *   TAG                                      the placed order's customTag prefix
- *   armedPass({ home, client, account, item, orders, positions, now, noCycles, tick, log, emit })   one pass; resolves
+ *   armedPass({ home, client, account, item, orders, positions, now, noCycles, tick, barMs, log, emit })   one pass; resolves
  *                                            to the action taken ({ action, id, why } or null). client: { placeArmed(account,
  *                                            args), cancelOrder(account, id), fillsSince(account, since)? }
  */
@@ -43,7 +43,8 @@ function placed(home, { account, root }) {
 /**
  * The broker's opening fills of a placed plan that is gone with no position (filled and closed between passes): the
  * unvoided, opening (no profit and loss) fills of its own order (the order id the placement's reply gave), their
- * size-weighted price and the first one's time { price, ms } (ms NaN when unstamped), or null (none; a shadow placement, never sent; no order id known; or no fills read:
+ * size-weighted price, the first one's time and the server's stamp kind when it gives one { price, ms, stamp } (ms NaN
+ * when unstamped), or null (none; a shadow placement, never sent; no order id known; or no fills read:
  * then the plan settles as before, a miss). Never throws.
  */
 async function fillBetween({ client, account, placed, usedMs, log, symbol }) {
@@ -58,7 +59,8 @@ async function fillBetween({ client, account, placed, usedMs, log, symbol }) {
     && (x.profitAndLoss === null || x.profitAndLoss === undefined) && Number.isFinite(Number(x.price)) && Number(x.size) > 0);
   if (!own.length) return null;
   const size = own.reduce((a, x) => a + Number(x.size), 0);
-  return { price: own.reduce((a, x) => a + Number(x.price) * Number(x.size), 0) / size, ms: Math.min(...own.map(x => Date.parse(x.creationTimestamp))) };
+  const first = [...own].sort((a, b) => Date.parse(a.creationTimestamp) - Date.parse(b.creationTimestamp))[0];
+  return { price: own.reduce((a, x) => a + Number(x.price) * Number(x.size), 0) / size, ms: Math.min(...own.map(x => Date.parse(x.creationTimestamp))), stamp: first.fillStamp };
 }
 
 const { ENUMS } = require('../broker/interface');
@@ -84,25 +86,30 @@ const isPrice = x => typeof x === 'number' && Number.isFinite(x) && x > 0;
 const pastTicks = (side, a, b, tick) => (isPrice(a) && isPrice(b) && tick > 0 ? Math.round((side === 'short' ? b - a : a - b) / tick) : null);
 
 /**
- * The bars as known by a fill at fillMs (entry-accuracy.js's rule): a bar that closed at or before it, whole; the bar
- * holding it only from its open to the fill price (its high and low may have come after); a bar opening at or after it,
- * never. The bars' length is their spacing (one minute when it can't be read). No fill time: null (nothing is known).
+ * The bars as known by a fill at fillMs: { bars, boundary }. A bar that closed before it, whole; the bar holding it only
+ * from its open to the fill price (its high and low may have come after). A fill stamped exactly on a boundary belongs
+ * to the bar that ENDS there (the replay's bar rule stamps a resting fill at its bar's close: what that bar did after
+ * the trigger is unknown), so that bar too is read from its open to the fill price, never whole (boundary: true). A bar
+ * opening at or after it, never. The bars' length: barMs (the bars the pass was given: the 1m read's, or the lane's on
+ * its fallback), else their spacing, else a minute. No fill time: null (nothing is known).
  */
-function barsByFill(bars, fillMs, fill) {
+function barsByFill(bars, fillMs, fill, barMs) {
   if (!Number.isFinite(fillMs)) return null;
   const list = bars.filter(b => b && Number.isFinite(Date.parse(b.t))).sort((a, b) => Date.parse(a.t) - Date.parse(b.t));
   const gaps = list.slice(1).map((b, i) => Date.parse(b.t) - Date.parse(list[i].t)).filter(g => g > 0);
-  const step = gaps.length ? Math.min(...gaps) : MINUTE;
+  const step = barMs > 0 ? barMs : gaps.length ? Math.min(...gaps) : MINUTE;
   const out = [];
+  let boundary = false;
   for (const b of list) {
     const t = Date.parse(b.t);
-    if (t + step <= fillMs) out.push(b);
+    if (t + step < fillMs) out.push(b);
     else if (t < fillMs) {
+      if (t + step === fillMs) boundary = true;
       const known = [Number(b.o), fill].filter(isPrice);
       if (known.length) out.push({ ...b, h: Math.max(...known), l: Math.min(...known), c: fill });
     }
   }
-  return out;
+  return { bars: out, boundary };
 }
 
 /**
@@ -114,7 +121,7 @@ const fillMeasures = (s, fill, final, tick) => ({
   extensionTicks: s.push && final ? pastTicks(s.auth.side, s.push.extreme, final.extreme, tick) : null,
 });
 
-async function armedPass({ home, client, account, item, orders = [], positions = [], now, noCycles = false, noPlace = false, tick, log = () => {}, emit = () => {} }) {
+async function armedPass({ home, client, account, item, orders = [], positions = [], now, noCycles = false, noPlace = false, tick, barMs = null, log = () => {}, emit = () => {} }) {
   const root = famOf(item.contractId);
   const bars = Array.isArray(item.bars) ? item.bars : [];
   const price = bars.length ? Number(bars[bars.length - 1].c) : null;
@@ -123,11 +130,14 @@ async function armedPass({ home, client, account, item, orders = [], positions =
   // A fill's check and measures on the push's extreme since the arm, as known by the fill (barsByFill: never a bar
   // after it): past the plan's stop, from the extreme, past its trigger, and the push's extension. No fill time: the
   // extreme unknown (its measures null; the check on the fill price alone).
-  const settled = (s, fill, fillMs) => {
-    const known = barsByFill(bars, fillMs, fill);
-    const push = known ? AE.pushExtreme(known, { side: s.auth.side, level: s.auth.level.price, zoneTicks: Infinity, tick, from: Date.parse(s.auth.at) }) : null;
+  // Stamped at a bar's close (the server's fillStamp "bar", or with none, a stamp exactly on a boundary): its measures
+  // are at bar resolution (resolution "bar"), the fill's bar read from its open to the fill price.
+  const settled = (s, fill, fillMs, stamp) => {
+    const known = barsByFill(bars, fillMs, fill, barMs);
+    const push = known ? AE.pushExtreme(known.bars, { side: s.auth.side, level: s.auth.level.price, zoneTicks: Infinity, tick, from: Date.parse(s.auth.at) }) : null;
     const check = AE.fillCheck({ auth: s.auth, fill, extreme: push ? push.extreme : null });
-    return { check, measures: { extremeTicks: push ? pastTicks(s.auth.side, fill, push.extreme, tick) : null, ...fillMeasures(s, fill, push, tick) } };
+    const bar = stamp === 'bar' || (stamp === undefined && known !== null && known.boundary);
+    return { check, measures: { extremeTicks: push ? pastTicks(s.auth.side, fill, push.extreme, tick) : null, ...fillMeasures(s, fill, push, tick), ...(bar ? { resolution: 'bar' } : {}) } };
   };
   // A placed plan: its order working, filled, or gone.
   for (const s of placed(home, { account, root })) {
@@ -161,7 +171,7 @@ async function armedPass({ home, client, account, item, orders = [], positions =
       // the plan's side since the placement is its fill, counted filled, never a miss (owner 2026-12-13).
       const between = await fillBetween({ client, account, placed: s.placed, usedMs, log, symbol: item.symbol });
       if (between) {
-        const { check, measures } = settled(s, between.price, between.ms);
+        const { check, measures } = settled(s, between.price, between.ms, between.stamp);
         AS.record(home, { kind: 'filled', id: s.auth.id, at: now.toISOString(), fill: between.price, ...measures, pastInvalidation: check.pastInvalidation, closedBetweenPasses: true });
         log(`${item.symbol}: the armed entry ${s.auth.id} filled at ${between.price} and closed between passes (its bracket): counted filled`);
         emit('armed_filled', { symbol: item.symbol, id: s.auth.id, fill: between.price, closedBetweenPasses: true });
@@ -179,7 +189,7 @@ async function armedPass({ home, client, account, item, orders = [], positions =
     // Filled: the fill price and the push's extreme by the fill (the position's opening time), against the plan's stop.
     // Counted, never closed.
     const fill = pos && Number.isFinite(Number(pos.averagePrice)) ? Number(pos.averagePrice) : null;
-    const { check, measures } = settled(s, fill, Date.parse(pos.creationTimestamp));
+    const { check, measures } = settled(s, fill, Date.parse(pos.creationTimestamp), pos.fillStamp);
     AS.record(home, { kind: 'filled', id: s.auth.id, at: now.toISOString(), fill, ...measures, pastInvalidation: check.pastInvalidation });
     if (!check.pastInvalidation) { emit('armed_filled', { symbol: item.symbol, id: s.auth.id, fill }); return { action: 'filled', id: s.auth.id, why: null }; }
     log(`${item.symbol}: the armed entry ${s.auth.id} filled past invalidation (${check.why}); its bracket stop protects it, no market order`, 'error');

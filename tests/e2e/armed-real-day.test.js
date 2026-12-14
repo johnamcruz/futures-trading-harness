@@ -80,12 +80,12 @@ test('armed entries, a real day (2023-01-26): armed, placed once at the push as 
   assert.strictEqual(on.sent.length, 1, 'placed once, never moved');
   assert.deepStrictEqual([on.sent[0].stopLossBracket.ticks, on.sent[0].takeProfitBracket.ticks], [Math.round((15043.75 - 15037.5) / tick), Math.round((15079.75 - 15043.75) / tick)]);
   assert.deepStrictEqual([on.position.averagePrice, on.decisions.at(-1).action], [15043.75, 'filled']);
-  assert.deepStrictEqual([on.summary.filled, on.summary.filledPastInvalidation, on.summary.fillToExtremeTicks.stop], [1, 0, 13]);
-  // 13 ticks, over confirmTicks + 2: the push extended to 15040.5 after the placement (in the fill's own bar, known by
-  // its close) and the order is never moved, so it filled 13 ticks off the extreme by the fill (confirmTicks 8 from the
-  // push extreme seen at the placement, then 5 more ticks of push), at its trigger (the accuracy cost of a stop placed
-  // once, measured, not hidden).
-  assert.deepStrictEqual([on.summary.fillToTriggerTicks.stop, on.summary.extensionTicks], [0, 5]);
+  assert.deepStrictEqual([on.summary.filled, on.summary.filledPastInvalidation, on.summary.fillToExtremeTicks.stop], [1, 0, 8]);
+  // 8 ticks (confirmTicks), at its trigger, no extension, at bar resolution: the fill is stamped at its bar's close, as
+  // the replay's bar rule stamps it, so it belongs to that bar, read from its open to the fill price. The bar's low,
+  // 15040.5, 5 ticks past the placement's extreme, is inside the fill's bar in an order a bar can't tell (it read 13
+  // when that bar was read whole): never counted as before the fill.
+  assert.deepStrictEqual([on.summary.fillToTriggerTicks.stop, on.summary.extensionTicks, on.summary.barResolution], [0, 0, 1]);
   const shadow = await runDay(true);
   const placedShadow = shadow.decisions.find(d => d.action === 'shadow');
   assert.deepStrictEqual([placedShadow.at, placedShadow.order], [placed.at, placed.order], 'the same decision at the same bar');

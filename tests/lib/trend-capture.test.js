@@ -484,6 +484,15 @@ test('trend capture: a run with armed entries off never prints armed lines, what
     armedOn(x.runDir, { mode });
     assert.strictEqual(tc.captureReport({ runDir: x.runDir, days: x.days }).totals.accuracy.armed.authorized, 1, JSON.stringify(mode));
   }
+  // A run restarted with armed entries on (another runner config file in the run): on, whichever file is current.
+  armedOn(x.runDir, { mode: 'off' });
+  fs.writeFileSync(path.join(x.runDir, 'autotrader.resume-1.json'), JSON.stringify({ timeframe: 3, sessions: [SESSION], armedEntries: 'on' }));
+  assert.strictEqual(tc.captureReport({ runDir: x.runDir, days: x.days }).totals.accuracy.armed.authorized, 1, 'restarted on');
+  // No runner config at all: unknown, so the plans in its window speak (none: nothing).
+  const r4 = path.join(x.home, 'replay', 'r4');
+  fs.mkdirSync(r4, { recursive: true });
+  assert.strictEqual(tc.captureReport({ runDir: r4, days: {}, manifest: { start: new Date(t).toISOString(), end: new Date(t + 60000).toISOString() } }).totals.accuracy.armed.authorized, 1, 'unknown: its plans');
+  assert.strictEqual(tc.captureReport({ runDir: r4, days: {}, manifest: { start: new Date(t + 3600000).toISOString(), end: new Date(t + 7200000).toISOString() } }).totals.accuracy.armed, undefined, 'unknown, no plans');
 });
 
 test('trend capture: an armed run\'s plans join the accuracy totals and the report (armed, placed, filled, past invalidation, cancelled, expired unused)', () => {
@@ -495,7 +504,7 @@ test('trend capture: an armed run\'s plans join the accuracy totals and the repo
   const auth = AE.authorize({ side: 'long', kind: 'confirm-stop', level: { name: 'x', price: 21500 }, size: 1, stop: 21490, target: 21520, invalidation: 21490, expiresAt: new Date(t + 600000).toISOString() }, { at: new Date(t).toISOString(), account: 1, root: 'MNQ' });
   AS.arm(x.home, auth, { now: new Date(t) });
   const doc = tc.captureReport({ runDir: x.runDir, days: x.days });
-  assert.deepStrictEqual(doc.totals.accuracy.armed, { authorized: 1, used: 0, cancelled: 0, expiredUnused: 1, filled: 0, filledPastInvalidation: 0, placedUnfilled: 0, fillToExtremeTicks: { stop: null, limit: null }, fillToTriggerTicks: { stop: null, limit: null }, extensionTicks: null, unreadable: 0, live: 0 });
+  assert.deepStrictEqual(doc.totals.accuracy.armed, { authorized: 1, used: 0, cancelled: 0, expiredUnused: 1, filled: 0, filledPastInvalidation: 0, placedUnfilled: 0, fillToExtremeTicks: { stop: null, limit: null }, fillToTriggerTicks: { stop: null, limit: null }, extensionTicks: null, barResolution: 0, unreadable: 0, live: 0 });
   const lines = tc.reportLines(doc);
   assert.ok(lines.includes('  armed plans: 1 armed, 0 placed, 0 filled (0 past invalidation, left to the bracket), 0 cancelled, 1 expired unused and 0 placed unfilled (the confirmation never came, a miss)'), lines.join('\n'));
   // The targets: the stop-entries' slippage past their own trigger; the fill-to-extreme against confirmTicks plus its

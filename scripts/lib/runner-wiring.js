@@ -899,7 +899,9 @@ function wireRunner({ cfg, root, home, env = process.env, client, prop = null, d
         try { bars = await c.closedBars(item.contractId, { minutes: 1, limit: require('./tunables').runner().armed.maxExpiryMin, now: now() }); } catch (err) { log(`${item.symbol}: armed entry: the 1m bars could not be read (${err.message}); nothing placed this pass`, 'error'); }
         const ok = Array.isArray(bars) && Boolean(bars.length);
         return require('./trading/armed-runner').armedPass({
-          home, client: c, account: cfg.account, item: { ...item, bars: ok ? bars : item.bars }, orders: (account && account.orders) || [], positions: (account && account.positions) || [], now: now(), noCycles, noPlace: noPlace || !ok, tick: item.tickSize, log, emit: event,
+          home, client: c, account: cfg.account, item: { ...item, bars: ok ? bars : item.bars }, orders: (account && account.orders) || [], positions: (account && account.positions) || [], now: now(),
+          // The bars' length: the 1m read's, or on its fallback the lane's (the configured timeframe).
+          barMs: (ok ? 1 : Number(cfg.timeframe)) * require('./backtest/data').MINUTE, noCycles, noPlace: noPlace || !ok, tick: item.tickSize, log, emit: event,
         });
       },
     } : null,
