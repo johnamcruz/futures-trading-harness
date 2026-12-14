@@ -1209,7 +1209,7 @@ test('trailing, over the position (the review\'s round-5 L2): a bar where every 
   assert.strictEqual(r.saved.trails.MNQ.refusals, 1, r.logs.join('\n'));
 });
 
-test('trailing (the review\'s round-5 L4, round 6): the same stop listed twice on a position of 1: with the bracket invariant off the trail merges the twin (one stop, trailed bar after bar, no deferral); on, the invariant says it every poll and acts on nothing (no trim, restore, close or move) while it is listed twice', async () => {
+test('trailing (the review\'s round-5 L4, round 6): the same stop listed twice on a position of 1: the trail merges the twin (one stop, trailed bar after bar, no deferral), the bracket invariant on or off; on, the invariant says it every poll and never cancels or cuts the stop for its twin (round 7)', async () => {
   const tape = { 0: [21525, 21521, 21524], 3: [21530, 21526, 21529], 6: [21540, 21536, 21539], 9: [21550, 21546, 21549] };
   // A copy of the row (a server lists it twice).
   const dup = o => [...o, ...o.filter(x => x.id === 9).map(x => ({ ...x }))];
@@ -1219,8 +1219,9 @@ test('trailing (the review\'s round-5 L4, round 6): the same stop listed twice o
   assert.ok(!off.events.some(e => e.kind === 'stop_move_deferred' || e.kind === 'stop_deferral_alert'), JSON.stringify(off.events.filter(e => /stop/.test(e.kind))));
   assert.ok(!off.logs.some(l => /more than the position|ALERT/.test(l)), off.logs.join('\n'));
   const on = await trailSim({ tape, posSize: 1, restore: true, ordersOver: dup, until: et(10, 14) });
-  assert.deepStrictEqual([on.cancelled, on.resized, on.placed, on.closedIds, on.modifiedIds], [[], undefined, undefined, [], undefined], on.logs.join('\n'));
-  assert.ok(on.logs.some(l => /ALERT MNQ: stop 9 is listed more than once \(stops for 2 of 1 as listed\): nothing restored, cut or cancelled; the next poll reads again/.test(l)), on.logs.join('\n'));
+  assert.deepStrictEqual(on.modifiedIds, [[9, 21520], [9, 21525], [9, 21535], [9, 21545]], on.logs.join('\n'));
+  assert.deepStrictEqual([on.cancelled, on.resized, on.placed, on.closedIds], [[], undefined, undefined, []], on.logs.join('\n'));
+  assert.ok(on.logs.some(l => /ALERT MNQ: stop 9 is listed more than once \(stops for 2 of 1 as listed\): no stop is cut or cancelled for it; the next poll reads again/.test(l)), on.logs.join('\n'));
   assert.ok(on.events.filter(e => e.kind === 'stop_listed_twice').length >= 3, JSON.stringify(on.events.map(e => e.kind)));
 });
 
@@ -1229,7 +1230,7 @@ test('the bracket invariant (the review\'s round-5 L4): one stop listed twice wi
   const twin = o => [...o, ...o.filter(x => x.id === 9).map(x => ({ ...x, size: 2 }))];
   const r = await trailSim({ tape, posSize: 1, restore: true, ordersOver: twin, until: et(10, 14) });
   assert.deepStrictEqual([r.cancelled, r.resized, r.placed, r.closedIds, r.modifiedIds], [[], undefined, undefined, [], undefined], r.logs.join('\n'));
-  assert.ok(r.logs.some(l => /ALERT MNQ: stop 9 is listed more than once \(stops for 3 of 1 as listed\): nothing restored, cut or cancelled/.test(l)), r.logs.join('\n'));
+  assert.ok(r.logs.some(l => /ALERT MNQ: stop 9 is listed more than once \(stops for 3 of 1 as listed\): no stop is cut or cancelled for it/.test(l)), r.logs.join('\n'));
   assert.ok(r.events.filter(e => e.kind === 'stop_listed_twice').length >= 3, JSON.stringify(r.events.map(e => e.kind)));
   // The invariant off: the trail reads the twin rows as a size that can't be read and moves nothing (deferred).
   const t = await trailSim({ tape, posSize: 1, ordersOver: twin, until: et(10, 14) });
@@ -1244,6 +1245,25 @@ test('the bracket invariant (the review\'s round-6 F1, PROBE-B): long 2 with sto
   assert.ok(!r.events.some(e => e.kind === 'protection_restored' || e.kind === 'protection_closed'), JSON.stringify(r.events.map(e => e.kind)));
   assert.ok(r.logs.some(l => /ALERT MNQ: stop 9 is listed more than once \(stops for 2 of 2 as listed\)/.test(l)), r.logs.join('\n'));
   assert.ok(r.events.filter(e => e.kind === 'stop_listed_twice').length >= 2, JSON.stringify(r.events.map(e => e.kind)));
+});
+
+test('the bracket invariant (the review\'s round-7 F1, PROBE A): long 3 with its one stop (9, size 1) listed twice reads 2 of 3: the restore goes as on main, one [protect] stop for 1 (the gate takes it: its count 2 of 3, resting 3), said as listed twice; nothing cancelled or closed', async () => {
+  const tape = { 0: [21501, 21499, 21500], 3: [21501, 21499, 21500], 6: [21501, 21499, 21500] };
+  const r = await trailSim({ tape, posSize: 3, restore: true, ordersOver: o => [...o, ...o.filter(x => x.id === 9).map(x => ({ ...x }))], until: et(10, 10) });
+  assert.strictEqual((r.placed || []).length, 1, r.logs.join('\n'));
+  assert.deepStrictEqual(r.placed[0].slice(0, 3), ['MNQ', 'sell', 1], r.logs.join('\n'));
+  assert.match(r.rationales[0], /^\[protect\] runner: the bracket's stop is missing; restored at the plan's stop/);
+  assert.deepStrictEqual([r.cancelled, r.closedIds, r.resized], [[], [], undefined], r.logs.join('\n'));
+  assert.ok(r.events.some(e => e.kind === 'protection_restored' && e.size === 1), JSON.stringify(r.events.map(e => e.kind)));
+  assert.ok(r.logs.some(l => /ALERT MNQ: stop 9 is listed more than once \(stops for 2 of 3 as listed\)/.test(l)), r.logs.join('\n'));
+});
+
+test('a composed fill beyond its plan\'s stop with its stop listed twice (the review\'s round-7 F2): the risk-reducing close still goes; the twin is said, never cancelled for it before the close', async () => {
+  const composed = { record: 'r1', expiresAt: new Date(et(10, 6)).toISOString(), entry: 21500, stop: 21490, target: 21520, side: 'long' };
+  const r = await trailSim({ tape: {}, exit: { mode: 'target' }, fillPrice: 21488, stopAt: 21478, record: { composed }, restore: true, ordersOver: o => [...o, ...o.filter(x => x.id === 9).map(x => ({ ...x }))], until: et(10, 4) });
+  assert.deepStrictEqual(r.closedIds, ['MNQ'], r.logs.join('\n'));
+  assert.ok(r.logs.some(l => /\[exit\] filled at 21488, beyond the plan's stop 21490/.test(l)), r.logs.join('\n'));
+  assert.ok(r.events.some(e => e.kind === 'stop_listed_twice'), JSON.stringify(r.events.map(e => e.kind)));
 });
 
 test('the bracket invariant (the review\'s round-6 F5, PROBE-A): another stop (11) listed twice with different sizes beside the kept stop 9: no trim that bar (never two cancels of one order), nothing closed or placed', async () => {

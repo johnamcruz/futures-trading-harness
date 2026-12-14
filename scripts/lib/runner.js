@@ -1349,8 +1349,9 @@ function createRunner(deps) {
    *     plan's stop (the trail's, else the entry record's), the one separate stop the gate lets through; at market
    *     instead when that level is unknown or already through the last close, the position is in another month than
    *     the bars read (their prices aren't its), or the stop can't be placed;
-   *   - any stop's id listed more than once: none of the above that poll (the count as listed, the gate's too, can't
-   *     be told from the real cover); an alert (stop_listed_twice), and true.
+   *   - any stop's id listed more than once: an alert every poll (stop_listed_twice); at or over the position nothing
+   *     is cut or cancelled (a twin row would take the stop it keeps), under it the restore goes as above (the gate
+   *     counts every row too). Not counted as acting.
    * Every action is an alert. A cut or close that fails is logged and the loop goes on (the next poll retries).
    * Returns true when it acted (the next poll reads the account again).
    */
@@ -1366,17 +1367,16 @@ function createRunner(deps) {
       if (!sign) continue;
       const stops = protectiveStops(orders, p.contractId, sign);
       const covered = stops.reduce((n, o) => n + Number(o.size || 0), 0);
-      // One order listed more than once (its id read as text; rows with no id are never one order): the count as listed
-      // (the gate's too: account-gate.js counts every row) can't be told from the account's real cover, so nothing is
-      // restored, cut or cancelled, never a stop the gate would refuse and then a close, never the kept stop cancelled
-      // for its twin. Said every poll; the next poll reads again (the trail waits: it runs after an acting poll).
+      // One order listed more than once (its id read as text; rows with no id are never one order): said every poll.
+      // The count as listed is main's (and the gate's: account-gate.js counts every row), so under the position the
+      // restore below goes as on main and the gate decides; at or over it nothing is cut or cancelled (a twin row would
+      // cancel or cut the stop it keeps). Never counted as acting: the trail (stopPlan merges a twin, holds rows that
+      // differ), guardFill and the rest run as on any poll.
       const ids = stops.filter(o => o.id !== undefined && o.id !== null).map(o => String(o.id));
       const twice = [...new Set(ids.filter((id, i) => ids.indexOf(id) !== i))];
       if (twice.length) {
-        acted = true;
-        log(`${item.symbol}: ALERT ${p.contractId}: stop ${twice.join(', ')} is listed more than once (stops for ${covered} of ${size} as listed): nothing restored, cut or cancelled; the next poll reads again`, 'error');
+        log(`${item.symbol}: ALERT ${p.contractId}: stop ${twice.join(', ')} is listed more than once (stops for ${covered} of ${size} as listed): no stop is cut or cancelled for it; the next poll reads again`, 'error');
         emit('stop_listed_twice', { symbol: item.symbol, contractId: p.contractId, orderIds: twice, covered, size });
-        continue;
       }
       if (covered === size) continue;
       const closeAt = async why => {
@@ -1392,6 +1392,7 @@ function createRunner(deps) {
         }
       };
       if (covered > size) {
+        if (twice.length) continue; // nothing cut or cancelled while a stop is listed twice (said above)
         // A part the position read doesn't show yet (a fill reported late beside the listed position) counts: the stops
         // are never cut below what the fills and order statuses show (fill-evidence.js); unreadable, nothing is cut.
         const lc = await lateCover(root, orders, stops);
