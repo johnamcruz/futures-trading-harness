@@ -170,6 +170,14 @@ const REPLAY = {
   // maxMissingStopShare: the share of managed cycles without a STOP line above which the run's report alarms
   // (replay/stop-lines.js; the Position-line PR's keep rule uses the same 2%).
   scorecard: { giveBackMinMfeR: nonneg(), giveBackShare: frac(), maxMissingStopShare: frac() },
+  // The replay's flow check (replay/flow-served.js): its own call timeout on the scratch server (a cold get_bars can take
+  // longer than the adapter's default), pinned exactly.
+  flowCheck: { timeoutMs: int(1) },
+  // Entry accuracy (replay/entry-accuracy.js, docs/EXPERT-READS.md step 1): the report's "within N ticks of the level"
+  // and "R left" marks, the touch tolerance, the roll guard's tolerance (agreeTicks: finer bars within it of the run's),
+  // the LATE flag's distance (late.ticks) and episode (late.awayTicks), and CROWDED's room (pinned exactly: the
+  // yardstick every later entry change is judged on, so a looser one can't be shopped for).
+  entryAccuracy: { withinTicks: int(0), leftR: pos(), touchTicks: int(0), agreeTicks: int(0), late: { ticks: int(0), awayTicks: int(0) }, crowded: { roomR: nonneg() } },
 };
 
 const MTF_ARMS = Object.freeze(['A', 'B', 'AB', 'D']);
@@ -305,8 +313,8 @@ const ANALYSIS = {
   // The read audit (learning/read-audit.js, an offline report): a pass's forward window in base bars and its standard
   // stop in ATR(20) multiples, the outcome column only (hindsight; never read by a decision, a read or a prompt).
   readAudit: { forwardBars: int(1), stopAtr: pos() },
-  // The gamma line (trading/gamma-line.js): |net| / gross below this prints the word `unclear`; a file whose asOf is more than maxAsOfGapDays days before the day prints no line. Display only: recorded context.
-  gammaLine: { unclearBelow: frac(), maxAsOfGapDays: int(1) },
+  // The gamma line (trading/gamma-line.js): |net| / gross below this prints the word `unclear`; a file whose asOf is more than maxAsOfGapDays days before the day prints no line; an intraday file older than intradayMaxAgeMin minutes, or with an IV above intradayIvMax vol points or a flow above intradayFlowMax contracts (a broken producer), prints nothing. Display only: no gate, size or exit reads it.
+  gammaLine: { unclearBelow: frac(), maxAsOfGapDays: int(1), intradayMaxAgeMin: int(1), intradayIvMax: int(1), intradayFlowMax: int(1) },
   // The level states (trading/level-states.js): how many of the nearest levels print, how close a bar's extreme must come to
   // count as a touch (ATR), the least trade beyond a level that counts as a sweep (ticks), the closes beyond that make a sweep
   // accepted, how old a taken-back sweep may be and still print, the byte budget of a server's described bar values on a
@@ -347,6 +355,7 @@ const PINS = deepFreeze({
     'goalRegression.synth': {'seed': 1, 'symbol': 'MNQ', 'minutes': 3, 'startPrice': 15000, 'breakMin': 1020, 'macroDrift': 0.6, 'noise': 0.4, 'sigma': {'overnight': 6, 'rth': 14}, 'wick': {'with': 0.15, 'against': 0.6}, 'volume': {'overnight': 900, 'rth': 900, 'decay': 0.002}, 'fakeout': {'day': '2024-01-08', 'startBar': 4, 'impulseBars': 2, 'reversalBars': 6, 'impulseDrift': 1.8, 'reversalDrift': 1.8, 'volume': 2.5}, 'quiet': {'day': '2024-02-05'}, 'compress': {'vwapDay': '2024-04-08', 'limitDay': '2024-05-06', 'boxBars': 10, 'quietNoise': 0.12, 'expandBars': 5, 'expandDrift': 1, 'confirmDrift': 0.4, 'confirmDip': 0.9, 'trendDrift': 0.8, 'runBars': 25, 'gapTicks': 6, 'wick': {'with': 0.05, 'against': 0.15}}, 'bleed': {'from': '2024-03-04', 'sessions': 10, 'gapTicks': 105}, 'floor': {'ticksDay': '2024-06-03', 'atrDay': '2024-06-10', 'quietBars': 0, 'approachBars': 10, 'reactionBars': 5, 'ticks': {'depthTicks': 0, 'belowTicks': 2, 'crossTicks': 3, 'wickTicks': 3, 'confirmTicks': 1, 'openUnderTicks': 2, 'approachBars': 0}, 'atr': {'depthTicks': 1000, 'belowTicks': 3, 'crossTicks': 4, 'wickTicks': 6, 'confirmTicks': 3, 'openUnderTicks': 0}}},
   },
   replay: {
+    'flowCheck.timeoutMs': 60000, 'entryAccuracy.touchTicks': 0, 'entryAccuracy.agreeTicks': 1, 'entryAccuracy.late.ticks': 8, 'entryAccuracy.late.awayTicks': 16, 'entryAccuracy.crowded.roomR': 2,
     stages: {
       1: { name: 'learn to trade', defaults: { latency: true, libraryDisplay: false, riskRecordDisplay: false }, refused: { learning: false, latency: false, libraryDisplay: true, riskRecordDisplay: true, prop: 'set', accountStates: 'set' }, comparisonOnly: [] },
       2: { name: 'pass prop', defaults: { latency: true, libraryDisplay: false, riskRecordDisplay: false }, refused: { learning: false, latency: false, libraryDisplay: true }, comparisonOnly: ['riskRecordDisplay'] },
@@ -464,12 +473,12 @@ const BUILT_IN = deepFreeze({
     marketState: { behaviorBars: 10, edgeBars: 20, structBars: 20, followBars: 3, dispBars: 3, m15Bars: 4, equalAtr: 0.05, interior: 0.25, overlapHigh: 0.7, effLow: 0.3, rejectMin: 2, chopMinFacts: 3, pressBars: 6, lossStale: 10, rotStale: 20, rotCross: 3, odStart: 3, odBars: 20, odStale: 3, trendNetAtr: 1, earlyBars: 3, early15: 2, lineBytes: 280 },
     evaluator: { windowBars: 500 },
     readAudit: { forwardBars: 20, stopAtr: 1 },
-    gammaLine: { unclearBelow: 0.125, maxAsOfGapDays: 5 },
+    gammaLine: { unclearBelow: 0.125, maxAsOfGapDays: 5, intradayMaxAgeMin: 10, intradayIvMax: 300, intradayFlowMax: 10000000 },
     swingValues: { swings: 2, lineBytes: 1300 },
     sessionPath: { points: 8, fields: 3, every: 15, lineBytes: 820 },
     levelStates: {
       maxLevels: 6, touchAtr: 0.1, minBeyondTicks: 1, acceptBars: 2, maxAgeBars: 10, fieldBytes: 360, movingBars: 40, movingMinBars: 10, movingNearAtr: 4,
-      levels: { 'prior RTH high': 'high', 'prior RTH low': 'low', 'overnight high': 'high', 'overnight low': 'low', 'prior VAH': 'high', 'prior VAL': 'low', '15m swing high': 'high', '15m swing low': 'low', '1h swing high': 'high', '1h swing low': 'low', 'untested 1h swing high': 'high', 'untested 1h swing low': 'low', 'session VAH': 'high', 'session VAL': 'low', 'session POC': 'mid' },
+      levels: { 'prior RTH high': 'high', 'prior RTH low': 'low', 'overnight high': 'high', 'overnight low': 'low', 'prior VAH': 'high', 'prior VAL': 'low', '15m swing high': 'high', '15m swing low': 'low', '1h swing high': 'high', '1h swing low': 'low', 'untested 1h swing high': 'high', 'untested 1h swing low': 'low', 'session VAH': 'high', 'session VAL': 'low', 'session POC': 'mid', 'call wall': 'mid', 'put wall': 'mid', 'gamma flip': 'mid', 'same-day gamma strike': 'mid' },
     },
   },
 });
@@ -516,6 +525,9 @@ const SPECS = Object.freeze({
   }),
   replay: spec('replay', REPLAY, {
     stages: 'exact',
+    // The flow check's call timeout (replay/flow-served.js), and the LATE and CROWDED flags' yardstick, the touch tolerance
+    // and the roll guard they read through (replay/entry-accuracy.js): pinned exactly.
+    'flowCheck.timeoutMs': 'exact', 'entryAccuracy.touchTicks': 'exact', 'entryAccuracy.agreeTicks': 'exact', 'entryAccuracy.late.ticks': 'exact', 'entryAccuracy.late.awayTicks': 'exact', 'entryAccuracy.crowded.roomR': 'exact',
   }),
   runner: spec('runner', RUNNER, {
     // The gate's timing: pinned, each user's stricter direction differs (trading/gate-timing.js).

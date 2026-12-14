@@ -146,7 +146,7 @@ function createRunner(deps) {
     unreviewed = () => null,
     // The news blackouts (trading/session-context.js): (now) -> one line.
     news = () => null,
-    // The gamma line (trading/gamma-line.js, recorded-only context): (now, symbols) -> one line or null (no source, no line).
+    // The gamma line (trading/gamma-line.js, the day's range context): (now, symbols) -> one line or null (no source, no line).
     gamma = () => null,
     // The record of the last reviewed trades: ({ entries }) -> "4W/6L, E -0.12R" or null.
     tradesSummary = () => null,

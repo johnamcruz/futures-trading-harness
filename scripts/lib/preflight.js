@@ -29,6 +29,8 @@
  *                                             it fails a live run; under another broker's entry, a warning in every mode
  *   barFieldChecks({ strategies, cfg, barsBySymbol })   bars carry the field("...") paths active strategies read
  *   localChecks({ now, killSwitchFile, exists })        market hours, kill switch
+ *   gammaResult({ env, now, cfg })            the gamma source holds today's session file, complete (trading/gamma-coverage.js;
+ *                                             none or missing: fail unless FTH_GAMMA_OPTIONAL=1)
  *   fieldPaths(strategy)                      the field("a.b") paths a strategy's rules read
  *   runPreflight({ raw, root, env, home, deps })        every check, in order -> { ok, results }
  *   formatReport({ ok, results })             the report as text
@@ -53,6 +55,7 @@ const { familyRoot } = require('./trading/contracts');
 const { readField } = require('./trading/rules');
 const { loadConfig } = require('./trading/config');
 const { inMarketHours, MARKET_HOURS_LABEL } = require('./trading/clock');
+const { gammaCheck, dayToCheck, intradayCheck } = require('./trading/gamma-coverage');
 const { resolveClock, SERVER_TIME_TOLERANCE_MS } = require('./trading/harness-now');
 
 const r = (check, status, detail = '') => ({ check, status, detail });
@@ -302,6 +305,7 @@ async function runPreflight({ raw, root, env = process.env, home = loadConfig(en
   results.push(...harnessChecks(cfg, root, env, deps));
   const now = (deps.now || (() => resolveClock(env, { testClock: false }).now()))();
   results.push(...localChecks({ now, killSwitchFile: loadConfig(env).killSwitchFile }));
+  results.push(gammaResult({ env, now, cfg }), gammaIntradayResult({ env, now, cfg }));
   const all = loadStrategies(root, env).strategies;
   results.push(...laneChecks(cfg, all, home));
   results.push(...agentChecks(cfg, (deps.agents || loadAgents)(root)));
@@ -340,6 +344,20 @@ async function runPreflight({ raw, root, env = process.env, home = loadConfig(en
   return finish(results);
 }
 
+/** The gamma source for the session `now` belongs to (trading/gamma-coverage.js): every GEX and net delta field, as of the prior close. */
+function gammaResult({ env, now, cfg }) {
+  const closed = cfg.closedDates || [];
+  // The file the cycle reads now (its New York date), or the next session's on a weekend or a closed day.
+  const { check, status, detail } = gammaCheck({ env, days: [dayToCheck(now, closed)], symbols: cfg.symbols || [], closed });
+  return r(check, status, detail);
+}
+
+/** The optional intraday gamma file for that day: a quiet ok row either way (trading/gamma-coverage.js intradayCheck). */
+function gammaIntradayResult({ env, now, cfg }) {
+  const { check, status, detail } = intradayCheck({ env, day: dayToCheck(now, cfg.closedDates || []) });
+  return r(check, status, detail);
+}
+
 function finish(results) {
   return { ok: results.every(x => x.status !== 'fail'), results };
 }
@@ -351,4 +369,4 @@ function formatReport({ ok, results }) {
   return `${lines.join('\n')}\n`;
 }
 
-module.exports = { laneChecks, agentChecks, propProfiles, configChecks, allowListChecks, resolveCommand, harnessChecks, conformanceChecks, serverChecks, accountLockChecks, accountChecks, propChecks, propAccountChecks, fieldPaths, barFieldChecks, localChecks, openReadOnly, runPreflight, formatReport };
+module.exports = { gammaResult, gammaIntradayResult, laneChecks, agentChecks, propProfiles, configChecks, allowListChecks, resolveCommand, harnessChecks, conformanceChecks, serverChecks, accountLockChecks, accountChecks, propChecks, propAccountChecks, fieldPaths, barFieldChecks, localChecks, openReadOnly, runPreflight, formatReport };

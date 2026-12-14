@@ -266,3 +266,18 @@ test('series: one symbol and timeframe across every day file, oldest first, each
   A.appendBars(back, '2026-10-08', { symbol: 'MNQ', contractId: 'C2', minutes: 1, bars: range(0, 3).map(bar) });
   assert.deepStrictEqual(A.archivedBars(back).series('MNQ', 1).map(b => b.ms), [0, 1, 2, 5, 6, 7].map(k => T0 + k * 60000));
 });
+
+test('bar recorder: only the first lane\'s bars (the runner\'s timeframe) are archived; another lane\'s closed bar never is', () => {
+  const { barRecorder } = require('../../scripts/lib/runner-wiring');
+  const home = tmpDir();
+  const runDir = path.join(home, 'replay', 'r1');
+  const env = { FTH_REPLAY_NOW: 'x', FTH_REPLAY_RECORD_DIR: runDir };
+  const heard = [];
+  const rec = barRecorder({ cfg: { timeframe: 3 }, home, env, now: () => new Date(T0), log: () => {}, onBarClosed: (s, info) => heard.push([s, info.minutes || null]) });
+  rec.closed('MNQ', { bar: bar(0).t, contractId: 'C1', bars: range(30, 32).map(bar), minutes: 15 }); // another lane's (its own times)
+  rec.closed('MNQ', { bar: bar(0).t, contractId: 'C1', bars: range(0, 3).map(bar), minutes: 3 }); // the first lane's
+  rec.closed('MES', { bar: bar(0).t, contractId: 'C2', bars: range(0, 1).map(bar) }); // one lane: no minutes named
+  const got = A.readArchive(A.archiveFile(path.resolve(runDir), '2026-10-07')).map(x => [x.symbol, x.minutes, x.bar.t]);
+  assert.deepStrictEqual(got, [...range(0, 3).map(k => ['MNQ', 3, bar(k).t]), ['MES', 3, bar(0).t]]);
+  assert.deepStrictEqual(heard, [['MNQ', 15], ['MNQ', 3], ['MES', null]], 'every closed bar still heard');
+});
