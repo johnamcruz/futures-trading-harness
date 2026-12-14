@@ -61,7 +61,8 @@ size; the code sets the full size. Outside one: `position-sizing`.
    → any skip rule hit: no trade.
 6. **Confluence** (rules strategies): another candidate (one the trend rule
    allows) firing the other side → no trade.
-7. **Secondary context** (the VWAP side, the lunch lull, participation):
+7. **Secondary context** (the VWAP side, the lunch lull; participation is
+   its own vote, `confluence-counting`):
    a read, never a veto alone (not in a prop attempt: `position-sizing`).
 
 Every other skill and role applies this order; none restates it.

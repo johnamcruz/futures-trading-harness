@@ -32,7 +32,8 @@ test('the table: every entry a known stage, its skills real skills, its facts fi
   for (const e of SS.TABLE) {
     assert.ok(SS.STAGES.includes(e.stage), e.id);
     for (const s of e.skills || []) assert.ok(fs.existsSync(path.join(ROOT, 'skills', s, 'SKILL.md')), `${e.id}: ${s}`);
-    for (const f of e.facts) assert.ok(f === 'account' || f in m3, `${e.id}: ${f} is no briefing field`);
+    // 'tape' is the briefing's own field (the runner's tape step writes it beside the sections: runner-wiring.js tapeRecorder).
+    for (const f of e.facts) assert.ok(f === 'account' || f === 'tape' || f in m3, `${e.id}: ${f} is no briefing field`);
   }
   // The reading order (the context first, then the setup, its entry, its risk): the day's bias, location, flow, the structure, the account's own room, then the setup.
   assert.deepStrictEqual(SS.STAGES, ['management', 'bias', 'location', 'flow', 'structure', 'account', 'setup', 'entry', 'risk']);
@@ -436,6 +437,24 @@ test('the flow section: flat with entries allowed embeds it, flat with entries r
   assert.deepStrictEqual(ids({ state: FLAT, briefings: [brief({ windowEntries: 'none' })] }), [], 'entries refused: no entry flow section');
   assert.deepStrictEqual(ids({ state: OPEN, briefings: [brief({ windowEntries: 'none' })] }), ['flow-open'], 'managing a position: the open row, whatever the window');
   assert.deepStrictEqual(ids({ state: FLAT, briefings: [brief({ brokerFields: { paths: ['a.b'], bars: [] } })] }), [], 'fields without the server\'s words: nothing');
+});
+
+test('the flow section for a Tape line (EXPERT-READS step 5: the head trader reads the tape itself): a printed Tape line embeds it, with or without bar fields; a tape that prints nothing embeds nothing', () => {
+  const FLAT = { positions: [], workingOrders: 0 };
+  const OPEN = { positions: [{ contractId: 'MNQ', type: 1, size: 1, averagePrice: 21500 }], workingOrders: 1 };
+  const tape = { level: { name: 'prior val', price: 21480 }, since: '2026-10-07T14:30:00Z', asOf: '2026-10-07T14:31:30Z', complete: true, values: { k: 3 }, words: { k: { meaning: 'the broker\'s words' } } };
+  const brief = (extra = {}) => ({ symbol: 'MNQ', minutes: 3, sections: { m3: { data: { windowEntries: 'allowed' } } }, ...extra });
+  const ids = facts => SS.factsOf(facts).filter(f => f.section === 'flow').map(f => f.id);
+  assert.deepStrictEqual(ids({ state: FLAT, briefings: [brief()] }), [], 'no fields, no tape: nothing');
+  assert.deepStrictEqual(ids({ state: FLAT, briefings: [brief({ tape })] }), ['tape']);
+  assert.deepStrictEqual(ids({ state: OPEN, briefings: [brief({ tape })] }), ['tape-open']);
+  for (const bad of [{ ...tape, complete: false }, { ...tape, words: null }, { ...tape, values: { other: 1 } }, null]) assert.deepStrictEqual(ids({ state: FLAT, briefings: [brief({ tape: bad })] }), [], JSON.stringify(bad));
+  // With bar fields as well: one section, embedded once, carrying the tape's reaction step.
+  const described = { paths: ['a.b'], bars: [], shown: [{ path: 'a.b', meaning: 'm', values: [1] }] };
+  const both = SS.factsOf({ state: FLAT, briefings: [{ ...brief({ tape }), sections: { m3: { data: { windowEntries: 'allowed', brokerFields: described } } } }] });
+  const c = SS.fit(ROOT, both, { loaded: [], budget: 1e9, base: 0, max: 1e9 });
+  assert.deepStrictEqual(c.sections, ['flow']);
+  assert.match(SS.situationText(ROOT, c), /The reaction\*\*, from the `Tape` line/);
 });
 
 test('fit: a required skill (MUST) is never cut for the flow section nor held to the soft budget: the section is judged on the room beyond it', () => {

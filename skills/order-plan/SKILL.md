@@ -1,6 +1,6 @@
 ---
 name: order-plan
-description: Use when reading order_plan's order numbers.
+description: Use when reading order_plan's numbers, or arming a plan at a level.
 ---
 
 # Order Plan
@@ -8,6 +8,7 @@ description: Use when reading order_plan's order numbers.
 ## When to Use
 
 - Planning or checking an order's stop, ticks, size and $ risk.
+- Arming an entry at a level (`trade-lifecycle` says when).
 
 ## How It Works
 
@@ -20,10 +21,44 @@ own. Round a stop away from the entry and a target toward it; bracket ticks =
 `ceil(distance / tickSize)`, the same numbers in the rationale and the
 brackets.
 
+**Arming a plan** (armed entries on), written while price approaches the
+cited level, after `compose_check` OK for this bar and side:
+
+- **The order**: the composed `place_order` arguments with `customTag`
+  `fth-arm:confirm-stop` (the default: once the push into the level makes
+  its extreme, the runner places a stop-entry a few ticks off it; it fills
+  only if price turns, so a level that breaks never fills it), or
+  `fth-arm:limit` with `confirmed: <the read>` ending the rationale (a plain
+  limit at the level, for a read confirmed before arrival, such as
+  absorption seen on an earlier touch; only near price).
+- **Not sent**: the gateway records the plan; the runner places it at the
+  reaction, no model turn. One live per account and contract family.
+- **Code sets the rest**: the stop and target are the record's (the
+  existing stop rules, never widened), the invalidation is the record's
+  stop, the expiry `armed.maxExpiryMin` away. A plan stale or past its
+  invalidation is cancelled.
+- **The flow condition** (only when the run's flowConfirm is on; off, one
+  stated is refused; on, one is required): `flowCondition`, and
+  optionally `flowAgainst`, each a list of `{ "field", "op", "value" }`.
+  `field` is a key the `Tape` words describe, `op` one of `>` `>=` `<`
+  `<=` `==` `!=`. The order is placed only while every `flowCondition`
+  entry holds; a working one is cancelled once every `flowAgainst` entry
+  holds. Write your reaction read (`flow-reading`) as the condition; its
+  numbers are yours, from the session's normal, never a fixed rule.
+- **Refused**: `[armed] the plan can't be armed: <why>`, or `[chase]`.
+
+**Evidence** (outside research, NQ 2021-25): a fill within 8 ticks of the
+level reached 2R about twice as often as a later one; a blind first-touch
+fade was the worst trade measured. So the order rests at the level,
+prepared, and waits for the reaction.
+
 ## Examples
 
 ```text
 order_plan {"bars": "/home/u/.futures-trading-harness/bars/MNQ-3m.json", "symbol": "MNQ", "strategy": "<name>", "side": "long", "accountId": 7}
 → <name> long: 1 MNQ at market (entry ref 21503.25) | stop 21498.00, below the entry: 5.25 pts = 21 ticks ($10.50/MNQ contract), stopLossBracket.ticks 21 | target 21513.75 (2R): 42 ticks, takeProfitBracket.ticks 42 | risk $10.50 = 1 x 21 ticks x $0.50/tick (before fees) | size 1: the minimum; no account budget sizes a rules strategy (position-sizing: size 1 until the setup has 30+ reviewed trades)
   place_order arguments: {"accountId":7,"contractId":"MNQ","side":"buy","type":"market","size":1,"stopLossBracket":{"ticks":21,"type":"stop"},"takeProfitBracket":{"ticks":42,"type":"limit"},"rationale":"setup:<name> long at market from 21503.25 (the signal bar's close), stop 21498.00 (21 ticks), target 21513.75 (42 ticks), 1 MNQ risks $10.50"}
+arm (made-up values): place_order {..the composed order.., "customTag":"fth-arm:confirm-stop",
+  "flowCondition":[{"field":"<a key the Tape words describe>","op":">=","value":1.5}]}
+→ armed, not sent; the runner places the stop-entry at the reaction while the condition holds.
 ```

@@ -24,8 +24,8 @@ test('(1) absorption states no entry rule of its own: late entry is the gate\'s,
 });
 
 test('(2) a sweep-and-reclaim with the break\'s flow still printing: the Conflict rule holds, settled in flow-reading only', () => {
-  has(FLOW, '**Failed breakout**: price trades through a level and closes back inside (`breakout-vs-fakeout`); the break\'s aggression fading or flipping confirms it. If the break\'s aggression still prints on the closing candle, the Conflict rule holds: the breakout stays failed, its read weakened, not genuine pressure.');
-  has(FLOW, '- Conflict: price and structure outweigh flow.');
+  has(FLOW, '**Failed breakout**: price trades through a level and closes back inside (`breakout-vs-fakeout`); the break\'s aggression fading or flipping confirms it. If it still prints on the closing candle, price and structure outweigh it: the breakout stays failed, its read weakened.');
+  has(FLOW, 'Conflict: price and structure outweigh flow.');
   assert.doesNotMatch(FLOW, /price outweighs flow, it stays failed|never a veto, and is not genuine/, 'the Conflict line says it once');
   assert.doesNotMatch(FLOW, /the aggression with the break fades or flips, and price closes back inside/, 'the old definition made fading flow part of a failed breakout');
   has(FLOW, 'price makes progress (closes beyond the level; with no level, the prior bar\'s high)');
@@ -47,7 +47,7 @@ test('(4) quote values as printed: never invent or estimate one the briefing doe
 });
 
 test('(5) the stacked cut: 3 or more in a row unless the broker\'s words state another; a take never needs a run of 3', () => {
-  has(FLOW, 'The field gives the run\'s length in price levels: 3 or more in a row is stacked (buyers lifted every offer, or sellers hit every bid), unless the broker\'s words state another convention; a take never needs a run of 3.');
+  has(FLOW, '3 or more in a row is stacked, unless the words state another convention; a take never needs a run of 3.');
   assert.doesNotMatch(TP + BVF + ABSORB, /stacked/i, 'the cut is said once, in flow-reading');
 });
 

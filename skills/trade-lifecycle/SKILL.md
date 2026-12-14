@@ -71,11 +71,12 @@ description: Use before a trade_lifecycle entry - compose the trade as reads wit
    stop is never widened: name a farther level or pass. `[late-entry]`:
    missed the plan's entry, or price past its stop before the order went
    → pass, never late. `[chase]` (armed entries on): over 8 ticks past
-   your cited level → arm at the level before price arrives, or pass.
-   To arm: order_plan's order with customTag `fth-arm:confirm-stop`
-   (or `fth-arm:limit` and `confirmed: <read>` in the rationale): not
-   sent; the runner places it at the reaction. One live at a time.
-   Exits and protective orders are never held.
+   your cited level → arm or pass, never chase.
+   **Armed entries on**: after compose OK, arm at the cited level as price
+   approaches, not the limit at the close: the confirming stop-entry by
+   default (it fills only on the turn), a plain limit only for a read
+   confirmed before arrival. Not sent: the runner places it at the
+   reaction, one at a time (`order-plan`). Exits and protective orders are never held.
 
 | Tool | Arguments | What it returns | Script (people) |
 | --- | --- | --- | --- |

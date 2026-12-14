@@ -57,7 +57,8 @@ Always on, every harness, every bar (the detail: `confluence-counting`).
   STATE read, the last line of its PLAN, off the setup's side
   (`trade-session`) → pass.
 - Thin volume, the first level ahead, VWAP distance, "chasing", no
-  pullback yet: minor, never a reason not to compose.
+  pullback yet: minor, never a reason not to compose. Armed entries on:
+  chasing is the gate's `[chase]` (`trade-lifecycle`).
 
 ## Execution
 
@@ -174,7 +175,7 @@ user; numbers here are the harness defaults, not any firm's official limits.
 
 ## Skills
 
-- `absorption` (skills/absorption/SKILL.md): Use when price pushes into a level on rising volume without progress, or a climax bar ends an extended move. A read for the confluence count, never a veto.
+- `absorption` (skills/absorption/SKILL.md): Use when bar volume pushes into a level without progress, or a climax bar ends a move (the bar read compose_check verifies). A read, never a veto.
 - `autonomous-trading` (skills/autonomous-trading/SKILL.md): Use when a prompt says it is an autonomous or scheduled cycle - one bounded cycle per bar, the CYCLE RESULT line.
 - `bar-briefing` (skills/bar-briefing/SKILL.md): Use when reading this bar's briefing or bars.
 - `bos-vs-choch` (skills/bos-vs-choch/SKILL.md): Structure breaks as computed - confirmed swings, BOS (continuation), CHoCH (a possible reversal) - and what each means by timeframe, for PLAN steps 1, 4 and 9.
@@ -197,7 +198,7 @@ user; numbers here are the harness defaults, not any firm's official limits.
 - `exchange-holidays` (skills/exchange-holidays/SKILL.md): Use when checking for an exchange holiday or an early close.
 - `fair-value-gaps` (skills/fair-value-gaps/SKILL.md): Use when an open or partly filled fair value gap is near price, ahead of a setup, or retested after a sweep. A location, never a trigger.
 - `fib-retracement` (skills/fib-retracement/SKILL.md): Use after an impulse to judge pullback depth, or for a CISD's OTE zone (0.62-0.79) - fib levels and a bounce on a completed candle. A read, never a veto.
-- `flow-reading` (skills/flow-reading/SKILL.md): Use when the briefing prints the broker's described values of who traded aggressively (delta, pressure, runs, big prints) against price. Never a trigger.
+- `flow-reading` (skills/flow-reading/SKILL.md): Use when the briefing prints the broker's described values of who traded aggressively, on bars or the Tape line at a level, against price. Never a trigger.
 - `gate-refusals` (skills/gate-refusals/SKILL.md): Use when the gate refuses an order for itself - its stop, account, tick specs, a pending order, the replay clock.
 - `gate-refusals-cycle` (skills/gate-refusals-cycle/SKILL.md): Use when the gate refuses an entry with [roles-ran], [phase2-facts] or [phase2-size].
 - `gate-refusals-limits` (skills/gate-refusals-limits/SKILL.md): Use when the gate refuses an entry with [combine], [prop-account-attempt], [policy], [min-contracts], [strategy], [max-order-size] or [max-risk].
@@ -222,7 +223,7 @@ user; numbers here are the harness defaults, not any firm's official limits.
 - `news-blackouts` (skills/news-blackouts/SKILL.md): Use when setting today's news blackouts (event times, windows, blackouts_add).
 - `order-failures` (skills/order-failures/SKILL.md): What to do when an order or read call errors or times out - never resend, the [order-pending] hold, and protecting an uncovered position first.
 - `order-mechanics` (skills/order-mechanics/SKILL.md): Use when an order replied - refused, unknown outcome, partial fill; check it once, never wait for a fill.
-- `order-plan` (skills/order-plan/SKILL.md): Use when reading order_plan's order numbers.
+- `order-plan` (skills/order-plan/SKILL.md): Use when reading order_plan's numbers, or arming a plan at a level.
 - `order-rationale` (skills/order-rationale/SKILL.md): Writing an order's rationale the gate reads - the entry line (setup, side, trigger, stop, target, risk), [exit] and [protect], and stop ticks that match it.
 - `order-types` (skills/order-types/SKILL.md): Use when building an order - its type, side and stop bracket.
 - `position-sizing` (skills/position-sizing/SKILL.md): Use when sizing a trade plan - risk per contract, the budget, the caps, a policy ceiling's size.
