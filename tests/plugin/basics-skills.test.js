@@ -163,7 +163,7 @@ const PINS = {
     '| liquidity | a sweep taken, or liquidity as the target |',
     '| trigger | the setup candle\'s strength and close (`candle-reading`) |',
     '| participation | volume, absorption, flow values at a level (`flow-reading`): one participation vote, never decisive; thin is neutral |',
-    '| context | VWAP side, value area, day type, session |',
+    '| context | VWAP side, value area, day type, session, the code\'s gamma line (`gex-regime`) |',
     '**One vote**: all its reads your way → for; all against → against; mixed, none or `unknown` → neutral.',
     'Labels never add: a 15m BOS, an EMA slope and ADX are one structure vote.',
     '**Not counted**: the trend rule and the 1h and 4h direction (the side rule; compose step bias), R:R, the window, the news.',

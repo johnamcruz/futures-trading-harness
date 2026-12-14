@@ -110,8 +110,8 @@ const SITUATIONAL = [
   { when: 'composed.relation=broke', skill: 'candle-reading', head: true, headOnly: true },
   // A composed sweep of a level (the owner: "Include sweeps"): the sweeping candle's reaction, the same read.
   { when: 'composed.kind=swept', skill: 'candle-reading', head: true, headOnly: true },
-  // The cycle prompt carries the code's gamma line (gamma-line.js): the skill that says to copy its word and use it for nothing
-  // else. Recorded-only context; no line, no requirement. The head trader's alone (no role's index lists it). `factsOnly`:
+  // The cycle prompt carries the code's gamma line (gamma-line.js): the skill that reads it as the day's range context (one
+  // read inside the context vote, never the side, a size, a stop or an exit). No line, no requirement. The head trader's alone (no role's index lists it). `factsOnly`:
   // required only when a readable briefing shows the line, never in the fallback for unreadable facts (headSituationalSkills);
   // not listed in the head prompt either (head-prompt.js listed): the line itself carries the pointer (gamma-line.js POINTER).
   { when: 'gamma', skill: 'gex-regime', head: true, headOnly: true, factsOnly: true },

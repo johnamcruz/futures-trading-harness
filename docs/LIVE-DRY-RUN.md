@@ -97,7 +97,11 @@ that the server trades the account, the clock against the server's, the account
 (exists, can trade, balance, profile size), that no other runner trades the
 account (`account lock`), prop attempts, the bar fields active
 strategies read with `field(...)` (a warning when missing), market hours (a
-warning when closed) and the kill switch. Exit 0: ready (warnings allowed);
+warning when closed), the kill switch, and the gamma source (`gamma source`: the
+day file the cycle reads, from `FTH_GAMMA_DIR`, as of the prior close with every
+field; none, or a missing or incomplete day, fails unless `FTH_GAMMA_OPTIONAL=1`
+runs without it on purpose; on a weekend or a closed day it checks the next
+session's file, so it fails until that file is produced). Exit 0: ready (warnings allowed);
 exit 1: fix every `FAIL` line first. `--json` prints the report as JSON.
 
 With opencode, the live gate requires the roles' skill lookups by default

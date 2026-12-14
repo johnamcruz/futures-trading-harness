@@ -78,11 +78,11 @@
   "marketState": { "behaviorBars": 10, "edgeBars": 20, "structBars": 20, "followBars": 3, "dispBars": 3, "m15Bars": 4, "equalAtr": 0.05, "interior": 0.25, "overlapHigh": 0.7, "effLow": 0.3, "rejectMin": 2, "chopMinFacts": 3, "pressBars": 6, "lossStale": 10, "rotStale": 20, "rotCross": 3, "odStart": 3, "odBars": 20, "odStale": 3, "trendNetAtr": 1, "earlyBars": 3, "early15": 2, "lineBytes": 280 },
   "evaluator": { "windowBars": 500 },
   "readAudit": { "forwardBars": 20, "stopAtr": 1 },
-  "gammaLine": { "unclearBelow": 0.125, "maxAsOfGapDays": 5 },
+  "gammaLine": { "unclearBelow": 0.125, "maxAsOfGapDays": 5, "intradayMaxAgeMin": 10, "intradayIvMax": 300, "intradayFlowMax": 10000000 },
   "sessionPath": { "points": 8, "fields": 3, "every": 15, "lineBytes": 820 },
   "swingValues": { "swings": 2, "lineBytes": 1300 },
   "levelStates": {
     "maxLevels": 6, "touchAtr": 0.1, "minBeyondTicks": 1, "acceptBars": 2, "maxAgeBars": 10, "fieldBytes": 360, "movingBars": 40, "movingMinBars": 10, "movingNearAtr": 4,
-    "levels": { "prior RTH high": "high", "prior RTH low": "low", "overnight high": "high", "overnight low": "low", "prior VAH": "high", "prior VAL": "low", "15m swing high": "high", "15m swing low": "low", "1h swing high": "high", "1h swing low": "low", "untested 1h swing high": "high", "untested 1h swing low": "low", "session VAH": "high", "session VAL": "low", "session POC": "mid" }
+    "levels": { "prior RTH high": "high", "prior RTH low": "low", "overnight high": "high", "overnight low": "low", "prior VAH": "high", "prior VAL": "low", "15m swing high": "high", "15m swing low": "low", "1h swing high": "high", "1h swing low": "low", "untested 1h swing high": "high", "untested 1h swing low": "low", "session VAH": "high", "session VAL": "low", "session POC": "mid", "call wall": "mid", "put wall": "mid", "gamma flip": "mid", "same-day gamma strike": "mid" }
   }
 }
