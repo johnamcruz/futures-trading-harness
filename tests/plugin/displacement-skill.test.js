@@ -27,7 +27,7 @@ const PINS = [
   // The owner's separation, verbatim.
   '"Displacement measures strength. Structure determines confirmation. Protected swings determine structural invalidation."',
   // The three rules (C1: a read, never a setup or a wait; the two traps).
-  '1. Displacement is a read, never a setup and never a wait. The entry: `trader-process` step 6 (`breakout`, `top-down-entry`, `pullback-vs-reversal`).',
+  '1. Displacement is a read, never a setup and never a wait. The entry is the setup skill\'s (`breakout`, `top-down-entry`, `pullback-vs-reversal`), unchanged.',
   '2. A big candle that breaks no swing is a candle (`candle-reading`), not a structure change.',
   '3. An FVG marks a past displacement. It does not make the current move displaced; the break\'s own word does.',
   'An invalidating close reads its displacement too: the close decides, displacement tells how strongly. Displacement alone never invalidates.',

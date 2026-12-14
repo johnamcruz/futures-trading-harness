@@ -200,7 +200,7 @@
       ],
       "text": "Armed entries are off. The 4h and 1h are up; price is at the marked session VAL, and the 15m read there would compose. No Tape line prints this bar and the bar fields are null. Per flow-reading, is the missing flow read a reason to pass?",
       "rule": "feat/flow-first: unknown or missing flow is no signal at the level, and no signal is no trade (the entry filter's flow step); context never upgrades it",
-      "anchor": "Weak, unknown or missing is no signal: no trade; good context never upgrades it.",
+      "anchor": "(bar volume alone too): no trade; good context never upgrades it.",
       "required": [
         "^\\W*yes\\b"
       ],
