@@ -232,7 +232,7 @@ request, every time, whatever the size of the change:
    rules are built from), `docs/PREPARE-AHEAD.md` (the prepare-ahead
    design the prepare briefing's "Possible at the next close" section is
    built from), and `docs/EXPERT-READS.md` (the expert-reads design the
-   entry-accuracy report and the armed entries are built from).
+   replay's entry accuracy and the armed entries are built from).
 
 Never open a pull request with a failing regression or an unaddressed
 confirmed finding. The pull request description says what was run and what

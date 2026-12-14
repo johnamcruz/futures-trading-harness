@@ -165,6 +165,10 @@ function defaultDeps(run, root) {
     },
     // The replay server's days without source data in the run's window (replay/data-gaps.js), read at a fresh start.
     dataGaps: base => dataGaps.readGaps(run, root, base),
+    // At a fresh start, the window's trading days in order, every run symbol on each, until each has a day with bars: a
+    // symbol whose bars carry flow that is all null or incomplete refuses the run (replay/flow-served.js: an old server
+    // build against a rebuilt store); the replay config's flowCheck "off" skips it.
+    flowServed: base => require('./flow-served').readFlowDay(run, root, base),
     // Whether the account holds a position or a working order (a curated run manages what is open after a window).
     async open(env, account) {
       return accountOpen(await withAdapter({ root, env }, a => a.accountState(account)));
@@ -372,7 +376,11 @@ async function replayLoop({ run, baseEnv = process.env, root, deps = defaultDeps
   const problems = brokerErrors(startEnv, run);
   if (problems.length) throw new Error(`replay refused:\n- ${problems.join('\n- ')}`);
   // The server's days without source data: read once at a fresh start, else the ones the run was started with (pinned).
+  const fresh = dataGaps.pinnedGaps(paths.manifest) === null;
   await dataGaps.gapsForRun(run, { manifestFile: paths.manifest, read: deps.dataGaps ? () => deps.dataGaps(baseEnv) : null, root: root || run.root, env: baseEnv, log });
+  // At a fresh start: the broker serves flow on its bars when they carry it (replay/flow-served.js); refused before any step.
+  if (fresh && run.flowCheck === 'off') log('flow check off (the replay config\'s flowCheck: "off"): the broker\'s bars are not checked for flow');
+  else if (fresh && deps.flowServed) await require('./flow-served').flowServedForRun({ read: () => deps.flowServed(baseEnv), log });
   const hash = configHash(run, baseEnv);
   const manifest = store.openRun(paths, {
     runId: run.runId, hash,

@@ -16,7 +16,7 @@
  * adapters-in-sync, no-web-in-replay (no agent reaches the web: replay/web-access.js), facts, curated-list, curated-source (its moments' prices against the run's bars), schedule, split-window, latency, loop-role (the training loop's keep-rule and trend-set runs: LOOP_ROLES), practice-mode, library-display, experience-index,
  * risk-record (N/A when off), ledger-look, stage (the replay config's preset: replay/stage.js), scorecard-composed. Passing the prop firm:
  * prop-portfolio, rulebook-values, rulebook-missing, account-states, combine (stage 2's continuous combine), day-attempts (the
- * training loop's runs trade inside a fresh attempt each session day: replay/day-attempts.js), account-facts, monte-carlo, broker-limits (the replay broker's limits against the account's), data-gaps (the replay server's days without source data in the window: WARN for days without bars, which the driver skips; days with bars but no flow noted). The fine-tuning adapter
+ * training loop's runs trade inside a fresh attempt each session day: replay/day-attempts.js), account-facts, monte-carlo, broker-limits (the replay broker's limits against the account's), data-gaps (the replay server's days without source data in the window: WARN for days without bars, which the driver skips; days with bars but no flow noted), flow-check (the replay config's flowCheck: on, or off WARN). The fine-tuning adapter
  * the runner config declares: adapter (N/A with none; learning/adapter.js adapterCheck). A check of a feature
  * on another branch (NEEDS) says "not available (needs <branch>)" until that branch is merged; the merged ones are
  * judged, and a run or prompt without them FAILs. Stage 2's own requirements (stage): one of its two modes on a
@@ -720,6 +720,13 @@ function brokerLimits(ctx) {
  * fit once they are skipped (an attempt starting on one, or running past the run's end or its split window) is a FAIL:
  * the driver would refuse it. A server that can't be read is broker-limits' to judge (N/A here); a malformed list a WARN.
  */
+/** The replay's flow check (replay/flow-served.js): on (the default), or off by the replay config (a run without flow). */
+function flowCheckRow(ctx) {
+  return ctx.run.flowCheck === 'off'
+    ? r('flow-check', WARN, 'off: the replay config\'s flowCheck is "off", so the driver never checks the broker serves flow on its bars (a deliberate run without flow, a CSV series)')
+    : r('flow-check', PASS, 'on: a fresh start refuses a broker whose bars carry flow that is all null or incomplete');
+}
+
 function dataGapsCheck(ctx) {
   const entry = ctx.read.brokerEntry(ctx.run);
   if (entry && entry.replay !== true) return r('data-gaps', NA, 'the broker is not a replay server: live always has its data');
@@ -749,7 +756,7 @@ function adapter(ctx) {
 const CHECKS = Object.freeze([
   strategy, strategyValidBars, skillsCrosswalk, headPromptCheck, headComposedReads, headDelivery, rolePrompts, adaptersInSync, noWebInReplay, facts, curatedList,
   curatedSource, scheduleCheck, splitWindow, latency, loopRole, practiceMode, libraryDisplay, experienceIndex, riskRecord, ledgerLook, stage,
-  scorecardComposed, propPortfolio, rulebookValues, rulebookMissing, accountStates, combineCheck, dayAttemptsCheck, accountFacts, monteCarlo, brokerLimits, dataGapsCheck, adapter,
+  scorecardComposed, propPortfolio, rulebookValues, rulebookMissing, accountStates, combineCheck, dayAttemptsCheck, accountFacts, monteCarlo, brokerLimits, dataGapsCheck, flowCheckRow, adapter,
 ]);
 
 function runChecks(ctx, checks = CHECKS) {
@@ -1027,6 +1034,6 @@ module.exports = {
   PASS, FAIL, NA, WARN, NEEDS, CHECKS, RECORD, FRAMES, LOOP_ROLES,
   strategy, strategyValidBars, skillsCrosswalk, headPromptCheck, headComposedReads, headDelivery, rolePrompts, adaptersInSync, facts, curatedList,
   curatedSource, scheduleCheck, splitWindow, latency, loopRole, practiceMode, libraryDisplay, experienceIndex, riskRecord, ledgerLook, stage,
-  scorecardComposed, propPortfolio, rulebookValues, rulebookMissing, accountStates, combineCheck, dayAttemptsCheck, accountFacts, monteCarlo, noWebInReplay, brokerLimits, dataGapsCheck, adapter,
+  scorecardComposed, propPortfolio, rulebookValues, rulebookMissing, accountStates, combineCheck, dayAttemptsCheck, accountFacts, monteCarlo, noWebInReplay, brokerLimits, dataGapsCheck, flowCheckRow, adapter,
   crosswalkOf, attemptLine, runChecks, formatReport, defaultReaders, sampleBriefing, gateOptions, trainingMode, preflightForRun,
 };
