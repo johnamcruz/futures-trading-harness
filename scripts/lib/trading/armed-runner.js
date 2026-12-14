@@ -144,14 +144,16 @@ async function armedPass({ home, client, account, item, orders = [], positions =
   // A fill's check and measures on the push's extreme since the arm, as known by the fill (barsByFill: never a bar
   // after it): past the plan's stop, from the extreme, past its trigger, and the push's extension. No fill time: the
   // extreme unknown (its measures null; the check on the fill price alone).
-  // Its stamp is its order row's (search_orders fillStamp, a replay server's): "bar-close" (or, with none, a stamp exactly
-  // on a boundary) puts its measures at bar resolution (resolution "bar"), the fill's bar read from its open to the fill
+  // Its stamp is its order row's (search_orders fillStamp, a replay server's): "bar-close" (or, with none, a stamp on a
+  // bar boundary or any whole minute) puts its measures at bar resolution (resolution "bar"), the fill's bar read from its open to the fill
   // price; "trade" at tick resolution.
   const settled = (s, fill, fillMs, stamp) => {
     const known = barsByFill(bars, fillMs, fill, barMs, { printed: stamp === 'trade' });
     const push = known ? AE.pushExtreme(known.bars, { side: s.auth.side, level: s.auth.level.price, zoneTicks: Infinity, tick, from: Date.parse(s.auth.at) }) : null;
     const check = AE.fillCheck({ auth: s.auth, fill, extreme: push ? push.extreme : null });
-    const bar = stamp === 'bar-close' || (stamp === undefined && known !== null && known.boundary);
+    // No stamp (a touch-model replay writes none, a live server none, or the row read failed): a fill on any whole
+    // minute is taken as a bar close (the bar rule stamps at its 1m bar's close, whatever bars the pass reads).
+    const bar = stamp === 'bar-close' || (stamp === undefined && known !== null && (known.boundary || fillMs % MINUTE === 0));
     return { check, measures: { extremeTicks: push ? pastTicks(s.auth.side, fill, push.extreme, tick) : null, ...fillMeasures(s, fill, push, tick), ...(bar ? { resolution: 'bar' } : {}) } };
   };
   // A placed plan: its order working, filled, or gone.

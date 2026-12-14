@@ -93,7 +93,8 @@ const HANDLERS = {
   get_quote: a => ({ contractId: a.contractId, quote: null, note: 'market closed' }),
   list_open_positions: () => state.positions,
   list_open_orders: () => state.orders,
-  search_orders: () => state.orders,
+  // A replay server's rows may carry fillStamp (FAKE_FILL_STAMP: what it writes on each row).
+  search_orders: () => state.orders.map(o => (process.env.FAKE_FILL_STAMP ? { ...o, fillStamp: process.env.FAKE_FILL_STAMP } : o)),
   // As the interface says: the fills from startTimestamp (default: the trading day start, by its clock) to endTimestamp.
   search_trades: a => {
     const from = a.startTimestamp ? Date.parse(a.startTimestamp) : tradingDayStart(clock()).getTime();

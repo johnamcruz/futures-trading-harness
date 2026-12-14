@@ -53,7 +53,9 @@ async function runDay(shadow) {
       return { orderId: 1 };
     },
     cancelOrder: async () => { orders.length = 0; },
-    // The order's row as the replay server writes it (search_orders): a bar-rule fill is stamped "bar-close".
+    // The order's row (search_orders) as the replay server writes it under the queue fill model when the minute settles
+    // by the bar rule: "bar-close". (Under the touch model it writes no stamp, and a fill on a whole minute is taken as
+    // bar-close all the same.)
     ordersSince: async () => (position ? [{ id: 1, customTag: sent[0].customTag, status: 2, type: 4, side: 0, size: 1, fillStamp: 'bar-close' }] : []),
   };
   for (let i = 0; i < bars.length; i++) {

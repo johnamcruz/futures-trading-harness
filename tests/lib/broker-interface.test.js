@@ -53,6 +53,19 @@ test('the conformance checker: a conforming server passes; a missing tool or new
   }
   const used = fs.readFileSync(calls, 'utf8').trim().split('\n');
   for (const t of Object.keys(TOOLS).filter(n => TOOLS[n].role === 'order').concat('journal_add')) assert.ok(!used.includes(t), `${t} was called`);
+  // search_orders is read (read-only) and its rows' optional fillStamp checked: a replay server's "bar-close" passes, any
+  // other value fails.
+  assert.ok(used.includes('search_orders'), 'search_orders read');
+  for (const [stamp, ok] of [['bar-close', true], ['trade', true], ['bar', false]]) {
+    const m = fake({ FAKE_FILL_STAMP: stamp });
+    try {
+      const r = await checkConformance(m);
+      assert.strictEqual(r.ok, ok, `${stamp}: ${JSON.stringify(r.results.filter(x => !x.ok))}`);
+      if (!ok) assert.ok(r.results.some(x => /^search_orders/.test(x.check) && x.problems.includes('search_orders: [0].fillStamp is malformed')), JSON.stringify(r.results.filter(x => !x.ok)));
+    } finally {
+      m.close();
+    }
+  }
   const bad = fake({ FAKE_DROP: 'get_bars', FAKE_NEWEST_FIRST: '1' });
   try {
     const r = await checkConformance(bad);
