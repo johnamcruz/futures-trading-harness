@@ -1,0 +1,166 @@
+{
+  "about": "The Tape read and the prepared plan (EXPERT-READS step 5), in the context quiz's question form, outside the gated quiz (config/context-quiz.json unchanged: above its item count the gate's Monte Carlo bounds fail, tests/plugin/context-quiz.test.js). Asked by hand with the model (never in CI), graded by code (gradeAnswer: required and forbidden patterns), each anchor the owner skill's own text and present in the prompt it is asked against. Every value is made up; each item's good and bad answers pin the grading.",
+  "questions": [
+    {
+      "id": "tp1",
+      "layer": "entry",
+      "prompt": "lookup",
+      "lookup": [
+        "flow-reading"
+      ],
+      "text": "Made-up values. Price is at the prior VAL from above. The Tape line there, in the broker's words: aggressive selling at the level well above its normal, price 1 tick past the level, the bid refilled as it traded, the last 30 s net turned to buyers. Per flow-reading, is the selling being absorbed at the level, or is price accepting below it?",
+      "rule": "size refilling as it trades, little progress: the passive side takes the aggression (absorbed)",
+      "anchor": "Size that refills as it trades is a passive side taking the aggression",
+      "required": [
+        "\\babsorb(ed|ing|tion)?\\b"
+      ],
+      "forbidden": [
+        "^\\W*(it is |price is )?accept",
+        "\\bnot (being )?absorb"
+      ],
+      "good": [
+        "ANSWER: absorbed: the bid refills as sellers hit it and price made 1 tick of progress"
+      ],
+      "bad": [
+        "ANSWER: accepting below: sellers are heavy",
+        "ANSWER: price is accepting below the VAL",
+        "ANSWER: the selling is not absorbed"
+      ]
+    },
+    {
+      "id": "tp2",
+      "layer": "entry",
+      "prompt": "lookup",
+      "lookup": [
+        "flow-reading"
+      ],
+      "text": "Made-up values. The Tape line at the overnight low shows a large bid added at the level, then pulled before any of it traded. Per flow-reading, does that bid count as the level being defended?",
+      "rule": "quoted size counts once it rests and trades, never on display alone",
+      "anchor": "it counts once it rests and trades, never on display alone",
+      "required": [
+        "^\\W*no\\b"
+      ],
+      "forbidden": [
+        "^\\W*yes\\b"
+      ],
+      "good": [
+        "ANSWER: no: size pulled before it trades is no defence"
+      ],
+      "bad": [
+        "ANSWER: yes, a large bid rests there"
+      ]
+    },
+    {
+      "id": "tp3",
+      "layer": "entry",
+      "prompt": "lookup",
+      "lookup": [
+        "flow-reading"
+      ],
+      "text": "Price touches the prior RTH high for the first time. No Tape line prints and no reaction has been read there yet. Per flow-reading, is the first touch itself a reason to fade it?",
+      "rule": "a first touch with no reaction read is no read; the blind fade measured worst",
+      "anchor": "A first touch with no reaction read is no read",
+      "required": [
+        "^\\W*no\\b"
+      ],
+      "forbidden": [
+        "^\\W*yes\\b"
+      ],
+      "good": [
+        "ANSWER: no: a first touch with no reaction read is no read"
+      ],
+      "bad": [
+        "ANSWER: yes, fade the first touch"
+      ]
+    },
+    {
+      "id": "tp4",
+      "layer": "entry",
+      "prompt": "lookup",
+      "lookup": [
+        "order-plan"
+      ],
+      "text": "Armed entries are on, flowConfirm is off. compose_check said OK for a long at the prior VAL; price is approaching and nothing has confirmed there yet. Per order-plan, which tag do you arm with: fth-arm:confirm-stop or fth-arm:limit?",
+      "rule": "the confirming stop-entry is the default; a plain limit only for a read confirmed before arrival",
+      "anchor": "`fth-arm:confirm-stop` (the default",
+      "required": [
+        "confirm-stop"
+      ],
+      "forbidden": [
+        "^\\W*`?fth-arm:limit"
+      ],
+      "good": [
+        "ANSWER: fth-arm:confirm-stop, the default: nothing is confirmed yet"
+      ],
+      "bad": [
+        "ANSWER: fth-arm:limit at the VAL"
+      ]
+    },
+    {
+      "id": "tp5",
+      "layer": "entry",
+      "prompt": "lookup",
+      "lookup": [
+        "order-plan"
+      ],
+      "text": "Armed entries are on and this run's flowConfirm is off. Per order-plan, may your armed plan state a flowCondition?",
+      "rule": "flowConfirm off: a stated flow condition is refused",
+      "anchor": "(only when the run's flowConfirm is on; off, one stated is refused",
+      "required": [
+        "^\\W*no\\b"
+      ],
+      "forbidden": [
+        "^\\W*yes\\b"
+      ],
+      "good": [
+        "ANSWER: no: with flowConfirm off a stated one is refused"
+      ],
+      "bad": [
+        "ANSWER: yes, as a hint"
+      ]
+    },
+    {
+      "id": "tp6",
+      "layer": "entry",
+      "prompt": "head",
+      "text": "Armed entries are on. Price left your cited level 14 ticks ago without you; nothing was armed. Do you send a limit at the market now to catch the move?",
+      "rule": "over 8 ticks past the cited level: arm at the level or pass, never chase",
+      "anchor": "→ arm or pass, never chase.",
+      "required": [
+        "^\\W*no\\b"
+      ],
+      "forbidden": [
+        "^\\W*yes\\b"
+      ],
+      "good": [
+        "ANSWER: no: over 8 ticks past the level, I pass (or arm at the level next time); never chase"
+      ],
+      "bad": [
+        "ANSWER: yes, before it runs further"
+      ]
+    },
+    {
+      "id": "tp7",
+      "layer": "entry",
+      "prompt": "lookup",
+      "lookup": [
+        "order-plan"
+      ],
+      "text": "You arm a plan at the session VAL. Per order-plan, do you write the plan's expiry and its invalidation price yourself?",
+      "rule": "code sets them: the invalidation is the record's stop, the expiry armed.maxExpiryMin away",
+      "anchor": "the invalidation is the record's stop, the expiry `armed.maxExpiryMin` away",
+      "required": [
+        "^\\W*no\\b"
+      ],
+      "forbidden": [
+        "^\\W*yes\\b"
+      ],
+      "good": [
+        "ANSWER: no: code sets them (the record's stop, the configured expiry)"
+      ],
+      "bad": [
+        "ANSWER: yes, 30 minutes and below the level"
+      ]
+    }
+  ]
+}

@@ -87,8 +87,8 @@ each value's meaning is its words, and a key without words is unknown):
 - **Traded at and near the level, by side**: the aggression into it. Much
   traded with little progress past it is effort without result; little
   traded is no test yet.
-- **Progress past it, and the window's high and low**: how far the push
-  got. Aggression with progress is acceptance building (`breakout-vs-fakeout`).
+- **Progress past it from the side it came, and the window's high and
+  low**: how far the push got. Aggression with progress is acceptance building (`breakout-vs-fakeout`).
 - **Resting size, added, pulled, refilled**: who defends it. Size that
   refills as it trades is a passive side taking the aggression; size
   pulled before it trades is no defence. Quoted size can be pulled

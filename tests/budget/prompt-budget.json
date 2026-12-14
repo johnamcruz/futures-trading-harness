@@ -96,7 +96,7 @@
     },
     "role-full/volume-liquidity-analyst": {
       "base": 66416,
-      "max": 67204,
+      "max": 67226,
       "why": "feat/expert-skills (EXPERT-READS step 5, one owner per fact): the analyst becomes the tape reader for the level (step 7, its Flow line), and the skills it embeds gain the Tape read (flow-reading), the developing and gamma levels with their evidence (levels-and-reactions) and absorption's evidence and pointer"
     },
     "role-index/market-structure-analyst": {
@@ -116,12 +116,12 @@
     },
     "role-index/volume-liquidity-analyst": {
       "base": 49500,
-      "max": 49926,
+      "max": 49948,
       "why": "feat/expert-skills (EXPERT-READS step 5, one owner per fact): the analyst becomes the tape reader for the level (step 7, its Flow line); flow-reading gains the Tape read; its index's descriptions"
     },
     "skill/flow-reading": {
       "base": 11329,
-      "max": 11484,
+      "max": 11506,
       "why": "feat/expert-skills (EXPERT-READS step 5, one owner per fact): the Tape line read (traded, progress, resting/pulled/refilled, the last 30/60 s net, against normal), one reading order as the expert sequence (Putting it together folded in), the two book-study reads of feat/flow-reading-book, the outside-research evidence; restated value definitions cut to the broker's words"
     }
   },
