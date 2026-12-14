@@ -229,9 +229,10 @@ What the trade looks like:
 - **Style:** trend following on index futures (Nasdaq, S&P, Dow, Russell, in
   micro or mini form; the selected contract trades). Replay testing so far
   has used Nasdaq data.
-- **When:** the focus is the New York morning session; the runner's clock
-  and the gate set the hours, and everything is flat before the session
-  closes.
+- **When:** when price reaches a marked level, during RTH within the gate's
+  entry hours (`noEntryWindows` in `config/runner.json`): the level is the
+  filter, not the clock. The runner's clock and the gate set the hours, and
+  everything is flat before the session closes.
 - **Side:** never against a trending 4h or 1h. A trade against it is a pass.
 - **Entry:** only through the entry filter (a narrative, a marked level, a
   flow signal there), on the earliest price evidence the signal's way: with
