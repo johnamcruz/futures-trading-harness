@@ -33,6 +33,8 @@ Each lesson below is evidence the design must respect. None is a rule the model 
 | L9 | Intraday dealer-gamma state did not tell continuation from reversal in 2024-25 (hedging matched the tape only in 2021-22) | The gamma skill says plainly that the sign has not predicted follow vs fade recently. Walls and the flip are places to read, not forecasts |
 | L10 | Flow measured against today's normal beats raw size; quoted size can be pulled (spoofing) | Flow and book fields are read relative to the session's own baseline. Book size counts only once it has rested |
 | L11 | Waiting for a bar close after the touch cost money, but entering blind at the touch also lost. In 2024, entries after the first 1-3 minutes did better than at the touch | The entry is at the reaction's EVENT (a sweep absorbed, delta flipping at the level, size refilling): early, but on evidence. The armed order's condition is the read; the fill is the touch or the event |
+| L12 | Entry distance decides the outcome. 2024 replay entries, scored by distance from the cited level: at every cut K from 4 to 24 ticks, fills within K reached 2R before the stop 39-41% of the time (n 60-90), fills beyond K 20-26% (n 45-75): about twice as often | K = 8 (`entryAccuracy.late.ticks`, and `armed.chaseTicks`) is the yardstick every later entry change is judged on, fixed before any run so a looser K can't be shopped for. An entry more than K past its level is refused (`[chase]`): arm at the level or pass |
+| L13 | A mechanical turn at a level does not pay on its own. 2021-2024 NQ 1m, prior RTH and overnight highs and lows, one long and one short plan per level per day (3993 plans), armed at the first 09:30-15:30 ET close 9-80 ticks off the level, 30 min expiry; the shipped `watchStep` on each closed 1m bar places a stop-entry at the push extreme +- N once, never moved; outcome 2R before price trades back through the zone edge + 1 tick (a bar reaching both counts as a loss). The 2R-first share of fills by N: 2 20.9%, 4 23.5%, 6 26.8%, 8 29.1%, 12 28.9%, 16 28.8%; per year at 8: 2021 33.3%, 2022 25.9%, 2023 31.5%, 2024 22.6%. Break-even at 2R is 33.3% | `confirmTicks` = 8 (pinned exact, owner 2026-12-13): the share rises to 8 and is flat above. No N reaches break-even, so the turn alone is timing, not an edge: the read (flow at the level, the day's context) must carry the trade, and arm C tests whether flow confirmation does. 1m bars understate the triggers a tick-level placement catches |
 
 ## The work, in order
 
@@ -152,7 +154,7 @@ cycle. The plan is authorized before arrival, and code places it at the reaction
   describes once the push's extreme has formed inside the level's zone
   (`watchStep`): a plain stop order (stop-market) at the extreme plus
   `confirmTicks` (8, pinned exact: owner, 2026-12-13, on the 2021-2024
-  table in the lessons above), with the plan's stop and target as its broker bracket
+  table, lesson L13), with the plan's stop and target as its broker bracket
   (owner, 2026-12-13: no broker trailing stop). It is placed once and never
   moved. It is only cancelled: at the expiry, when price crosses the
   invalidation or the plan's stop, when the push leaves the zone (the level
