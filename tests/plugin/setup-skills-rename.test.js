@@ -125,6 +125,7 @@ const ALLOWED = {
 // each skill to its edited text, and an edit that matches nothing fails.
 const { withLate } = require('./skill-split-late');
 const REASON_FLOW_FIRST = "feat/flow-first (the owner, 2026-12-14: \"order flow is the cause and price action is the effect\"; \"all CISD, BOS, CHoCH are now just confirmation\"): the entry filter (narrative, level, flow at the level; trader-process) decides an entry; the count sets the size; structure confirms";
+const REASON_ONE_HOME = 'the owner (2026-12-14: "all order flow reading skills go in one place"): the flow read, absorption included, is flow-reading\'s; the setups point there';
 const LATE = {
   rejection: [
     { from: "Completed candles only, on 3m, 5m, 15m and 60m (`candle-reading`).",
@@ -218,6 +219,7 @@ const LATE = {
     { from: "A read, never a veto: the count decides (`confluence-counting`).", to: "Confirmation only: no flow read at a marked level, no trade (`trader-process`).", reason: REASON_FLOW_FIRST },
     { from: "**A setup read, not an entry by itself.** It is stated with the other steps' reads and `compose_check` verifies them (`trade_lifecycle`).", to: "**A confirmation read, not an entry by itself.** It is stated with the other steps' reads and `compose_check` verifies them (`trade_lifecycle`).", reason: REASON_FLOW_FIRST },
     { from: "Take: at the prior VAH 21535.00, 1h and 15m up: on the 15m close a wick to 21512.75, close 21538.50", to: "Take: at the prior VAH 21535.00, 1h and 15m up: on the 15m close a wick to 21512.75, close 21536.75", reason: REASON_FLOW_FIRST + "; then the owner (2026-12-14, delegated): past K (armed.chaseTicks) from the level is a missed entry, so the worked take enters within K of its level" },
+    { from: "**5 Confluence**: volume or absorption at the level (`momentum-and-volume`, `absorption`), counted by `confluence-counting`.", to: "**5 Confluence**: volume at the level (`momentum-and-volume`; the flow read: `flow-reading`), counted by `confluence-counting`.", reason: REASON_ONE_HOME },
   ],
   breakout: [
     { from: "**Evidence** (Train, docs/research/mtf-setup-catalog.md): a first 3m close through the IB high lost after costs (F8A); its retest form (F8B) was positive on 38 trades, interval straddling zero.",
@@ -304,6 +306,7 @@ const LATE = {
     { from: "A read, never a veto: the count decides (`confluence-counting`).", to: "Confirmation only: no flow read at a marked level, no trade (`trader-process`).", reason: REASON_FLOW_FIRST },
     { from: "**A setup read, not an entry by itself.** It is stated with the other steps' reads and `compose_check` verifies them (`trade_lifecycle`).", to: "**A confirmation read, not an entry by itself.** It is stated with the other steps' reads and `compose_check` verifies them (`trade_lifecycle`).", reason: REASON_FLOW_FIRST },
     { from: "Take: at the prior RTH low 21385.00, 1h and 15m down: on the 15m close a body beyond, close 21375.25", to: "Take: at the prior RTH low 21385.00, 1h and 15m down: on the 15m close a body beyond, close 21383.25", reason: REASON_FLOW_FIRST + "; then the owner (2026-12-14, delegated): past K (armed.chaseTicks) from the level is a missed entry, so the worked take enters within K of its level" },
+    { from: "**5 Confluence**: expanding range and volume (`momentum-and-volume`), no absorption against it (`absorption`).", to: "**5 Confluence**: expanding range and volume (`momentum-and-volume`), the flow read: `flow-reading`.", reason: REASON_ONE_HOME },
   ],
 };
 const LATE_STALE = [];

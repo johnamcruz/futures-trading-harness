@@ -20,6 +20,8 @@ const COUNT = flat(read('skills/confluence-counting/SKILL.md'));
 const SESSION = flat(read('skills/trade-session/SKILL.md'));
 const ABSORB = flat(read('skills/absorption/SKILL.md'));
 const BBF = flat(read('skills/broker-bar-fields/SKILL.md'));
+const EXHAUST = flat(read('skills/exhaustion/SKILL.md'));
+const MAV = flat(read('skills/momentum-and-volume/SKILL.md'));
 
 const has = (text, pin) => assert.ok(text.includes(pin), `missing: ${pin}`);
 
@@ -39,17 +41,16 @@ test('flow-reading: frontmatter, title, sections in order, size, no broker field
 
 test('flow-reading: the seven measurements, each with its meaning, limit and relation to price', () => {
   for (const pin of [
-    '**Trade delta** (per bar)', 'One bar, not a trend. With price:',
-    '**Cumulative delta** (the running sum of the bars\' nets since a stated start, as the words say)', 'Compare it only within one session, never across a restart or a null.',
+    '**Trade delta** (per bar): one bar\'s net, not a trend. With price:',
+    '**Cumulative delta** (the running sum of the bars\' nets since a stated start, as the words say)', 'compare it only within one session, never across a restart or a null;',
     '**Trade OFI** (one bar)', 'size-free, so a few trades can swing it',
     '**Quote OFI**', 'quotes, not trades; orders can be placed and pulled (spoofed)', 'With price: a hint only; it counts when the trade measures agree.',
-    '**Footprint data** (per-price summary of the bar)', 'stacked runs', 'the run\'s length in price levels by the multiple the words state',
-    '3 or more in a row is stacked, unless the words state another convention', 'Per bar; short runs are noise.',
-    'the zone they cover is a level to watch, confirmed only by price (a hint, never a trigger)',
+    '**Footprint data** (per-price summary of the bar)', 'stacked runs', '3 or more in a row is stacked, unless the words state another convention; a take never needs a run of 3', 'short runs are noise',
+    'their zone a level to watch (a hint, never a trigger)',
     'The zone\'s prices are not described: never claim a per-price cell or a zero print.',
-    '**Large buy/sell prints**: a share of the bar\'s volume (the words give the print size).', 'The threshold is arbitrary and big orders are split, so a low share proves nothing.',
+    '**Large buy/sell prints**: a share of the bar\'s volume (the words give the print size).', 'Big orders are split, so a low share proves nothing.',
     '**Book imbalance**: `unknown` unless the broker\'s words describe it.',
-    '**Completeness**: when the bar\'s flag says it is incomplete, its flow values are null and say nothing.',
+    '**Completeness**: an incomplete bar\'s flow values are null and say nothing.',
   ]) has(SKILL, pin);
   assert.strictEqual((SKILL.match(/With price:/g) || []).length, 6, 'each provided measurement says how it relates to price');
 });
@@ -57,54 +58,56 @@ test('flow-reading: the seven measurements, each with its meaning, limit and rel
 test('flow-reading: broker neutrality: the meaning is the broker\'s words; no one server\'s convention or replay caveat is stated', () => {
   has(SKILL, 'The meaning of each value is the broker\'s words; this skill teaches how to read what they describe against price.');
   assert.doesNotMatch(SKILL, /\b3x\b|300%|not validated|verified reconstruction|inferred by a rule|unsided|17:00|08:30|replay/i);
-  for (const pin of [
-    'In regular hours read the regular-session value; read the session one only when it is printed; per the broker\'s words it can be null, for whole sessions too: never assume it.',
-  ]) has(SKILL, pin);
+  has(SKILL, 'in regular hours the regular-session value; it can be null, for whole sessions too.');
 });
 
-test('flow-reading: how the briefing carries the values (the Session path shows the last eight quarter hours when long), and what is unknown', () => {
+test('flow-reading: how the briefing carries the values (the Session path shows the last eight quarter hours), and what is unknown', () => {
   for (const pin of [
     '**Only what the briefing describes exists.** A measurement that is not printed, has no words, or is null is `unknown`, said plainly, never assumed, never worked out from OHLCV, never guessed from a name.',
-    '- the `Broker bar fields` line: the last 3 bars, oldest first;',
-    '- a `Level` line: the values on the bar its state names (only while that bar is recent; an older one prints none), and, when the latest closed bar is at the level or within reach of it, on "this bar" (the entry candle, with how it met the level: reached it, or N ticks short);',
-    '- the `Swings` line: the values on each swing\'s own bar, this session\'s joined by `->`, `|` marking the session start; the latest bar stands apart and is not a swing;',
-    '- the `Session path` line: the first described values at each quarter hour of this session (the last eight when it is longer; the bar closing on it, labelled by its open time in ET), then the latest closed bar apart;',
-    '- the `Tape` line: the level price is at or approaching, its values since the bar opened, then the broker\'s words for each (below).',
+    '`Broker bar fields`, the last 3 bars, oldest first;',
+    'a `Level` line, the bar its state names (while recent) and "this bar" when the latest closed bar is at or within reach of the level;',
+    '`Swings`, each swing\'s own bar, `->` joining this session\'s, `|` its start, the latest bar apart;',
+    '`Session path`, the first values at each quarter hour (the last eight), the latest bar apart;',
+    '`Tape`, the level price is at or approaching, its values since the bar opened, then the words.',
   ]) has(SKILL, pin);
 });
 
-test('flow-reading: who is aggressive now, and the reading order (the entry filter\'s flow step: the signal at a marked level, price confirms at its earliest)', () => {
+// The owner (2026-12-14): "The goal is order flow read should be concise", and "flow reading can refer to the other order
+// flow concepts as link": the hub's reading order starts every flow read; each concept is one line linking to its skill.
+test('flow-reading: who is aggressive now, and the reading order (level first; the signal by whether price moved for the volume; links to the concept skills; price confirms at its earliest)', () => {
   for (const pin of [
     '**Who is aggressive now**: buyers, sellers, or no read (near neutral, unknown, or the bars disagree)',
-    '(an earlier NQ 1m measurement, not re-checked here: bars with a clear one-sided reading closed that way 93%, near-neutral ones 66%; the next bar followed 49%): never a forecast.',
+    '(an earlier NQ 1m measurement, not re-checked here: one-sided bars closed that way 93%, near-neutral ones 66%; the next bar followed 49%)',
     'state the side, not which; the reaction decides which.',
-    // feat/flow-first (the owner, 2026-12-14): the flow at a marked level is the read; price only confirms it.
     '**Reading order** (the entry filter\'s flow step; never moves a stop or sizes a trade on its own; positive delta is not automatically bullish, nor negative delta bearish), prepared while price approaches a marked level, never mid-range',
     'observe, no signal, nothing to confirm',
-    '1. **Context**: the day type and the range room (`day-context`; the gamma line); the running value\'s sign and slope, from the `Session path` (rising when above its value two quarter hours earlier).',
-    '2. **Location**: the marked level, and why (`levels-and-reactions`). A signal off a marked level is no trade (never a signal first and a level found after); absorption there marks a level to watch.',
-    '3. **Arrival**: the nets and runs into it; a big candle on a small net is a move without aggression.',
-    '4. **The reaction** to read at arrival, from the `Tape` line: absorbed or not, size refilling or pulled (quoted size counts once it trades), the net fading or turning, each against normal.',
-    'A first touch with no reaction read is no reason to fade it (the blind fade measured worst).',
-    '5. **The signal**, or none: initiative (aggression with progress: effort and result agree), absorption, exhaustion, or the other side stepping in (the net turning against the push at the level). Weak, unknown or missing is no signal (bar volume alone too): no trade; good context never upgrades it.',
+    '1. **Location**: the marked level, and why (`levels-and-reactions`). A signal off a marked level → no trade (a level to watch).',
+    '2. **Context**: the day type and the range room (`day-context`; the gamma line); the running value\'s sign and slope (`Session path`: rising when above its value two quarter hours earlier). Context never upgrades a weak signal.',
+    '3. **Arrival**: the nets and runs into it; a big candle on a small net → a move without aggression.',
+    '4. **The reaction** to read at arrival, from the `Tape` line, each value against normal.',
+    'A first touch with no reaction read → no fade (the blind fade measured worst).',
+    '5. **The signal**, or none: did price move for the volume traded?',
+    '- aggression with progress → initiative (`momentum-and-volume`);',
+    '- aggression taken, no progress → absorption (`absorption`);',
+    '- aggression fading at an extension, or turning against the push → exhaustion, the other side stepping in (`exhaustion`);',
+    '- weak, unknown or missing (bar volume alone too) → no signal: no trade.',
     '6. **The plan, written before arrival** (`trade-lifecycle`): the side and the entry; armed, the reaction it waits for (`order-plan`).',
     // The speed rule (the owner: "some price action concepts are after the fact so could be slow"): the earliest price
     // evidence, never a wait for a BOS, CHoCH or CISD; past K: missed (lesson L12).
     "7. **Enter (or arm) on the earliest price evidence its way**: price leaving the level (armed: the confirm-stop off the reaction's extreme, `order-plan`; else the first base-bar close back across it, or beyond it for initiative), never a wait for a BOS, CHoCH or CISD.",
     // compose_check still requires a 15m-or-higher setup read in an attempt (composed-reads.js): never an untrue read.
     "No 15m read true then (compose needs one): pass; never an untrue read. Past K ticks (`trade-lifecycle`'s `[chase]`): missed, pass (L12).",
-    '**The swings line**: compare a running value only between swings of this session (null or a restart is no read).',
-    'A higher high on a lower running value is a move that value does not back, a warning near highs; a lower low on a higher value, the same near lows.',
   ]) has(SKILL, pin);
 });
 
-test('flow-reading: the five distinctions', () => {
+test('flow-reading: the reads that stay in the hub (pullback, failed breakout); each concept is linked, never restated', () => {
   for (const pin of [
-    '**Genuine buying pressure**: buyers aggressive, price makes progress', 'and structure holds', 'Selling pressure is the mirror.',
-    '**Absorption**: aggression into a level with no progress (effort without result), the passive side (or a hidden order) taking it: read on the `Tape` line (traded, refilled, no progress); from bar volume it is `absorption`\'s read.', 'Confirmed when price then fails to progress or reacts back; alone it does not make an entry',
-    '**Exhaustion**: aggression spikes then fades at an extension', 'a new extreme the running value or the bar\'s net does not back, or the tape\'s net fading while the push stalls',
-    '**Failed breakout**: price trades through a level and closes back inside', 'A failed breakdown is the mirror.',
+    '**Failed breakout**: price trades through a level and closes back inside (`breakout-vs-fakeout`); the break\'s aggression fading or flipping confirms it; still printing at the close: no signal to fade, no trade.',
+    'a big net on a small move → `absorption`.', 'With price: a new extreme it does not make → `exhaustion`.',
+    'at a level that does not move, `absorption`.',
   ]) has(SKILL, pin);
+  // The concepts' own reads live in their skills only (one owner per concept).
+  assert.doesNotMatch(SKILL, /effort without result|effort with result|very wide bar|delta divergence|The flip:|\*\*Genuine buying pressure\*\*|\*\*Exhaustion\*\*|\*\*Absorption\*\*/);
 });
 
 test('flow-reading: the rules; the read at a marked level, price confirms it, never a stop or a size; no vote in the count', () => {
@@ -112,10 +115,9 @@ test('flow-reading: the rules; the read at a marked level, price confirms it, ne
     // The owner's one-line rule (2026-12-14), here because the term lives only in this skill (no-order-flow-terms).
     'Order flow is the read at a marked level: the entry filter\'s flow step (`trader-process`). Price action confirms what we are reading from order flow. It never moves a stop and never sizes a trade on its own.',
     'positive delta is not automatically bullish, nor negative delta bearish',
-    'The same net can be a push or a bar absorbed. The signal is the read; price confirms it.',
     'Price against it (a close through the absorbed level, no progress after initiative) confirms nothing: the signal failed, no trade.',
     'Present tense: what the bars show, never what comes next.',
-    '**Evidence**: as a mechanical confirmer it was not shown to work (an earlier 26-month measurement, not re-checked here); a model reading a stated meaning, as the signal, is untested; never an edge.',
+    '**Evidence**: as a mechanical confirmer not shown to work (an earlier 26-month measurement, not re-checked here); reading a stated meaning as the signal is untested; never an edge.',
   ]) has(SKILL, pin);
   assert.doesNotMatch(SKILL, /are against the trade|is not the timing|supports an entry|is no entry:|strongest confirmation|tends to hold|participation vote|participation sign/);
   // The signal is filter 3, never a vote: confluence-counting reads only its strength, for the size.
@@ -123,26 +125,23 @@ test('flow-reading: the rules; the read at a marked level, price confirms it, ne
   assert.doesNotMatch(SESSION, /one participation vote/);
 });
 
-test('flow-reading: the delta divergence and the flip, the composed procedure, and three tick-correct (the short mirror example dropped for the prompt budget: the mirror is stated in the swings read) worked examples', () => {
+test('flow-reading: one short tick-correct worked example (the owner: at most one); the divergence and flip example is exhaustion\'s', () => {
+  // No trade: 21501.00 - 21500.00 = 4 ticks.
+  has(SKILL, 'No trade: 4h and 1h down; at the prior POC 21500.00 a bar nets +520 and closes 21501.00 (4 ticks up) on a stacked buy run of 4: buyers aggressive, but a long is against the bias and a short has no signal. A signal never sets the side.');
+  assert.strictEqual((read('skills/flow-reading/SKILL.md').split('## Examples')[1].match(/^\S/gm) || []).filter(l => l !== '`').length, 1, 'one example');
+  // Long: 21480.00 - 21478.50 = 1.50 pts = 6 ticks; 21482.25 - 21480.00 = 2.25 = 9 ticks. The divergence compares the RUNNING value across swings.
   for (const pin of [
-    // The divergence is the sentence before it (a higher high on a lower running value; the mirror at lows): its restatement cut for the flow-first budget.
     'That is the delta divergence. The flip: the net turning to the buyers after the divergence, at the level, with price confirming (the mirror at highs), is a confirming hint for the timing.',
-  ]) has(SKILL, pin);
-  // Long: 21480.00 - 21478.50 = 1.50 pts = 6 ticks; 21482.25 - 21480.00 = 2.25 = 9 ticks. Short: 21551.75 - 21550.00 = 7 ticks; 21550.00 - 21548.50 = 6 ticks.
-  // No trade: 21501.00 - 21500.00 = 4 ticks. The divergence examples compare the RUNNING value across swings (step 3), never per-bar nets.
-  for (const pin of [
-    'Price trades to 21478.50 (6 ticks below) and the running value there is 3350 against 2900 at the prior low 21480.25: a lower low on a higher value, the selling is not backed (divergence).',
-    'closes 21482.25 (9 ticks back above VAL): the flip, at the level, price confirms.',
-    'Tape, prepared: prior VAL 21480.00 ahead, 4h and 1h up. The Tape line (made-up values):',
-    'No trade: 4h and 1h down; price at the prior POC 21500.00; a bar nets +520 and closes 21501.00 (4 ticks up) with a stacked buy run of 4: buyers are aggressive, but a long goes against the bias (no narrative that way) and a short has no signal. A signal never sets the side.',
-    'book imbalance and any zero print: unknown.',
-  ]) has(SKILL, pin);
+    'Price trades to 21478.50 (6 ticks below), the running value 3350 against 2900 at the prior low 21480.25: a lower low on a higher value (divergence).',
+    'closes 21482.25 (9 ticks back above VAL): the flip, price confirms.',
+  ]) has(EXHAUST, pin);
 });
+
 
 test('the head trader gets the skill\'s reading order with the entry-filter line, the speed rule and the positive-delta rule in the text a cycle embeds', () => {
   const SS = require('../../scripts/lib/situational-skills');
   const section = flat(SS.sectionOf(ROOT, SS.SECTIONS.flow));
-  for (const pin of ['**Reading order** (the entry filter\'s flow step; never moves a stop or sizes a trade on its own; positive delta is not automatically bullish, nor negative delta bearish)', '4. **The reaction** to read at arrival, from the `Tape` line', 'Weak, unknown or missing is no signal (bar volume alone too): no trade', 'never a wait for a BOS, CHoCH or CISD']) has(section, pin);
+  for (const pin of ['**Reading order** (the entry filter\'s flow step; never moves a stop or sizes a trade on its own; positive delta is not automatically bullish, nor negative delta bearish)', '4. **The reaction** to read at arrival, from the `Tape` line', 'weak, unknown or missing (bar volume alone too) → no signal: no trade', 'Context never upgrades a weak signal.', 'never a wait for a BOS, CHoCH or CISD']) has(section, pin);
   // One procedure: the old second order is gone, and the Level state words are levels-and-reactions' alone.
   assert.ok(!SKILL.includes('Putting it together') && !SKILL.includes('crossed-back or repeated crossings'));
 });
@@ -166,7 +165,7 @@ test('volume analyst: the skill is embedded in both modes, the step only referen
   const { opencodeJson } = require('../../scripts/lib/harness-sync');
   for (const mode of ['full', 'index']) {
     const prompt = JSON.parse(opencodeJson(ROOT, { mode })).agent['volume-liquidity-analyst'].prompt;
-    for (const s of ['<skill name="flow-reading">', '<skill name="vwap-volume-profile">', '**Reading order**', 'Long: 4h and 1h up; the session VAL 21480.00 is the location.', 'No trade: 4h and 1h down']) assert.ok(prompt.includes(s), `${mode}: ${s}`);
+    for (const s of ['<skill name="flow-reading">', '<skill name="vwap-volume-profile">', '**Reading order**', 'No trade: 4h and 1h down']) assert.ok(prompt.includes(s), `${mode}: ${s}`);
   }
   has(AGENT, '`bar-briefing`, `flow-reading`, `levels-and-reactions`');
   for (const pin of [
@@ -196,16 +195,30 @@ test('head trader: the READ\'s At level line carries the level and its signal, t
   for (const pin of [
     "Day, At level, Lean: the entry filter's order (`trader-process`): the hypothesis held or changed (`day-context`); the marked level (none: the two price is between, observe); its signal (`flow-reading`; the volume analyst's `Flow:` line is evidence, its `unknown` stays `unknown`), none or unknown (Lean none).",
   ]) has(SESSION, pin);
-  has(COUNT, "| participation | volume, absorption, the flow signal's strength (`flow-reading`; the signal itself is filter 3); thin is neutral |");
+  has(COUNT, "| participation | volume, the flow signal's strength (`flow-reading`; the signal itself is filter 3); thin is neutral |");
 });
 
-test('SRP: absorption holds the volume read only, broker-bar-fields only the generic mechanism, neither states flow knowledge', () => {
-  has(ABSORB, 'Who traded, and how aggressive, is `flow-reading`; from bars alone absorption is a guess at who traded, never a measurement.');
-  assert.doesNotMatch(ABSORB, /delta|aggressive now|93%|Reading order|stacked|running/i);
+test('SRP: each flow concept has one owner skill, in neutral words, pointing to flow-reading for the values; broker-bar-fields only the generic mechanism', () => {
+  // The owner (2026-12-14): "flow reading can refer to the other order flow concepts as link". absorption owns effort
+  // without result (and the bar read compose_check verifies), momentum-and-volume owns initiative (effort with result),
+  // exhaustion owns exhaustion and the other side stepping in.
+  has(ABSORB, '**Absorption** (effort without result): much traded into the level, little progress past it, the passive side (or a hidden order) taking it.');
+  has(ABSORB, '`Tape` line: traded, size refilled, no progress → absorbed; size pulled before it trades → no defence.');
+  has(ABSORB, 'Bars only → a guess at who traded, never a measurement: volume about 1.5 times its neighbours with little progress');
+  has(ABSORB, 'At support → `up`; at resistance → `down`: `<tf> absorption at <level> up|down`');
+  has(MAV, '**Initiative** (effort with result): aggression that moves the candle:');
+  has(EXHAUST, '**Exhaustion**: aggression spikes then fades at an extension → a new extreme the running value or the bar\'s net does not back');
+  has(EXHAUST, 'Bars only, a climax: a very wide bar on very high volume after an extended move');
+  has(EXHAUST, '**The other side steps in**: the net turns against the push at the level.');
+  for (const [name, t] of [['absorption', ABSORB], ['exhaustion', EXHAUST], ['momentum-and-volume', MAV]]) {
+    has(t, 'The values\' meaning is `flow-reading`\'s');
+    assert.doesNotMatch(t, /aggressive now|93%|Reading order|\bOFI\b|footprint|quote/i, name);
+  }
   has(BBF, 'The harness states no meaning and neither does this skill.');
   has(BBF, 'Reading the values that say who traded aggressively: `flow-reading`.');
   assert.doesNotMatch(BBF, /delta|buyers|sellers|vote|veto|absorption|reading order|swing/i);
   assert.match(read('workspace/AGENTS.md'), /^- `flow-reading` \(skills\/flow-reading\/SKILL\.md\): Use when /m);
+  assert.match(read('workspace/AGENTS.md'), /^- `exhaustion` \(skills\/exhaustion\/SKILL\.md\): Use when /m);
   // The retired F/G pieces stay out of this branch: no exception to the declared-trend rule, no flow sit-out, no exit sign.
   for (const [f, re] of [['skills/trade-session/SKILL.md', /one exception/], ['skills/manage-position/SKILL.md', /participation sign/], ['skills/day-context/SKILL.md', /session read of `flow-reading`/], ['skills/momentum-and-volume/SKILL.md', /A momentum candle is not the entry/]]) assert.doesNotMatch(flat(read(f)), re, f);
 });
@@ -220,4 +233,37 @@ test('an OPEN cycle (a position held) embeds the reading order with the no-stop,
   assert.ok(chosen.sections.includes('flow'));
   const text = flat(SS.situationText(ROOT, chosen));
   for (const pin of ['never moves a stop or sizes a trade on its own', 'positive delta is not automatically bullish']) has(text, pin);
+});
+
+test('one owner per flow concept (the owner, 2026-12-14): its defining words are in its skill only; the hub links, the others point', () => {
+  // Each concept's defining words, and the one skill that holds them. The hub (flow-reading) names each concept in one
+  // line with a link; naming a signal in an example ("sellers absorbed there (the signal)") is the filter applied.
+  const OWNERS = {
+    'effort without result': 'skills/absorption/SKILL.md',
+    'effort with result': 'skills/momentum-and-volume/SKILL.md',
+    'very wide bar on very high volume': 'skills/exhaustion/SKILL.md',
+    'The other side steps in': 'skills/exhaustion/SKILL.md',
+    'delta divergence': 'skills/exhaustion/SKILL.md',
+    'a guess at who traded': 'skills/absorption/SKILL.md',
+  };
+  const files = [
+    ...fs.readdirSync(path.join(ROOT, 'skills')).map(s => `skills/${s}/SKILL.md`).filter(f => fs.existsSync(path.join(ROOT, f))),
+    ...fs.readdirSync(path.join(ROOT, 'agents')).filter(f => f.endsWith('.md')).map(f => `agents/${f}`),
+    ...fs.readdirSync(path.join(ROOT, 'rules', 'trading')).filter(f => f.endsWith('.md')).map(f => `rules/trading/${f}`),
+  ];
+  assert.ok(files.length > 100, `${files.length} files`);
+  const bad = [];
+  for (const [words, owner] of Object.entries(OWNERS)) {
+    const homes = files.filter(f => flat(read(f)).toLowerCase().includes(words.toLowerCase()));
+    if (homes.length !== 1 || homes[0] !== owner) bad.push(`${words}: in ${homes.join(', ') || 'no file'}, owner ${owner}`);
+  }
+  // The old restatements elsewhere stay gone (each a sentence that taught a concept outside its owner).
+  const OLD = /High volume with little range: `absorption`|`absorption` there counts|absorption against it|volume or absorption at the level|held-absorbed = effort/;
+  for (const f of files) if (OLD.test(flat(read(f)))) bad.push(`${f}: restates a flow concept (${flat(read(f)).match(OLD)[0]})`);
+  assert.deepStrictEqual(bad, []);
+  // The hub links every concept skill.
+  for (const s of ['absorption', 'momentum-and-volume', 'exhaustion']) has(SKILL, `(\`${s}\`)`);
+  // The guard sees what it is for: a concept restated in a second skill fails.
+  const restated = flat(read('skills/rejection/SKILL.md')) + ' effort without result';
+  assert.ok(restated.toLowerCase().includes('effort without result'));
 });

@@ -48,8 +48,8 @@ By PLAN step:
    an HTF BOS, at the level a pullback reaches (`pullback-vs-reversal`),
    it is a continuation. Against the bias (4h + 1h): the trend rule
    refuses it (never counter), whatever CHoCH.
-- **5 Confluence**: volume or absorption at the level (`momentum-and-volume`,
-   `absorption`), counted by `confluence-counting`.
+- **5 Confluence**: volume at the level (`momentum-and-volume`; the flow
+   read: `flow-reading`), counted by `confluence-counting`.
 - **6 Entry**: `trader-process` step 6 (compose's read: the 15m or 1h rejection): a limit at the last close when you compose (the setup's own close when you compose on its bar), filled within `valid_bars`;
    no 3m turn or break to wait for. Never anticipate it.
 - **7 Risk**: the idea is wrong beyond the rejection wick: the stop read

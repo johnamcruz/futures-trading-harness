@@ -177,7 +177,7 @@ user; numbers here are the harness defaults, not any firm's official limits.
 
 ## Skills
 
-- `absorption` (skills/absorption/SKILL.md): Use when bar volume pushes into a level without progress, or a climax bar ends a move (the bar read compose_check verifies). Confirmation only.
+- `absorption` (skills/absorption/SKILL.md): Use when aggression meets a level without progress; compose read `<tf> absorption at <level> up|down`.
 - `autonomous-trading` (skills/autonomous-trading/SKILL.md): Use when a prompt says it is an autonomous or scheduled cycle - one bounded cycle per bar, the CYCLE RESULT line.
 - `bar-briefing` (skills/bar-briefing/SKILL.md): Use when reading this bar's briefing or bars.
 - `bos-vs-choch` (skills/bos-vs-choch/SKILL.md): Structure breaks as computed - confirmed swings, BOS (continuation), CHoCH (a possible reversal) - and what each means by timeframe, for PLAN steps 1, 4 and 9.
@@ -198,9 +198,10 @@ user; numbers here are the harness defaults, not any firm's official limits.
 - `end-of-day` (skills/end-of-day/SKILL.md): Use at the end of each session, from /eod, or at the runner's end-of-day time - flatten and confirm flat, cancel leftovers, review trades, journal the day.
 - `entry-outcome` (skills/entry-outcome/SKILL.md): Use after placing an entry - filled, working, refused, an unknown outcome, or flat.
 - `exchange-holidays` (skills/exchange-holidays/SKILL.md): Use when checking for an exchange holiday or an early close.
+- `exhaustion` (skills/exhaustion/SKILL.md): Use when a push fades at a level or the other side takes over.
 - `fair-value-gaps` (skills/fair-value-gaps/SKILL.md): Use when an open or partly filled fair value gap is near price, ahead of a setup, or retested after a sweep. A location, never a trigger.
 - `fib-retracement` (skills/fib-retracement/SKILL.md): Use after an impulse to judge pullback depth, or for a CISD's OTE zone (0.62-0.79) - fib levels and a bounce on a completed candle. Confirmation only.
-- `flow-reading` (skills/flow-reading/SKILL.md): Use when the briefing prints the broker's described values of who traded aggressively, on bars or the Tape line at a level - the entry filter's flow step.
+- `flow-reading` (skills/flow-reading/SKILL.md): Use when the briefing prints who traded aggressively (bars, the Tape line) - where every flow read starts.
 - `gate-refusals` (skills/gate-refusals/SKILL.md): Use when the gate refuses an order for itself - its stop, account, tick specs, a pending order, the replay clock.
 - `gate-refusals-cycle` (skills/gate-refusals-cycle/SKILL.md): Use when the gate refuses an entry with [roles-ran], [phase2-facts] or [phase2-size].
 - `gate-refusals-limits` (skills/gate-refusals-limits/SKILL.md): Use when the gate refuses an entry with [combine], [prop-account-attempt], [policy], [min-contracts], [strategy], [max-order-size] or [max-risk].
@@ -218,7 +219,7 @@ user; numbers here are the harness defaults, not any firm's official limits.
 - `manage-position` (skills/manage-position/SKILL.md): Use when a position is open - its stop, the plan's management, the open-trade line.
 - `market-snapshot` (skills/market-snapshot/SKILL.md): Use without a current bar briefing, for a number it doesn't carry, or a reference stop distance - indicators, levels and the regime from market_snapshot.
 - `micro-mini-specs` (skills/micro-mini-specs/SKILL.md): Use when sanity-checking a contract's tick size and value, a micro against its mini.
-- `momentum-and-volume` (skills/momentum-and-volume/SKILL.md): Trader-process steps 3 and 5 - whether a move has push behind it from the trigger bar and the last few bars' range, close and volume. Confirmation only.
+- `momentum-and-volume` (skills/momentum-and-volume/SKILL.md): Trader-process steps 3 and 5 - a move's push (range, close, volume) and initiative (aggression moving the candle). Confirmation only.
 - `mtf-bias-filter` (skills/mtf-bias-filter/SKILL.md): Use when filtering a rules strategy by the higher-timeframe trend (mtf_bias in its rules, backtested).
 - `mtf-entry` (skills/mtf-entry/SKILL.md): An MTF entry arm (replay only) - select among code-surfaced valid pullbacks (ENTER, WAIT or PASS); structural stop; trail. Never against the 1h.
 - `multi-timeframe-analysis` (skills/multi-timeframe-analysis/SKILL.md): Use when reading each timeframe's trend and the trend rule the gate enforces (never counter).

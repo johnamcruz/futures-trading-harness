@@ -1,6 +1,6 @@
 ---
 name: momentum-and-volume
-description: Trader-process steps 3 and 5 - whether a move has push behind it from the trigger bar and the last few bars' range, close and volume. Confirmation only.
+description: Trader-process steps 3 and 5 - a move's push (range, close, volume) and initiative (aggression moving the candle). Confirmation only.
 ---
 
 # Momentum and Volume
@@ -43,9 +43,8 @@ timeframe:
   `m15.indicators.adxSlope`, `m15.indicators.supertrend.direction`;
 - 1h: `h1.h1.ema20`, `h1.h1.ema50`, `h1.h1.adx`.
 
-They confirm that a price-action read has momentum behind it (a 15m
-rejection with the trend while price holds the right side of a rising
-EMA20, ADX rising). ADX has no side. They never trigger an entry and never
+They confirm that a price-action read has momentum behind it. ADX has no
+side. They never trigger an entry and never
 override the price-action read. In the count they and the bar's momentum
 are structure (`confluence-counting`): all with its side FOR, all against
 AGAINST, mixed neutral.
@@ -55,7 +54,14 @@ the 3m candle line's `momentum up|down` (any timeframe's line alike):
 range ≥ 1 ATR, close in the far third, volume ≥ the mean of up to 20 prior
 candles, at least 5. A line showing range and vol but no momentum: none.
 Trend (ADX, EMAs) is separate. Fading: ADX falling, ranges shrinking,
-closes mid-range. High volume with little range: `absorption`.
+closes mid-range.
+
+**Initiative** (effort with result): aggression that moves the candle: one
+side aggressive, price progressing (closes beyond the level, else the prior
+bar's high), structure holding (`bos-vs-choch`). A close through a level on
+runs the move's way, with the next bar holding beyond and no net turning, is
+a level not defended: no rejection read there (a hypothesis). The values'
+meaning is `flow-reading`'s; no progress: `absorption`.
 
 **Evidence**: above-average volume on a first close through the IB high
 did not save it on Train (F8A, docs/research/mtf-setup-catalog.md).

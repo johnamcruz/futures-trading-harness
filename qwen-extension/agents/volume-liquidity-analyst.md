@@ -74,7 +74,7 @@ never paste a long `get_bars` reply into a file.
 
 1. Load the skills `trader-process`, `vwap-volume-profile`,
    `session-timing`, `tool-arguments`, `bar-briefing`, `flow-reading`, `levels-and-reactions`,
-   `fair-value-gaps`, `momentum-and-volume`, `absorption`, `broker-bar-fields`, `contract-roll`, and
+   `fair-value-gaps`, `momentum-and-volume`, `absorption`, `exhaustion`, `broker-bar-fields`, `contract-roll`, and
    `market-snapshot`.
 2. Bars (only without a current briefing, or for what it lacks): the 3m file (the runner's bars, or `bars_fetch` without a `count`: the 4h trend needs about 4000) and, with `bars_fetch`, 15m (160); run
    `market_snapshot` on each.
@@ -87,7 +87,7 @@ never paste a long `get_bars` reply into a file.
    the 20 bars before (`relVolLast3VsPrior20`), and the last bar vs the one
    bar at the same ET time the previous trading day
    (`relVolVsSameTimePriorDay`: one bar, not an average over sessions).
-   Flag climax bars (`absorption`).
+   Flag climax bars (`exhaustion`).
 5. Liquidity (the briefing's `m3` `liquidity`, `overnight` and `day`
    `priorRth`): untaken pools above and below (prior-day/overnight
    highs/lows, `equalHighs` / `equalLows` not `taken`, round

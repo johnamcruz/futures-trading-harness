@@ -46,7 +46,7 @@ By PLAN step:
    (`m15.lastBreak.last`, `h1.lastBreak.last`) is accepted structure
    (`bos-vs-choch`).
 - **5 Confluence**: expanding range and volume (`momentum-and-volume`),
-   no absorption against it (`absorption`).
+   the flow read: `flow-reading`.
 - **6 Entry**: `trader-process` step 6 (compose's read: the 15m or 1h close beyond): a limit at the last close when you compose (the setup's own close when you compose on its bar), filled within `valid_bars`;
    a retest that holds (a pullback: `pullback-vs-reversal`) is support,
    never a wait. Never anticipate it.

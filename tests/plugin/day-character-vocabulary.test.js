@@ -47,10 +47,10 @@ test('gap: analysts wrote a "Day type so far" line (trend | rotation | undecided
   }
 });
 
-test('gap: the volume analyst taught a climax number (3+); the climax read is the absorption skill\'s', () => {
+test('gap: the volume analyst taught a climax number (3+); the climax read is the exhaustion skill\'s (the owner, 2026-12-14: one owner per flow concept)', () => {
   const t = flat(read('agents/volume-liquidity-analyst.md'));
   assert.doesNotMatch(t, /relative volume 3\+/);
-  assert.match(t, /Flag climax bars \(`absorption`\)/);
+  assert.match(t, /Flag climax bars \(`exhaustion`\)/);
 });
 
 test('gap: day-context taught the head to paraphrase the Day so far line; the printed words are the only ones', () => {

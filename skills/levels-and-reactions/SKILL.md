@@ -54,7 +54,7 @@ break-even (21-29% vs 33.3%, NQ 2021-24); the read there is untested.
 - sweep: `breakout-vs-fakeout` (`m3.sweeps`);
 - none yet: not reached. No reaction is not a rejection.
 - `Level` lines (the session profile's too): untouched, held,
-  held-absorbed = effort without result, swept-*; the POC: tested, crossed,
+  held-absorbed (`absorption`), swept-*; the POC: tested, crossed,
   accepted, crossed-back (repeated crossings: balance, a chop context).
 
 A level may be a first touch or a later one: say which, from the candles shown; else `unknown`. No call until the close; wicks are information, not signals.

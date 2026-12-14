@@ -56,8 +56,8 @@ and close: an engulfing ranks with other strong ones).
 
 **OTE and bounce** (`fib-retracement`): a strong CISD's `leg` gives
 `ote`: support, never a wait (the 15m CISD is the confirmation). A candle
-closing back the CISD's way in it (`candle-reading`) or `absorption`
-there counts, with the confirmation. Never anticipate the bounce.
+closing back the CISD's way in it (`candle-reading`) or flow there
+(`flow-reading`) counts too. Never anticipate the bounce.
 
 ## Examples
 

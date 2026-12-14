@@ -41,7 +41,7 @@ neutral = 6: reads of one price move are one piece of evidence.
 | location | the level, POI or FVG it reacts at | OR, value, VWAP held; IB lost |
 | liquidity | a sweep taken, or liquidity as the target | a sweep alone: none |
 | trigger | the setup candle's strength and close (`candle-reading`) | patterns: weak |
-| participation | volume, absorption, the flow signal's strength (`flow-reading`; the signal itself is filter 3); thin is neutral | bars: none; tape: untested |
+| participation | volume, the flow signal's strength (`flow-reading`; the signal itself is filter 3); thin is neutral | bars: none; tape: untested |
 | context | VWAP side, value area, day type, session, the code's gamma line (`gex-regime`) | gamma: range, not side |
 
 **Rules.**

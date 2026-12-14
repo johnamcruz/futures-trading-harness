@@ -1,8 +1,9 @@
 'use strict';
 
 // The trading-basics skills: small skills that teach a read each (trend vs range, pullback vs reversal, breakout vs
-// fakeout, levels and reactions, momentum and volume, absorption, invalidation, confluence counting, candle reading, BOS vs
-// CHoCH, CISD, fib retracement), and the two setups on any timeframe (rejection, breakout).
+// fakeout, levels and reactions, momentum and volume, invalidation, confluence counting, candle reading, BOS vs
+// CHoCH, CISD, fib retracement), and the two setups on any timeframe (rejection, breakout). absorption left them on
+// 2026-12-14: it is one of the flow concepts flow-reading links to (flow-reading-skill.test.js pins them).
 // Each is a read, never a veto: the priority order (strategy-library) decides. These tests pin their structure, that
 // every briefing field they name resolves on a real briefing built by briefing.js, their take, skip and losing
 // examples (tick-correct), the absence of veto language, their key sentences (a mutation fails), and the roles that
@@ -32,7 +33,7 @@ const read = rel => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 const flat = t => t.replace(/\s+/g, ' ');
 
 const SKILLS = ['trend-vs-range', 'pullback-vs-reversal', 'breakout-vs-fakeout', 'levels-and-reactions', 'momentum-and-volume',
-  'absorption', 'invalidation', 'confluence-counting', 'candle-reading', 'rejection', 'breakout', 'bos-vs-choch', 'cisd', 'fib-retracement', 'fair-value-gaps', 'compression'];
+  'invalidation', 'confluence-counting', 'candle-reading', 'rejection', 'breakout', 'bos-vs-choch', 'cisd', 'fib-retracement', 'fair-value-gaps', 'compression'];
 const SETUPS = [...SETUP_SKILLS];
 const file = s => `skills/${s}/SKILL.md`;
 
@@ -41,7 +42,7 @@ const file = s => `skills/${s}/SKILL.md`;
 const ROLES = {
   'market-structure-analyst': ['trend-vs-range', 'bos-vs-choch', 'pullback-vs-reversal', 'breakout-vs-fakeout', 'levels-and-reactions', 'fair-value-gaps', 'candle-reading', 'rejection', 'breakout', 'cisd', 'fib-retracement', 'compression'],
   'trend-momentum-analyst': ['trend-vs-range', 'bos-vs-choch', 'momentum-and-volume', 'pullback-vs-reversal'],
-  'volume-liquidity-analyst': ['levels-and-reactions', 'fair-value-gaps', 'momentum-and-volume', 'absorption'],
+  'volume-liquidity-analyst': ['levels-and-reactions', 'fair-value-gaps', 'momentum-and-volume'],
   'risk-manager': ['confluence-counting', 'invalidation'],
   'trade-executor': [],
   'news-calendar-analyst': [],
@@ -135,11 +136,6 @@ const PINS = {
     'ADX has no side',
     'The code\'s note (under 1.0 thin, 1.5 or more strong) is a hypothesis.',
   ],
-  absorption: [
-    // Who traded, and how aggressive, is flow-reading's (feat/order-flow-skill: one skill holds all order-flow knowledge): this skill points there.
-    'Who traded, and how aggressive, is `flow-reading`',
-    'from bars alone absorption is a guess at who traded, never a measurement.',
-  ],
   invalidation: [
     'This skill never moves, widens or replaces it.',
     'a fact, never a reason to change the stop;',
@@ -170,7 +166,7 @@ const PINS = {
     '| location | the level, POI or FVG it reacts at |',
     '| liquidity | a sweep taken, or liquidity as the target |',
     '| trigger | the setup candle\'s strength and close (`candle-reading`) |',
-    "| participation | volume, absorption, the flow signal's strength (`flow-reading`; the signal itself is filter 3); thin is neutral |",
+    "| participation | volume, the flow signal's strength (`flow-reading`; the signal itself is filter 3); thin is neutral |",
     '| context | VWAP side, value area, day type, session, the code\'s gamma line (`gex-regime`) |',
     '**One vote**: all its reads your way → for; all against → against; mixed, none or `unknown` → neutral.',
     'Labels never add: a 15m BOS, an EMA slope and ADX are one structure vote.',
@@ -589,7 +585,7 @@ test('basics skills: each role carries exactly its own, says to load them, and t
   // (market-structure and liquidity-concepts are retired; their content's homes: skill-retire.test.js.)
   assert.ok(read(file('levels-and-reactions')).includes('`fair-value-gaps`'), 'levels-and-reactions points to fair-value-gaps');
   assert.ok(read(file('fair-value-gaps')).includes('`levels-and-reactions`'), 'fair-value-gaps points to levels-and-reactions');
-  assert.match(read('skills/vwap-volume-profile/SKILL.md'), /`momentum-and-volume` skill's[^]*the `absorption` skill/);
+  assert.match(read('skills/vwap-volume-profile/SKILL.md'), /`momentum-and-volume` skill's[^]*\*\*Volume climax\*\*: the `exhaustion` skill/);
   assert.match(read('skills/trend-momentum-indicators/SKILL.md'), /`trend-vs-range` skill's/);
   // The generated opencode roles carry them: in full mode (FTH_ROLE_SKILLS=full) embedded; in the committed file
   // (index, the default) embedded when in the role's core (role-skills), else one line of its skill index.

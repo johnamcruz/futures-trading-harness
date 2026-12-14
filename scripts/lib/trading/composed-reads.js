@@ -149,7 +149,7 @@ const SKILL = /^[a-z0-9][a-z0-9-]{0,63}$/;
 // D4: the momentum bar read (range at least 1 ATR(14), volume at least the 20-bar average, close in the far third).
 const MOMENTUM = { rangeAtr: require('../tunables').analysis().momentum.rangeAtr, volRatio: require('../tunables').analysis().momentum.volRatio }; // config/analysis.json momentum (momentum.js reads the same)
 // High volume: at least 1.5 times the average (the snapshot's own participation scale, market-snapshot.js: "under 1.0
-// is thin participation, 1.5+ strong"; the absorption skill's "about 1.5 times"). Momentum asks only for the average.
+// is thin participation, 1.5+ strong"; flow-reading's "about 1.5 times" (its bar read of absorption)). Momentum asks only for the average.
 const VOLUME_HIGH = require('../tunables').analysis().composedReads.volumeHigh;
 // The room rule's band (the owner, 2026-10-23: "loosen it"): a named level within this many R of the entry (R: the
 // combination's own stop distance) is no level in the way and no target candidate (config/analysis.json composedReads).
@@ -163,7 +163,7 @@ const roomBand = (riskPts, tick) => (num(riskPts) !== null && riskPts > 0 && num
 // traded at or through them; neither is in the way of the move making it. The overnight extremes are not: in RTH they
 // are the finished overnight session's, a real level.
 const RUNNING = { short: ['day low', 'session low'], long: ['day high', 'session high'] };
-// Absorption (the absorption skill): high volume (VOLUME_HIGH) with little progress, the candle's net move |close -
+// Absorption (flow-reading's bar read; its form: the absorption skill): high volume (VOLUME_HIGH) with little progress, the candle's net move |close -
 // open| at most half its timeframe's ATR(14), at a level it met without closing beyond (rejected, or touched and held).
 const ABSORPTION = { volRatio: VOLUME_HIGH, progressAtr: require('../tunables').analysis().composedReads.absorptionProgressAtr };
 // A fair value gap's edge as a level name ('15m fvg low'), and a gap zone as a location ('15m fvg').

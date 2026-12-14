@@ -232,7 +232,7 @@ break-even (21-29% vs 33.3%, NQ 2021-24); the read there is untested.
 - none yet: not reached.
   No reaction is not a rejection.
 - `Level` lines (the session profile's too): untouched, held,
-  held-absorbed = effort without result, swept-*; the POC: tested, crossed,
+  held-absorbed (`absorption`), swept-*; the POC: tested, crossed,
   accepted, crossed-back (repeated crossings: balance, a chop context).
 
 A level may be a first touch or a later one: say which, from the candles shown; else `unknown`.
@@ -415,7 +415,7 @@ In an autonomous cycle the bar briefing (`bar_briefing`, the
    range), not a tick-level profile.
   Say so when you cite it.
 4.
-  **Volume climax**: the `absorption` skill.
+  **Volume climax**: the `exhaustion` skill.
 5.
   **The day so far** (`m3.today`, from the 09:30 ET open; the prompt's
    "day:" line says the same): the open against the prior RTH day
@@ -1002,7 +1002,7 @@ prior candle, ATR(14) as of prev):
 A CISD's strong displacement: `cisd`.
   **Context decides**: with the HTF
 read (`trend-vs-range`, `pullback-vs-reversal`) and momentum and volume
-(`momentum-and-volume`, `absorption`).
+(`momentum-and-volume`, `flow-reading`).
 The stack counts once (`confluence-counting`, trigger).
 
 **Reaction at a level** (`reaction` on `m3.candles.<tf>.relations`,
@@ -1158,10 +1158,9 @@ timeframe:
   `m15.indicators.adxSlope`, `m15.indicators.supertrend.direction`;
 - 1h: `h1.h1.ema20`, `h1.h1.ema50`, `h1.h1.adx`.
 
-They confirm that a price-action read has momentum behind it (a 15m
-rejection with the trend while price holds the right side of a rising
-EMA20, ADX rising).
-  ADX has no side.
+They confirm that a price-action read has momentum behind it.
+  ADX has no
+side.
   They never trigger an entry and never
 override the price-action read.
   In the count they and the bar's momentum
@@ -1176,7 +1175,15 @@ candles, at least 5.
 Trend (ADX, EMAs) is separate.
   Fading: ADX falling, ranges shrinking,
 closes mid-range.
-  High volume with little range: `absorption`.
+
+**Initiative** (effort with result): aggression that moves the candle: one
+side aggressive, price progressing (closes beyond the level, else the prior
+bar's high), structure holding (`bos-vs-choch`).
+  A close through a level on
+runs the move's way, with the next bar holding beyond and no net turning, is
+a level not defended: no rejection read there (a hypothesis).
+  The values'
+meaning is `flow-reading`'s; no progress: `absorption`.
 
 **Evidence**: above-average volume on a first close through the IB high
 did not save it on Train (F8A, docs/research/mtf-setup-catalog.md).
@@ -1710,7 +1717,7 @@ break-even (21-29% vs 33.3%, NQ 2021-24); the read there is untested.
 - none yet: not reached.
   No reaction is not a rejection.
 - `Level` lines (the session profile's too): untouched, held,
-  held-absorbed = effort without result, swept-*; the POC: tested, crossed,
+  held-absorbed (`absorption`), swept-*; the POC: tested, crossed,
   accepted, crossed-back (repeated crossings: balance, a chop context).
 
 A level may be a first touch or a later one: say which, from the candles shown; else `unknown`.
@@ -1893,7 +1900,7 @@ In an autonomous cycle the bar briefing (`bar_briefing`, the
    range), not a tick-level profile.
   Say so when you cite it.
 4.
-  **Volume climax**: the `absorption` skill.
+  **Volume climax**: the `exhaustion` skill.
 5.
   **The day so far** (`m3.today`, from the 09:30 ET open; the prompt's
    "day:" line says the same): the open against the prior RTH day
@@ -2480,7 +2487,7 @@ prior candle, ATR(14) as of prev):
 A CISD's strong displacement: `cisd`.
   **Context decides**: with the HTF
 read (`trend-vs-range`, `pullback-vs-reversal`) and momentum and volume
-(`momentum-and-volume`, `absorption`).
+(`momentum-and-volume`, `flow-reading`).
 The stack counts once (`confluence-counting`, trigger).
 
 **Reaction at a level** (`reaction` on `m3.candles.<tf>.relations`,
@@ -2636,10 +2643,9 @@ timeframe:
   `m15.indicators.adxSlope`, `m15.indicators.supertrend.direction`;
 - 1h: `h1.h1.ema20`, `h1.h1.ema50`, `h1.h1.adx`.
 
-They confirm that a price-action read has momentum behind it (a 15m
-rejection with the trend while price holds the right side of a rising
-EMA20, ADX rising).
-  ADX has no side.
+They confirm that a price-action read has momentum behind it.
+  ADX has no
+side.
   They never trigger an entry and never
 override the price-action read.
   In the count they and the bar's momentum
@@ -2654,7 +2660,15 @@ candles, at least 5.
 Trend (ADX, EMAs) is separate.
   Fading: ADX falling, ranges shrinking,
 closes mid-range.
-  High volume with little range: `absorption`.
+
+**Initiative** (effort with result): aggression that moves the candle: one
+side aggressive, price progressing (closes beyond the level, else the prior
+bar's high), structure holding (`bos-vs-choch`).
+  A close through a level on
+runs the move's way, with the next bar holding beyond and no net turning, is
+a level not defended: no rejection read there (a hypothesis).
+  The values'
+meaning is `flow-reading`'s; no progress: `absorption`.
 
 **Evidence**: above-average volume on a first close through the IB high
 did not save it on Train (F8A, docs/research/mtf-setup-catalog.md).
@@ -3188,7 +3202,7 @@ break-even (21-29% vs 33.3%, NQ 2021-24); the read there is untested.
 - none yet: not reached.
   No reaction is not a rejection.
 - `Level` lines (the session profile's too): untouched, held,
-  held-absorbed = effort without result, swept-*; the POC: tested, crossed,
+  held-absorbed (`absorption`), swept-*; the POC: tested, crossed,
   accepted, crossed-back (repeated crossings: balance, a chop context).
 
 A level may be a first touch or a later one: say which, from the candles shown; else `unknown`.
@@ -3371,7 +3385,7 @@ In an autonomous cycle the bar briefing (`bar_briefing`, the
    range), not a tick-level profile.
   Say so when you cite it.
 4.
-  **Volume climax**: the `absorption` skill.
+  **Volume climax**: the `exhaustion` skill.
 5.
   **The day so far** (`m3.today`, from the 09:30 ET open; the prompt's
    "day:" line says the same): the open against the prior RTH day
@@ -3958,7 +3972,7 @@ prior candle, ATR(14) as of prev):
 A CISD's strong displacement: `cisd`.
   **Context decides**: with the HTF
 read (`trend-vs-range`, `pullback-vs-reversal`) and momentum and volume
-(`momentum-and-volume`, `absorption`).
+(`momentum-and-volume`, `flow-reading`).
 The stack counts once (`confluence-counting`, trigger).
 
 **Reaction at a level** (`reaction` on `m3.candles.<tf>.relations`,
@@ -4114,10 +4128,9 @@ timeframe:
   `m15.indicators.adxSlope`, `m15.indicators.supertrend.direction`;
 - 1h: `h1.h1.ema20`, `h1.h1.ema50`, `h1.h1.adx`.
 
-They confirm that a price-action read has momentum behind it (a 15m
-rejection with the trend while price holds the right side of a rising
-EMA20, ADX rising).
-  ADX has no side.
+They confirm that a price-action read has momentum behind it.
+  ADX has no
+side.
   They never trigger an entry and never
 override the price-action read.
   In the count they and the bar's momentum
@@ -4132,7 +4145,15 @@ candles, at least 5.
 Trend (ADX, EMAs) is separate.
   Fading: ADX falling, ranges shrinking,
 closes mid-range.
-  High volume with little range: `absorption`.
+
+**Initiative** (effort with result): aggression that moves the candle: one
+side aggressive, price progressing (closes beyond the level, else the prior
+bar's high), structure holding (`bos-vs-choch`).
+  A close through a level on
+runs the move's way, with the next bar holding beyond and no net turning, is
+a level not defended: no rejection read there (a hypothesis).
+  The values'
+meaning is `flow-reading`'s; no progress: `absorption`.
 
 **Evidence**: above-average volume on a first close through the IB high
 did not save it on Train (F8A, docs/research/mtf-setup-catalog.md).
@@ -4657,7 +4678,7 @@ break-even (21-29% vs 33.3%, NQ 2021-24); the read there is untested.
 - none yet: not reached.
   No reaction is not a rejection.
 - `Level` lines (the session profile's too): untouched, held,
-  held-absorbed = effort without result, swept-*; the POC: tested, crossed,
+  held-absorbed (`absorption`), swept-*; the POC: tested, crossed,
   accepted, crossed-back (repeated crossings: balance, a chop context).
 
 A level may be a first touch or a later one: say which, from the candles shown; else `unknown`.
@@ -4840,7 +4861,7 @@ In an autonomous cycle the bar briefing (`bar_briefing`, the
    range), not a tick-level profile.
   Say so when you cite it.
 4.
-  **Volume climax**: the `absorption` skill.
+  **Volume climax**: the `exhaustion` skill.
 5.
   **The day so far** (`m3.today`, from the 09:30 ET open; the prompt's
    "day:" line says the same): the open against the prior RTH day
@@ -5427,7 +5448,7 @@ prior candle, ATR(14) as of prev):
 A CISD's strong displacement: `cisd`.
   **Context decides**: with the HTF
 read (`trend-vs-range`, `pullback-vs-reversal`) and momentum and volume
-(`momentum-and-volume`, `absorption`).
+(`momentum-and-volume`, `flow-reading`).
 The stack counts once (`confluence-counting`, trigger).
 
 **Reaction at a level** (`reaction` on `m3.candles.<tf>.relations`,
@@ -5583,10 +5604,9 @@ timeframe:
   `m15.indicators.adxSlope`, `m15.indicators.supertrend.direction`;
 - 1h: `h1.h1.ema20`, `h1.h1.ema50`, `h1.h1.adx`.
 
-They confirm that a price-action read has momentum behind it (a 15m
-rejection with the trend while price holds the right side of a rising
-EMA20, ADX rising).
-  ADX has no side.
+They confirm that a price-action read has momentum behind it.
+  ADX has no
+side.
   They never trigger an entry and never
 override the price-action read.
   In the count they and the bar's momentum
@@ -5601,7 +5621,15 @@ candles, at least 5.
 Trend (ADX, EMAs) is separate.
   Fading: ADX falling, ranges shrinking,
 closes mid-range.
-  High volume with little range: `absorption`.
+
+**Initiative** (effort with result): aggression that moves the candle: one
+side aggressive, price progressing (closes beyond the level, else the prior
+bar's high), structure holding (`bos-vs-choch`).
+  A close through a level on
+runs the move's way, with the next bar holding beyond and no net turning, is
+a level not defended: no rejection read there (a hypothesis).
+  The values'
+meaning is `flow-reading`'s; no progress: `absorption`.
 
 **Evidence**: above-average volume on a first close through the IB high
 did not save it on Train (F8A, docs/research/mtf-setup-catalog.md).
@@ -6135,7 +6163,7 @@ break-even (21-29% vs 33.3%, NQ 2021-24); the read there is untested.
 - none yet: not reached.
   No reaction is not a rejection.
 - `Level` lines (the session profile's too): untouched, held,
-  held-absorbed = effort without result, swept-*; the POC: tested, crossed,
+  held-absorbed (`absorption`), swept-*; the POC: tested, crossed,
   accepted, crossed-back (repeated crossings: balance, a chop context).
 
 A level may be a first touch or a later one: say which, from the candles shown; else `unknown`.
@@ -6318,7 +6346,7 @@ In an autonomous cycle the bar briefing (`bar_briefing`, the
    range), not a tick-level profile.
   Say so when you cite it.
 4.
-  **Volume climax**: the `absorption` skill.
+  **Volume climax**: the `exhaustion` skill.
 5.
   **The day so far** (`m3.today`, from the 09:30 ET open; the prompt's
    "day:" line says the same): the open against the prior RTH day
@@ -6901,8 +6929,8 @@ and close: an engulfing ranks with other strong ones).
 **OTE and bounce** (`fib-retracement`): a strong CISD's `leg` gives
 `ote`: support, never a wait (the 15m CISD is the confirmation).
   A candle
-closing back the CISD's way in it (`candle-reading`) or `absorption`
-there counts, with the confirmation.
+closing back the CISD's way in it (`candle-reading`) or flow there
+(`flow-reading`) counts too.
   Never anticipate the bounce.
 
 ## Examples
@@ -6993,7 +7021,7 @@ prior candle, ATR(14) as of prev):
 A CISD's strong displacement: `cisd`.
   **Context decides**: with the HTF
 read (`trend-vs-range`, `pullback-vs-reversal`) and momentum and volume
-(`momentum-and-volume`, `absorption`).
+(`momentum-and-volume`, `flow-reading`).
 The stack counts once (`confluence-counting`, trigger).
 
 **Reaction at a level** (`reaction` on `m3.candles.<tf>.relations`,
@@ -7149,10 +7177,9 @@ timeframe:
   `m15.indicators.adxSlope`, `m15.indicators.supertrend.direction`;
 - 1h: `h1.h1.ema20`, `h1.h1.ema50`, `h1.h1.adx`.
 
-They confirm that a price-action read has momentum behind it (a 15m
-rejection with the trend while price holds the right side of a rising
-EMA20, ADX rising).
-  ADX has no side.
+They confirm that a price-action read has momentum behind it.
+  ADX has no
+side.
   They never trigger an entry and never
 override the price-action read.
   In the count they and the bar's momentum
@@ -7167,7 +7194,15 @@ candles, at least 5.
 Trend (ADX, EMAs) is separate.
   Fading: ADX falling, ranges shrinking,
 closes mid-range.
-  High volume with little range: `absorption`.
+
+**Initiative** (effort with result): aggression that moves the candle: one
+side aggressive, price progressing (closes beyond the level, else the prior
+bar's high), structure holding (`bos-vs-choch`).
+  A close through a level on
+runs the move's way, with the next bar holding beyond and no net turning, is
+a level not defended: no rejection read there (a hypothesis).
+  The values'
+meaning is `flow-reading`'s; no progress: `absorption`.
 
 **Evidence**: above-average volume on a first close through the IB high
 did not save it on Train (F8A, docs/research/mtf-setup-catalog.md).
@@ -7698,7 +7733,7 @@ break-even (21-29% vs 33.3%, NQ 2021-24); the read there is untested.
 - none yet: not reached.
   No reaction is not a rejection.
 - `Level` lines (the session profile's too): untouched, held,
-  held-absorbed = effort without result, swept-*; the POC: tested, crossed,
+  held-absorbed (`absorption`), swept-*; the POC: tested, crossed,
   accepted, crossed-back (repeated crossings: balance, a chop context).
 
 A level may be a first touch or a later one: say which, from the candles shown; else `unknown`.
@@ -7881,7 +7916,7 @@ In an autonomous cycle the bar briefing (`bar_briefing`, the
    range), not a tick-level profile.
   Say so when you cite it.
 4.
-  **Volume climax**: the `absorption` skill.
+  **Volume climax**: the `exhaustion` skill.
 5.
   **The day so far** (`m3.today`, from the 09:30 ET open; the prompt's
    "day:" line says the same): the open against the prior RTH day
@@ -8464,8 +8499,8 @@ and close: an engulfing ranks with other strong ones).
 **OTE and bounce** (`fib-retracement`): a strong CISD's `leg` gives
 `ote`: support, never a wait (the 15m CISD is the confirmation).
   A candle
-closing back the CISD's way in it (`candle-reading`) or `absorption`
-there counts, with the confirmation.
+closing back the CISD's way in it (`candle-reading`) or flow there
+(`flow-reading`) counts too.
   Never anticipate the bounce.
 
 ## Examples
@@ -8556,7 +8591,7 @@ prior candle, ATR(14) as of prev):
 A CISD's strong displacement: `cisd`.
   **Context decides**: with the HTF
 read (`trend-vs-range`, `pullback-vs-reversal`) and momentum and volume
-(`momentum-and-volume`, `absorption`).
+(`momentum-and-volume`, `flow-reading`).
 The stack counts once (`confluence-counting`, trigger).
 
 **Reaction at a level** (`reaction` on `m3.candles.<tf>.relations`,
@@ -8712,10 +8747,9 @@ timeframe:
   `m15.indicators.adxSlope`, `m15.indicators.supertrend.direction`;
 - 1h: `h1.h1.ema20`, `h1.h1.ema50`, `h1.h1.adx`.
 
-They confirm that a price-action read has momentum behind it (a 15m
-rejection with the trend while price holds the right side of a rising
-EMA20, ADX rising).
-  ADX has no side.
+They confirm that a price-action read has momentum behind it.
+  ADX has no
+side.
   They never trigger an entry and never
 override the price-action read.
   In the count they and the bar's momentum
@@ -8730,7 +8764,15 @@ candles, at least 5.
 Trend (ADX, EMAs) is separate.
   Fading: ADX falling, ranges shrinking,
 closes mid-range.
-  High volume with little range: `absorption`.
+
+**Initiative** (effort with result): aggression that moves the candle: one
+side aggressive, price progressing (closes beyond the level, else the prior
+bar's high), structure holding (`bos-vs-choch`).
+  A close through a level on
+runs the move's way, with the next bar holding beyond and no net turning, is
+a level not defended: no rejection read there (a hypothesis).
+  The values'
+meaning is `flow-reading`'s; no progress: `absorption`.
 
 **Evidence**: above-average volume on a first close through the IB high
 did not save it on Train (F8A, docs/research/mtf-setup-catalog.md).
@@ -9264,7 +9306,7 @@ break-even (21-29% vs 33.3%, NQ 2021-24); the read there is untested.
 - none yet: not reached.
   No reaction is not a rejection.
 - `Level` lines (the session profile's too): untouched, held,
-  held-absorbed = effort without result, swept-*; the POC: tested, crossed,
+  held-absorbed (`absorption`), swept-*; the POC: tested, crossed,
   accepted, crossed-back (repeated crossings: balance, a chop context).
 
 A level may be a first touch or a later one: say which, from the candles shown; else `unknown`.
@@ -9447,7 +9489,7 @@ In an autonomous cycle the bar briefing (`bar_briefing`, the
    range), not a tick-level profile.
   Say so when you cite it.
 4.
-  **Volume climax**: the `absorption` skill.
+  **Volume climax**: the `exhaustion` skill.
 5.
   **The day so far** (`m3.today`, from the 09:30 ET open; the prompt's
    "day:" line says the same): the open against the prior RTH day
@@ -9948,8 +9990,8 @@ and close: an engulfing ranks with other strong ones).
 **OTE and bounce** (`fib-retracement`): a strong CISD's `leg` gives
 `ote`: support, never a wait (the 15m CISD is the confirmation).
   A candle
-closing back the CISD's way in it (`candle-reading`) or `absorption`
-there counts, with the confirmation.
+closing back the CISD's way in it (`candle-reading`) or flow there
+(`flow-reading`) counts too.
   Never anticipate the bounce.
 
 ## Examples
@@ -10040,7 +10082,7 @@ prior candle, ATR(14) as of prev):
 A CISD's strong displacement: `cisd`.
   **Context decides**: with the HTF
 read (`trend-vs-range`, `pullback-vs-reversal`) and momentum and volume
-(`momentum-and-volume`, `absorption`).
+(`momentum-and-volume`, `flow-reading`).
 The stack counts once (`confluence-counting`, trigger).
 
 **Reaction at a level** (`reaction` on `m3.candles.<tf>.relations`,
@@ -10196,10 +10238,9 @@ timeframe:
   `m15.indicators.adxSlope`, `m15.indicators.supertrend.direction`;
 - 1h: `h1.h1.ema20`, `h1.h1.ema50`, `h1.h1.adx`.
 
-They confirm that a price-action read has momentum behind it (a 15m
-rejection with the trend while price holds the right side of a rising
-EMA20, ADX rising).
-  ADX has no side.
+They confirm that a price-action read has momentum behind it.
+  ADX has no
+side.
   They never trigger an entry and never
 override the price-action read.
   In the count they and the bar's momentum
@@ -10214,7 +10255,15 @@ candles, at least 5.
 Trend (ADX, EMAs) is separate.
   Fading: ADX falling, ranges shrinking,
 closes mid-range.
-  High volume with little range: `absorption`.
+
+**Initiative** (effort with result): aggression that moves the candle: one
+side aggressive, price progressing (closes beyond the level, else the prior
+bar's high), structure holding (`bos-vs-choch`).
+  A close through a level on
+runs the move's way, with the next bar holding beyond and no net turning, is
+a level not defended: no rejection read there (a hypothesis).
+  The values'
+meaning is `flow-reading`'s; no progress: `absorption`.
 
 **Evidence**: above-average volume on a first close through the IB high
 did not save it on Train (F8A, docs/research/mtf-setup-catalog.md).
@@ -10748,7 +10797,7 @@ break-even (21-29% vs 33.3%, NQ 2021-24); the read there is untested.
 - none yet: not reached.
   No reaction is not a rejection.
 - `Level` lines (the session profile's too): untouched, held,
-  held-absorbed = effort without result, swept-*; the POC: tested, crossed,
+  held-absorbed (`absorption`), swept-*; the POC: tested, crossed,
   accepted, crossed-back (repeated crossings: balance, a chop context).
 
 A level may be a first touch or a later one: say which, from the candles shown; else `unknown`.
@@ -10931,7 +10980,7 @@ In an autonomous cycle the bar briefing (`bar_briefing`, the
    range), not a tick-level profile.
   Say so when you cite it.
 4.
-  **Volume climax**: the `absorption` skill.
+  **Volume climax**: the `exhaustion` skill.
 5.
   **The day so far** (`m3.today`, from the 09:30 ET open; the prompt's
    "day:" line says the same): the open against the prior RTH day
@@ -11432,8 +11481,8 @@ and close: an engulfing ranks with other strong ones).
 **OTE and bounce** (`fib-retracement`): a strong CISD's `leg` gives
 `ote`: support, never a wait (the 15m CISD is the confirmation).
   A candle
-closing back the CISD's way in it (`candle-reading`) or `absorption`
-there counts, with the confirmation.
+closing back the CISD's way in it (`candle-reading`) or flow there
+(`flow-reading`) counts too.
   Never anticipate the bounce.
 
 ## Examples
@@ -11524,7 +11573,7 @@ prior candle, ATR(14) as of prev):
 A CISD's strong displacement: `cisd`.
   **Context decides**: with the HTF
 read (`trend-vs-range`, `pullback-vs-reversal`) and momentum and volume
-(`momentum-and-volume`, `absorption`).
+(`momentum-and-volume`, `flow-reading`).
 The stack counts once (`confluence-counting`, trigger).
 
 **Reaction at a level** (`reaction` on `m3.candles.<tf>.relations`,
@@ -11680,10 +11729,9 @@ timeframe:
   `m15.indicators.adxSlope`, `m15.indicators.supertrend.direction`;
 - 1h: `h1.h1.ema20`, `h1.h1.ema50`, `h1.h1.adx`.
 
-They confirm that a price-action read has momentum behind it (a 15m
-rejection with the trend while price holds the right side of a rising
-EMA20, ADX rising).
-  ADX has no side.
+They confirm that a price-action read has momentum behind it.
+  ADX has no
+side.
   They never trigger an entry and never
 override the price-action read.
   In the count they and the bar's momentum
@@ -11698,7 +11746,15 @@ candles, at least 5.
 Trend (ADX, EMAs) is separate.
   Fading: ADX falling, ranges shrinking,
 closes mid-range.
-  High volume with little range: `absorption`.
+
+**Initiative** (effort with result): aggression that moves the candle: one
+side aggressive, price progressing (closes beyond the level, else the prior
+bar's high), structure holding (`bos-vs-choch`).
+  A close through a level on
+runs the move's way, with the next bar holding beyond and no net turning, is
+a level not defended: no rejection read there (a hypothesis).
+  The values'
+meaning is `flow-reading`'s; no progress: `absorption`.
 
 **Evidence**: above-average volume on a first close through the IB high
 did not save it on Train (F8A, docs/research/mtf-setup-catalog.md).
@@ -12223,7 +12279,7 @@ break-even (21-29% vs 33.3%, NQ 2021-24); the read there is untested.
 - none yet: not reached.
   No reaction is not a rejection.
 - `Level` lines (the session profile's too): untouched, held,
-  held-absorbed = effort without result, swept-*; the POC: tested, crossed,
+  held-absorbed (`absorption`), swept-*; the POC: tested, crossed,
   accepted, crossed-back (repeated crossings: balance, a chop context).
 
 A level may be a first touch or a later one: say which, from the candles shown; else `unknown`.
@@ -12406,7 +12462,7 @@ In an autonomous cycle the bar briefing (`bar_briefing`, the
    range), not a tick-level profile.
   Say so when you cite it.
 4.
-  **Volume climax**: the `absorption` skill.
+  **Volume climax**: the `exhaustion` skill.
 5.
   **The day so far** (`m3.today`, from the 09:30 ET open; the prompt's
    "day:" line says the same): the open against the prior RTH day
@@ -12989,8 +13045,8 @@ and close: an engulfing ranks with other strong ones).
 **OTE and bounce** (`fib-retracement`): a strong CISD's `leg` gives
 `ote`: support, never a wait (the 15m CISD is the confirmation).
   A candle
-closing back the CISD's way in it (`candle-reading`) or `absorption`
-there counts, with the confirmation.
+closing back the CISD's way in it (`candle-reading`) or flow there
+(`flow-reading`) counts too.
   Never anticipate the bounce.
 
 ## Examples
@@ -13081,7 +13137,7 @@ prior candle, ATR(14) as of prev):
 A CISD's strong displacement: `cisd`.
   **Context decides**: with the HTF
 read (`trend-vs-range`, `pullback-vs-reversal`) and momentum and volume
-(`momentum-and-volume`, `absorption`).
+(`momentum-and-volume`, `flow-reading`).
 The stack counts once (`confluence-counting`, trigger).
 
 **Reaction at a level** (`reaction` on `m3.candles.<tf>.relations`,
@@ -13237,10 +13293,9 @@ timeframe:
   `m15.indicators.adxSlope`, `m15.indicators.supertrend.direction`;
 - 1h: `h1.h1.ema20`, `h1.h1.ema50`, `h1.h1.adx`.
 
-They confirm that a price-action read has momentum behind it (a 15m
-rejection with the trend while price holds the right side of a rising
-EMA20, ADX rising).
-  ADX has no side.
+They confirm that a price-action read has momentum behind it.
+  ADX has no
+side.
   They never trigger an entry and never
 override the price-action read.
   In the count they and the bar's momentum
@@ -13255,7 +13310,15 @@ candles, at least 5.
 Trend (ADX, EMAs) is separate.
   Fading: ADX falling, ranges shrinking,
 closes mid-range.
-  High volume with little range: `absorption`.
+
+**Initiative** (effort with result): aggression that moves the candle: one
+side aggressive, price progressing (closes beyond the level, else the prior
+bar's high), structure holding (`bos-vs-choch`).
+  A close through a level on
+runs the move's way, with the next bar holding beyond and no net turning, is
+a level not defended: no rejection read there (a hypothesis).
+  The values'
+meaning is `flow-reading`'s; no progress: `absorption`.
 
 **Evidence**: above-average volume on a first close through the IB high
 did not save it on Train (F8A, docs/research/mtf-setup-catalog.md).
@@ -13789,7 +13852,7 @@ break-even (21-29% vs 33.3%, NQ 2021-24); the read there is untested.
 - none yet: not reached.
   No reaction is not a rejection.
 - `Level` lines (the session profile's too): untouched, held,
-  held-absorbed = effort without result, swept-*; the POC: tested, crossed,
+  held-absorbed (`absorption`), swept-*; the POC: tested, crossed,
   accepted, crossed-back (repeated crossings: balance, a chop context).
 
 A level may be a first touch or a later one: say which, from the candles shown; else `unknown`.
@@ -13895,7 +13958,7 @@ In an autonomous cycle the bar briefing (`bar_briefing`, the
    range), not a tick-level profile.
   Say so when you cite it.
 4.
-  **Volume climax**: the `absorption` skill.
+  **Volume climax**: the `exhaustion` skill.
 5.
   **The day so far** (`m3.today`, from the 09:30 ET open; the prompt's
    "day:" line says the same): the open against the prior RTH day
@@ -14478,8 +14541,8 @@ and close: an engulfing ranks with other strong ones).
 **OTE and bounce** (`fib-retracement`): a strong CISD's `leg` gives
 `ote`: support, never a wait (the 15m CISD is the confirmation).
   A candle
-closing back the CISD's way in it (`candle-reading`) or `absorption`
-there counts, with the confirmation.
+closing back the CISD's way in it (`candle-reading`) or flow there
+(`flow-reading`) counts too.
   Never anticipate the bounce.
 
 ## Examples
@@ -14570,7 +14633,7 @@ prior candle, ATR(14) as of prev):
 A CISD's strong displacement: `cisd`.
   **Context decides**: with the HTF
 read (`trend-vs-range`, `pullback-vs-reversal`) and momentum and volume
-(`momentum-and-volume`, `absorption`).
+(`momentum-and-volume`, `flow-reading`).
 The stack counts once (`confluence-counting`, trigger).
 
 **Reaction at a level** (`reaction` on `m3.candles.<tf>.relations`,
@@ -14726,10 +14789,9 @@ timeframe:
   `m15.indicators.adxSlope`, `m15.indicators.supertrend.direction`;
 - 1h: `h1.h1.ema20`, `h1.h1.ema50`, `h1.h1.adx`.
 
-They confirm that a price-action read has momentum behind it (a 15m
-rejection with the trend while price holds the right side of a rising
-EMA20, ADX rising).
-  ADX has no side.
+They confirm that a price-action read has momentum behind it.
+  ADX has no
+side.
   They never trigger an entry and never
 override the price-action read.
   In the count they and the bar's momentum
@@ -14744,7 +14806,15 @@ candles, at least 5.
 Trend (ADX, EMAs) is separate.
   Fading: ADX falling, ranges shrinking,
 closes mid-range.
-  High volume with little range: `absorption`.
+
+**Initiative** (effort with result): aggression that moves the candle: one
+side aggressive, price progressing (closes beyond the level, else the prior
+bar's high), structure holding (`bos-vs-choch`).
+  A close through a level on
+runs the move's way, with the next bar holding beyond and no net turning, is
+a level not defended: no rejection read there (a hypothesis).
+  The values'
+meaning is `flow-reading`'s; no progress: `absorption`.
 
 **Evidence**: above-average volume on a first close through the IB high
 did not save it on Train (F8A, docs/research/mtf-setup-catalog.md).
@@ -15274,7 +15344,7 @@ break-even (21-29% vs 33.3%, NQ 2021-24); the read there is untested.
 - none yet: not reached.
   No reaction is not a rejection.
 - `Level` lines (the session profile's too): untouched, held,
-  held-absorbed = effort without result, swept-*; the POC: tested, crossed,
+  held-absorbed (`absorption`), swept-*; the POC: tested, crossed,
   accepted, crossed-back (repeated crossings: balance, a chop context).
 
 A level may be a first touch or a later one: say which, from the candles shown; else `unknown`.
@@ -15457,7 +15527,7 @@ In an autonomous cycle the bar briefing (`bar_briefing`, the
    range), not a tick-level profile.
   Say so when you cite it.
 4.
-  **Volume climax**: the `absorption` skill.
+  **Volume climax**: the `exhaustion` skill.
 5.
   **The day so far** (`m3.today`, from the 09:30 ET open; the prompt's
    "day:" line says the same): the open against the prior RTH day
@@ -15962,7 +16032,7 @@ prior candle, ATR(14) as of prev):
 A CISD's strong displacement: `cisd`.
   **Context decides**: with the HTF
 read (`trend-vs-range`, `pullback-vs-reversal`) and momentum and volume
-(`momentum-and-volume`, `absorption`).
+(`momentum-and-volume`, `flow-reading`).
 The stack counts once (`confluence-counting`, trigger).
 
 **Reaction at a level** (`reaction` on `m3.candles.<tf>.relations`,
@@ -16118,10 +16188,9 @@ timeframe:
   `m15.indicators.adxSlope`, `m15.indicators.supertrend.direction`;
 - 1h: `h1.h1.ema20`, `h1.h1.ema50`, `h1.h1.adx`.
 
-They confirm that a price-action read has momentum behind it (a 15m
-rejection with the trend while price holds the right side of a rising
-EMA20, ADX rising).
-  ADX has no side.
+They confirm that a price-action read has momentum behind it.
+  ADX has no
+side.
   They never trigger an entry and never
 override the price-action read.
   In the count they and the bar's momentum
@@ -16136,7 +16205,15 @@ candles, at least 5.
 Trend (ADX, EMAs) is separate.
   Fading: ADX falling, ranges shrinking,
 closes mid-range.
-  High volume with little range: `absorption`.
+
+**Initiative** (effort with result): aggression that moves the candle: one
+side aggressive, price progressing (closes beyond the level, else the prior
+bar's high), structure holding (`bos-vs-choch`).
+  A close through a level on
+runs the move's way, with the next bar holding beyond and no net turning, is
+a level not defended: no rejection read there (a hypothesis).
+  The values'
+meaning is `flow-reading`'s; no progress: `absorption`.
 
 **Evidence**: above-average volume on a first close through the IB high
 did not save it on Train (F8A, docs/research/mtf-setup-catalog.md).

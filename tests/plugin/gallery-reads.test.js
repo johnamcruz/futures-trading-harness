@@ -29,7 +29,8 @@ test('(2) a sweep-and-reclaim with the break\'s flow still printing: no signal t
   has(FLOW, 'Price against it (a close through the absorbed level, no progress after initiative) confirms nothing: the signal failed, no trade.');
   assert.doesNotMatch(FLOW, /price outweighs flow, it stays failed|never a veto, and is not genuine/, 'the Conflict line says it once');
   assert.doesNotMatch(FLOW, /the aggression with the break fades or flips, and price closes back inside/, 'the old definition made fading flow part of a failed breakout');
-  has(FLOW, 'price makes progress (closes beyond the level; with no level, the prior bar\'s high)');
+  // Initiative's own read moved to its owner, momentum-and-volume (the owner, 2026-12-14: one skill per flow concept).
+  has(flat(read('skills/momentum-and-volume/SKILL.md')), 'price progressing (closes beyond the level, else the prior bar\'s high)');
   assert.doesNotMatch(FLOW, /closes beyond the level or the prior bar's high/);
 });
 
@@ -48,7 +49,7 @@ test('(4) quote values as printed: never invent or estimate one the briefing doe
 });
 
 test('(5) the stacked cut: 3 or more in a row unless the broker\'s words state another; a take never needs a run of 3', () => {
-  has(FLOW, '3 or more in a row is stacked, unless the words state another convention; a take never needs a run of 3.');
+  has(FLOW, '3 or more in a row is stacked, unless the words state another convention; a take never needs a run of 3)');
   assert.doesNotMatch(TP + BVF + ABSORB, /stacked/i, 'the cut is said once, in flow-reading');
 });
 

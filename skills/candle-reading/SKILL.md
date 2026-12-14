@@ -64,7 +64,7 @@ prior candle, ATR(14) as of prev):
 
 A CISD's strong displacement: `cisd`. **Context decides**: with the HTF
 read (`trend-vs-range`, `pullback-vs-reversal`) and momentum and volume
-(`momentum-and-volume`, `absorption`).
+(`momentum-and-volume`, `flow-reading`).
 The stack counts once (`confluence-counting`, trigger).
 
 **Reaction at a level** (`reaction` on `m3.candles.<tf>.relations`,
