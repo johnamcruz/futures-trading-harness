@@ -86,7 +86,8 @@ what each value means. The harness computes none of it and passes it through
 untouched ([docs/ORDER-FLOW.md](docs/ORDER-FLOW.md)). The model reads the
 values the server describes: the `Broker bar fields` line, and, on a level's
 `Level` line, the values of the bar that probed it (when the server describes
-its fields).
+its fields), and, when the server serves the optional at-level read, a `Tape at
+<level>` line: the trades and the book at that price.
 
 [skills/flow-reading](skills/flow-reading/SKILL.md) is the one skill that
 teaches what they mean against price: aggression backing a move or stalling
