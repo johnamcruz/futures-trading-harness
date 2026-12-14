@@ -224,8 +224,20 @@ const TOOLS = [
         }, ['step', 'skill', 'read']),
       },
       size: { type: 'integer', minimum: 1, maximum: 100, description: 'Contracts, from the sizing skills.' },
+      arm: {
+        type: 'object', additionalProperties: false, required: ['kind'],
+        description: 'Armed entries on: arm this plan at the cited level instead of a limit at the close (order-plan). Kept on the record; the runner places it at the reaction.',
+        properties: {
+          kind: { type: 'string', enum: ['confirm-stop', 'limit'] },
+          confirmed: { type: 'string', maxLength: 160, description: 'A limit: the read that confirmed it before price arrives.' },
+          invalidation: { type: 'number', description: 'The price that voids the plan (default: the plan stop).' },
+          expiresInMin: { type: 'integer', minimum: 1, description: 'Minutes the plan lives (default and most: armed.maxExpiryMin).' },
+          flowCondition: { type: 'array', items: { type: 'object' }, description: 'flowConfirm on: [{ field, op, value }] over the Tape words; placed only while it holds.' },
+          flowAgainst: { type: 'array', items: { type: 'object' }, description: 'flowConfirm on: [{ field, op, value }]; a working order is cancelled once it holds.' },
+        },
+      },
     }, ['symbol', 'side', 'reads', 'size']),
-    args: i => ({ symbol: i.symbol, side: i.side, reads: i.reads, size: i.size }),
+    args: i => ({ symbol: i.symbol, side: i.side, reads: i.reads, size: i.size, ...(i.arm ? { arm: i.arm } : {}) }),
     narrow: 'state fewer reads',
   },
   {

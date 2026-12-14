@@ -214,7 +214,8 @@ function placeOrderDecisions(env, id, sinceMs) {
 }
 
 /**
- * The cycle's outcome after the executor's run: { outcome: executed | unknown | blocked | aborted | no-trade, result, why }
+ * The cycle's outcome after the executor's run: { outcome: executed | armed | unknown | blocked | aborted | no-trade, result, why }
+ *   armed     the authorization the gateway recorded for this record's arm ({ id, kind, level, expiresAt }), or null
  * (aborted: the executor's ABORTED with no order call made, let through or refused: a no-trade, said as its abort).
  *   entered   the account shows a position on the family, or the gateway recorded this record's entry
  *   refusal   the gate's refusal this cycle ({ checks, message }) or null
@@ -237,7 +238,11 @@ function restingOf(o) {
   return parts.length ? `: ${parts.join(', ')}` : '';
 }
 
-function entryOutcome({ entered, filled = false, working = null, refusal = null, report = '', failed = null, sent = false, attempted = false, allowed = false, unread = false, label }) {
+function entryOutcome({ entered, filled = false, working = null, refusal = null, report = '', failed = null, sent = false, attempted = false, allowed = false, unread = false, armed = null, label }) {
+  // An armed plan (the record's arm): the gate let the arm through and the gateway recorded its authorization, never
+  // sending it. Not a broker's refusal and not a fill: armed, the runner places it at the reaction (armed-runner.js). The
+  // result word is `executed`, so the next cycles treat the family as engaged.
+  if (armed && !entered) return { outcome: 'armed', result: `CYCLE RESULT: executed - ${label}: armed ${armed.kind} at ${armed.level}, not sent (authorization ${armed.id}, until ${armed.expiresAt}); the runner places it at the reaction`, why: null };
   if (entered) return { outcome: 'executed', result: `CYCLE RESULT: executed - ${label} (the runner's entry: phase 2 approved, the order ${filled ? 'filled' : working ? `is working, unfilled${restingOf(working)}` : 'went'})`, why: null };
   // A refusal never hides an order the gate let through this cycle (gateDecision: allowed wins).
   if (refusal && !allowed) return { outcome: 'blocked', result: `CYCLE RESULT: blocked - the order gate refused the ${label}: ${short(refusal.message)}`, why: refusal.message };
@@ -753,13 +758,25 @@ async function runEntry(deps, c) {
   // An order went and a later place_order of the cycle was refused: the outcome is the order's, the retry's refusal logged.
   if (sent && sent.decision === 'allowed' && sent.refusedAfter) log(`the entry: a later place_order of the cycle (a retry) was refused by the order gate after the order went: ${short(sent.refusedAfter.message)}`, 'error');
   const decision = entered ? null : sent;
-  const out = entryOutcome({
+  // The arm this record's order recorded (armed-store.js: the authorization bound to this compose record, whose id is
+  // this call's own; its time is the gate's clock, a replay's, never the wall clock), if any.
+  let armed = null;
+  if (order.args.customTag && String(order.args.customTag).startsWith(require('./trading/armed-entry').ARM_TAG)) {
+    try {
+      const got = [...require('./trading/armed-store').states(home).values()].map(x => x.auth).filter(a => a && a.record === rec.id);
+      const a = got[got.length - 1];
+      armed = a ? { id: a.id, kind: a.kind, level: a.level.price, expiresAt: a.expiresAt } : null;
+    } catch (err) {
+      log(`the entry: the armed authorizations can't be read (${err.message})`, 'error');
+    }
+  }
+  const out = entryOutcome({ armed,
     entered, filled, working: rest, unread: !account || Boolean(account.error), refusal: decision && decision.decision === 'blocked' ? decision : null, allowed: Boolean(decision && decision.decision === 'allowed'), report: exec ? exec.text : '',
     failed: exec && !exec.ok ? { stop: exec.stop, why: exec.why } : null, label,
     sent: Boolean(exec && Array.isArray(exec.tools) && exec.tools.includes(`${require('./broker/config').SERVER_NAME}_place_order`)),
     attempted: attemptedOrder(exec),
   });
-  if (out.outcome !== 'executed') log(`the entry: ${out.result}`, out.outcome === 'blocked' ? 'info' : 'error');
+  if (out.outcome !== 'executed' && out.outcome !== 'armed') log(`the entry: ${out.result}`, out.outcome === 'blocked' ? 'info' : 'error');
   return say(out.outcome, out.result, { account, ...(out.why ? { why: short(out.why) } : {}) });
 }
 

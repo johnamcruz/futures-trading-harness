@@ -234,7 +234,7 @@ function planTargetOf({ briefing, side, stopLevel, tick, minRR, stopRule }) {
 }
 
 /** The record (RECORD_KEYS): the checked reads and the plan, ok only when both stand. */
-function buildRecord({ at, root, symbol, side, briefing = null, checked = null, planned = null, problems = [], cycleId = null, validBars = 1 }) {
+function buildRecord({ at, root, symbol, side, briefing = null, checked = null, planned = null, problems = [], cycleId = null, validBars = 1, arm = null }) {
   const m3 = briefing && isObj(briefing.sections) && isObj(briefing.sections.m3) ? briefing.sections.m3 : null;
   const expiry = m3 ? expiryOf(briefing, validBars) : NaN;
   const all = [...problems, ...(checked ? checked.problems : []), ...(planned ? planned.problems : [])];
@@ -251,8 +251,11 @@ function buildRecord({ at, root, symbol, side, briefing = null, checked = null, 
   };
   // P1: an MTF entry's candidate (composed-reads.js checked.mtf), only on such a record (every other record unchanged).
   if (checked && isObj(checked.mtf)) body.mtf = checked.mtf;
+  // An armed plan's terms (compose_check's `arm`, armed-entry.js armTerms), only on such a record: the runner's `planned`
+  // entry builds the arm order from them (lifecycle-order.js) and the gateway binds the authorization to them.
+  if (isObj(arm)) body.arm = arm;
   const id = crypto.createHash('sha256').update(JSON.stringify(body)).digest('hex').slice(0, 16);
-  return Object.fromEntries([...RECORD_KEYS, ...(body.mtf ? ['mtf'] : [])].map(k => [k, k === 'id' ? id : body[k]]));
+  return Object.fromEntries([...RECORD_KEYS, ...(body.mtf ? ['mtf'] : []), ...(body.arm ? ['arm'] : [])].map(k => [k, k === 'id' ? id : body[k]]));
 }
 
 /** Append one record (one line) to its day's shard; the file and its folder made as needed. */
@@ -325,6 +328,8 @@ function renderRecord(r, checked = null, hints = []) {
   if (p) {
     out.push(`Plan (code's arithmetic${p.setup ? `, ${p.setup}'s own` : ''}): entry ${p.entry.type === 'market' ? `market from ${p.entry.price}` : `limit ${p.entry.price}`}; stop ${p.stop.price} (${p.stop.source} ${p.stop.level}, ${p.stop.bufferTicks} tick beyond: ${p.stop.ticks} ticks, minimum ${p.stop.floorTicks ?? 'unknown'}); target ${p.target.price} (${p.target.source} ${p.target.level}: ${p.target.ticks} ticks); R:R ${p.rr}; first level ahead: ${p.inTheWay ? `${p.inTheWay.name} ${p.inTheWay.price} at ${p.inTheWay.R}R (a read; no edge in the census)` : 'none found'}; size ${p.size ?? '?'} risking $${p.riskUsd ?? '?'} ($${p.perContractUsd} a contract, at most ${p.maxSize ?? '?'} by risk.max_risk_usd).`);
   }
+  // An armed plan's terms (record.arm): the runner's `planned` entry arms them, never a limit at the close.
+  if (isObj(r.arm)) out.push(`Arm: ${r.arm.kind}${r.arm.confirmed ? `, confirmed: ${r.arm.confirmed}` : ''}${r.arm.invalidation !== undefined ? `, invalidation ${r.arm.invalidation}` : ''}${r.arm.expiresInMin !== undefined ? `, expires in ${r.arm.expiresInMin} min` : ''}${r.arm.flowCondition ? `, flowCondition ${JSON.stringify(r.arm.flowCondition)}` : ''}${r.arm.flowAgainst ? `, flowAgainst ${JSON.stringify(r.arm.flowAgainst)}` : ''} (armed at the order, not sent; the runner places it at the reaction).`);
   for (const x of r.problems.filter(x => !(checked && checked.problems.includes(x)))) out.push(`- PROBLEM: ${x}`);
   // A refusal's hints (compose-hints.js): what is TRUE on this bar, per flow step; never on an OK record.
   if (!r.ok) for (const h of Array.isArray(hints) ? hints : []) out.push(`- HINT ${h}`);

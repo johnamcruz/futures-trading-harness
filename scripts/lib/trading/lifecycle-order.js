@@ -22,6 +22,8 @@
  *   composedOrder({ home, root, side, now, cycleBars, strategy, strategies, accounts, specOf, accountId, selected, size, approved, orderMax, mtfMode })
  *       (mtfMode: the MTF entry arm on the caller's env, P1: the record re-checked as the gate re-checks it)
  *       { args, line, plan, policy, account, verdict } or throws the refusal (plan: suggestedSize and translatedSize in an attempt)
+ * An armed record (record.arm, armed entries on): the same order tagged `fth-arm:<kind>`, with the record's flowCondition
+ * and flowAgainst and, for a plain limit, `; confirmed: <read>` ending the rationale (armed-entry.js armFromOrder).
  */
 
 const { familyRoot } = require('./contracts');
@@ -32,6 +34,7 @@ const { entryRuleOf } = require('./entry-rule');
 const prop = require('./prop-state');
 const { composedVerdict } = require('../prop/composed-verdict');
 const { translatorFor } = require('../prop/size-translate');
+const { ARM_TAG } = require('./armed-entry');
 
 const fmt = (x, tick) => Number(x).toFixed((String(tick).split('.')[1] || '').length);
 const usd = x => `$${Number(x).toFixed(2)}`;
@@ -123,7 +126,15 @@ function composedOrder({ home, root, side, now = new Date(), cycleBars = {}, str
   const how = market ? `at market from ${fmt(p.entry.price, tick)} (the record's entry reference, ${p.setup}'s entry)` : `limit ${fmt(p.entry.price, tick)} (the record's entry price)`;
   const beyond = market ? `${p.stop.bufferTicks} tick${p.stop.bufferTicks === 1 ? '' : 's'} beyond` : 'one beyond';
   const rationale = `${tag} ${how}, stop ${fmt(p.stop.price, tick)} (${p.stop.ticks} ticks, ${beyond} ${fmt(p.stop.level, tick)}), target ${fmt(p.target.price, tick)} (${p.target.ticks} ticks, ${p.rr}R), ${ordered} ${root} risks ${usd(risk)}, record ${rec.id}`;
-  const args = { ...draft, size: ordered, contractId: root, ...(market ? {} : { limitPrice: p.entry.price }), stopLossBracket: { ticks: p.stop.ticks, type: 'stop' }, takeProfitBracket: { ticks: p.target.ticks, type: 'limit' }, rationale };
+  // An armed plan (the record's arm, armed entries on): the same order tagged fth-arm:<kind>, its flow lists, and the read
+  // that confirmed a plain limit ending the rationale. The gate checks it as any entry; the gateway records its
+  // authorization instead of sending it (armed-gateway.js), bound to this record's arm; the runner places it at the reaction.
+  const arm = rec.arm && typeof rec.arm === 'object' ? rec.arm : null;
+  const armArgs = arm ? {
+    customTag: `${ARM_TAG}${arm.kind}`, ...(arm.flowCondition ? { flowCondition: arm.flowCondition } : {}), ...(arm.flowAgainst ? { flowAgainst: arm.flowAgainst } : {}),
+  } : {};
+  const said = arm && arm.confirmed ? `${rationale}; confirmed: ${arm.confirmed}` : rationale;
+  const args = { ...draft, size: ordered, contractId: root, ...(market ? {} : { limitPrice: p.entry.price }), stopLossBracket: { ticks: p.stop.ticks, type: 'stop' }, takeProfitBracket: { ticks: p.target.ticks, type: 'limit' }, rationale: said, ...armArgs };
   const sizeLine = policy
     ? `size ${ordered}: ${cutWhy ? `${cutWhy}; ` : ''}${baseWhy}; the record suggested ${stated}`
     : cutWhy ? `size ${ordered}: ${cutWhy} (yours ${stated}, at or under the cap ${capOf}: ${capWhy})` : `size ${stated}: yours, at or under the cap ${capOf} (${capWhy})`;
@@ -135,9 +146,10 @@ function composedOrder({ home, root, side, now = new Date(), cycleBars = {}, str
     sizeLine,
     ...(strategy.status === 'active' ? [] : [`status ${strategy.status}: plan only, the gate refuses an entry`]),
     ...(paper ? ['paper run: plan only'] : []),
+    ...(arm ? [`armed ${arm.kind} at the cited level: recorded at the order, not sent; the runner places it at the reaction`] : []),
   ].join(' | ');
   const sizes = policy ? { suggestedSize: stated, translatedSize: translated, minContracts: prop.minContractsIn(policy, account, root, specOf), translation: baseWhy } : {};
-  return { args, line, plan: { strategy: strategy.name, side, contract: root, size: ordered, ...(cutWhy ? { recordSize: base } : {}), ...sizes, entry: p.entry.price, entryType: p.entry.type, stopPrice: p.stop.price, stopTicks: p.stop.ticks, targetPrice: p.target.price, targetTicks: p.target.ticks, riskUsd: Number(risk.toFixed(2)), record: rec.id }, policy, account, verdict };
+  return { args, line, plan: { strategy: strategy.name, side, contract: root, size: ordered, ...(cutWhy ? { recordSize: base } : {}), ...sizes, entry: p.entry.price, entryType: p.entry.type, stopPrice: p.stop.price, stopTicks: p.stop.ticks, targetPrice: p.target.price, targetTicks: p.target.ticks, riskUsd: Number(risk.toFixed(2)), record: rec.id, ...(arm ? { arm: arm.kind } : {}) }, policy, account, verdict };
 }
 
 module.exports = { composedOrder, attemptPolicy };

@@ -3527,6 +3527,14 @@ test('an arm (the composed order tagged fth-arm:<kind>) runs every entry check a
   assert.deepStrictEqual(checks(r), [], 'the chase refusal is the placement\'s, not the arm\'s');
   assert.ok(r.composed && r.composed.record);
   assert.deepStrictEqual(checks(lcEval(home, arm)), ['armed']);
+  // A flow list is an arm's term, never sent: on any other entry refused (it would reach the broker); on an arm it goes.
+  const flow = [{ field: 'k', op: '>=', value: 1 }];
+  for (const k of ['flowCondition', 'flowAgainst']) {
+    const r2 = lcEval(home, LC.order({ [k]: flow }), { config: { armedEntries: true } });
+    assert.deepStrictEqual(checks(r2), ['armed'], k);
+    assert.match(r2.violations[0].message, /an arm's terms .* never sent to the broker/);
+    assert.deepStrictEqual(checks(lcEval(home, LC.order({ customTag: 'fth-arm:confirm-stop', [k]: flow }), { config: { armedEntries: true } })), [], `${k} on an arm`);
+  }
 });
 
 test('armed entries are the runner config\'s switch, read the same live and in a replay (FTH_ARMED_ENTRIES: "1" on, "shadow")', () => {
