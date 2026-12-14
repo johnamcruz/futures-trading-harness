@@ -31,9 +31,11 @@
  * The broker's at-level values confirm (docs/EXPERT-READS.md step 3): a plan may carry flowCondition and flowAgainst, each a list of
  * { field, op, value } over the broker's described at-level values, written by the model. The watcher places only while
  * flowCondition holds and cancels a working order once flowAgainst holds (flowHolds: a plain comparison of the broker's
- * own values, no flow math, no field named here; a field the broker does not describe is refused). Today no broker
- * describes at-level values (step 4), so a plan stating either is refused: "at-level flow not available from this broker".
- * Every result of this PR is timing only, not flow-confirmed.
+ * own values, no flow math, no field named here; a field the broker does not describe is refused). The described keys
+ * are the broker's get_server_config.levelFields (level-tape.js); a broker that gives none refuses a plan stating either:
+ * "at-level flow not available from this broker". The values are get_level_flow's at the plan's level since its arm,
+ * read by the runner's watcher (armed-runner.js); an incomplete or failed read gives none, so nothing is placed and
+ * flowAgainst never cancels on it (the price rules still do).
  *
  * Distances: K (params.chaseTicks) is measured from the cited level for a limit or market entry (chaseProblem) and from
  * the push extreme for a confirm-stop (placementProblems: triggerFromExtremeTicks), the coordinator's ruling.
@@ -80,7 +82,7 @@ function flowHolds(list, values = {}, described = new Set()) {
   if (list === null || list === undefined) return true;
   if (flowListProblem(list, described)) return false;
   return list.every(c => {
-    const v = isObj(values) ? values[c.field] : undefined;
+    const v = isObj(values) && Object.hasOwn(values, c.field) ? values[c.field] : undefined;
     if (v === undefined || v === null) return false;
     return OPS[c.op](v, c.value);
   });

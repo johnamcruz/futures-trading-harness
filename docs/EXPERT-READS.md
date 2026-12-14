@@ -11,10 +11,11 @@ will do.
 - Step 1, measuring lateness (built, merged in #401): the entry-accuracy pull request (entry accuracy in the trend capture and the
   replay report).
 - Step 2, gamma in the prompt (built, in review): the gamma pull request; its section below stays in the plan voice until it merges.
-- Step 3, armed entries (built, in review): the armed-entries pull request (this branch), described in "The pre-authorized
-  plan" under step 3; the rest of step 3's section stays in the plan voice.
-- Step 4, the tape and the book at the level: the at-level flow pull requests, one per server and one in the harness
-  (not started).
+- Step 3, armed entries (built, in review): the armed-entries pull request, described in "The pre-authorized plan" under
+  step 3; the rest of step 3's section stays in the plan voice.
+- Step 4, the tape and the book at the level (built, in review): the at-level flow pull requests, one per server and one in
+  the harness (this branch: `get_level_flow` in the interface, the `Tape` line, arm C's flow condition); its section
+  below stays in the plan voice until it merges.
 - Step 5, skills and roles: the skills pull request (not started).
 
 ## The problem, measured

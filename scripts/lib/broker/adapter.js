@@ -25,6 +25,8 @@
  *   journalAdd(entry)                      journal_add (the runner's plan and its factual reviews): the entry the server
  *                                          wrote, or throws
  *   serverConfig()                         get_server_config
+ *   levelFlow(contractId, args)            get_level_flow (optional tool), passed through: { prices, since, until?,
+ *                                          bandTicks? } in, the server's result out untouched (trading/level-tape.js reads it)
  *   readText(name, args)                   a read tool's raw reply ({ text, isError }: mcp-client.js callText), straight to
  *                                          the server through the translator, as the gateway passes the model's reads
  *                                          (the interface's reads, and journal_read: the journal's one read); an order
@@ -344,6 +346,9 @@ function createAdapter({ mcp, writeMcp = mcp }) {
 
     /** The server's own config: whether it trades at all, and its guardrails (get_server_config). */
     serverConfig: () => call('get_server_config', {}),
+
+    /** The tape and the book at given prices (get_level_flow, optional): the server's result, untouched. */
+    levelFlow: (contractId, args = {}) => call('get_level_flow', { ...args, contractId }),
 
     close: () => {
       mcp.close();

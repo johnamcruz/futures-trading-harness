@@ -13,7 +13,8 @@
  *   armedAfterGate({ tool, args, result, env, now, deps })   { reply } (an arm: the reply to send, the order not sent),
  *                                       { forward: true } (a placement marked used, or any other order), or
  *                                       { blocked } (the arm or the mark refused: its message). deps: { readRecord(home,
- *                                       root, id), price(home, root), tick(root) } (tests; defaults read local state)
+ *                                       root, id), price(home, root), tick(root), described(home) } (tests; defaults read
+ *                                       local state: the described level keys are the runner's copy of the broker's words)
  */
 
 const AE = require('./armed-entry');
@@ -24,6 +25,8 @@ const { familyRoot } = require('./contracts');
 const defaults = {
   readRecord: (home, root, id) => require('./trade-lifecycle').readRecords(home, root).find(r => r.id === id) || null,
   price: (home, root, now) => require('./late-entry').latestPrice({ home, root, now, maxAgeMin: () => Infinity }).price ?? null,
+  // The broker's described level keys, as the runner read them (level-tape.js): an arm's flow condition may name only these.
+  described: home => require('./level-tape').describedOf(require('./level-tape').readLevelDocs(home)),
   tick: (home, root) => { const s = require('./broker-specs').brokerSpecs(require('./broker-specs').contractsFileFor(home))(root); return s ? s.tickSize : null; },
 };
 
@@ -47,7 +50,7 @@ function armedAfterGate({ tool, args = {}, result = {}, env = process.env, now =
   if (!String(args.customTag || '').startsWith(AE.ARM_TAG) || require('./order-gate').isRiskReducing(args.rationale)) return { forward: true };
   const record = result.composed && result.composed.record ? d.readRecord(home, root, result.composed.record) : null;
   if (!record) return { blocked: 'Blocked by trading harness gateway: [armed] an arm needs the compose record the gate judged; none was found. Nothing armed.' };
-  const built = AE.armFromOrder({ args, record, now, price: d.price(home, root, now), tick: d.tick(home, root), account: args.accountId, root: fam, contract: root, flowConfirm: require('./config').loadConfig(env).armedFlowConfirm });
+  const built = AE.armFromOrder({ args, record, now, price: d.price(home, root, now), tick: d.tick(home, root), account: args.accountId, root: fam, contract: root, flowConfirm: require('./config').loadConfig(env).armedFlowConfirm, described: d.described(home) });
   if (built.problems) return { blocked: `Blocked by trading harness gateway: [armed] the plan can't be armed: ${built.problems.join('; ')}. Nothing armed.` };
   try {
     AS.arm(home, built.auth, { now });

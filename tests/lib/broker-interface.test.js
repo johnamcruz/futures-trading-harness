@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
-const { TOOLS, OUTCOMES, ENUMS, JOURNAL, GUARDRAILS, TRANSPORT, validateTools, validateResult, barFieldsOk, barFieldProblems } = require('../../scripts/lib/broker/interface');
+const { TOOLS, OUTCOMES, ENUMS, JOURNAL, GUARDRAILS, TRANSPORT, validateTools, validateResult, barFieldsOk, barFieldProblems, levelsOk } = require('../../scripts/lib/broker/interface');
 const { createMcpClient } = require('../../scripts/lib/broker/mcp-client');
 const { createAdapter, openAdapter, tradingBlocked } = require('../../scripts/lib/broker/adapter');
 const { activeBroker, serverCommand } = require('../../scripts/lib/broker/config');
@@ -20,8 +20,10 @@ const fake = (env = {}) => createMcpClient({ command: process.execPath, args: [F
 const TRANSLATOR = path.join(ROOT, 'scripts', 'contract-translator.js');
 const translated = (env = {}) => createMcpClient({ command: process.execPath, args: [TRANSLATOR, '--broker', 'fake', '--', process.execPath, FAKE], env: { ...process.env, FTH_HOME: tmpDir(), ...env } });
 
-test('the interface: 20 tools (5 order tools), enums, journal kinds, guardrails, transport', () => {
-  assert.strictEqual(Object.keys(TOOLS).length, 20);
+test('the interface: 21 tools (5 order tools, one optional read), enums, journal kinds, guardrails, transport', () => {
+  assert.strictEqual(Object.keys(TOOLS).length, 21);
+  assert.deepStrictEqual(Object.keys(TOOLS).filter(n => TOOLS[n].optional), ['get_level_flow']);
+  assert.strictEqual(TOOLS.get_level_flow.role, 'read');
   assert.deepStrictEqual(Object.keys(TOOLS).filter(n => TOOLS[n].role === 'order').sort(), ['cancel_order', 'close_position', 'modify_order', 'partial_close_position', 'place_order']);
   assert.ok(TOOLS.place_order.input.rationale.required && TOOLS.place_order.input.stopLossBracket);
   assert.deepStrictEqual([ENUMS.side.buy, ENUMS.side.sell, ENUMS.orderType.stop, ENUMS.positionType.short], [0, 1, 4, 2]);
@@ -674,4 +676,44 @@ test('barFields (get_server_config, optional): a meaning per field, per and digi
   assert.ok(mine(eleven).some(x => /warning/.test(x.check) && /over the 11 fields printed/.test(x.problems.join())), JSON.stringify(mine(eleven)));
   const long = await run({ 'x.a': { meaning: 'w'.repeat(300) } });
   assert.ok(long.ok && mine(long).some(x => /warning/.test(x.check) && /over 250 characters/.test(x.problems.join())), JSON.stringify(mine(long)));
+});
+
+test('get_level_flow (optional): a server may omit it; listed, its result has one entry per price, values a number, a string or null', () => {
+  const tools = Object.entries(TOOLS).map(([name, t]) => ({ name, inputSchema: { properties: Object.fromEntries(Object.keys(t.input).map(k => [k, {}])) } }));
+  assert.deepStrictEqual(validateTools(tools.filter(t => t.name !== 'get_level_flow')), [], 'omitted: no problem');
+  const noSince = tools.map(t => (t.name === 'get_level_flow' ? { ...t, inputSchema: { properties: { contractId: {}, prices: {} } } } : t));
+  assert.deepStrictEqual(validateTools(noSince), ['get_level_flow: no input field since'], 'listed: its required inputs are checked');
+  const good = { contractId: 'X', since: '2026-10-07T13:00:00Z', asOf: '2026-10-07T13:05:00Z', complete: true, levels: [{ price: 100.1, levelPrice: 100, a: 1, b: 'above', c: null }] };
+  assert.deepStrictEqual(validateResult('get_level_flow', good), []);
+  assert.ok(levelsOk([]) && !levelsOk({}) && !levelsOk([{ price: 1 }]) && !levelsOk([{ price: 1, levelPrice: 1, a: { x: 1 } }]) && !levelsOk([{ price: 1, levelPrice: 1, a: Infinity }]) && !levelsOk([{ price: 1, levelPrice: 1, a: [1] }]));
+  assert.deepStrictEqual(validateResult('get_level_flow', { ...good, levels: [{ price: 1, levelPrice: 1, a: { nested: 1 } }] }), ['get_level_flow: levels is malformed']);
+  assert.deepStrictEqual(validateResult('get_level_flow', { ...good, complete: 'yes' }), ['get_level_flow: complete is not boolean']);
+  assert.deepStrictEqual(validateResult('get_level_flow', { ...good, levels: 'none' }), ['get_level_flow: levels is not a list']);
+  assert.deepStrictEqual(validateResult('get_server_config', { tradingEnabled: true, allowedAccountIds: 'any', allowedSymbols: 'any', maxOrderSize: 1, maxPositionSize: 1, maxDailyLoss: 'off', journalPath: 'j', tradingDayStartedAt: 't', serverTime: 't', levelFields: { a: { meaning: '' } } }), ['get_server_config: levelFields is malformed']);
+});
+
+test('the conformance checker and get_level_flow: absent passes; listed, its words are required, a window past a replay clock fails, an undescribed key warns', async () => {
+  const run = async (level, env = {}) => { const c = fake({ ...(level ? { FAKE_LEVEL: JSON.stringify(level) } : {}), ...env }); try { return await checkConformance(c); } finally { c.close(); } };
+  const mine = r => r.results.filter(x => /level/i.test(x.check));
+  const none = await run(null);
+  assert.ok(none.ok && mine(none).length === 0, JSON.stringify(mine(none)));
+  const fields = { a: { meaning: 'a count at the price' }, b: { meaning: 'where price came from' } };
+  const good = await run({ fields, values: { a: 3, b: 'above' } });
+  assert.ok(good.ok, JSON.stringify(good.results.filter(x => !x.ok)));
+  assert.ok(mine(good).some(x => /get_level_flow \(the last close/.test(x.check) && x.ok));
+  const words = await run({ values: { a: 3 } });
+  assert.ok(!words.ok && mine(words).some(x => !x.ok && /no levelFields/.test(x.problems.join())));
+  const badWords = await run({ fields: { a: { meaning: 'a\nb' } }, values: { a: 3 } });
+  assert.ok(!badWords.ok && mine(badWords).some(x => !x.ok && /a: meaning/.test(x.problems.join())));
+  const unknown = await run({ fields, values: { a: 3, zz: 1 } });
+  assert.ok(unknown.ok && mine(unknown).some(x => /warning/.test(x.check) && x.problems.includes('zz')), JSON.stringify(mine(unknown)));
+  const shape = await run({ fields, values: { a: { nested: 1 } } });
+  assert.ok(!shape.ok && mine(shape).some(x => !x.ok && /levels is malformed/.test(x.problems.join())));
+  const at = '2026-10-07T15:00:00.000Z';
+  const replayOk = await run({ fields, values: { a: 1 } }, { FAKE_REPLAY_NOW: at });
+  assert.ok(replayOk.ok, JSON.stringify(replayOk.results.filter(x => !x.ok)));
+  const early = await run({ fields, values: { a: 1 }, early: true });
+  assert.ok(!early.ok && mine(early).some(x => !x.ok && /before since/.test(x.problems.join())), JSON.stringify(mine(early)));
+  const leak = await run({ fields, values: { a: 1 }, late: true }, { FAKE_REPLAY_NOW: at });
+  assert.ok(!leak.ok && mine(leak).some(x => !x.ok && /after the replay clock/.test(x.problems.join())), JSON.stringify(mine(leak)));
 });
