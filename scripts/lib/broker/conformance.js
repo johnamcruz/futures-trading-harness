@@ -3,7 +3,8 @@
 /**
  * Conformance of an MCP server to the broker MCP interface (interface.js):
  * the tool list, then read-only calls whose results are checked against the
- * fields the harness reads (a failed get_quote is a warning: only agents use it).
+ * fields the harness reads (a failed get_quote is a warning: agents read it, and the runner's trail sets its stop
+ * against it with the last close as the fallback, so none is required).
  * The contract's tickSize and tickValue must be sane (the harness trades with
  * the broker's tick specs: trading/broker-specs.js); one that differs from the
  * static table backtests and training use is a warning (training would not
