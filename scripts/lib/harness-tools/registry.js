@@ -29,7 +29,7 @@ const ISO = { type: 'string', maxLength: 40, pattern: '^\\d{4}-\\d{2}-\\d{2}T\\d
 
 const object = (properties = {}, required = []) => ({ type: 'object', properties, required, additionalProperties: false });
 // An armed plan's flow condition entry (trading/armed-entry.js OPS): a field the broker describes, a comparison, a value.
-const FLOW_ITEM = object({ field: { type: 'string', pattern: '^[A-Za-z0-9_.-]{1,64}$' }, op: { type: 'string', enum: ['>', '>=', '<', '<=', '==', '!='] }, value: { anyOf: [{ type: 'number' }, { type: 'string', maxLength: 64 }] } }, ['field', 'op', 'value']);
+const FLOW_ITEM = object({ field: { type: 'string', pattern: '^[A-Za-z0-9_.-]+$' }, op: { type: 'string', enum: ['>', '>=', '<', '<=', '==', '!='] }, value: { anyOf: [{ type: 'number' }, { type: 'string' }] } }, ['field', 'op', 'value']);
 const pick = (input, map) => Object.fromEntries(Object.entries(map).filter(([k]) => input[k] !== undefined).map(([k, to]) => [to, input[k]]));
 
 const TOOLS = [

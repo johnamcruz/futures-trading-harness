@@ -3535,6 +3535,12 @@ test('an arm (the composed order tagged fth-arm:<kind>) runs every entry check a
     assert.match(r2.violations[0].message, /an arm's terms .* never sent to the broker/);
     assert.deepStrictEqual(checks(lcEval(home, LC.order({ customTag: 'fth-arm:confirm-stop', [k]: flow }), { config: { armedEntries: true } })), [], `${k} on an arm`);
   }
+  // A record that arms its plan: its plain composed order (the tag dropped) is refused; its arm order goes.
+  const armedHome = lcHome({ reads, arm: { kind: 'confirm-stop' } });
+  const plain = lcEval(armedHome, LC.order(), { config: { armedEntries: true } });
+  assert.ok(checks(plain).includes('armed'), JSON.stringify(plain.violations));
+  assert.match(plain.violations.find(v => v.check === 'armed').message, /arms its plan \(confirm-stop\): send its order as order_plan gives it \(customTag fth-arm:confirm-stop\)/);
+  assert.deepStrictEqual(checks(lcEval(armedHome, LC.order({ customTag: 'fth-arm:confirm-stop' }), { config: { armedEntries: true } })), []);
 });
 
 test('armed entries are the runner config\'s switch, read the same live and in a replay (FTH_ARMED_ENTRIES: "1" on, "shadow")', () => {

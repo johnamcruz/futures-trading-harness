@@ -232,7 +232,7 @@ test('armed entry: the arm terms on a compose record (compose_check arm): their 
   assert.match(A.armTermsProblems({ kind: 'limit' }, on).join(' '), /needs arm.confirmed/);
   assert.deepStrictEqual(A.armTermsProblems({ kind: 'limit', confirmed: '15m rejected prior VAL up, absorbed 3 times' }, on), []);
   // A confirmation names no setup tag, record or armed id (the rationale words the gate reads), and is one line.
-  for (const bad of ['setup:x long', 'record abcdef0123456789', '[armed] MNQ:1:2', 'two\nlines', 'x'.repeat(161)]) assert.match(A.armTermsProblems({ kind: 'limit', confirmed: bad }, on).join(' '), /arm.confirmed is one plain line/, bad);
+  for (const bad of ['setup:x long', 'record abcdef0123456789', 'held above stop 21000', 'target 21600 first', '[armed] MNQ:1:2', 'two\nlines', 'x'.repeat(161)]) assert.match(A.armTermsProblems({ kind: 'limit', confirmed: bad }, on).join(' '), /arm.confirmed is one plain line/, bad);
   assert.match(A.armTermsProblems({ kind: 'confirm-stop', expiresInMin: 31 }, on).join(' '), /whole minutes from 1 to 30/);
   assert.match(A.armTermsProblems({ kind: 'confirm-stop', invalidation: 'low' }, on).join(' '), /arm.invalidation is a price/);
   assert.match(A.armTermsProblems({ kind: 'confirm-stop', size: 3 }, on).join(' '), /arm has no "size"/);
@@ -266,7 +266,9 @@ test('armed entry: armFromOrder takes the record\'s arm (invalidation, expiry, c
   const flow = [{ field: 'k', op: '>=', value: 1 }];
   const described = new Set(['k']);
   const withFlow = A.armFromOrder({ ...base, flowConfirm: true, described, args: { ...args, flowCondition: flow }, record: { ...record, arm: { kind: 'confirm-stop', flowCondition: flow } } });
-  if (withFlow.auth) assert.deepStrictEqual(withFlow.auth.flowCondition, flow);
+  assert.deepStrictEqual(withFlow.auth && withFlow.auth.flowCondition, flow, JSON.stringify(withFlow.problems));
+  // Without the broker's described keys: refused.
+  assert.match(A.armFromOrder({ ...base, flowConfirm: true, args: { ...args, flowCondition: flow }, record: { ...record, arm: { kind: 'confirm-stop', flowCondition: flow } } }).problems.join(' '), /at-level flow not available/);
   assert.match(A.armFromOrder({ ...base, args: { ...args, flowCondition: [{ field: 'k', op: '>', value: 9 }] }, record: { ...record, arm: { kind: 'confirm-stop', flowCondition: flow } } }).problems.join(' '), /the order's flowCondition is not its compose record's arm/);
 });
 
