@@ -1668,3 +1668,19 @@ test('driver: the run done, the entry accuracy\'s one-minute bars are fetched on
   // The driver's own dependency reads through the adapter (accuracy-bars.js fetchForRun).
   assert.strictEqual(typeof require('../../scripts/lib/replay/driver').defaultDeps(w.run, ROOT).accuracyBars, 'function');
 });
+
+test('driver: the gamma source is checked for every session day before the first step: a source with a day missing refuses (unless FTH_GAMMA_OPTIONAL=1); none warns loudly', async () => {
+  const w = userWorld();
+  seedRunHome(w.run, { root: ROOT, userEnv: w.env });
+  const logs = [];
+  const noStep = { serverCheck: async () => null, trades: async () => [], step: async () => assert.fail('no step') };
+  const empty = tmpDir();
+  await assert.rejects(runReplay({ run: w.run, baseEnv: { ...w.env, FTH_GAMMA_DIR: empty }, root: ROOT, deps: noStep, log: x => logs.push(x) }), /replay refused: GAMMA MISSING on \d+ session day\(s\): \d{4}-\d{2}-\d{2}: no file/);
+  assert.ok(logs.some(x => /^gamma source: fail: GAMMA MISSING/.test(x)), 'said in the log');
+  // Without a source, or with the flag: the run is not refused for gamma (it says so, then goes on).
+  for (const env of [w.env, { ...w.env, FTH_GAMMA_DIR: empty, FTH_GAMMA_OPTIONAL: '1' }]) {
+    const said = [];
+    await runReplay({ run: w.run, baseEnv: env, root: ROOT, deps: noStep, maxCycles: 0, log: x => said.push(x) }).catch(err => assert.doesNotMatch(err.message, /gamma|GAMMA/));
+    assert.ok(said.some(x => /^gamma source: warn: /.test(x)), JSON.stringify(said.slice(0, 2)));
+  }
+});

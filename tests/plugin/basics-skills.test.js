@@ -545,7 +545,7 @@ test('basics skills: the two setups, on any timeframe, follow the PLAN steps, on
     // Generic: the setup is defined on any completed candle, not on one timeframe; its timeframe table has three rows.
     assert.doesNotMatch(t, /\*\*4 Setup\*\*: a completed (?:3m|5m|15m|1h|4h)/, s);
     for (const row of ['| 3m, 5m |', '| 15m |', '| 1h, 4h |']) assert.ok(t.includes(row), `${s}: ${row}`);
-    assert.ok(t.includes('| Timeframe | What it reads | Weight |') && t.includes('| least |') && t.includes('| most |'), `${s}: the weight by timeframe`);
+    assert.ok(t.includes('| Timeframe | What it reads | Weight (hypothesis) |') && t.includes('| least |') && t.includes('| most |'), `${s}: the weight by timeframe`);
     // The multi-timeframe form is the best practice, pointed to the reads that define it, not restated.
     for (const p of ['trend-vs-range', 'pullback-vs-reversal', 'bos-vs-choch', 'candle-reading', 'levels-and-reactions']) assert.ok(t.includes(`\`${p}\``), `${s}: ${p}`);
     const ex = text.split('## Examples')[1];

@@ -14,9 +14,10 @@ will do.
 - Step 3, armed entries (built, in review): the armed-entries pull request, described in "The pre-authorized plan" under
   step 3; the rest of step 3's section stays in the plan voice.
 - Step 4, the tape and the book at the level (built, in review): the at-level flow pull requests, one per server and one in
-  the harness (this branch: `get_level_flow` in the interface, the `Tape` line, arm C's flow condition); its section
-  below stays in the plan voice until it merges.
-- Step 5, skills and roles: the skills pull request (not started).
+  the harness (`get_level_flow` in the interface, the `Tape` line, arm C's flow condition); its section below stays in the
+  plan voice until it merges.
+- Step 5, skills and roles (built, in review): the skills pull request (this branch: the expert sequence, the `Tape` read,
+  the prepared plan, one owner per fact); its section below stays in the plan voice until it merges.
 
 ## The problem, measured
 

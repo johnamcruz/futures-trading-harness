@@ -29,21 +29,22 @@ OK → **a valid setup is the trade**. In a prop attempt nothing halves: a serio
   back inside, it is a sweep (`breakout-vs-fakeout`): liquidity for.
 - **Minor** → full size, never a reason not to compose: thin volume, the
   first level ahead, VWAP distance or "chasing" (no edge in the census),
-  no pullback yet, mixed reads.
+  no pullback yet, mixed reads. Armed on: chasing is `[chase]`.
+  Past `htf-to-ltf`'s late line: no setup.
 
 A missing read is no reason to pass.
 
 **Six independent categories**, one vote each, so for + against +
 neutral = 6: reads of one price move are one piece of evidence.
 
-| Category | Its reads |
-|---|---|
-| structure | 15m and higher BOS, CHoCH (`bos-vs-choch`), CISD; momentum, EMA, ADX, SuperTrend |
-| location | the level, POI or FVG it reacts at |
-| liquidity | a sweep taken, or liquidity as the target |
-| trigger | the setup candle's strength and close (`candle-reading`) |
-| participation | volume, absorption, flow values at a level (`flow-reading`): one participation vote, never decisive; thin is neutral |
-| context | VWAP side, value area, day type, session, the code's gamma line (`gex-regime`) |
+| Category | Its reads | Evidence |
+|---|---|---|
+| structure | 15m and higher BOS, CHoCH (`bos-vs-choch`), CISD; momentum, EMA, ADX, SuperTrend | unmeasured |
+| location | the level, POI or FVG it reacts at | OR, value, VWAP held; IB lost |
+| liquidity | a sweep taken, or liquidity as the target | a sweep alone: none |
+| trigger | the setup candle's strength and close (`candle-reading`) | patterns: weak |
+| participation | volume, absorption, flow values at a level (`flow-reading`): one participation vote, never decisive; thin is neutral | bars: none; tape: untested |
+| context | VWAP side, value area, day type, session, the code's gamma line (`gex-regime`) | gamma: range, not side |
 
 **Rules.**
 
