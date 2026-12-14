@@ -1400,13 +1400,21 @@ counted):
   - **Extension.** How far the push extended past its extreme at the
     placement, by the fill (`extensionTicks`). Reported, with no target.
 
-  The extreme is read by the fill, with entry accuracy's rule: a bar that
-  closed by the fill's time counts whole, and the bar holding the fill counts
-  only from its open to the fill price. A bar after the fill is never read. A
-  fill with no time has no extreme, so those measures are `-` for it. A
+  The extreme is read by the fill. A bar that closed before the fill's time
+  counts whole. The bar holding the fill counts only from its open to the fill
+  price. A fill stamped exactly on a bar boundary belongs to the bar that ends
+  there, because the replay's bar rule stamps a resting fill at its bar's close
+  and what that bar did after the trigger is unknown. That bar is read from its
+  open to the fill price too, never whole, and the fill is counted at bar
+  resolution: the server's `fillStamp` when the fill carries one, else a stamp
+  on the boundary. A bar after the fill is never read, and neither is
+  `filledPastInvalidation`'s extreme. The bars' length is the pass's own (the
+  1m read's, or the lane's timeframe on its fallback). A fill with no time has
+  no extreme, so those measures are `-` for it. A
   store written before these were recorded also shows `-`. The lines print
-  even when the run filled no entry, and never for a run with armed entries
-  off. Unreadable plans are reported only beside the run's own plans.
+  even when the run filled no entry, and never for a run whose every runner
+  config in its folder (`autotrader*.json`) has armed entries off. With no
+  runner config readable, they print when the run's window holds plans. Unreadable plans are reported only beside the run's own plans.
 
 The bars. Once every step of a replay has run, the driver fetches one-minute
 bars from the broker through the adapter (`scripts/lib/replay/accuracy-bars.js`):
