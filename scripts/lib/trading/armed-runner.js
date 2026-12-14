@@ -93,7 +93,7 @@ async function armedPass({ home, client, account, item, orders = [], positions =
     const w = working(s.auth.id);
     // Its order id learned from the working order (its tag) when the placement's reply never said it (a lost or errored
     // reply after the send, or a store from before 'placed'): a fill between passes is then still matched to it.
-    if (w && w.id !== undefined && w.id !== null && !(s.placed && s.placed.orderId !== null)) {
+    if (w && w.id !== undefined && w.id !== null && !(s.placed && (s.placed.orderId !== null || s.placed.shadow))) {
       AS.record(home, { kind: 'placed', id: s.auth.id, at: now.toISOString(), orderId: w.id, shadow: false });
       s.placed = { at: now.toISOString(), orderId: Number(w.id), shadow: false };
     }

@@ -324,3 +324,22 @@ test('armed runner: a placement whose reply was lost (the order went) learns its
   const f = await AR.armedPass({ home: d.home, client: { fillsSince: async () => [{ id: 1, contractId: 'MNQ', creationTimestamp: new Date(T0 + 3.5 * MIN).toISOString(), price: 21491, profitAndLoss: null, side: 0, size: 2, voided: false, orderId: 41 }] }, account: 7, item: { symbol: 'MNQ', contractId: 'MNQ', bars: bars(P) }, orders: [], positions: [], now: new Date(T0 + 4 * MIN), tick });
   assert.deepStrictEqual([f.action, f.closedBetweenPasses], ['filled', true]);
 });
+
+test('armed runner: a reply with no order id records an id-less placement; the order found working by its tag gives the id for good (stored), so its fill between passes is counted; a shadow placement never adopts one', async () => {
+  const d = day();
+  const P = [[21500, 21505], [21489, 21494]];
+  const client = { placeArmed: async (account, args) => { AS.use(d.home, d.auth.id, { at: new Date(T0).toISOString() }); d.orders.push({ id: 41, customTag: args.customTag, type: 4, side: 0 }); return { success: true }; }, cancelOrder: async () => {} };
+  await AR.armedPass({ home: d.home, client, account: 7, item: { symbol: 'MNQ', contractId: 'MNQ', bars: bars(P) }, orders: d.orders, positions: [], now: new Date(T0 + 2 * MIN), tick });
+  assert.strictEqual(AS.states(d.home).get(d.auth.id).placed.orderId, null);
+  await AR.armedPass({ home: d.home, client, account: 7, item: { symbol: 'MNQ', contractId: 'MNQ', bars: bars(P) }, orders: d.orders, positions: [], now: new Date(T0 + 3 * MIN), tick });
+  assert.strictEqual(AS.states(d.home).get(d.auth.id).placed.orderId, 41, 'read back from the store');
+  const f = await AR.armedPass({ home: d.home, client: { fillsSince: async () => [{ id: 1, contractId: 'MNQ', creationTimestamp: new Date(T0 + 3.5 * MIN).toISOString(), price: 21491, profitAndLoss: null, side: 0, size: 2, voided: false, orderId: 41 }] }, account: 7, item: { symbol: 'MNQ', contractId: 'MNQ', bars: bars(P) }, orders: [], positions: [], now: new Date(T0 + 4 * MIN), tick });
+  assert.strictEqual(f.action, 'filled');
+  // Shadow: an order carrying its tag is never adopted as its placement.
+  const sh = day();
+  const shClient = { placeArmed: async () => { AS.use(sh.home, sh.auth.id, { at: new Date(T0).toISOString() }); return { success: true, orderId: null, shadow: true, notSent: true }; }, cancelOrder: async () => {} };
+  const r = await AR.armedPass({ home: sh.home, client: shClient, account: 7, item: { symbol: 'MNQ', contractId: 'MNQ', bars: bars(P) }, orders: [], positions: [], now: new Date(T0 + 2 * MIN), tick, log: () => {} });
+  assert.strictEqual(r.action, 'shadow');
+  await AR.armedPass({ home: sh.home, client: shClient, account: 7, item: { symbol: 'MNQ', contractId: 'MNQ', bars: bars(P) }, orders: [{ id: 77, customTag: `${AR.TAG}${sh.auth.id}`, type: 4, side: 0 }], positions: [], now: new Date(T0 + 3 * MIN), tick });
+  assert.deepStrictEqual([AS.states(sh.home).get(sh.auth.id).placed.orderId, AS.states(sh.home).get(sh.auth.id).placed.shadow], [null, true]);
+});
