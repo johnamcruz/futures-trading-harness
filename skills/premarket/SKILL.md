@@ -55,11 +55,14 @@ description: Read-only game plan for the day, placing no orders. Use at the star
 ## Examples
 
 ```text
-HYPOTHESIS: trend up, 1h uptrend above settlement. LEVELS: PDL 21480 (prior low), settlement
-21610, PDH 21640. INVALID: an RTH close back below 21480.
-MNQ premarket 18:05 ET for the trading day 2026-10-08: daily range
-20900-21700, 1h uptrend, PDH 21640 / PDL 21480, settlement 21610. CPI 08:30
-tomorrow (blackout 08:25-08:40 ET). In play: composed longs with the 1h trend,
-10:00-15:00 ET; no shorts against the 1h trend (never counter); no longs into the PDH. Budget
-$40/trade, $160/day; stop after 2 losses.
+MNQ premarket 18:05 ET, Tuesday, no macro events: NQ closed 21650 inside last week's value
+(VAH 21720, VAL 21480), settlement 21655; the overnight rose to 21700 (= PDH) on volume well
+below its average; 5-session profile: high-volume node 21620, low-volume node 21530.
+HYPOTHESIS: rotation, inside last week's value, the overnight rise to PDH 21700 on thin volume.
+LEVELS: 21700-21710 short if the IB tags it and sellers absorb there (`flow-reading`);
+21610-21620 long at the volume node if buyers absorb there.
+INVALID: 21710 broken with buyers' initiative on volume above the first hour's: bullish
+exploration; then buyers absorbing at 21710 from above is the long.
+Neither level by 11:00 ET: observe, no trade. Until composite levels print, the prior
+VAH/VAL/POC, the overnight high/low and the prior RTH close stand in.
 ```

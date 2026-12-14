@@ -25,9 +25,11 @@ test('premarket: the three pre-open lines lead the note, short, and fit the prom
   ]) assert.ok(t.includes(pin), pin);
   // The example's three lines fit the prompt's premarket view (config/runner.json prompt.planChars).
   const ex = fs.readFileSync(path.join(ROOT, 'skills', 'premarket', 'SKILL.md'), 'utf8').split('## Examples')[1];
-  const three = flat(ex.slice(ex.indexOf('HYPOTHESIS:'), ex.indexOf('MNQ premarket')));
+  // The owner's chosen worked example (an order flow book, Ch. 4, "The Session Narrative"): its three lines.
+  const three = flat(ex.slice(ex.indexOf('HYPOTHESIS:'), ex.indexOf('\nNeither level')));
   assert.match(three, /^HYPOTHESIS: [^.]+\. LEVELS: [^.]+\. INVALID: [^.]+\.\s*$/);
   assert.ok(three.length <= require('../../scripts/lib/tunables').runner().prompt.planChars, `${three.length} chars`);
+  assert.ok(flat(ex).includes('Neither level by 11:00 ET: observe, no trade.'), 'between the levels: observe');
 });
 
 test('day-context: the hypothesis is provisional; the facts change it and the tradable levels, never the filter\'s order', () => {
