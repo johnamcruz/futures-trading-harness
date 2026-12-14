@@ -228,7 +228,8 @@ test('stopPlan, the same stop listed twice (the review\'s round-5 L4): one stop,
   const dup = stopPlan([{ id: 9, price: 21490, size: 1 }, { id: 9, price: 21490, size: 1 }], { ...o, size: 1 });
   assert.deepStrictEqual(dup, { loosest: 21490, move: [{ id: 9, from: 21490 }], over: false, held: [], covered: 1, unreadable: null });
   // An id read as a number once and a string once is one stop.
-  assert.deepStrictEqual(stopPlan([{ id: 9, price: 21490, size: 1 }, { id: '9', price: 21490, size: 1 }], { ...o, size: 1 }).move, [{ id: 9, from: 21490 }]);
+  // The whole plan: one stop of 1 (as two ids it would read over, the twin held: round-6 mutation-checked).
+  assert.deepStrictEqual(stopPlan([{ id: 9, price: 21490, size: 1 }, { id: '9', price: 21490, size: 1 }], { ...o, size: 1 }), { loosest: 21490, move: [{ id: 9, from: 21490 }], over: false, held: [], covered: 1, unreadable: null });
   // Two rows of one id that disagree: unreadable, nothing moves.
   for (const other of [{ price: 21495, size: 1 }, { price: 21490, size: 2 }, { price: 21490, size: 1, fixed: true }]) {
     const p = stopPlan([{ id: 9, price: 21490, size: 1 }, { id: 9, ...other }], { ...o, size: 1 });

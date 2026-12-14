@@ -1253,6 +1253,14 @@ test('the bracket invariant (the review\'s round-6 F3): an id read as a number i
   assert.ok(r.events.some(e => e.kind === 'stop_listed_twice'), JSON.stringify(r.events.map(e => e.kind)));
 });
 
+test('the bracket invariant (round 6, mutation-checked): rows with no id are never one order: two stops of 1 with no id on a position of 2 are its exact cover, never said as listed twice', async () => {
+  const noId = { contractId: 'MNQ', type: 4, side: 1, size: 1, stopPrice: 21490 };
+  const r = await trailSim({ tape: { 0: [21501, 21499, 21500], 3: [21501, 21499, 21500] }, posSize: 2, restore: true, ordersOver: o => [...o.filter(x => x.id !== 9), noId, { ...noId }], until: et(10, 8) });
+  assert.ok(!r.events.some(e => e.kind === 'stop_listed_twice'), JSON.stringify(r.events.map(e => e.kind)));
+  assert.ok(!r.logs.some(l => /listed more than once/.test(l)), r.logs.join('\n'));
+  assert.deepStrictEqual([r.placed, r.closedIds, r.cancelled], [undefined, [], []], r.logs.join('\n'));
+});
+
 test('trailing, a stop size that can\'t be read (round 5, mutation-checked): nothing looser than the trail\'s level is nothing to defer; a deferred bar keeps the count of refused moves', async () => {
   // Stops at 21515 (one of no size), the trail's level 21515: nothing to move, nothing deferred or alerted.
   const at = await trailSim({ tape: { 0: [21520, 21516, 21518], 3: [21520, 21516, 21518], 6: [21520, 21516, 21518], 9: [21520, 21516, 21518] }, stopAt: 21515, posSize: 1, ordersOver: o => [...o, { id: 11, contractId: 'MNQ', type: 4, side: 1, size: undefined, stopPrice: 21515 }], until: et(10, 14) });
