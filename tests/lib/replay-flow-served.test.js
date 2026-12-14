@@ -16,22 +16,24 @@ test('flow served: bars without a flow field (order flow off) are never judged; 
   assert.strictEqual(FS.flowProblem([]), null);
   assert.strictEqual(FS.flowProblem([bar(T, null), bar(T, { delta: null, complete: false })]), FS.MESSAGE);
   assert.strictEqual(FS.flowProblem([bar(T, null), bar(T, { delta: 3, complete: true })]), null);
-  assert.strictEqual(FS.MESSAGE, 'the broker serves no order flow: check the server build matches its data');
+  assert.strictEqual(FS.MESSAGE, 'the broker serves no flow on its bars: check the server build matches its data');
 });
 
 test('flow served: the day read is the window\'s first trading day with bars and flow (not a gap day, not a flow-less day)', () => {
   const run = { cfg: { closedDates: [] }, start: new Date('2022-03-01T00:00:00Z'), end: new Date('2022-03-19T00:00:00Z') };
   assert.strictEqual(FS.checkDay(run, {}).day, '2022-03-01');
   assert.strictEqual(FS.checkDay(run, { dataGaps: ['2022-03-01'], flowOnly: ['2022-03-02'] }).day, '2022-03-03');
-  // Its read span: the day's regular session, the clock at its end (never past the run's end).
+  // Its read span: the trading day (18:00 ET the evening before, a day on), the clock at its end; inside a shorter window.
   const d = FS.checkDay(run, {});
-  assert.deepStrictEqual(FS.readSpan(d, run), { from: '2022-03-01T14:30:00.000Z', to: '2022-03-01T21:00:00.000Z', clock: '2022-03-01T21:00:00.000Z' });
+  assert.deepStrictEqual(FS.readSpan(d, run), { from: '2022-03-01T00:00:00.000Z', to: '2022-03-01T23:00:00.000Z', clock: '2022-03-01T23:00:00.000Z' });
+  const short = { ...run, start: new Date('2022-03-01T14:31:00Z'), end: new Date('2022-03-01T14:40:00Z') };
+  assert.deepStrictEqual(FS.readSpan(FS.checkDay(short, {}), short), { from: '2022-03-01T14:31:00.000Z', to: '2022-03-01T14:40:00.000Z', clock: '2022-03-01T14:40:00.000Z' });
 });
 
 test('flow served for a run: a refused day throws "replay refused", naming the day; a served day or no day passes', async () => {
   const logs = [];
   await assert.rejects(FS.flowServedForRun({ read: async () => ({ day: '2022-03-01', bars: [bar(T, null), bar(T, null)] }), log: m => logs.push(m) }),
-    /^Error: replay refused: the broker serves no order flow: check the server build matches its data \(2022-03-01: 2 bars, none with order flow\)$/);
+    /^Error: replay refused: the broker serves no flow on its bars: check the server build matches its data \(2022-03-01: 2 bars, none with flow\)$/);
   assert.strictEqual(await FS.flowServedForRun({ read: async () => ({ day: '2022-03-01', bars: [bar(T, { complete: true })] }) }), '2022-03-01');
   assert.strictEqual(await FS.flowServedForRun({ read: async () => ({ day: '2022-03-01', bars: [bar(T)] }) }), '2022-03-01');
   assert.strictEqual(await FS.flowServedForRun({ read: async () => null, log: m => logs.push(m) }), null);

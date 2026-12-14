@@ -1,20 +1,21 @@
 'use strict';
 
 /**
- * Whether a replay's broker serves order flow (the owner, 2026-12-13: an old server build against a rebuilt store
+ * Whether a replay's broker serves flow (the owner, 2026-12-13: an old server build against a rebuilt store
  * serves every bar's flow null, and a run would read it as "no flow" in silence). At a fresh start the driver
  * (replay/driver.js) reads the bars of one trading day inside the run's window, on a server started as the driver starts
  * it but on a scratch state folder (as data-gaps.js scratchServerConfig), and refuses the run when its bars carry a
- * `flow` field (the server serves order flow: its default for get_bars, set by the broker's own settings) and every one
+ * `flow` field (the server serves flow: its default for get_bars, set by the broker's own settings) and every one
  * is null or incomplete (`complete: false`). Interface fields only (docs/BROKER-MCP-INTERFACE.md get_bars `flow`,
- * get_server_config `dataGaps`). Bars with no `flow` field (order flow off) are never judged. The day is the window's
+ * get_server_config `dataGaps`). Bars with no `flow` field (flow off) are never judged. The day is the window's
  * first trading day with bars and flow: a day the server lists without bars, or with bars but no flow, is never read.
  *
  *   MESSAGE                                the refusal's words
- *   flowProblem(bars)                      MESSAGE, or null (served, or order flow off, or no bars) (pure)
+ *   flowProblem(bars)                      MESSAGE, or null (served, or flow off, or no bars) (pure)
  *   checkDay(run, { dataGaps, flowOnly })  the trading day read ({ day, start }), or null (pure)
- *   readSpan(d, run)                       { from, to, clock } ISO: 14:30-21:00Z of the day (inside the regular session
- *                                          in EST, most of it in EDT), the clock at its end, never past the run's end (pure)
+ *   readSpan(d, run)                       { from, to, clock } ISO: the trading day (its start to a day on), inside the
+ *                                          run's window (a window shorter than the day: its part of it); the clock at its
+ *                                          end (pure)
  *   readFlowDay(run, root, env)            { day, bars } from a scratch server, or null (no such day)
  *   flowServedForRun({ read, log })        the day read, or null; throws "replay refused: MESSAGE (...)"
  */
@@ -22,10 +23,11 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { tradingDays, HOUR } = require('./schedule');
+const { tradingDays } = require('./schedule');
 const { MINUTE } = require('../backtest/data'); // ms in a minute
+const { DAY } = require('../learning/splits'); // and in a day
 
-const MESSAGE = 'the broker serves no order flow: check the server build matches its data';
+const MESSAGE = 'the broker serves no flow on its bars: check the server build matches its data';
 const isObj = x => Boolean(x) && typeof x === 'object' && !Array.isArray(x);
 
 function flowProblem(bars) {
@@ -40,11 +42,10 @@ function checkDay(run, { dataGaps = [], flowOnly = [] } = {}) {
 }
 
 function readSpan(d, run) {
-  // 14:30Z-21:00Z of the day: the regular session in EST, an hour later in EDT: inside its bars either way.
-  const day = Date.parse(`${d.day}T00:00:00Z`);
-  const from = day + 14 * HOUR + 30 * MINUTE;
-  const to = day + 21 * HOUR;
-  return { from: new Date(from).toISOString(), to: new Date(to).toISOString(), clock: new Date(Math.min(to, run.end.getTime())).toISOString() };
+  // From the trading day's start (the evening before) to a day on, inside the window.
+  const from = Math.max(d.start.getTime(), run.start.getTime());
+  const to = Math.min(d.start.getTime() + DAY, run.end.getTime());
+  return { from: new Date(from).toISOString(), to: new Date(to).toISOString(), clock: new Date(to).toISOString() };
 }
 
 async function readFlowDay(run, root, env) {
@@ -66,7 +67,11 @@ async function readFlowDay(run, root, env) {
       const span = readSpan(d, run);
       at(span.clock);
       const c = await a.activeContract(run.cfg.symbols[0]);
-      return { day: d.day, bars: await a.history(c.id, { from: span.from, to: span.to, timeframe: run.cfg.timeframe || 1 }) };
+      // The closed bars up to the span's end, as the runner reads them each cycle (adapter closedBars), from its start.
+      const minutes = run.cfg.timeframe || 1;
+      const limit = Math.max(1, Math.ceil((Date.parse(span.to) - Date.parse(span.from)) / (minutes * MINUTE)));
+      const bars = await a.closedBars(c.id, { minutes, limit, now: new Date(span.to) });
+      return { day: d.day, bars: (Array.isArray(bars) ? bars : []).filter(b => Date.parse(b && b.t) >= Date.parse(span.from)) };
     });
   } finally {
     fs.rmSync(scratch, { recursive: true, force: true });
@@ -75,9 +80,9 @@ async function readFlowDay(run, root, env) {
 
 async function flowServedForRun({ read, log = () => {} }) {
   const got = await read();
-  if (!got || !got.day) { log('order flow not checked: no trading day with bars and flow in the window'); return null; }
+  if (!got || !got.day) { log('flow not checked: no trading day with bars and flow in the window'); return null; }
   const problem = flowProblem(got.bars);
-  if (problem) throw new Error(`replay refused: ${problem} (${got.day}: ${(got.bars || []).length} bars, none with order flow)`);
+  if (problem) throw new Error(`replay refused: ${problem} (${got.day}: ${(got.bars || []).length} bars, none with flow)`);
   return got.day;
 }
 
