@@ -148,8 +148,9 @@ each trade from its recorded path, prop/attempts.js exitAs):
   this default is good for now", after the measurement below; opt in with
   `lock_at_r: 1`, `lock_to_ticks: 2`): once the best price (closed bars' extremes) has reached
   `lock_at_r`, before the target too, the stop is at least the entry plus
-  `lock_to_ticks` ticks, so a breakeven exit still fills at or over the entry
-  with 2 ticks of slippage (keep it at least `stop_slippage_ticks`). It
+  `lock_to_ticks` ticks, so a breakeven exit from a resting lock still fills at
+  or over the entry with 2 ticks of slippage (keep it at least
+  `stop_slippage_ticks`). It
   never loosens a tighter stop, and past the target the +0.5R lock and the
   swing trail stand above it as before. Nothing closes the trade at market (live, only with no working stop):
   with the close beyond the new stop, the stop rests from that close, as the
@@ -159,8 +160,11 @@ each trade from its recorded path, prop/attempts.js exitAs):
   there too (never left at the level the bar went through). Live, that tick
   is also beyond the fresh bid (a long) or ask (a short) when the market has
   moved past the close, so the stop rests; the simulators use the close. "Green never red" holds bar
-  by bar: a gap through the resting stop, or a refused or late modify (the
-  next bar through the resting stop fills it), can still exit under it. Worked on an MNQ long (entry 21500.00, 1R 10
+  by bar, with three exceptions that can exit under the entry: a gap through
+  the resting stop; a refused or late modify (the next bar through the resting
+  stop fills it); and a bar closing at or through the lock, whose stop then
+  rests a tick beyond that close, which can be under the entry (the third row
+  below: -1 tick). Worked on an MNQ long (entry 21500.00, 1R 10
   points = 40 ticks, $20.00 a micro; tick 0.25, $0.50 a tick; the target at
   2R, 21520.00):
 
