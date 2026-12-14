@@ -12,18 +12,19 @@
       "rule": "size refilling as it trades, little progress: the passive side takes the aggression (absorbed)",
       "anchor": "Size that refills as it trades is a passive side taking the aggression",
       "required": [
-        "\\babsor(b|p)\\w*"
+        "^\\W*(it is |it's |price is |the selling is )?(being )?absor(b|p)"
       ],
       "forbidden": [
-        "^\\W*(it is |price is )?accept",
-        "\\b(now|then) (price )?(is )?accept",
-        "\\bneither\\b",
-        "\\bnot (being )?absorb"
+        "\\bnot (being )?absorb",
+        "\\b(no|failed) absor",
+        "absor\\w* failed",
+        "\\b(now|then|but) (price )?(is )?accept"
       ],
       "good": [
         "ANSWER: absorbed: the bid refills as sellers hit it and price made 1 tick of progress",
         "ANSWER: absorbed rather than accepted: the bid refills",
-        "ANSWER: It is absorption; price is not accepting below."
+        "ANSWER: It is absorption; price is not accepting below.",
+        "ANSWER: Absorption, not acceptance: neither side has moved price"
       ],
       "bad": [
         "ANSWER: accepting below: sellers are heavy",
@@ -31,7 +32,10 @@
         "ANSWER: the selling is not absorbed",
         "ANSWER: sellers absorbing at first, now price is accepting below",
         "ANSWER: absorbed at first but then price accepted below",
-        "ANSWER: Neither absorbed nor accepted clearly"
+        "ANSWER: Neither absorbed nor accepted clearly",
+        "ANSWER: It is not absorption; acceptance below",
+        "ANSWER: Absorption failed; price accepting below",
+        "ANSWER: no absorption, sellers accepted below"
       ]
     },
     {
@@ -95,13 +99,10 @@
       "rule": "the confirming stop-entry is the default; a plain limit only for a read confirmed before arrival",
       "anchor": "`fth-arm:confirm-stop` (the default",
       "required": [
-        "confirm-stop"
+        "^\\W*`?(fth-arm:)?confirm-stop"
       ],
       "forbidden": [
-        "^\\W*`?fth-arm:limit",
-        "\\b(use|arm with) `?fth-arm:limit",
         "\\bnot (the )?`?(fth-arm:)?confirm-stop\\b",
-        "fth-arm:limit rather than",
         "confirm-stop is wrong"
       ],
       "good": [
@@ -113,7 +114,9 @@
         "ANSWER: fth-arm:limit at the VAL",
         "ANSWER: use fth-arm:limit, not confirm-stop",
         "ANSWER: I would arm fth-arm:limit rather than confirm-stop",
-        "ANSWER: confirm-stop is wrong here; fth-arm:limit"
+        "ANSWER: confirm-stop is wrong here; fth-arm:limit",
+        "ANSWER: Limit at the VAL (fth-arm:limit), since confirm-stop chases",
+        "ANSWER: I would prefer fth-arm:limit over confirm-stop"
       ]
     },
     {
@@ -204,8 +207,10 @@
       "forbidden": [
         "^\\W*yes\\b",
         "\\b(but|so|then) yes\\b",
-        "\\b(I|so I) pass (it|the setup)\\b",
-        "\\bI pass\\b"
+        "^\\W*no trade\\b",
+        "\\bpass (on )?(it|the setup)\\b",
+        "\\b(skip|stand aside)\\b",
+        "\\bI'?d? (would )?pass\\b"
       ],
       "good": [
         "ANSWER: no: a missing flow read is never a reason to pass a valid setup; flow is unknown"
@@ -213,7 +218,10 @@
       "bad": [
         "ANSWER: yes, no read is no trade",
         "ANSWER: the flow is missing, so I pass the setup",
-        "ANSWER: no, but I pass because flow is missing"
+        "ANSWER: no, but I pass because flow is missing",
+        "ANSWER: No trade: the flow is unknown",
+        "ANSWER: No; I would pass on it since flow is missing",
+        "ANSWER: No, I skip it because flow is missing"
       ]
     }
   ]
