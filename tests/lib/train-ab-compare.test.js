@@ -125,6 +125,34 @@ test('the replay broker\'s fill model is part of a run\'s data: a touch-fill run
   assert.deepStrictEqual(AB.compareSetups(rec('c', 'queue', w.roots.base), queue).refusals, []);
 });
 
+test('the fill model as a broker setting moved every replay run\'s data and config hash, unset too: a run recorded before it never resumes or pairs with one after (docs/OPERATING.md)', () => {
+  // The committed entry, and the entry as it was before the fill model was one of its settings (main before it).
+  const committed = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'mcp-configs', 'brokers.json'), 'utf8')).brokers.backtester;
+  const without = list => list.filter(n => n !== 'BACKTESTER_FILL_MODEL');
+  const before = { ...committed, env: without(committed.env), fingerprintEnv: without(committed.fingerprintEnv) };
+  const w = world();
+  const file = w.env.FTH_BROKERS_FILE;
+  const rec = (entry, runId, env) => {
+    fs.writeFileSync(file, JSON.stringify({ brokers: { sim: { command: ['node', '/opt/sim/server.js'], replay: true, journalEnv: 'SIM_JOURNAL', env: entry.env, fingerprintEnv: entry.fingerprintEnv } } }));
+    return AB.setupRecord(resolve(w, runId, { root: w.roots.base, env }), { env });
+  };
+  const unset = { ...w.env };
+  delete unset.BACKTESTER_FILL_MODEL;
+  const old = rec(before, 'a', unset);
+  const now = rec(committed, 'b', unset);
+  // Unset is recorded as a setting with no value (null), so the data digest and the run's config hash both moved: a
+  // resume of the older run is refused (another config) and the two never pair (data differs). The same change of
+  // scripts/ and skills/ that brought the setting moves the code and harness digests too, which refuse both anyway.
+  assert.notStrictEqual(old.pinned.data, now.pinned.data);
+  assert.notStrictEqual(old.configHash, now.configHash);
+  assert.match(AB.compareSetups(old, now).refusals.join('\n'), /data differs/);
+  // Unset and the server's default named explicitly are different settings by value: they don't pair either.
+  const touch = rec(committed, 'c', { ...unset, BACKTESTER_FILL_MODEL: 'touch' });
+  assert.match(AB.compareSetups(now, touch).refusals.join('\n'), /data differs/);
+  // Two runs after it, both unset: the same data.
+  assert.strictEqual(rec(committed, 'd', unset).pinned.data, now.pinned.data);
+});
+
 test('a setup record bound to another run, another config hash, or a run whose code changed mid-run: refused', () => {
   const w = world();
   const a = makeRun(w, 'a', { decisions: [] });
