@@ -6,7 +6,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert');
-const { canRest, restAfter, exitStop } = require('../../scripts/lib/trading/trail');
+const { canRest, restAfter, exitStop, stopPlan, quotePrice } = require('../../scripts/lib/trading/trail');
 
 test('canRest, long (a sell stop below the market): beyond the market rests; at or through it does not', () => {
   assert.strictEqual(canRest(21520, 21524, 1, 0.25), true, 'four points above the stop');
@@ -103,4 +103,44 @@ test('exitStop: one tick beyond the price on the losing side, snapped on the saf
   assert.strictEqual(exitStop(NaN, 1, 0.25), null);
   assert.strictEqual(exitStop(21500, 0, 0.25), null);
   assert.strictEqual(exitStop(21500, 1, 0), null);
+});
+
+test('stopPlan: every protective stop looser than the target moves to it; the loosest is the resting floor', () => {
+  // Position 2 long, two stops of 1 at 21490 (the review's case): both move to 21518.75.
+  const two = stopPlan([{ id: 9, price: 21490, size: 1 }, { id: 11, price: 21490, size: 1 }], { target: 21518.75, size: 2, sign: 1, tickSize: 0.25 });
+  assert.deepStrictEqual(two, { loosest: 21490, move: [{ id: 9, from: 21490 }, { id: 11, from: 21490 }], cuts: [], idle: [], over: false });
+  // One already at the target (a modify that landed last bar): only the laggard moves; the floor is the laggard's.
+  const lag = stopPlan([{ id: 9, price: 21518.75, size: 1 }, { id: 11, price: 21490, size: 1 }], { target: 21518.75, size: 2, sign: 1, tickSize: 0.25 });
+  assert.deepStrictEqual([lag.loosest, lag.move], [21490, [{ id: 11, from: 21490 }]]);
+  // A short: the loosest is the highest; a stop tighter than the target is never moved back.
+  const s = stopPlan([{ id: 1, price: 14990, size: 1 }, { id: 2, price: 14970, size: 1 }], { target: 14980, size: 2, sign: -1, tickSize: 0.25 });
+  assert.deepStrictEqual([s.loosest, s.move], [14990, [{ id: 1, from: 14990 }]]);
+  // Less than a tick apart: nothing to move.
+  assert.deepStrictEqual(stopPlan([{ id: 9, price: 21500, size: 1 }], { target: 21500.1, size: 1, sign: 1, tickSize: 0.25 }).move, []);
+  // No stops: no floor, nothing to move.
+  assert.deepStrictEqual(stopPlan([], { target: 21500, size: 1, sign: 1, tickSize: 0.25 }), { loosest: null, move: [], cuts: [], idle: [], over: false });
+});
+
+test('stopPlan, anti-flip: stops over the position in total are cut in list order to what is left of it; a stop with nothing left is idle (never cancelled here)', () => {
+  // Position 2: stops of 1 and 2 (3 in total): the first keeps 1, the second is cut to 1.
+  const a = stopPlan([{ id: 9, price: 21490, size: 1 }, { id: 11, price: 21490, size: 2 }], { target: 21500, size: 2, sign: 1, tickSize: 0.25 });
+  assert.deepStrictEqual([a.over, a.cuts, a.idle], [true, [{ id: 11, from: 2, to: 1 }], []]);
+  // Position 2: stops of 2 and 1: the first keeps 2, the second has nothing left (idle, left to the bracket invariant).
+  const b = stopPlan([{ id: 9, price: 21490, size: 2 }, { id: 11, price: 21490, size: 1 }], { target: 21500, size: 2, sign: 1, tickSize: 0.25 });
+  assert.deepStrictEqual([b.over, b.cuts, b.idle], [true, [], [11]]);
+  // One stop of 2 on a position of 1: cut to 1 (the single-stop rule as before).
+  assert.deepStrictEqual(stopPlan([{ id: 9, price: 21490, size: 2 }], { target: 21500, size: 1, sign: 1, tickSize: 0.25 }).cuts, [{ id: 9, from: 2, to: 1 }]);
+  // Exactly covered, or under: nothing cut.
+  assert.strictEqual(stopPlan([{ id: 9, price: 21490, size: 1 }, { id: 11, price: 21490, size: 1 }], { target: 21500, size: 2, sign: 1, tickSize: 0.25 }).over, false);
+  assert.strictEqual(stopPlan([{ id: 9, price: 21490, size: 1 }], { target: 21500, size: 3, sign: 1, tickSize: 0.25 }).over, false);
+});
+
+test('quotePrice: the protective side of a fresh quote (a long\'s bid, a short\'s ask), else its last; null when none is a price', () => {
+  assert.strictEqual(quotePrice({ bid: 21510.25, ask: 21510.5, last: 21510.5 }, 1), 21510.25);
+  assert.strictEqual(quotePrice({ bid: 21510.25, ask: 21510.5, last: 21510.25 }, -1), 21510.5);
+  assert.strictEqual(quotePrice({ bid: null, ask: null, last: 21510 }, 1), 21510);
+  assert.strictEqual(quotePrice({ bid: 0, ask: NaN, last: 21510 }, -1), 21510);
+  assert.strictEqual(quotePrice({ bid: null, ask: null, last: null }, 1), null);
+  assert.strictEqual(quotePrice(null, 1), null);
+  assert.strictEqual(quotePrice({ bid: 21510 }, 0), null);
 });

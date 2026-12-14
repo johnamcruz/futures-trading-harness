@@ -91,4 +91,47 @@ function exitStop(price, sign, tickSize) {
   return snapStop(price - sign * tickSize, sign, tickSize);
 }
 
-module.exports = { trailStep, snapStop, canRest, restAfter, exitStop };
+/**
+ * The protective stops' plan for one move to `target` (the live runner's; algoTraderAI's per-tranche brackets: every
+ * stop is a live broker stop and each is modified, never a market order). `stops`: [{ id, price, size }], in the order
+ * the account lists them. Returns:
+ *   loosest  the loosest stop's price (the resting floor the trail reads), null with none
+ *   move     every stop looser than `target` by a tick or more, [{ id, from }]
+ *   over     the stops' sizes exceed the position's `size` in total (they could reverse it when they fire)
+ *   cuts     anti-flip, when over: each stop cut, in list order, to what the stops before it leave of the position
+ *            [{ id, from, to }] (modify_order on its size, never a new order)
+ *   idle     the ids with nothing left of the position (never cancelled here: the bracket invariant trims them)
+ */
+function stopPlan(stops, { target, size, sign, tickSize }) {
+  const list = (stops || []).filter(o => o && Number.isFinite(o.price));
+  const loosest = list.length ? list.reduce((m, o) => (sign * (o.price - m) < 0 ? o.price : m), list[0].price) : null;
+  const move = Number.isFinite(target) ? list.filter(o => sign * (target - o.price) >= tickSize - 1e-9).map(o => ({ id: o.id, from: o.price })) : [];
+  const total = list.reduce((n, o) => n + (Number(o.size) || 0), 0);
+  const over = Number.isFinite(size) && total > size;
+  const cuts = [];
+  const idle = [];
+  if (over) {
+    let left = size;
+    for (const o of list) {
+      const share = Math.max(0, Math.min(Number(o.size) || 0, left));
+      left -= share;
+      if (share === 0) idle.push(o.id);
+      else if (share < Number(o.size)) cuts.push({ id: o.id, from: Number(o.size), to: share });
+    }
+  }
+  return { loosest, move, cuts, idle, over };
+}
+
+/**
+ * The price a protective stop is set against at send time, from a fresh quote ({ bid, ask, last }): a long's bid (its
+ * sell stop rests under it), a short's ask, else the last trade; null when none is a price (the caller falls back to
+ * the last close).
+ */
+function quotePrice(quote, sign) {
+  if (!quote || typeof quote !== 'object' || (sign !== 1 && sign !== -1)) return null;
+  const ok = x => typeof x === 'number' && Number.isFinite(x) && x > 0;
+  const side = sign > 0 ? quote.bid : quote.ask;
+  return ok(side) ? side : ok(quote.last) ? quote.last : null;
+}
+
+module.exports = { trailStep, snapStop, canRest, restAfter, exitStop, stopPlan, quotePrice };

@@ -72,7 +72,7 @@ const { writeReviews, tickValueFor } = require('./trading/runner-reviews');
 // belongs to the symbol polled (MNQ bars manage an NQ trade too).
 const famOf = contractId => familyRoot(contractRoot(contractId));
 const etTime = iso => { const p = zonedParts(new Date(iso), 'America/New_York'); return `${String(p.hour).padStart(2, '0')}:${String(p.minute).padStart(2, '0')} ET`; };
-const { trailStep, canRest, restAfter, exitStop } = require('./trading/trail');
+const { trailStep, canRest, restAfter, exitStop, stopPlan, quotePrice } = require('./trading/trail');
 const { afterTargetStep, liveTarget, swingAtBar, extremeStep, swingClassOf } = require('./trading/exit-trail');
 const PH = require('./trading/prev-high-exit'); // P1: the exit option prev_high_or_trail
 const EQUAL_ATR = require('./tunables').analysis().marketState.equalAtr; // the protected-status tie (config/analysis.json)
@@ -678,7 +678,15 @@ function createRunner(deps) {
    *     and when a bar went through a level the resting stop wasn't at yet,
    *     the stop moves to the nearest level that can rest (one tick beyond the
    *     last close) and the next bar steps again (never a market order; only
-   *     with no working stop at all is the trade closed).
+   *     with no working stop at all is the trade closed);
+   *   - every protective stop on the position is modified to the same level
+   *     (several stops: each its own modify), their sizes clamped so they never
+   *     exceed the position in total (anti-flip); a refused one keeps its level
+   *     and is retried on the next bar, the refusals counted in the state
+   *     (`refusals`: a loud warning from the 2nd, in the cycle's record);
+   *   - the level one tick beyond the market is set against a fresh quote at
+   *     send time (a long's bid, a short's ask, else the last), the last close
+   *     only when the quote fails.
    * State lives in state.trails[contractId], keyed by the position.
    */
   async function trailPosition(item, { positions, orders }) {
@@ -788,9 +796,13 @@ function createRunner(deps) {
     if (!bars.length) return;
     // With no working stop nothing rests: the planned stop is a level the
     // price must not go through either.
-    const resting = stopOrder ? Number(stopOrder.stopPrice) : protective.length ? t.stop : null;
-    // The resting stop the broker confirms, for the hook's tighten-only check on a model's modify_order ([modify-stop]).
-    if (stopOrder) keepStop(cid, sign, stopOrder.id, resting);
+    // Several protective stops (a bracket's and another, or one per part of the position): each is a live broker stop and
+    // each is modified (algoTraderAI's per-tranche brackets); the loosest is the resting floor the trail reads.
+    const stops = protective.map(o => ({ id: o.id, price: Number(o.stopPrice), size: Number(o.size) }));
+    const floor = stopPlan(stops, { sign, tickSize: tick }).loosest;
+    const resting = protective.length ? (floor !== null ? floor : t.stop) : null;
+    // The resting stops the broker confirms, for the hook's tighten-only check on a model's modify_order ([modify-stop]).
+    for (const o of stops) if (Number.isFinite(o.price)) keepStop(cid, sign, o.id, o.price);
     let peakR = t.peakR;
     let troughR = t.troughR || 0;
     let barsHeld = t.barsHeld || 0;
@@ -894,105 +906,150 @@ function createRunner(deps) {
     const { through: _wasThrough, ...tNow } = t;
     save({ ...tNow, peakR, troughR, barsHeld, lastBarT, armed, fellBackSaid: Boolean(t.fellBackSaid || fellBack), ...ext, swingClass, lastClose, ...(prevHigh ? { prevHigh } : {}) });
     const lastPx = Number(bars[bars.length - 1].c);
-    // An exit: the tightest stop that can rest, one tick beyond the last close (or the trail's own level when that is
+    const base = resting !== null ? resting : t.stop;
+    // The price the stop is set against: a fresh quote at send time (a long's bid, a short's ask, else the last trade:
+    // trail.js quotePrice) whenever a stop is to move, so the nearest level is one that rests now, not one the market
+    // passed since the bar closed (a modify the broker would refuse every bar); the last close when the quote fails.
+    let px = lastPx;
+    let quoted = false;
+    const wantsMove = Boolean(exitWhy) || (typeof target === 'number' && Number.isFinite(target) && sign * (target - base) >= tick - 1e-9);
+    if (protective.length && wantsMove && typeof client.quote === 'function') {
+      try {
+        const q = quotePrice(await client.quote(cid), sign);
+        if (q !== null) { px = q; quoted = true; }
+      } catch (err) {
+        log(`${item.symbol}: trail: no quote (${err.message}); the stop is set against the last close ${lastPx}`, 'error');
+      }
+    }
+    const pxSaid = quoted ? `${sign > 0 ? 'bid' : 'ask'} ${px}` : `last ${px}`;
+    // An exit: the tightest stop that can rest, one tick beyond the market (or the trail's own level when that is
     // tighter and can rest).
     if (exitWhy) {
-      const at = exitStop(lastPx, sign, tick);
-      if (at !== null) target = canRest(target, lastPx, sign, tick) && sign * (target - at) > 0 ? target : at;
+      const at = exitStop(px, sign, tick);
+      if (at !== null) target = canRest(target, px, sign, tick) && sign * (target - at) > 0 ? target : at;
     }
     // The trail's level a bar already went through, or the market is at or through (the stop wasn't resting there yet):
-    // the nearest level that can rest instead, one tick beyond the last close (trail.js restAfter, the simulators' rule),
+    // the nearest level that can rest instead, one tick beyond the market (trail.js restAfter, the simulators' rule),
     // never the stop left far away and never a market order. Nothing tighter than the resting stop: it stays.
-    const base = resting !== null ? resting : t.stop;
     const thru = through && !exitWhy;
-    if (typeof target === 'number' && Number.isFinite(target) && sign * (target - base) >= tick - 1e-9 && (thru || !canRest(target, lastPx, sign, tick))) {
-      const near = restAfter(base, target, lastPx, sign, tick, true);
+    if (typeof target === 'number' && Number.isFinite(target) && sign * (target - base) >= tick - 1e-9 && (thru || !canRest(target, px, sign, tick))) {
+      const near = restAfter(base, target, px, sign, tick, true);
       const said = thru ? 'a bar went through the new stop' : 'the market is at or through the new stop';
       if (sign * (near - base) < tick - 1e-9) {
-        log(`${item.symbol}: trail: ${said} ${target} (last ${lastPx}) and nothing tighter than ${base} can rest; the stop stays (never a market order)`);
-        emit('stop_move_deferred', { symbol: item.symbol, contractId: cid, setup: t.setup, resting, target, price: lastPx, peakR });
+        log(`${item.symbol}: trail: ${said} ${target} (${pxSaid}) and nothing tighter than ${base} can rest; the stop stays (never a market order)`);
+        emit('stop_move_deferred', { symbol: item.symbol, contractId: cid, setup: t.setup, resting, target, price: px, peakR });
       } else {
-        log(`${item.symbol}: trail: ${said} ${target} (last ${lastPx}); the stop to ${near}, one tick beyond the market (never a market order)`);
-        // Kept until a modify lands: a refused one is retried on the next bar at that bar's nearest level.
+        log(`${item.symbol}: trail: ${said} ${target} (${pxSaid}); the stop to ${near}, one tick beyond the market (never a market order)`);
+        // Kept until every modify lands: a refused one is retried on the next bar at that bar's nearest level.
         if (thru) save({ ...trails[item.contractId], through: true });
       }
       target = near;
     }
-    if (!stopOrder) {
+    if (!protective.length) {
       if (sign * (target - t.stop) < tick - 1e-9) return;
-      log(`${item.symbol}: ${exitWhy ? `${exitWhy}: ` : ''}trail wants the stop at ${target} but there is no single working stop order to move`, 'error');
+      log(`${item.symbol}: ${exitWhy ? `${exitWhy}: ` : ''}trail wants the stop at ${target} but there is no working stop order to move`, 'error');
       return;
     }
-    if (sign * (target - resting) < tick - 1e-9) return;
+    // Every protective stop looser than the target moves to it (trail.js stopPlan), each by its own modify.
+    const plan = stopPlan(stops, { target, size: Number(p.size), sign, tickSize: tick });
+    // A target that is not a price moves nothing here; the not-a-price guard below says so (it never reads as nothing to do).
+    const moving = Number.isFinite(target) ? plan.move : stops.map(o => ({ id: o.id, from: o.price }));
+    if (!moving.length) return;
     if (exitWhy) log(`${item.symbol}: ${exitWhy}; the stop to ${target}, one tick beyond the market (never a market order)`);
-    if (Number(stopOrder.size) > Number(p.size)) {
-      log(`${item.symbol}: trail: stop ${stopOrder.id} (size ${stopOrder.size}) is bigger than the position (${p.size}); not moving it toward the market`, 'error');
-      // Anti-flip: a stop bigger than the position would reverse it when it fires. Cut to the position's size (the
-      // bracket order itself, with modify_order: never a new order); the move waits for the next bar's read.
-      if (typeof client.resizeStop === 'function' && Number(p.size) > 0) {
+    if (plan.over) {
+      // Anti-flip: stops bigger than the position in total would reverse it when they fire. Each is cut to what the stops
+      // before it leave of the position (the order itself, with modify_order: never a new order); one with nothing left
+      // is the bracket invariant's to trim; the move waits for the next bar's read.
+      log(`${item.symbol}: trail: ${stops.length === 1 ? `stop ${stops[0].id} (size ${stops[0].size}) is bigger than the position` : `stops for ${stops.reduce((n, o) => n + (o.size || 0), 0)} are more than the position`} (${p.size}); not moving ${stops.length === 1 ? 'it' : 'them'} toward the market`, 'error');
+      for (const c of plan.cuts) {
+        if (typeof client.resizeStop !== 'function' || !(Number(p.size) > 0)) break;
         try {
-          await client.resizeStop(cfg.account, stopOrder.id, Number(p.size), `[protect] stop cut to the position's size ${p.size}`);
-          log(`${item.symbol}: trail: stop ${stopOrder.id} cut from ${stopOrder.size} to the position's size ${p.size}`);
-          emit('stop_resized', { symbol: item.symbol, contractId: cid, orderId: stopOrder.id, from: Number(stopOrder.size), to: Number(p.size) });
+          await client.resizeStop(cfg.account, c.id, c.to, `[protect] stop cut to the position's size ${c.to === Number(p.size) ? p.size : `(${c.to} of ${p.size})`}`);
+          log(`${item.symbol}: trail: stop ${c.id} cut from ${c.from} to ${c.to === Number(p.size) ? `the position's size ${p.size}` : `${c.to} (the rest of the position's ${p.size})`}`);
+          emit('stop_resized', { symbol: item.symbol, contractId: cid, orderId: c.id, from: c.from, to: c.to });
         } catch (err) {
-          log(`${item.symbol}: trail: could not cut stop ${stopOrder.id} to ${p.size} (${err.message}); the next bar retries`, 'error');
+          log(`${item.symbol}: trail: could not cut stop ${c.id} to ${c.to} (${err.message}); the next bar retries`, 'error');
         }
       }
+      if (plan.idle.length) log(`${item.symbol}: trail: stop${plan.idle.length > 1 ? 's' : ''} ${plan.idle.join(', ')}: nothing of the position left to cover; left to the bracket invariant (never cancelled here)`, 'error');
       return;
     }
-    // Never a stop that isn't a price (a broken exit plan gives NaN): the broker's stop stays where it is.
+    // Never a stop that isn't a price (a broken exit plan gives NaN): the broker's stops stay where they are.
     if (!(typeof target === 'number' && Number.isFinite(target) && target > 0)) {
-      log(`${item.symbol}: trail: the new stop for ${t.setup} is not a price (${target}); not sent, stop ${stopOrder.id} stays at ${resting}`, 'error');
+      log(`${item.symbol}: trail: the new stop for ${t.setup} is not a price (${target}); not sent, stop ${moving.map(m => m.id).join(', ')} stays at ${resting}`, 'error');
       emit('stop_not_moved', { symbol: item.symbol, contractId: cid, setup: t.setup, resting, target: String(target) });
       return;
     }
     // A fail-safe: never a stop at or through the market (it would fill at once, a market order in effect).
-    if (!canRest(target, lastPx, sign, tick)) {
-      log(`${item.symbol}: trail: the stop ${target} can't rest with the market at ${lastPx}; the stop stays at ${resting} and the move is retried on the next bar (never a market order)`, 'error');
-      emit('stop_move_deferred', { symbol: item.symbol, contractId: cid, setup: t.setup, resting, target, price: lastPx, peakR });
+    if (!canRest(target, px, sign, tick)) {
+      log(`${item.symbol}: trail: the stop ${target} can't rest with the market at ${px}; the stop stays at ${resting} and the move is retried on the next bar (never a market order)`, 'error');
+      emit('stop_move_deferred', { symbol: item.symbol, contractId: cid, setup: t.setup, resting, target, price: px, peakR });
       return;
     }
-    try {
-      await client.modifyStop(cfg.account, stopOrder.id, target);
-    } catch (err) {
-      // Refused because the stop already stands at or past the target (the model's own modify_order tightened it since
-      // this pass read it: the gateway's tighten-only check): benign, the tighter stop is kept, nothing thrown.
-      const now = await workingStop(cid, sign, stopOrder.id);
-      if (now !== null && sign * (now - target) >= 0) {
-        keepStop(cid, sign, stopOrder.id, now);
-        log(`${item.symbol}: trail: the move to ${target} was refused (${err.message}); the stop already stands at ${now}, at or past it: kept`);
-        emit('stop_already_tighter', { symbol: item.symbol, contractId: cid, setup: t.setup, target, working: now });
-        save({ ...trails[item.contractId], stop: now });
-        return;
+    // Each stop by its own modify. A refused one is rolled back (it keeps its level: what the broker reads) and retried
+    // on the next bar; the others keep their move. What is logged, saved and recorded is the stop the broker reads.
+    const now = new Map(stops.map(o => [String(o.id), o.price]));
+    const failed = [];
+    const many = stops.length > 1;
+    for (const m of plan.move) {
+      const tag = many ? ` (order ${m.id})` : '';
+      try {
+        await client.modifyStop(cfg.account, m.id, target);
+      } catch (err) {
+        // Refused because the stop already stands at or past the target (the model's own modify_order tightened it since
+        // this pass read it: the gateway's tighten-only check): benign, the tighter stop is kept, nothing thrown.
+        const at = await workingStop(cid, sign, m.id);
+        if (at !== null && sign * (at - target) >= 0) {
+          keepStop(cid, sign, m.id, at);
+          now.set(String(m.id), at);
+          log(`${item.symbol}: trail: the move to ${target}${tag} was refused (${err.message}); the stop already stands at ${at}, at or past it: kept`);
+          emit('stop_already_tighter', { symbol: item.symbol, contractId: cid, setup: t.setup, orderId: m.id, target, working: at });
+          continue;
+        }
+        failed.push({ id: m.id, err });
+        continue;
       }
+      // Confirmed from a fresh read: a stale move landing after this one may leave the stop looser than the target (sent
+      // the target once more), or a model's modify may stand past it (kept). A model's tighter stop this move overwrote in
+      // the check-then-act window between two gateway processes reads as the target here: it is not seen (the model's
+      // next STOP line restates it).
+      let confirmed = await workingStop(cid, sign, m.id);
+      if (confirmed !== null && sign * (confirmed - target) < 0) {
+        log(`${item.symbol}: trail: the stop${tag} reads ${confirmed} after the move to ${target}; sending ${target} again`, 'error');
+        try {
+          await client.modifyStop(cfg.account, m.id, target);
+          confirmed = await workingStop(cid, sign, m.id);
+        } catch (err) {
+          log(`${item.symbol}: trail: re-sending ${target}${tag} failed (${err.message}); the next bar retries`, 'error');
+        }
+      }
+      // Unreadable after a successful reply: the target, said so; read looser still after the re-send: that, said so.
+      const final = confirmed !== null ? confirmed : target;
+      if (confirmed === null) log(`${item.symbol}: trail: the stop${tag} could not be read back after the move to ${target}; the next bar reads it`, 'error');
+      else if (sign * (confirmed - target) < 0) log(`${item.symbol}: trail: the stop${tag} still reads ${confirmed}, looser than ${target}; the next bar retries`, 'error');
+      if (confirmed !== null) keepStop(cid, sign, m.id, confirmed);
+      now.set(String(m.id), final);
+      emit('stop_moved', { symbol: item.symbol, contractId: cid, setup: t.setup, orderId: m.id, from: m.from, to: final, target, confirmed: confirmed !== null, peakR, barsHeld, ...(exitWhy ? { why: exitWhy } : {}) });
+      log(`${item.symbol}: trail: stop ${m.from} -> ${final}${tag} (peak ${peakR.toFixed(2)}R)`);
+    }
+    // The resting floor after the moves: the loosest stop the broker reads (a refused one's old level, retried next bar).
+    const levels = [...now.values()].filter(Number.isFinite);
+    const stopNow = levels.length ? levels.reduce((a, b) => (sign * (b - a) < 0 ? b : a)) : target;
+    if (failed.length) {
+      // Consecutive refusals, counted in the trail state (reset when every modify lands): from the 2nd a loud warning,
+      // and the trade cycle's record carries the count (context.stopRefusals). Never a market order here: what to do
+      // about a stop the broker keeps refusing is the owner's call, not the trail's.
+      const refusals = (Number(trails[item.contractId].refusals) || 0) + 1;
+      save({ ...trails[item.contractId], stop: stopNow, refusals });
+      emit('stop_refused', { symbol: item.symbol, contractId: cid, setup: t.setup, orderIds: failed.map(f => f.id), target, refusals, error: failed[0].err.message });
+      if (refusals > 1) log(`${item.symbol}: WARNING: the stop move was refused ${refusals} bars in a row (${failed.map(f => `order ${f.id}: ${f.err.message}`).join('; ')}); the stop stays at ${stopNow}, retried each bar; never a market order`, 'error');
       // A refused move ("order not found" or the like) may mean the bracket's stop filled or was cancelled: read the
       // account again at once and, flat, cancel the leftovers now (never a dead order retried every bar).
-      await reconcileAfterRefusedMove(item, err);
-      throw err;
+      await reconcileAfterRefusedMove(item, failed[0].err);
+      throw failed[0].err;
     }
-    // Confirmed from a fresh read: a stale move landing after this one may leave the stop looser than the target (sent
-    // the target once more), or a model's modify may stand past it (kept). A model's tighter stop this move overwrote in
-    // the check-then-act window between two gateway processes reads as the target here: it is not seen (the model's next
-    // STOP line restates it). What is logged, saved and recorded is the stop the broker reads, never the one intended.
-    let confirmed = await workingStop(cid, sign, stopOrder.id);
-    if (confirmed !== null && sign * (confirmed - target) < 0) {
-      log(`${item.symbol}: trail: the stop reads ${confirmed} after the move to ${target}; sending ${target} again`, 'error');
-      try {
-        await client.modifyStop(cfg.account, stopOrder.id, target);
-        confirmed = await workingStop(cid, sign, stopOrder.id);
-      } catch (err) {
-        log(`${item.symbol}: trail: re-sending ${target} failed (${err.message}); the next bar retries`, 'error');
-      }
-    }
-    // Unreadable after a successful reply: the target, said so; read looser still after the re-send: that, said so.
-    const final = confirmed !== null ? confirmed : target;
-    if (confirmed === null) log(`${item.symbol}: trail: the stop could not be read back after the move to ${target}; the next bar reads it`, 'error');
-    else if (sign * (confirmed - target) < 0) log(`${item.symbol}: trail: the stop still reads ${confirmed}, looser than ${target}; the next bar retries`, 'error');
-    if (confirmed !== null) keepStop(cid, sign, stopOrder.id, confirmed);
-    emit('stop_moved', { symbol: item.symbol, contractId: cid, setup: t.setup, from: resting, to: final, target, confirmed: confirmed !== null, peakR, barsHeld, ...(exitWhy ? { why: exitWhy } : {}) });
-    const { through: _landed, ...kept } = trails[item.contractId];
-    save({ ...kept, stop: final });
-    log(`${item.symbol}: trail: stop ${resting} -> ${final} (peak ${peakR.toFixed(2)}R)`);
+    const { through: _landed, refusals: _refused, ...kept } = trails[item.contractId];
+    save({ ...kept, stop: stopNow });
   }
 
   /**
@@ -2423,6 +2480,9 @@ function createRunner(deps) {
             cyclesLeft,
             news: newsLine, ...(gammaText ? { gamma: gammaText } : {}), lessons: lessonLines, trades: shownTrades, tradesSummary: summary, ...(tradesRecord ? { tradesRecord } : {}), history: shownHistory.slice(-(multi ? shownHistory.length : 10)), historyLines: historyShown,
             manageOnly, recovered: recover, unavailable,
+            // A protective stop the broker kept refusing to move (the trail's consecutive refusals, trail state), for the
+            // cycle's record only: never in the prompt.
+            ...((() => { const l = Object.entries((state && state.trails) || {}).filter(([, x]) => x && Number(x.refusals) > 0).map(([contractId, x]) => ({ contractId, refusals: Number(x.refusals), stop: Number.isFinite(x.stop) ? x.stop : null, through: Boolean(x.through) })); return l.length ? { stopRefusals: l } : {}; })()),
             // The roles served from the report cache (FTH_CYCLE_CACHED), and those the runner ran itself this cycle, with its
             // record of them (FTH_CYCLE_ROLES): the gate credits each from its own source.
             action: again.action, cachedRoles: cached ? cached.roles : [],

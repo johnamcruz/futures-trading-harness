@@ -126,6 +126,18 @@ test('writeCycleLog: the whole cycle (prompt, transcript, summary) and one summa
   assert.strictEqual(line.cycleAt, at.toISOString(), 'no cycle env: the cycle\'s time is `at`');
 });
 
+test('writeCycleLog: a protective stop the broker keeps refusing to move (context.stopRefusals, the trail state) is on the day\'s summary line; none, no field', () => {
+  const home = tmpDir();
+  const at = new Date('2026-10-07T14:03:05Z');
+  const context = { symbols: [{ symbol: 'MNQ' }], stopRefusals: [{ contractId: 'MNQ', refusals: 2, stop: 21490, through: true }] };
+  const { summary } = writeCycleLog(home, { at, action: 'trade', harness: 'claude', prompt: 'P', context, output: claudeStream([]), ok: true });
+  assert.deepStrictEqual(summary.stopRefusals, [{ contractId: 'MNQ', refusals: 2, stop: 21490, through: true }]);
+  const line = JSON.parse(fs.readFileSync(path.join(home, 'logs', 'cycles-2026-10-07.jsonl'), 'utf8').trim());
+  assert.deepStrictEqual(line.stopRefusals, summary.stopRefusals);
+  const none = writeCycleLog(tmpDir(), { at, action: 'trade', harness: 'claude', prompt: 'P', context: { symbols: [] }, output: claudeStream([]), ok: true });
+  assert.ok(!('stopRefusals' in none.summary));
+});
+
 test('writeCycleLog: the head trader\'s STATE line from its own final message, scored against the cycle bar\'s briefing, in both records; a role\'s line never counts', () => {
   const home = tmpDir();
   const at = new Date('2026-03-02T15:03:02Z');

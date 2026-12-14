@@ -613,6 +613,18 @@ test('the broker client: accountStatus reads the balance and the trading flags f
   await assert.rejects(() => createAdapter({ mcp: stub(() => null) }).accountToday(7), /get_account_snapshot/);
 });
 
+test('the broker client: quote reads get_quote on the read connection, the interface\'s bestBid, bestAsk and lastPrice as { bid, ask, last } (null where it gives none); a closed market is null', async () => {
+  const calls = [];
+  const stub = q => ({ call: async (name, args) => { calls.push([name, args]); return q; }, close: () => {} });
+  assert.deepStrictEqual(await createAdapter({ mcp: stub({ contractId: MNQ, quote: { lastPrice: 21510.5, bestBid: 21510.25, bestAsk: 21510.5 } }) }).quote(MNQ), { bid: 21510.25, ask: 21510.5, last: 21510.5 });
+  assert.deepStrictEqual(calls[0], ['get_quote', { contractId: MNQ }]);
+  assert.deepStrictEqual(await createAdapter({ mcp: stub({ contractId: MNQ, quote: { lastPrice: 21510 } }) }).quote(MNQ), { bid: null, ask: null, last: 21510 });
+  assert.deepStrictEqual(await createAdapter({ mcp: stub({ contractId: MNQ, quote: { lastPrice: '21510', bestBid: '', bestAsk: 'x' } }) }).quote(MNQ), { bid: null, ask: null, last: 21510 });
+  // Other names than the interface's are not read (no guess at a server's own fields).
+  assert.deepStrictEqual(await createAdapter({ mcp: stub({ contractId: MNQ, quote: { bid: 1, ask: 2, last: 3 } }) }).quote(MNQ), { bid: null, ask: null, last: null });
+  assert.strictEqual(await createAdapter({ mcp: stub({ contractId: MNQ, quote: null }) }).quote(MNQ), null);
+});
+
 test('barFields (get_server_config, optional): a meaning per field, per and digits where it divides; a malformed entry is named, never passed', async () => {
   const good = { 'x.a': { meaning: 'what x.a measures, in the server\'s words', per: 'v', digits: 2 }, 'x.b': { meaning: 'a count' } };
   assert.ok(barFieldsOk(good) && barFieldsOk({}));

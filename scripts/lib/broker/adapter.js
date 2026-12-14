@@ -14,6 +14,7 @@
  *   history(contractId, { start, end, timeframe })   bars of any size (default 1 minute), oldest first, every field kept
  *   barSpec(timeframe)                     { unit, unitNumber, ms }: 3 or "3m" (minutes), "30s", "1h", "1d" (1 s to 1 day)
  *   pageHistory(page, { from, to, chunk }) history()'s paging, whatever a server does at a page's edges
+ *   quote(contractId)                      { bid, ask, last } (get_quote's bestBid, bestAsk, lastPrice), or null
  *   accountState(accountId)                { positions, orders }
  *   accountBalance(accountId)              realized balance
  *   accountStatus(accountId)               { balance, canTrade, mcpTradingAllowed } (list_accounts, the same read)
@@ -221,6 +222,19 @@ function createAdapter({ mcp, writeMcp = mcp }) {
     },
 
     history,
+
+    /**
+     * A fresh quote (get_quote): { bid, ask, last } from the interface's bestBid, bestAsk and lastPrice, each null where
+     * the server gives none (or not a price); null when the market is closed (no quote). The runner sets a moved
+     * protective stop against it at send time (runner.js trailPosition).
+     */
+    async quote(contractId) {
+      const raw = await call('get_quote', { contractId });
+      const q = raw && typeof raw === 'object' ? raw.quote : null;
+      if (!q || typeof q !== 'object') return null;
+      const px = v => { const n = typeof v === 'string' && v.trim() !== '' ? Number(v) : v; return typeof n === 'number' && Number.isFinite(n) && n > 0 ? n : null; };
+      return { bid: px(q.bestBid), ask: px(q.bestAsk), last: px(q.lastPrice) };
+    },
 
     /** Open positions and working orders of an account. */
     async accountState(accountId) {
