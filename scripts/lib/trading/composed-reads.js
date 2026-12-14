@@ -106,7 +106,8 @@
  * the side's way).
  *
  *   parseRead(text)                           { kind, ...params, form, slug } | { kind: 'ambiguous' | 'unknown' }
- *   checkRead(parsed, briefing, { side, tick })  { check, fact, field, value, dir, price? }
+ *   checkRead(parsed, briefing, { side, tick })  { check, fact, field, value, dir, price?, matched? } (matched: an at
+ *                                 read's one accepted price, else null)
  *   checkReads({ reads, side, briefing, skills, tick, entryRule })   { ok, side, reference, reads, problems, missingSteps,
  *                                             stop, target, signature, skillSignature }
  *   readSignature(reads, { targetR }), skillSignature(reads)   the canonical signatures (section 3.8)
@@ -702,7 +703,10 @@ function checkRead(p, b, { tick = 0.25, side = null, riskPts = null, mtfMode = n
       const fact = inBar.length ? `${p.level} ${inBar[0]} is inside the bar's range ${bar.l}-${bar.h}`
         : ok ? `${p.level} ${nearMet[0]} was met by the ${frames.filter(tf => meets(tf, [nearMet[0]])).join(', ')} candle and is within one ATR(14) ${atr} of price ${price}`
           : `${p.level} ${prices.join(', ')} is outside the bar's range ${bar.l}-${bar.h}${met.length ? `, ${atr > 0 ? `more than one ATR(14) ${atr} from price ${price}` : 'ATR(14) unknown'}` : ` and the ${frames.join(', ') || 'base'} candle didn't meet it`}`;
-      return res(ok, fact, { field: 'm3.bar, m3.candles.<base|next>.relations', value: prices[0] });
+      // matched: the one price the check accepted (inside the bar, or near and met), null when none or more than one.
+      // value stays the first listed (the gate reads it); entry accuracy cites matched (replay/entry-accuracy.js).
+      const accepted = [...new Set([...inBar, ...nearMet])];
+      return res(ok, fact, { field: 'm3.bar, m3.candles.<base|next>.relations', value: prices[0], matched: ok && accepted.length === 1 ? accepted[0] : null });
     }
     case 'relation': {
       const got = candleOf(p.tf);

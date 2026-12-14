@@ -46,6 +46,7 @@ process.stdin.on('data', chunk => {
     if (msg.method === 'initialize') result = { protocolVersion: msg.params.protocolVersion, capabilities: { tools: {} }, serverInfo: { name: 'mock-exchange', version: '1' } };
     else if (msg.method === 'tools/list') result = { tools };
     else if (msg.method === 'tools/call') {
+      if (process.env.MOCK_HANG_BARS === '1' && msg.params.name === 'get_bars') continue; // never answered
       try {
         const data = exchange.handle(file, msg.params.name, msg.params.arguments || {});
         if (data && data.noReply) continue; // the reply is lost

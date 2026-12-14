@@ -900,7 +900,15 @@
   "exitScore.matchBars": {
    "value": 2,
    "from": "new in feat/ride-or-exit (P1 item F, the owner: \"The model needs to learn when to ride trend and when to exit\"): a close within this many bars of a round trip's exit is that exit's (the replay's fill lands a bar after the decision)"
-  }
+  },
+  "flowCheck.timeoutMs": { "value": 60000, "from": "new in feat/entry-accuracy (review round 6): the replay's flow check's own call timeout on its scratch server (replay/flow-served.js): a cold get_bars can take longer than the adapter's default" },
+  "entryAccuracy.withinTicks": { "value": 8, "from": "new in feat/entry-accuracy (docs/EXPERT-READS.md step 1, the owner: \"it needs to enter accurately, not late\"): the report's \"within N ticks of the cited level\" share (K, 2 points on MNQ)" },
+  "entryAccuracy.leftR": { "value": 2, "from": "new in feat/entry-accuracy (docs/EXPERT-READS.md step 1, the owner: \"it needs to enter accurately, not late\"): the report's \"R left after entry\" mark (the 2R target)" },
+  "entryAccuracy.touchTicks": { "value": 0, "from": "new in feat/entry-accuracy (docs/EXPERT-READS.md step 1, the owner: \"it needs to enter accurately, not late\"): a bar touches the level when its range holds it, within this many ticks" },
+  "entryAccuracy.agreeTicks": { "value": 1, "from": "new in feat/entry-accuracy (review round 3): the one-minute bars refine an entry's diagnostics only when, over the entry's own window, every base bar they wholly hold has its high and its low within this many ticks of theirs (the roll guard: a later contract month's history, shifted by the spread, never serves an entry)" },
+  "entryAccuracy.late.ticks": { "value": 8, "from": "new in feat/entry-accuracy (docs/EXPERT-READS.md step 1, the owner: \"it needs to enter accurately, not late\"): LATE when the fill is more than this many ticks past the cited level (K = 8, 2 points on MNQ; the 2024 replay entries bound it at 24 or less: at every cut from 4 to 24 ticks, fills at or better than K reached 2R before the stop 39-41% of the time (n 60-90), fills past K 20-26% (n 45-75))" },
+  "entryAccuracy.late.awayTicks": { "value": 16, "from": "new in feat/entry-accuracy (docs/EXPERT-READS.md step 1, the owner: \"it needs to enter accurately, not late\"): a new touch episode starts when price comes back after a bar wholly more than this many ticks from the level (2 x K)" },
+  "entryAccuracy.crowded.roomR": { "value": 2, "from": "new in feat/entry-accuracy (docs/EXPERT-READS.md step 1, the owner: \"it needs to enter accurately, not late\"): CROWDED when the room to the plan's first level in the way, at entry, is under this R" }
  },
  "runner": {
   "gate.pendingOrderTtlMs": {

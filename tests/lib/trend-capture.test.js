@@ -427,3 +427,38 @@ test('trend capture: the broker\'s "trail" for an exit at the stop the trade hel
   const up = tc.captureReport({ runDir: x.runDir, days: x.days }).legs[0];
   assert.deepStrictEqual([up.entry.outcome, up.entry.r], ['stop', -1.031]);
 });
+
+test('trend capture: each filled entry carries its accuracy against the level its plan cited; the totals and the report carry the run\'s', () => {
+  // The plan cites 21500 (the session's first bar, 09:30, holds it); the long fills at 21516 at 09:39 on a 10-point stop.
+  const trades = at => [OPEN(at), { orderId: 8, profitAndLoss: 40.5, roundTripId: 1, roundTrip: { r: 2.1, contractId: 'MNQ', entryTime: at(4), entryPrice: 21516, exitPrice: 21536.25, exitTime: at(9), mfeR: 2.5, risk: 10, open: false } }];
+  const x = runFixture({ trades });
+  const ok = rec({ id: 'ok1', bar: x.bars[4].t, ok: true, reads: [{ step: 'location', kind: 'at', form: 'at opening range low', value: 21500, matched: 21500, check: true }], plan: { stop: { ticks: 40 }, tick: 0.25, inTheWay: { name: 'day high', price: 21520 } } });
+  fs.writeFileSync(path.join(x.home, 'trade-lifecycle', 'MNQ', '2026-04-23.jsonl'), `${JSON.stringify(ok)}\n`);
+  const doc = tc.captureReport({ runDir: x.runDir, days: x.days });
+  const a = doc.entries[0].accuracy;
+  assert.deepStrictEqual([a.level, a.levelTicks, a.levelR], [{ price: 21500, source: 'location:at:matched' }, 64, 1.6]);
+  assert.deepStrictEqual([a.touchAt, a.episodeAt, a.secondsFromEpisode, a.resolutionSeconds], [x.bars[2].t, x.bars[2].t, 360, 180]);
+  // Timed from the touch bar's close (a lower bound): 360 s, a diagnostic: late on distance (LATE is distance only).
+  assert.deepStrictEqual([a.leftR, a.late, a.lateWhy, a.roomR, a.roomLevel, a.crowded], [2.5, true, ['past-level'], 0.4, 'day high', true]);
+  assert.deepStrictEqual([doc.totals.accuracy.entries, doc.totals.accuracy.late.n, doc.totals.accuracy.crowded.byLevel], [1, 1, { 'day high': 1 }]);
+  const lines = tc.reportLines(doc);
+  assert.ok(lines.includes('Entry accuracy: 1 filled entry, 1 citing a priced level, 1 after a touch (touch and its lag on the base bars; diagnostics on bars of 180 s 1)'), lines.join('\n'));
+  // The one-minute bars fetched after the run (accuracy-bars.js, in the run's folder), the entry's contract's: read on them.
+  const AB = require('../../scripts/lib/replay/accuracy-bars');
+  const fine = x.bars.flatMap(b => [0, 1, 2].map(k => ({ t: new Date(Date.parse(b.t) + k * 60000).toISOString(), o: b.o, h: b.h, l: b.l, c: b.c })));
+  AB.writeAccuracyBars(x.runDir, { bars: { MNQ: fine } });
+  const f = tc.captureReport({ runDir: x.runDir, days: x.days }).entries[0].accuracy;
+  // LATE's lag stays the base bars' (360 s); the one-minute bars refine it apart: the first minute holding it closed a minute in.
+  assert.deepStrictEqual([f.resolutionSeconds, f.secondsFromEpisode, f.secondsFromEpisodeFine], [60, 360, 480]);
+  assert.deepStrictEqual(tc.captureReport({ runDir: x.runDir, days: x.days }).totals.accuracy.resolutionSeconds, { 60: 1 });
+  // A gap in them from the episode's start (none before 09:46): they don't cover the entry; its base bars serve it.
+  AB.writeAccuracyBars(x.runDir, { bars: { MNQ: fine.filter(b => Date.parse(b.t) >= Date.parse(x.bars[2].t) + 10 * 60000) } });
+  const g = tc.captureReport({ runDir: x.runDir, days: x.days }).entries[0].accuracy;
+  assert.deepStrictEqual([g.resolutionSeconds, g.secondsFromEpisode], [180, 360]);
+  // Another contract's bars never serve it; nor do the run's archived one-minute bars (what the model was served).
+  AB.writeAccuracyBars(x.runDir, { bars: { MES: fine } });
+  appendBars(x.runDir, '2026-04-23', { symbol: 'MNQ', contractId: 'MNQ', minutes: 1, bars: fine });
+  assert.strictEqual(tc.captureReport({ runDir: x.runDir, days: x.days }).entries[0].accuracy.resolutionSeconds, 180);
+  // The legs stay on the base bars.
+  assert.deepStrictEqual(tc.captureReport({ runDir: x.runDir, days: x.days }).legs.map(l => l.start), doc.legs.map(l => l.start));
+});

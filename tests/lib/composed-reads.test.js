@@ -802,3 +802,20 @@ test('at <level> with a price: a candle that met another level of the same name 
   assert.strictEqual(at('at 1h swing low 21514.5').check, true);
   assert.strictEqual(at('at 1h swing low 21490.25').check, false, 'within one ATR, but no candle met 21490');
 });
+
+test('at <level>: the check names the one price it accepted (matched); value keeps the first price listed; two accepted, or none, match nothing', () => {
+  const b = scenario1();
+  const m3 = b.sections.m3.data;
+  const at = read => CR.checkRead(CR.parseRead(read), b);
+  // Two open 1h gaps, lows 21440 and 21499; the bar 21498-21503: only 21499 is inside it, so the read holds on 21499.
+  Object.assign(m3, { bar: { ...m3.bar, l: 21498, h: 21503 }, price: 21500, atr14: 10 });
+  m3.fvgs = { '1h': [{ state: 'open', low: 21440, high: 21460 }, { state: 'open', low: 21499, high: 21520 }] };
+  const r = at('at 1h fvg low');
+  assert.deepStrictEqual([r.check, r.value, r.matched], [true, 21440, 21499], 'value unchanged (the gate reads it); matched the accepted price');
+  // Both lows inside the bar: two accepted prices, no single one.
+  m3.fvgs['1h'] = [{ state: 'open', low: 21499, high: 21520 }, { state: 'open', low: 21501, high: 21530 }];
+  assert.deepStrictEqual([at('at 1h fvg low').check, at('at 1h fvg low').matched], [true, null]);
+  // Not at the level: nothing accepted.
+  m3.fvgs['1h'] = [{ state: 'open', low: 21440, high: 21460 }];
+  assert.deepStrictEqual([at('at 1h fvg low').check, at('at 1h fvg low').matched], [false, null]);
+});
