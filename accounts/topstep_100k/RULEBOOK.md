@@ -121,10 +121,12 @@ each trade from its recorded path, prop/attempts.js exitAs):
   reads them; at least the target's R) less `lock_giveback_r`, never below
   the entry, so past its target the stop stands at most `lock_giveback_r`
   from the best R (the exit can give back more: a bar through the new stop
-  moves it to one tick beyond its close, and a stop fills with slippage). The stop is the farther in profit of that lock and
+  moves it to one tick beyond its close, live also beyond the fresh bid or ask,
+  and a stop fills with slippage). The stop is the farther in profit of that lock and
   the trail and never loosens. A bar that sets a stop already through its
   own extreme moves the stop to the nearest level that can rest, one tick
-  beyond the close, as the trail does; never a close at market. The owner
+  beyond the close (live, also beyond the fresh bid or ask), as the trail does;
+  never a close at market. The owner
   asked for it after a short ran to +4.7R and closed at +2.29R behind a
   15m swing: "implement that ratchet since we shouldn't have give back too
   much when we caught 4.7r", with the giveback kept at 1.5: "3.2r is
