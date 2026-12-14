@@ -16,8 +16,9 @@
  *                                          fillMs }], bounds: entry-accuracy.js sessionBounds(spec)
  *   fetchBars(client, windows, { log })    { windows: [{ contractId, from, to, bars, error }], bars: { contractId: [bar] } }:
  *                                          never rejects
- *   mergeDocs(earlier, fetched)            the file after a fetch (pure): a window that returned bars replaces the earlier
- *                                          bars of its span; one that failed or returned none keeps them ({ error, kept })
+ *   mergeDocs(earlier, fetched)            the file after a fetch (pure): a window that returned bars covering at least
+ *                                          the earlier bars' span replaces them; one that failed, returned none, or
+ *                                          returned a shorter span keeps them ({ error, kept })
  *   writeAccuracyBars(dir, doc), readAccuracyBars(dir)   the file in the run's folder ({ bars: {} } when none or unreadable)
  *   fetchForRun({ runDir, home, days, client, using, log })   the run's entries' windows fetched, merged into the file
  *                                          (mergeDocs) and written (the doc), or
@@ -78,7 +79,13 @@ function mergeDocs(earlier, fetched) {
     const to = Date.parse(w.to);
     const inSpan = b => isObj(b) && Date.parse(b.t) >= from && Date.parse(b.t) < to;
     const got = ((fetched.bars || {})[w.contractId] || []).filter(inSpan);
-    if (!w.error && got.length) {
+    // An answer shorter than the bars an earlier fetch got (starting later or ending sooner) never replaces them.
+    const before = (bars[w.contractId] || []).filter(inSpan);
+    const ends = list => [Math.min(...list.map(b => Date.parse(b.t))), Math.max(...list.map(b => Date.parse(b.t)))];
+    const short = got.length && before.length && (ends(got)[0] > ends(before)[0] || ends(got)[1] < ends(before)[1]);
+    if (!w.error && got.length && short) {
+      windows.push({ ...w, error: `short answer: ${got.length} bars to ${new Date(ends(got)[1]).toISOString()}, the earlier ones reach ${new Date(ends(before)[1]).toISOString()}`, kept: before.length });
+    } else if (!w.error && got.length) {
       bars[w.contractId] = [...(bars[w.contractId] || []).filter(b => !inSpan(b)), ...got];
       windows.push(w);
     } else {

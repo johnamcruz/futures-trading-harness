@@ -138,3 +138,21 @@ test('accuracy bars (R3-5): a window past the server\'s clock gets the bars up t
   assert.deepStrictEqual([doc.windows[0].error, doc.windows[0].bars], [null, 40]);
   assert.strictEqual(doc.bars.MNQ[doc.bars.MNQ.length - 1].t, new Date(clock - MIN).toISOString());
 });
+
+test('accuracy bars (R4-A3): a window\'s earlier bars are replaced only by an answer covering at least their span; a shorter one keeps them', async () => {
+  const { home, runDir, days } = runHome();
+  const span = (n, h = 2) => async (c, o) => Array.from({ length: n }, (_, i) => ({ ...bar(o.from.getTime() + i * MIN), h }));
+  await AB.fetchForRun({ runDir, home, days, client: { history: span(5) } });
+  // A shorter answer (the store mid-rebuild, a server whose clock stops early): the five earlier bars stay, the short
+  // answer recorded.
+  await AB.fetchForRun({ runDir, home, days, client: { history: span(3, 9) } });
+  const doc = AB.readAccuracyBars(runDir);
+  assert.deepStrictEqual(doc.bars.MNQ.map(b => b.h), [2, 2, 2, 2, 2, 2, 2, 2, 2, 2]);
+  assert.deepStrictEqual(doc.windows.map(w => [w.bars, w.error, w.kept]), [[3, 'short answer: 3 bars to 2026-04-23T13:32:00.000Z, the earlier ones reach 2026-04-23T13:34:00.000Z', 5], [3, 'short answer: 3 bars to 2026-04-24T13:32:00.000Z, the earlier ones reach 2026-04-24T13:34:00.000Z', 5]]);
+  // An answer covering at least the same span replaces them.
+  await AB.fetchForRun({ runDir, home, days, client: { history: span(6, 7) } });
+  assert.deepStrictEqual(AB.readAccuracyBars(runDir).bars.MNQ.map(b => b.h), Array(12).fill(7));
+  // An answer starting later than the earlier bars is short too.
+  await AB.fetchForRun({ runDir, home, days, client: { history: async (c, o) => Array.from({ length: 6 }, (_, i) => ({ ...bar(o.from.getTime() + (i + 1) * MIN), h: 1 })) } });
+  assert.deepStrictEqual(AB.readAccuracyBars(runDir).bars.MNQ.map(b => b.h), Array(12).fill(7));
+});
