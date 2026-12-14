@@ -173,6 +173,12 @@ test('accuracy bars (R5-A3): covering means as many bars inside the earlier span
   const doc = AB.readAccuracyBars(runDir);
   assert.deepStrictEqual(doc.bars.MNQ.map(b => Date.parse(b.t) % (24 * 60 * MIN) / MIN - 810), [0, 2, 4, 6, 8, 0, 2, 4, 6, 8]);
   assert.match(doc.windows[0].error, /^short answer: 5 bars from 2026-04-23T13:30:00\.000Z to 2026-04-23T13:38:00\.000Z \(5 inside the earlier span, widest gap 300 s\); the earlier 5 bars span 2026-04-23T13:30:00\.000Z to 2026-04-23T13:38:00\.000Z \(widest gap 120 s\)$/);
+  // Fewer bars inside with no wider gap (earlier 0, 1, 2, 6; then 0, 2, 6: both widest 4 minutes): kept.
+  const other = runHome();
+  await AB.fetchForRun({ runDir: other.runDir, home: other.home, days: other.days, client: { history: at([0, 1, 2, 6]) } });
+  await AB.fetchForRun({ runDir: other.runDir, home: other.home, days: other.days, client: { history: at([0, 2, 6]) } });
+  assert.strictEqual(AB.readAccuracyBars(other.runDir).bars.MNQ.length, 8);
+  assert.match(AB.readAccuracyBars(other.runDir).windows[0].error, /\(3 inside the earlier span, widest gap 240 s\); the earlier 4 bars/);
   // Every minute 0..8: more bars, no wider gap: replaces.
   await AB.fetchForRun({ runDir, home, days, client: { history: at([0, 1, 2, 3, 4, 5, 6, 7, 8]) } });
   assert.strictEqual(AB.readAccuracyBars(runDir).bars.MNQ.length, 18);
