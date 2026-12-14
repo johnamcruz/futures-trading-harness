@@ -648,21 +648,6 @@ function createRunner(deps) {
   }
 
   /**
-   * How much of a position the late-fill evidence shows for its protective `stops` ({ shown }: fill-evidence.js
-   * evidenceCover), or why it can't be read ({ why }). The bracket invariant's reading (it never cuts stops below what it
-   * shows); the trail never reads it (it over-counts: an oversized stop it moved to the market would flip the position).
-   */
-  async function lateCover(root, orders, stops) {
-    const ev = await lateEvidence(root, orders);
-    if (ev.why) return { why: ev.why };
-    try {
-      return { shown: evidenceCover(stops[0], ev) };
-    } catch (err) {
-      return { why: err.message };
-    }
-  }
-
-  /**
    * Why a stop on a flat-reading root stays, or null: a read that failed; the fills or order statuses showing the
    * position it protects (every stop of that side, whatever the others cover: they are cancelled one after another);
    * an entry still working it may be the bracket of; an entry the gateway let through that no read lists yet; or an
@@ -1348,10 +1333,7 @@ function createRunner(deps) {
    *     filled, a positions view behind the orders'): the runner's own [protect] stop for the uncovered size at the
    *     plan's stop (the trail's, else the entry record's), the one separate stop the gate lets through; at market
    *     instead when that level is unknown or already through the last close, the position is in another month than
-   *     the bars read (their prices aren't its), or the stop can't be placed;
-   *   - any stop's id listed more than once: an alert every poll (stop_listed_twice); at or over the position nothing
-   *     is cut or cancelled (a twin row would take the stop it keeps), under it the restore goes as above (the gate
-   *     counts every row too). Not counted as acting.
+   *     the bars read (their prices aren't its), or the stop can't be placed.
    * Every action is an alert. A cut or close that fails is logged and the loop goes on (the next poll retries).
    * Returns true when it acted (the next poll reads the account again).
    */
@@ -1367,17 +1349,6 @@ function createRunner(deps) {
       if (!sign) continue;
       const stops = protectiveStops(orders, p.contractId, sign);
       const covered = stops.reduce((n, o) => n + Number(o.size || 0), 0);
-      // One order listed more than once (its id read as text; rows with no id are never one order): said every poll.
-      // The count as listed is main's (and the gate's: account-gate.js counts every row), so under the position the
-      // restore below goes as on main and the gate decides; at or over it nothing is cut or cancelled (a twin row would
-      // cancel or cut the stop it keeps). Never counted as acting: the trail (stopPlan merges a twin, holds rows that
-      // differ), guardFill and the rest run as on any poll.
-      const ids = stops.filter(o => o.id !== undefined && o.id !== null).map(o => String(o.id));
-      const twice = [...new Set(ids.filter((id, i) => ids.indexOf(id) !== i))];
-      if (twice.length) {
-        log(`${item.symbol}: ALERT ${p.contractId}: stop ${twice.join(', ')} is listed more than once (stops for ${covered} of ${size} as listed): no stop is cut or cancelled for it; the next poll reads again`, 'error');
-        emit('stop_listed_twice', { symbol: item.symbol, contractId: p.contractId, orderIds: twice, covered, size });
-      }
       if (covered === size) continue;
       const closeAt = async why => {
         closedAt.set(p.contractId, clock.now().getTime());
@@ -1392,16 +1363,18 @@ function createRunner(deps) {
         }
       };
       if (covered > size) {
-        if (twice.length) continue; // nothing cut or cancelled while a stop is listed twice (said above)
         // A part the position read doesn't show yet (a fill reported late beside the listed position) counts: the stops
         // are never cut below what the fills and order statuses show (fill-evidence.js); unreadable, nothing is cut.
-        const lc = await lateCover(root, orders, stops);
-        if (lc.why) {
-          log(`${item.symbol}: ALERT ${p.contractId} has stops for ${covered} of ${size}, and ${lc.why}: nothing is cut; the next poll checks again`, 'error');
+        const ev = await lateEvidence(root, orders);
+        let shown;
+        try {
+          if (ev.why) throw new Error(ev.why);
+          shown = evidenceCover(stops[0], ev);
+        } catch (err) {
+          log(`${item.symbol}: ALERT ${p.contractId} has stops for ${covered} of ${size}, and ${err.message}: nothing is cut; the next poll checks again`, 'error');
           acted = true;
           continue;
         }
-        const shown = lc.shown;
         if (shown >= covered) continue;
         const want = Math.max(size, shown);
         acted = true;
@@ -1421,7 +1394,6 @@ function createRunner(deps) {
         const keep = sized[0];
         try {
           if (!keep) throw new Error('no single stop of its size to keep');
-          // Each order once (no id is listed twice here: said above).
           for (const o of stops.filter(x => x !== keep)) await client.cancelOrder(cfg.account, o.id);
           log(`${item.symbol}: ALERT ${p.contractId} had stops for ${covered} of ${want}: kept stop ${keep.id}, cancelled the rest`, 'error');
           emit('stops_trimmed', { symbol: item.symbol, contractId: p.contractId, kept: keep.id, covered, size: want });
