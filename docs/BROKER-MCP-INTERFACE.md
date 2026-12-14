@@ -319,8 +319,8 @@ A replay server may also put `fillStamp` on a filled order's row (in
 it, `"bar-close"` when it is stamped at its bar's close (the bar rule). It is
 optional and replay-only; a live server omits it. Any other value is malformed,
 and the conformance check flags it. The harness reads it for an armed fill's
-measures: absent, it takes a fill stamped exactly on a bar boundary as
-`"bar-close"`.
+measures: absent, it takes a fill stamped on a bar boundary or on any whole
+minute as `"bar-close"`.
 
 A bracket leg may also carry `bracket: { role: "stop" | "target", entry }`,
 in `list_open_orders`, `search_orders` and the snapshot's `openOrders` alike.

@@ -1416,14 +1416,16 @@ counted):
   - **`trade`.** The fill is stamped at its print, so it is at tick resolution.
     A print exactly on a boundary comes after the bar ending there closed, so
     that bar is read whole.
-  - **Absent** (a live server omits it). A stamp exactly on a boundary is taken
-    as `bar-close`, and any other stamp as tick resolution.
+  - **Absent** (a live server omits it, a touch-model replay writes none, or
+    the row read failed). A stamp on a bar boundary or on any whole minute is
+    taken as `bar-close`, and any other stamp as tick resolution.
 
   Bar-resolution fills never count toward the targets: slippage and
   fill-to-extreme are judged on tick-resolution fills only. They are reported
   apart, with their count and their fill-to-extreme median labelled a lower
-  bound. Judged runs use the queue fill model with the trade tape, so almost
-  every fill there is at tick resolution. A
+  bound. Judged runs are configured with the queue fill model and the trade
+  tape (the run's fingerprint records it), so almost every fill there is at
+  tick resolution. A
   store written before these were recorded also shows `-`. The lines print
   even when the run filled no entry, and never for a run whose every runner
   config in its folder (`autotrader*.json`) has armed entries off. With no
