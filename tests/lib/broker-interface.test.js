@@ -680,6 +680,8 @@ test('the conformance checker and get_level_flow: absent passes; listed, its wor
   const at = '2026-10-07T15:00:00.000Z';
   const replayOk = await run({ fields, values: { a: 1 } }, { FAKE_REPLAY_NOW: at });
   assert.ok(replayOk.ok, JSON.stringify(replayOk.results.filter(x => !x.ok)));
+  const early = await run({ fields, values: { a: 1 }, early: true });
+  assert.ok(!early.ok && mine(early).some(x => !x.ok && /before since/.test(x.problems.join())), JSON.stringify(mine(early)));
   const leak = await run({ fields, values: { a: 1 }, late: true }, { FAKE_REPLAY_NOW: at });
   assert.ok(!leak.ok && mine(leak).some(x => !x.ok && /after the replay clock/.test(x.problems.join())), JSON.stringify(mine(leak)));
 });

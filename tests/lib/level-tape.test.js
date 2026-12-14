@@ -88,3 +88,19 @@ test('the runner\'s tape step: the exact Tape lines for a fixture moment; no wor
     assert.ok(!renderBriefing(b).includes('Tape at'));
   }
 });
+
+test('review round 1: a reply for another window, an over-long string, the kept words cleared, a prototype-named key, an unnamed level', () => {
+  assert.deepStrictEqual(LT.valuesOf(result({ since: '2020-01-01T00:00:00.000Z' }), 21530, 0.25, { since: '2026-10-07T13:57:00.000Z' }).values, {});
+  assert.deepStrictEqual(LT.valuesOf(result({ asOf: '2026-10-07T13:00:00.000Z' }), 21530, 0.25).values, {}, 'asOf before since');
+  assert.deepStrictEqual(LT.valuesOf(result(), 21530, 0.25, { since: '2026-10-07T13:57:00Z' }).values.a, 7, 'the same instant in another spelling');
+  assert.deepStrictEqual(LT.valuesOf(result({ levels: [{ price: 1, levelPrice: 1, a: 'x'.repeat(251), b: 'ok' }] }), 1, 0.25).values, { b: 'ok' });
+  const home = tmpDir();
+  LT.keepLevelDocs(home, words);
+  assert.deepStrictEqual(LT.readLevelDocs(home), words);
+  LT.keepLevelDocs(home, null);
+  assert.strictEqual(LT.readLevelDocs(home), null, 'a server without words removes the earlier copy');
+  const { flowHolds } = require('../../scripts/lib/trading/armed-entry');
+  assert.strictEqual(flowHolds([{ field: 'constructor', op: '!=', value: 'z' }], {}, new Set(['constructor'])), false);
+  const b = { price: 100, sections: { m3: { data: { nearestLiquidity: { at: [{ price: 100 }] } } } } };
+  assert.deepStrictEqual(LT.tapeLevel(b, { tick: 0.25, maxTicks: 8 }), { name: 'a level', price: 100 });
+});

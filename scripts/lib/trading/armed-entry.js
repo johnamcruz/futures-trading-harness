@@ -82,7 +82,7 @@ function flowHolds(list, values = {}, described = new Set()) {
   if (list === null || list === undefined) return true;
   if (flowListProblem(list, described)) return false;
   return list.every(c => {
-    const v = isObj(values) ? values[c.field] : undefined;
+    const v = isObj(values) && Object.hasOwn(values, c.field) ? values[c.field] : undefined;
     if (v === undefined || v === null) return false;
     return OPS[c.op](v, c.value);
   });

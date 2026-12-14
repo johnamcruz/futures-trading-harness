@@ -10,7 +10,7 @@
  *                                           entry rules; a meaning over prompt.brokerFieldChars is left out), docs null
  *                                           when it gives none
  *   describedOf(docs)                       the Set of described keys (what a plan's flow condition may name)
- *   valuesOf(result, price, tick)           { complete, values, note }: the described-or-not values of the entry for
+ *   valuesOf(result, price, tick, { since })   { complete, values, note }: the described-or-not values of the entry for
  *                                           `price` (its levelPrice within half a tick) from a COMPLETE result; values {}
  *                                           otherwise (an incomplete, malformed or missing result: nothing is read)
  *   tapeLevel(briefing, { tick, maxTicks }) the level price is at or approaching: the nearest of the briefing's levels at
@@ -24,7 +24,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { barFieldDocsOf } = require('./broker-fields');
+const { barFieldDocsOf, TEXT_MAX } = require('./broker-fields');
 
 const OWN = new Set(['price', 'levelPrice']);
 const isObj = x => Boolean(x) && typeof x === 'object' && !Array.isArray(x);
@@ -36,15 +36,19 @@ function levelDocsOf(config) {
 
 const describedOf = docs => new Set(isObj(docs) ? Object.keys(docs) : []);
 
-function valuesOf(result, price, tick) {
+function valuesOf(result, price, tick, { since = null } = {}) {
   const none = note => ({ complete: false, values: {}, note });
   if (!isObj(result) || !Array.isArray(result.levels)) return none('no result');
   if (result.complete !== true) return none(typeof result.note === 'string' ? result.note : 'incomplete');
+  // The window asked for: a reply for another start, or one ending before it starts, is not this answer.
+  const from = Date.parse(result.since);
+  if (!(Date.parse(result.asOf) >= from) || (since !== null && from !== Date.parse(since))) return none(`a reply for another window (${result.since} to ${result.asOf})`);
   if (!finite(price) || !(tick > 0)) return none('no price or tick');
   const entry = result.levels.find(e => isObj(e) && finite(e.levelPrice) && Math.abs(e.levelPrice - price) < tick / 2);
   if (!entry) return none(`no entry for ${price}`);
   const values = {};
-  for (const [k, v] of Object.entries(entry)) if (!OWN.has(k) && (v === null || typeof v === 'string' || finite(v))) values[k] = v;
+  // A string longer than a word's limit (prompt.brokerFieldChars) is never passed on: it could flood the prompt.
+  for (const [k, v] of Object.entries(entry)) if (!OWN.has(k) && (v === null || (typeof v === 'string' && v.length <= TEXT_MAX) || finite(v))) values[k] = v;
   return { complete: true, values, note: null };
 }
 
@@ -57,7 +61,7 @@ function tapeLevel(briefing, { tick, maxTicks }) {
   let best = null;
   for (const l of pool) {
     const d = Math.abs(Number(l.price) - price) / tick;
-    if (d <= maxTicks && (!best || d < best.d)) best = { d, name: String(l.name), price: Number(l.price) };
+    if (d <= maxTicks && (!best || d < best.d)) best = { d, name: typeof l.name === 'string' && l.name ? l.name : 'a level', price: Number(l.price) };
   }
   return best ? { name: best.name, price: best.price } : null;
 }
@@ -86,6 +90,13 @@ function writeLevelDocs(home, docs) {
   fs.renameSync(tmp, file);
 }
 
+/** Keep the words the runner read for the gateway, or remove any earlier copy when the server gives none. */
+function keepLevelDocs(home, docs, log = () => {}) {
+  if (!docs) return clearLevelDocs(home);
+  try { writeLevelDocs(home, docs); } catch (err) { log(`broker level words not kept for the gateway (${err.message}): an arm naming a flow condition is refused`, 'error'); }
+  return undefined;
+}
+
 /** Remove the kept words (a server that gives none); never throws. */
 function clearLevelDocs(home) {
   try { fs.unlinkSync(docsFile(home)); } catch (_err) { /* none kept */ }
@@ -100,4 +111,4 @@ function readLevelDocs(home) {
   }
 }
 
-module.exports = { levelDocsOf, describedOf, valuesOf, tapeLevel, tapeLines, readLevelDocs, writeLevelDocs, clearLevelDocs };
+module.exports = { levelDocsOf, describedOf, valuesOf, tapeLevel, tapeLines, readLevelDocs, writeLevelDocs, clearLevelDocs, keepLevelDocs };

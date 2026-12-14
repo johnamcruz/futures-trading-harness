@@ -209,7 +209,7 @@ function flowDay({ condition = null, against = null, reply }) {
   const pass = (ranges, at) => AR.armedPass({ home, client, account: 7, item: { symbol: 'MNQ', contractId: 'MNQ', bars: bars(ranges) }, orders, positions: [], now: new Date(T0 + at * MIN), tick });
   return { home, auth, calls, reads, pass };
 }
-const levelReply = (values, complete = true) => ({ complete, since: 'x', asOf: 'y', levels: [{ price: 21490, levelPrice: 21490, ...values }] });
+const levelReply = (values, complete = true) => ({ complete, since: new Date(T0).toISOString(), asOf: new Date(T0 + 2 * MIN).toISOString(), levels: [{ price: 21490, levelPrice: 21490, ...values }] });
 const PUSH = [[21500, 21505], [21489, 21494]];
 
 test('armed runner, arm C: placed only while flowCondition holds on a complete read at the plan\'s level since its arm', async () => {
@@ -239,6 +239,20 @@ test('armed runner, arm C: a working entry is cancelled once flowAgainst holds; 
   complete = true;
   const c = await d.pass(PUSH, 5);
   assert.deepStrictEqual([c.action, c.why], ['cancel', 'the plan\'s flowAgainst holds']);
+  // A plan whose price rules cancel it reads nothing first (a slow tape never delays that cancel).
+  const dying = flowDay({ against: [{ field: 'a', op: '>', value: 4 }], reply: () => new Promise(() => {}) });
+  await dying.pass(PUSH, 2).catch(() => null);
+  const dead = await dying.pass(PUSH, 21);
+  assert.match(dead.why, /expired/);
+  // A working plan with only a flowCondition reads nothing (the value would not be used).
+  const onlyCond = flowDay({ condition: [{ field: 'a', op: '>=', value: 0 }], reply: levelReply({ a: 1 }) });
+  await onlyCond.pass(PUSH, 2);
+  const before = onlyCond.reads.length;
+  await onlyCond.pass(PUSH, 3);
+  assert.strictEqual(onlyCond.reads.length, before);
+  // A reply for another window is not read.
+  const other = flowDay({ condition: [{ field: 'a', op: '>=', value: 5 }], reply: { ...levelReply({ a: 9 }), since: '2020-01-01T00:00:00.000Z' } });
+  assert.strictEqual(await other.pass(PUSH, 2), null);
   // A plan without flow lists reads nothing from the broker.
   const plain = flowDay({ reply: levelReply({ a: 1 }) });
   await plain.pass(PUSH, 2);

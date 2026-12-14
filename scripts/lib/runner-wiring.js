@@ -126,7 +126,7 @@ function tapeRecorder({ home, client, log = () => {} }) {
       try {
         const since = item.bar && item.bar.t ? item.bar.t : b.asOf;
         const r = await client.levelFlow(item.contractId, { prices: [level.price], since });
-        const v = LT.valuesOf(r, level.price, tick);
+        const v = LT.valuesOf(r, level.price, tick, { since });
         if (v.complete) tape = { level, since: r.since, asOf: r.asOf, complete: true, values: v.values, words: docs };
         else log(`${item.symbol}: no tape at ${level.name} ${level.price} (${v.note})`);
       } catch (err) {
@@ -154,9 +154,7 @@ async function openRunnerBroker({ cfg, root, env = process.env, open = openAdapt
     // line prints them, an armed plan's flow condition may name only these keys, and the gateway reads them from the home.
     client.levelDocs = await levelDocsFrom(client, config, log);
     // None: any earlier copy is removed (quietly), so the gateway never reads another server's words.
-    if (client.levelDocs) {
-      try { LT.writeLevelDocs(loadConfig(env).home, client.levelDocs); } catch (err) { log(`broker level words not kept for the gateway (${err.message}): an arm naming a flow condition is refused`, 'error'); }
-    } else LT.clearLevelDocs(loadConfig(env).home);
+    LT.keepLevelDocs(loadConfig(env).home, client.levelDocs, log);
     const why = cfg.paper ? null : liveRunBlocked({ broker: b, config, env, accountId: cfg.account });
     if (why) throw new Error(why);
     // A live run on an account the user marks as a prop account starts only with its profile's attempt running: the

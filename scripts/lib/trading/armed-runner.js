@@ -43,7 +43,7 @@ async function flowFor({ client, item, auth, tick, log }) {
   if (!client || typeof client.levelFlow !== 'function' || !described.size) return { values: {}, described };
   try {
     const r = await client.levelFlow(item.contractId, { prices: [auth.level.price], since: auth.at });
-    const v = LT.valuesOf(r, auth.level.price, tick);
+    const v = LT.valuesOf(r, auth.level.price, tick, { since: auth.at });
     if (!v.complete) log(`${item.symbol}: the armed plan ${auth.id}'s tape is not complete (${v.note}): its flow condition reads no values`);
     return { values: v.values, described };
   } catch (err) {
@@ -69,7 +69,9 @@ async function armedPass({ home, client, account, item, orders = [], positions =
   for (const s of placed(home, { account, root })) {
     const w = working(s.auth.id);
     if (w) {
-      const step = noCycles ? { action: 'cancel', why: 'no cycle may run (the kill switch, or outside the sessions)' } : AE.watchStep({ auth: s.auth, working: w, bars, price, now, tick, flow: await flowFor({ client, item, auth: s.auth, tick, log }) });
+      // The price, expiry and no-cycle cancels first, with no broker read; the tape is read only for a flowAgainst.
+      let step = noCycles ? { action: 'cancel', why: 'no cycle may run (the kill switch, or outside the sessions)' } : AE.watchStep({ auth: s.auth, working: w, bars, price, now, tick });
+      if (step.action !== 'cancel' && s.auth.flowAgainst) step = AE.watchStep({ auth: s.auth, working: w, bars, price, now, tick, flow: await flowFor({ client, item, auth: s.auth, tick, log }) });
       if (step.action !== 'cancel') continue;
       await client.cancelOrder(account, w.id);
       AS.record(home, { kind: 'cancelled', id: s.auth.id, at: now.toISOString(), why: step.why });
@@ -108,7 +110,9 @@ async function armedPass({ home, client, account, item, orders = [], positions =
   // A live (unplaced) plan: place it at the push, or wait. No placement while no cycle may run, or with a position open.
   const auth = AS.live(home, { account, root, now });
   if (!auth || noCycles || open || noPlace) return null;
-  const step = AE.watchStep({ auth, working: null, bars, price, now, tick, flow: await flowFor({ client, item, auth, tick, log }) });
+  // Every price rule first, with no broker read; the tape is read only when the flowCondition is all that is left.
+  let step = AE.watchStep({ auth, working: null, bars, price, now, tick });
+  if (step.action === 'none' && auth.flowCondition && step.why === 'the plan\'s flowCondition does not hold') step = AE.watchStep({ auth, working: null, bars, price, now, tick, flow: await flowFor({ client, item, auth, tick, log }) });
   if (step.action === 'void') {
     AS.record(home, { kind: 'cancelled', id: auth.id, at: now.toISOString(), why: step.why });
     log(`${item.symbol}: the armed plan ${auth.id} is void before placement: ${step.why}`);

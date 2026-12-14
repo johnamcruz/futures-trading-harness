@@ -20,7 +20,7 @@
  * would: with FAKE_REPLAY_NOW, every bar; with FAKE_BARS, those of the hour after endTime). FAKE_MAX_ORDER, FAKE_MAX_POSITION and FAKE_MAX_DAILY: the limits
  * get_server_config reports (else 1, 2 and 500). FAKE_LEVEL (JSON: { fields, values, complete?, late? }): it serves
  * get_level_flow (listed only then): each asked price gets `values`, `fields` are its levelFields, `complete` (default
- * true) its flag, `late` an asOf an hour after its clock (a non-conforming replay server); without FAKE_LEVEL the tool is
+ * true) its flag, `late` an asOf an hour after its clock (a non-conforming replay server), `early` one an hour before (before since); without FAKE_LEVEL the tool is
  * not listed, as a server without the data.
  */
 
@@ -61,7 +61,7 @@ const ok = { success: true, errorCode: 0, errorName: 'Success', errorMessage: nu
 const LEVEL = process.env.FAKE_LEVEL ? JSON.parse(process.env.FAKE_LEVEL) : null;
 const HANDLERS = {
   get_level_flow: a => {
-    const asOf = new Date(clock().getTime() + (LEVEL.late ? 3600000 : 0)).toISOString();
+    const asOf = new Date(clock().getTime() + (LEVEL.late ? 3600000 : 0) - (LEVEL.early ? 3600000 : 0)).toISOString();
     return { contractId: a.contractId, since: a.since, asOf, tickSize: 0.25, bandTicks: a.bandTicks ?? 2, complete: LEVEL.complete !== false, normal: null, levels: (a.prices || []).map(p => ({ price: p, levelPrice: Math.round(p * 4) / 4, ...LEVEL.values })) };
   },
   get_server_config: () => ({ apiUrl: process.env.FAKE_BROKER_API_URL || 'https://api.fake-broker.test', tradingEnabled: !process.env.FAKE_TRADING_OFF, maxOrderSize: Number(process.env.FAKE_MAX_ORDER) || 1, maxPositionSize: Number(process.env.FAKE_MAX_POSITION) || 2, maxDailyLoss: process.env.FAKE_MAX_DAILY ? Number(process.env.FAKE_MAX_DAILY) : 500, allowedAccountIds: process.env.FAKE_SERVER_ACCOUNTS ? process.env.FAKE_SERVER_ACCOUNTS.split(',').map(Number) : [7], allowedSymbols: ['MNQ'], journalPath: '/tmp/j.jsonl', tradingDayStartedAt: '2026-10-06T22:00:00Z', serverTime: new Date().toISOString(), ...(process.env.FAKE_BAR_FIELDS ? { barFields: JSON.parse(process.env.FAKE_BAR_FIELDS) } : {}), ...(LEVEL && LEVEL.fields !== undefined ? { levelFields: LEVEL.fields } : {}), ...(process.env.FAKE_REPLAY_NOW ? { replay: true, serverTime: process.env.FAKE_REPLAY_NOW } : {}) }),
