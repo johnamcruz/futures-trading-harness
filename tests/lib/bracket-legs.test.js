@@ -2,7 +2,22 @@
 
 const test = require('node:test');
 const assert = require('node:assert');
-const { legRole, isStopLeg, isTargetLeg, protectiveStops, coveredSize } = require('../../scripts/lib/trading/bracket-legs');
+const { legRole, isStopLeg, isTargetLeg, protectiveStops, coveredSize, orderPrice, isTrailingStop } = require('../../scripts/lib/trading/bracket-legs');
+
+test('orderPrice: a stop type reads its stopPrice, any other its limitPrice; missing, null, empty or not a number is unknown (NaN), never 0', () => {
+  assert.strictEqual(orderPrice({ type: 4, stopPrice: 21490, limitPrice: 1 }), 21490);
+  assert.strictEqual(orderPrice({ type: 3, stopPrice: '21490.25', limitPrice: 21489 }), 21490.25, 'a stop_limit: its trigger');
+  assert.strictEqual(orderPrice({ type: 1, stopPrice: 5, limitPrice: 21600 }), 21600);
+  assert.strictEqual(orderPrice({ type: 5, stopPrice: 21490 }), 21490, 'a trailing stop that states its level');
+  // A trailing stop with no level (its trailPrice may be a distance: never read as a level), and the like: unknown.
+  for (const o of [{ type: 5, stopPrice: null, trailPrice: 21490 }, { type: 4 }, { type: 4, stopPrice: '' }, { type: 4, stopPrice: ' ' }, { type: 4, stopPrice: 'x' }, { type: 1, limitPrice: null }, null]) {
+    assert.ok(Number.isNaN(orderPrice(o)), JSON.stringify(o));
+  }
+});
+
+test('isTrailingStop: by the order type only (the trail never modifies one)', () => {
+  assert.deepStrictEqual([{ type: 5 }, { type: '5' }, { type: 4 }, { type: 3 }, { type: 5, bracket: { role: 'stop' } }, null].map(isTrailingStop), [true, true, false, false, true, false]);
+});
 
 test('a leg\'s role: the server\'s bracket role when it gives one, else the order\'s type; absence is never "no bracket"', () => {
   assert.strictEqual(legRole({ type: 4, bracket: { role: 'stop' } }), 'stop');

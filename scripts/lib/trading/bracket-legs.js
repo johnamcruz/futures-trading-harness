@@ -11,6 +11,9 @@
  *   protectiveStops(orders, contractId, sign) the working stops on the opposite side of a position of `sign` (1 long,
  *                                             -1 short), in exactly that contract month
  *   coveredSize(orders, contractId, sign)     their total size
+ *   orderPrice(order)                         its price by type: a stop type's stopPrice, any other's limitPrice; NaN
+ *                                             (unknown, never 0) when missing, null, blank or not a number
+ *   isTrailingStop(order)                     a trailing stop, by type (its level moves at the broker: never modified)
  */
 
 // The interface's order type ids (broker/interface.js ENUMS), by name: one home for them.
@@ -27,6 +30,15 @@ const isStopLeg = o => (legRole(o) ? legRole(o) === 'stop' : STOP_TYPES.has(Numb
 const isTargetLeg = o => (legRole(o) ? legRole(o) === 'target' : LIMIT_TYPES.has(Number(o && o.type)));
 const orderSign = o => (Number(o.side) === 0 ? 1 : -1);
 
+function orderPrice(o) {
+  if (!o) return NaN;
+  const v = STOP_TYPES.has(Number(o.type)) ? o.stopPrice : o.limitPrice;
+  if (v === null || v === undefined || (typeof v === 'string' && !v.trim())) return NaN;
+  return Number(v);
+}
+
+const isTrailingStop = o => Boolean(o) && Number(o.type) === T.trailing_stop;
+
 function protectiveStops(orders, contractId, sign) {
   return (orders || []).filter(o => o && o.contractId === contractId && isStopLeg(o) && orderSign(o) === -sign);
 }
@@ -35,4 +47,4 @@ function coveredSize(orders, contractId, sign) {
   return protectiveStops(orders, contractId, sign).reduce((n, o) => n + Number(o.size || 0), 0);
 }
 
-module.exports = { legRole, isStopLeg, isTargetLeg, protectiveStops, coveredSize, orderSign };
+module.exports = { legRole, isStopLeg, isTargetLeg, protectiveStops, coveredSize, orderSign, orderPrice, isTrailingStop };

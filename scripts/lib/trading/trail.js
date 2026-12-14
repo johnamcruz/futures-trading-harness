@@ -93,19 +93,22 @@ function exitStop(price, sign, tickSize) {
 
 /**
  * The protective stops' plan for one move to `target` (the live runner's; algoTraderAI's per-tranche brackets: every
- * stop is a live broker stop and each is modified, never a market order). `stops`: [{ id, price, size }], in the order
- * the account lists them. Returns:
- *   loosest  the loosest stop's price (the resting floor the trail reads), null with none
- *   move     every stop looser than `target` by a tick or more, [{ id, from }]
- *   over     the stops' sizes exceed the position's `size` in total (they could reverse it when they fire, or cover a
- *            late fill the position read doesn't list yet): the trail then moves and resizes nothing; sizes are the
- *            bracket invariant's (runner.js ensureProtected), which reads the late-fill evidence first
+ * stop is a live broker stop and each is modified, never a market order). `stops`: [{ id, price, size, fixed }], in the
+ * order the account lists them; `price` NaN when unknown, `fixed` for a stop the trail never modifies (a trailing
+ * stop). Returns:
+ *   loosest  the loosest known, movable stop's price (the resting floor the trail reads), null with none
+ *   move     every known, movable stop looser than `target` by a tick or more, [{ id, from }]
+ *   over     every stop's size (known price or not, fixed or not) exceeds the position's `size` in total (they could
+ *            reverse it when they fire, or cover a late fill the position read doesn't list yet): sizes are the bracket
+ *            invariant's (runner.js ensureProtected, which reads the late-fill evidence first); the trail never resizes
  */
 function stopPlan(stops, { target, size, sign, tickSize }) {
-  const list = (stops || []).filter(o => o && Number.isFinite(o.price));
+  // Floor and moves: the stops with a known price the trail may modify; coverage: every stop (one whose price is
+  // unknown, or a fixed one such as a trailing stop, still protects its size).
+  const list = (stops || []).filter(o => o && !o.fixed && Number.isFinite(o.price));
   const loosest = list.length ? list.reduce((m, o) => (sign * (o.price - m) < 0 ? o.price : m), list[0].price) : null;
   const move = Number.isFinite(target) ? list.filter(o => sign * (target - o.price) >= tickSize - 1e-9).map(o => ({ id: o.id, from: o.price })) : [];
-  const total = list.reduce((n, o) => n + (Number(o.size) || 0), 0);
+  const total = (stops || []).filter(Boolean).reduce((n, o) => n + (Number(o.size) || 0), 0);
   const over = Number.isFinite(size) && total > size;
   return { loosest, move, over };
 }

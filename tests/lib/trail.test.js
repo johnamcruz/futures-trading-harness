@@ -130,6 +130,18 @@ test('stopPlan, over: stops bigger than the position in total are flagged (the t
   assert.strictEqual(stopPlan([{ id: 9, price: 21490, size: 1 }], { target: 21500, size: 3, sign: 1, tickSize: 0.25 }).over, false);
 });
 
+test('stopPlan, unknown or fixed stops: an unreadable price (NaN) or a fixed stop (a trailing stop) counts for coverage, never as the floor or a move', () => {
+  // A trailing stop of 1 with no level (fixed) and a stop of 1 at 21490 on a position of 1: over (2 > 1); only the
+  // plain stop is the floor and moves.
+  const a = stopPlan([{ id: 9, price: NaN, size: 1, fixed: true }, { id: 11, price: 21490, size: 1 }], { target: 21500, size: 1, sign: 1, tickSize: 0.25 });
+  assert.deepStrictEqual(a, { loosest: 21490, move: [{ id: 11, from: 21490 }], over: true });
+  // A fixed stop with a level is neither moved nor the floor.
+  const b = stopPlan([{ id: 9, price: 21480, size: 1, fixed: true }, { id: 11, price: 21490, size: 1 }], { target: 21500, size: 2, sign: 1, tickSize: 0.25 });
+  assert.deepStrictEqual(b, { loosest: 21490, move: [{ id: 11, from: 21490 }], over: false });
+  // Only unknown prices: no floor, nothing to move, still counted for coverage.
+  assert.deepStrictEqual(stopPlan([{ id: 9, price: NaN, size: 2 }], { target: 21500, size: 1, sign: 1, tickSize: 0.25 }), { loosest: null, move: [], over: true });
+});
+
 test('quotePrice: the protective side of a fresh quote (a long\'s bid, a short\'s ask), else its last; null when none is a price', () => {
   assert.strictEqual(quotePrice({ bid: 21510.25, ask: 21510.5, last: 21510.5 }, 1), 21510.25);
   assert.strictEqual(quotePrice({ bid: 21510.25, ask: 21510.5, last: 21510.25 }, -1), 21510.5);
