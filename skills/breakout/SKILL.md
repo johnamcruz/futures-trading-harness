@@ -1,6 +1,6 @@
 ---
 name: breakout
-description: Use when a completed candle, on any timeframe, may have closed beyond a key level - the setup read. A read, never an entry by itself.
+description: Use when a completed candle, on any timeframe, may have closed beyond a key level - the confirmation read. Never an entry by itself.
 ---
 
 # Breakout
@@ -12,10 +12,10 @@ description: Use when a completed candle, on any timeframe, may have closed beyo
 
 ## How It Works
 
-**A setup read, not an entry by itself.** It is stated with the other
+**A confirmation read, not an entry by itself.** It is stated with the other
 steps' reads and `compose_check` verifies them (`trade_lifecycle`).
 
-A read, never a veto: the count decides (`confluence-counting`). Thresholds are
+Confirmation only: no flow read at a marked level, no trade (`trader-process`). Thresholds are
 hypotheses; a missing field is `unknown`. Completed candles only, on 3m,
 5m, 15m, 1h and 4h (`candle-reading`).
 
@@ -47,7 +47,7 @@ By PLAN step:
    (`bos-vs-choch`).
 - **5 Confluence**: expanding range and volume (`momentum-and-volume`),
    no absorption against it (`absorption`).
-- **6 Entry**: the 15m or 1h close beyond is the entry (unless a `Pullback` line is printed: `pullback-vs-reversal`): a limit at the last close when you compose (the setup's own close when you compose on its bar), filled within `valid_bars`;
+- **6 Entry**: `trader-process` step 6 (compose's read: the 15m or 1h close beyond): a limit at the last close when you compose (the setup's own close when you compose on its bar), filled within `valid_bars`;
    a retest that holds (a pullback: `pullback-vs-reversal`) is support,
    never a wait. Never anticipate it.
 - **7 Risk**: the idea is wrong back inside the level, beyond the retest's
@@ -72,7 +72,7 @@ best.
 
 ```text
 Take: at the prior RTH low 21385.00, 1h and 15m down: on the 15m close a body beyond, close 21375.25
-  (bottom third): the setup and the entry. Reads: 1h down, below prior rth low, at prior rth low,
+  (bottom third), sellers' initiative: the entry. Reads: 1h down, below prior rth low, at prior rth low,
   15m broke prior rth low down, stop 3m high 21386.50, target trail.
   short limit 21375.25, stop 21386.75 (46 ticks, $23.00/MNQ); the 2R mark 21352.25 arms the trail -> take.
 Skip: at the IB high 21560.00: on the 15m close only a wick beyond, close 21556.25 (touched, no broke

@@ -30,7 +30,7 @@ count); one already in your prompt counts: don't reload it (no skill tool:
 skill_lookup). Load `trader-process`
 too: its checklist is the order you decide in. Load `htf-to-ltf` every cycle as
 well: the side rule (the bias: 4h + 1h) and the alignment labels. Load
-`confluence-counting` every cycle too: the count. Load the others
+`confluence-counting` every cycle too: the size. Load the others
 as a step names them.
 
 ### 1. State first
@@ -112,7 +112,12 @@ reports, `[roles-ran]`; an analyst on its own timeframe: `runner-lanes`).
 Decide top-down in the `trader-process` skill's order (HTF, context,
 location, setup, confluence, entry, risk, decision, management) and write
 its PLAN block before your result line; the checks below fill its lines.
-It orders the thinking and adds no filter.
+Its entry filter ends an entry at the first No. Price action confirms what we
+read from the flow (`flow-reading`): its earliest evidence the signal's way
+(`flow-reading` step 7); against it, or no signal: no trade. CISD, BOS,
+CHoCH (15m, 1h) are narrative and management, never the entry; a skill's
+"setup" is compose's step. `compose_check` still runs (its record, its 15m
+setup read).
 
 Above its PLAN, the READ block: an expert flow trader's read of what the
 PLAN lacks (structure, levels and risk are PLAN lines 1, 3 and 7; the
@@ -121,10 +126,10 @@ decision is line 8). Each line cites what the briefing prints, or
 
 ```text
 READ:
-Day: <directional up|directional down|mixed up|mixed down|rotational|too early|unknown>, <its printed numbers>, opening type if printed; Market state class <class>, <matches|differs>; held|dropped: <change>
-At level: <flow value, its bar, against price | unknown>
+Day: <directional up|directional down|mixed up|mixed down|rotational|too early|unknown>, <its printed numbers>, opening type if printed; hypothesis held|changed; Market state class <class>, <matches|differs>; held|dropped: <change>
+At level: <level | none>; <signal | none | unknown>
 Lean: <long|short|none> inside bias <side>, <why>
-unknown: <what the briefing does not show | none>
+unknown: <what is not printed | none>
 ```
 
 Day is your own read of the day from `Day so far`, in its printed word
@@ -133,8 +138,11 @@ not the answer; say when its class differs. A differing Day is recorded and
 acted on by nothing: no table row, no abstention (a printed pullback inside
 `trend-up` or `trend-down` with a `rotational` Day so far is expected, and
 the class stays the printed one). It never replaces the printed class in STATE and changes no
-row of the table below. At level: the broker's values at the level in
-play, against price (`flow-reading`); never a trigger or a veto. Lean is
+row of the table below. Day, At level, Lean: the entry filter's order
+(`trader-process`): the hypothesis held or changed (`day-context`); the
+marked level (none: the two price is between, observe); its signal
+(`flow-reading`; the volume analyst's `Flow:` line is evidence, its
+`unknown` stays `unknown`), none or unknown (Lean none). Lean is
 toward the setup, never the decision: `compose_check` and PLAN line 8
 decide, inside the 4h/1h bias; never counter.
 Your last cycles may show today's last READ Day (`day <word>`): a past conclusion, never a fact. Check `Day so far` now; keep it only while that printed word holds, and end the Day line with `held` or `dropped: <the printed change>`; no prior read: omit the mark.
@@ -153,26 +161,13 @@ market now at this candle, is `trend-up`, `trend-down`, `chop` or
 `pullback`, `1h-break`, `15m-break`, `3m-break`; `none` when none supports
 it. No other words.
 
-A `Pullback` line printed: your PLAN's `4 Setup` line is the read chain:
-side; 15m pullback; 15m turn (strong CISD, BOS, CHoCH back or reaction at the level; a weak
-CISD is no turn); 3m (BOS or
-CISD, near value or not); verdict (strong setup: enter, watch or wait)
-(`pullback-vs-reversal`). The setup is the 15m turn: a live strong 15m CISD, a
-15m BOS, a 15m CHoCH back or a 15m reaction at the level, the side's way; a live strong 15m
-CISD on the CISD line is the turn even when the last 15m candle line shows
-no pattern; a 15m BOS far past
-value (no 3m BOS or CISD near it): late, not an entry. Close to the level
-is the read: `long; 15m pullback to 21500.00 (stopped at 21502.25, no
-touch); 15m turn: rejected the RTH VWAP up, long-wick; 3m: CISD up, near
-value; strong setup: enter`: no exact touch, no named candle: no wait;
-a 15m rejection of the RTH VWAP or a 15m swing inside the zone (within
-about 0.25 × the 15m ATR of the broken level) is the reaction.
-
-**Flow in the decision** (`flow-reading`): the plan entry says how the
-volume analyst's `Flow:` line supports or contradicts the proposed trade, in
-the skill's categories (the value, its bar, what it says, against price and
-structure). Its vote and weight: `confluence-counting`. A measurement the report
-lists as `unknown` or unreliable stays `unknown`, said in the plan entry.
+A `Pullback` line printed: the level it pulls into is where you read the
+flow (`pullback-vs-reversal`); your PLAN's `4 Setup` line: side; 15m
+pullback to <level>; the signal there; compose's 15m read (a live strong
+15m CISD, BOS, CHoCH back or reaction at the level; a weak CISD is none).
+The 15m turn and 3m breaks are narrative, never a wait: the entry is
+`trader-process` step 6's. No exact touch needed: a 15m swing inside the
+zone (within about 0.25 × the 15m ATR of the broken level) is at it.
 
 **The decision follows your STATE read** (the head trader's own, the last
 line of its PLAN; taught: the gate and `compose_check` do not read it):
@@ -189,18 +184,16 @@ line of its PLAN; taught: the gate and `compose_check` do not read it):
 | `chop` | sit out |
 | `unclear` | no trend trade, never counter |
 
-Under a trend class, the setup by what the line prints (a pullback
+Under a trend class, the confirmation by what the line prints (a pullback
 printed first; else its state word):
 
 - A pullback their way (`pullback (long leg` with `trend-up`, `short leg`
   with down, or "15m up: a pullback in the 15m trend", down the mirror):
-  wait for the 15m turn (a live strong 15m CISD, a 15m BOS, a 15m CHoCH
-  back or a 15m reaction at the level); enter on the first 3m BOS or CISD
-  the side's way near value (a 3m CISD is the entry as a 3m BOS is, even
-  after a 3m CHoCH against; `pullback-vs-reversal` steps 4-7). Small
+  the flow at the level it pulls into; the entry is `trader-process` step
+  6's, never a wait for the 15m turn or a 3m break. Small
   overlapping candles inside a printed pullback are a pause, not chop; the
   class stays the line's.
-- `forming`: no setup yet: wait for the first RTH 3m break.
+- `forming`: no narrative yet: the first RTH 3m break forms it.
 - `range`: setups at the range edge or on a breakout, the side's way
   only, a range day too; a range is not chop.
 - `trend`, their way: setups the side's way. `in the up leg` (down the
@@ -222,10 +215,10 @@ displacement). The trend and chop definitions, for reference only:
 
 - **The priority order** (the `strategy-library` skill, "The priority order"):
   the rule for every setup, a policy ceiling too. Apply its steps in order.
-- **Compose first** (`confluence-counting`): the side rule's side, the
-  setup (15m) at a key level closed → `compose_check`, never your own
-  R:R. OK → take: in a prop attempt the full ceiling size; pass only on a
-  decisive against, or your own STATE read off the setup's side (above).
+- **Compose after the filter** (`confluence-counting`): the side rule's side, the
+  earliest price evidence at the marked level → `compose_check`, never your own
+  R:R. OK → take: in a prop attempt the full ceiling size; pass on a filter
+  No, a decisive against, or your own STATE read off the setup's side (above).
   Not in a prop attempt: the `position-sizing` skill.
 - **Every decision**: read the `setup-judgment` and `day-context` skills;
   before an entry, `trade-plan` too (the order gate refuses an entry until
@@ -263,8 +256,8 @@ to watch next. After the position closes, run trade-review.
 
 ```text
 READ:
-Day: directional up, efficiency 0.82, RTH VWAP crosses 1; Market state class trend-up, matches
-At level: net buying 310 on the 10:03 bar, price up with it
+Day: directional up, efficiency 0.82, RTH VWAP crosses 1; hypothesis held; Market state class trend-up, matches
+At level: prior VAH 21600.25; absorption: sellers met, bid refilled, net buying 310 on the 10:03 bar
 Lean: long inside bias long, the pullback held prior VAH
 unknown: no per-price volume
 ```

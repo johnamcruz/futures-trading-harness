@@ -1,6 +1,6 @@
 ---
 name: trend-vs-range
-description: Trader-process steps 1-2 - whether each timeframe trends, ranges, chops or is in transition, and whether the trend has declared itself. A read, never a veto.
+description: Trader-process steps 1-2 - whether each timeframe trends, ranges, chops or is in transition, and whether the trend has declared itself. Narrative only.
 ---
 
 # Trend vs Range
@@ -12,7 +12,7 @@ description: Trader-process steps 1-2 - whether each timeframe trends, ranges, c
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`). Code holds
+Narrative, never the trade: the entry filter decides (`trader-process`). Code holds
 the regime only by a policy's `entry` rule. A missing field is `unknown`.
 
 Each timeframe's trend is its votes (`multi-timeframe-analysis`; read

@@ -1,6 +1,6 @@
 ---
 name: candle-reading
-description: The read of a candle's reaction at a level, on every timeframe - close, wick, body, next candle; its side and who took control. Context, never a veto.
+description: The read of a candle's reaction at a level, on every timeframe - close, wick, body, next candle; its side and who took control. Confirmation only.
 ---
 
 # Candle Reading
@@ -22,7 +22,7 @@ every timeframe. Never judge the in-progress candle: a 15m hammer half
 formed is not a hammer. In strategy rules `htfc_*` is the candle in
 progress: never judge a pattern on it.
 
-A read, never a veto: the count decides (`confluence-counting`). Thresholds are
+Confirmation only: no flow read at a marked level, no trade (`trader-process`). Thresholds are
 hypotheses; a missing field is `unknown`.
 
 **The stack**: each timeframe's last completed candle. The reaction
@@ -30,11 +30,11 @@ rules (below) hold on every timeframe; a higher frame's reaction is
 stronger confirmation than a lower one's (`rejection`, `breakout`). The
 3m only times the entry; alone it can be noise.
 
-- 3m, 5m, 15m, 1h and 4h: `m3.candles` (fields: `bar-briefing`), its
+- 3m, 5m, 15m, 1h and 4h: `m3.candles` (`bar-briefing`), its
   `pattern` and the levels it
   met (`rejected`, `broke`, `touched`: `rejection`, `breakout`), only
-  levels that existed before it opened. 5m, `unavailable` without a 1m
-  lane, is `unknown`.
+  levels that existed before it opened. 5m without a 1m lane:
+  `unknown`.
 - The targets: `m3.swingTargets`, the next swing each side (15m, 1h,
   4h).
 - Strategy rules: `htfd_*` (strategy-rules).
@@ -135,7 +135,7 @@ legs. None has a confirmed edge.
 ```text
 Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.50, C 21608.25),
   on the 1h close a rejection wick, on the 3m close a bearish engulfing: one close. Stack agrees.
-  Reads: 1h rejected prior rth high down, 3m pattern bearish engulfing. Priority order -> take.
+  Reads: 1h rejected prior rth high down, 3m pattern bearish engulfing. Filter passed -> take.
 Skip: at the session POC 21522.00, on the 3m close a doji (body 0.25, range 5.50); 15m forming:
   no setup yet -> pass. The session VAH 0.4R ahead is a read, not the reason.
 Loser: at the prior VAL 21480.00, on the 15m close a hammer (L 21474.50, C 21483.75).

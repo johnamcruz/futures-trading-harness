@@ -180,7 +180,7 @@ up at 16235.00.
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`).
+The map, never the read (`trader-process`).
   Thresholds are
 hypotheses; a missing field is `unknown`.
 
@@ -243,8 +243,8 @@ A level may be a first touch or a later one: say which, from the candles shown; 
 ```text
 Take: m3.vwap.rth 21520.50; lows 21520.75, 21519.50, 21521.00, closes back above.
   Read: rejection,
-  3m rejected vwap rth up; the session VAH ahead, a read.
-  For outweighs against -> take.
+  3m rejected vwap rth up, sellers absorbed; the session VAH ahead, a read.
+  Filter passed -> take.
 Skip: short at 21481.25, prior VAL 21480.00 5 ticks below, inTheWay 0.3R.
   No rejection read -> pass.
   That level is a read, not the reason.
@@ -264,7 +264,7 @@ Loser: rejection at prior RTH low 21402.00 (wick 21401.25); long at 21408.50, st
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`).
+Confirmation only: no flow read at a marked level, no trade (`trader-process`).
   Thresholds are
 hypotheses; a missing field is `unknown`.
 
@@ -458,7 +458,7 @@ trend entries until a range break.
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`).
+Confirmation only: no flow read at a marked level, no trade (`trader-process`).
   Thresholds are
 hypotheses; a missing field is `unknown`.
   "Last 10 bars": the prompt's `V`, `(c-o)`.
@@ -519,46 +519,37 @@ never the composed setup read (`compose_check` takes a live strong one):
   Printed proxies: the printed `inside the <time> candle <low>-<high>`
    (the impulse candle's), the `Pullback` depth.
 4.
-  **The setup**: the 15m turn: a live strong 15m CISD, a 15m BOS, a 15m CHoCH
+  **The 15m turn** (narrative: the pullback ended): a live strong 15m CISD, a 15m BOS, a 15m CHoCH
    back or a 15m reaction at the level, the side's way → the pullback ended
    on the 15m; no 15m BOS to wait for after a strong CISD, a CHoCH back or a
    reaction; a 15m CHoCH back: the first 15m break back after the
    pullback's break against (`m15.lastBreak.last` the side's way, known at
    its close), the potential reversal of the pullback, the trend resuming;
-   a later 15m BOS: hold; a live strong 15m CISD on the CISD line is the setup read even when the last 15m
+   a later 15m BOS: hold; a live strong 15m CISD on the CISD line is compose's setup read even when the last 15m
    candle line shows no pattern (`15m cisd up|down`).
   The level: the
    broken one or a level next to it (the RTH VWAP, a 15m swing; within
    about 0.25 x the 15m ATR, a hypothesis: one zone; `levels-and-reactions`).
    A 15m rejection of the RTH VWAP or a 15m swing inside the zone (within
    about 0.25 × the 15m ATR of the broken level) is the reaction; no
-   exact touch of the broken level is needed; the entry still needs the
-   3m BOS or CISD near value.
+   exact touch of the broken level is needed.
    Composed as `15m cisd up` (true while live), or that 15m candle's read
    (`15m rejected <level> up`: long-wick, engulfing or confirmed,
    `candle-reading`; a BOS's breaking candle `15m broke <level> up`), true
    only while it is the last 15m candle; `15m bos up` is a bias read.
 5.
-  A 3m CHoCH back the side's way: the 3m counter-move ended; watch for
-   the BOS or CISD; not the entry.
-  No BOS or CISD after it: no setup, pass.
+  A 3m CHoCH back the side's way: the 3m counter-move ended (narrative).
 6.
-  **Entry**: the first 3m BOS or 3m CISD the side's way, near value
-   (the `Trend declared?` RTH VWAP or EMA20 within about ±0.5; + is the
-   side's way, a short's too), the step
-   4 read true now → compose on that bar: the setup `15m cisd up` (or the
-   15m candle's read), `3m bos up` in the bias step or `3m cisd up` in the
-   setup step (a 3m CISD is the entry as a 3m BOS is, no BOS to wait for
-   after it); a limit at its close, filled within `valid_bars`
-   (`trade-lifecycle`).
-  Never a limit back at the broken or the CHoCH
-   level.
-  The step 4 read gone: no setup until a new 15m read.
-  Unfilled
-   or run away: no chase.
-  Far past the level, no retest: late, not this
-   read's entry; a 15m BOS far past value (no 3m BOS or CISD near it):
-   late, not an entry; wait for the next pullback.
+  **Entry**: `trader-process` step 6: the flow signal at the level, then
+   the earliest price evidence its way, composed with the reads true then
+   (the step 4 read: `15m cisd up` or the 15m candle's read;
+   `trade-lifecycle`); no 3m BOS or CISD to wait for, never a limit
+   back at the broken or the CHoCH level.
+  The step 4 read gone: no setup
+   until a new 15m read.
+  Unfilled or run away: no chase.
+  Far past the
+   level, no retest: late, not an entry; wait for the next pullback.
 7.
   A 15m BOS the side's way after the entry: continuation confirmed →
    hold.
@@ -582,9 +573,9 @@ candle type and the distance to value weigh in the count
 (`confluence-counting`); a stop short of the level inside the zone, or no
 named candle, is no reason to wait (a strong 15m CISD or a 15m BOS is the read).
   Three lines hold, whatever the count: the 4h + 1h side; a 15m CHoCH
-or CISD against → wait; the entry needs a 3m BOS or CISD the side's way
+or CISD against → wait; the entry needs a flow signal at the level
 and a true 15m setup read the side's way (`compose_check` requires the
-15m read; the 3m timing and the wait lines are yours).
+15m read).
 
 **Top-down** (`bos-vs-choch`): a 3m CHoCH against the side inside an
 intact 15m trend: a pullback starting, wait.
@@ -595,7 +586,7 @@ leg's 15m pullback failed (step 8).
   CHoCHs stacking up the timeframes
 (15m, then 1h) are a reversal developing; a 1h CHoCH against the trend
 weighs most: a reversal attempt.
-The pullback ends with the setup (15m) the bias's way at a level
+The pullback ends with the 15m confirmation the bias's way of a flow signal at a level
 (`rejection`, `breakout`, `fair-value-gaps`, `cisd`); its entry: step 6.
 A CISD (`cisd`) is an earlier sign than the CHoCH; depth in fib terms: `fib-retracement`.
 **Premium and discount** (`fib-retracement`): within a trend, pullbacks into discount
@@ -630,12 +621,12 @@ engulfing the impulse: unmeasured.
 
 ```text
 Take: long (4h, 1h up); 15m pullback to the broken prior RTH high 21500.00, inside candles, V
-  falling, swing 21462.50 holds; 15m turn: CISD up, strong (a bullish engulfing); 3m: BOS up,
-  RTH VWAP +0.3, near value -> strong setup: enter, a limit at the 3m close 21518.25.
-Watch: long; 15m pullback to 21500.00; 15m turn: CISD up, weak; 3m: CHoCH up -> watch.
+  falling, swing 21462.50 holds; sellers absorbed there (the signal); 15m turn: CISD up, strong;
+  the 3m close back above it, 21501.50 -> enter, a limit there.
+Watch: long; 15m pullback to 21500.00; 15m turn: CISD up, weak; no signal printed -> pass.
 Wait: long; 15m pullback to 21500.00; 15m turn: none, a 15m CHoCH down -> wait; no short.
 Close: long; the pullback stopped at 21502.25 (no touch); 15m turn: rejected the RTH VWAP 21502.50
-  up (long-wick, still the last 15m); 3m: CISD up, RTH VWAP +0.4 -> enter: the lines hold.
+  up (long-wick, still the last 15m); buyers stepped in there -> enter: the lines hold.
 Pause: 4h, 1h up; after the 15m break up, 15m transition, inside candles, swing holds; the
   Market state line prints the pullback -> class trend-up (the line's).
 Skip: 15m, then 1h CHoCH down, the 1h ranging; 15m swing low broken; wide down bars, rising V:
@@ -644,8 +635,8 @@ Skip: 15m, then 1h CHoCH down, the 1h ranging; 15m swing low broken; wide down b
 Loser: long at 21502.25, stop 21493.75 (8.50 pts = 34 ticks, $17.00 on 1 MNQ); a 15m close
   back below 21500.00, then a 15m CHoCH down: failed, stopped: -34 ticks, -$17.00.
   Wait; no short.
-Down: short (4h, 1h down); 15m pullback to the broken prior RTH low 21400.00; 15m turn: CISD
-  down, strong; 3m: BOS down, EMA20 +0.4 -> strong setup: enter, a limit at its close.
+Down: short (4h, 1h down); 15m pullback to the broken prior RTH low 21400.00; buyers absorbed
+  there; 15m turn: CISD down, strong; the 3m close back below it -> enter, a limit there.
 Open: 15m push FAILED, pushes fading, no 15m break -> weakening.
 ```
 </skill>
@@ -660,7 +651,7 @@ Open: 15m push FAILED, pushes fading, no 15m break -> weakening.
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`).
+Confirmation only: no flow read at a marked level, no trade (`trader-process`).
   A missing field
 or a null break is `unknown`.
 
@@ -822,7 +813,7 @@ strength (`displacement`).
 
 | Timeframe | BOS | CHoCH |
 |---|---|---|
-| 3m, 5m | a candle fact only: never the setup, never a wait (unless a `Pullback` line is printed: `pullback-vs-reversal`) | a candle fact only (its swings are the stop's) |
+| 3m, 5m | a candle fact only: never the setup, never a wait | a candle fact only (its swings are the stop's) |
 | 15m | the working structure continues | the working structure shifting: a deeper pullback, or a reversal starting |
 | 1h (4h swings) | the HTF trend continues | the strongest sign of an HTF trend change, not a reversal by itself: a BOS the new way confirms it |
 
@@ -836,8 +827,8 @@ developing; a 1h CHoCH while the 4h and 1h agree is context.
 
 - **1 HTF**: a 1h break is the side rule's, a 15m one structure
   (`confluence-counting`).
-- **4 Setup**: a 15m (or higher) BOS the bias's way, or a pullback to a
-  level ending in the 15m turn the bias's way; never a 3m break.
+- **4 Setup**: compose's read: a 15m (or higher) BOS the bias's way, or a
+  pullback to a level ending in the 15m turn; never a 3m break.
 - **9 Manage**: a CHoCH against an open trade on its timeframe or higher
   (15m, 1h) is significant (`invalidation`); a 3m one is noise.
   The exit stays the trail.
@@ -847,7 +838,7 @@ developing; a 1h CHoCH while the 4h and 1h agree is context.
 ```text
 Take: 4h, 1h up, 1h and 15m BOS up; pullback to the RTH VWAP 21520.50; the 15m rejected it up.
   Reads: 1h bos up, at vwap rth, 15m rejected vwap rth up, 3m close top.
-  Priority order: aligned -> take.
+  Filter passed -> take.
 Skip: 1h trending up; a 15m CHoCH down through 21512.50: a 15m pullback.
   A short: against the 1h
   trend (the trend rule refuses it, whatever CHoCH) -> pass.
@@ -869,7 +860,7 @@ Loser: 4h up, 1h ranging; a 15m CHoCH down through 21560.00, then a 15m BOS down
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`).
+Confirmation only: no flow read at a marked level, no trade (`trader-process`).
   Thresholds are
 hypotheses (config/analysis.json `compression`); a missing field is `unknown`.
 
@@ -896,8 +887,8 @@ or more (`rangeAtr`); `withPole` the pole its way, `volVsBox` support only
 (`beyondNow`; acceptance by closes: `breakout-vs-fakeout`) and under 1 x
 ATR past its close (`late`).
 
-**Detect it**, the setup (`<tf> compression break up|down`), the 15m or
-higher in an attempt (a 3m box only times it):
+**Detect it**, compose's read (`<tf> compression break up|down`), the 15m
+or higher in an attempt:
 
 1.
   `state` `compressing`: the narrow candle, its box and `levels`.
@@ -929,7 +920,7 @@ added nothing measured.
 
 ```text
 Take: (no attempt) 1h up; 3m inside box 27413.00-27422.00 on the prior POC;
-  04:39 ET expansion closed 27428.50 (1.13 ATR, 0.54 beyond, volume 2.69x): the setup and the entry, a limit there.
+  04:39 ET expansion closed 27428.50 (1.13 ATR, 0.54 beyond, volume 2.69x), buyers' initiative: the entry, a limit there.
   Reads: 3m compression break up, stop 3m box low 27413.00, target trail (2.16R); hit
   the prior RTH high 27462.50 at 05:51.
 Skip: pennant: a 20:09 ET pole up, then 2 candles inside 27102.50-27116.25; expansion 27118.50;
@@ -963,7 +954,7 @@ formed is not a hammer.
   In strategy rules `htfc_*` is the candle in
 progress: never judge a pattern on it.
 
-A read, never a veto: the count decides (`confluence-counting`).
+Confirmation only: no flow read at a marked level, no trade (`trader-process`).
   Thresholds are
 hypotheses; a missing field is `unknown`.
 
@@ -974,12 +965,12 @@ stronger confirmation than a lower one's (`rejection`, `breakout`).
   The
 3m only times the entry; alone it can be noise.
 
-- 3m, 5m, 15m, 1h and 4h: `m3.candles` (fields: `bar-briefing`), its
+- 3m, 5m, 15m, 1h and 4h: `m3.candles` (`bar-briefing`), its
   `pattern` and the levels it
   met (`rejected`, `broke`, `touched`: `rejection`, `breakout`), only
   levels that existed before it opened.
-  5m, `unavailable` without a 1m
-  lane, is `unknown`.
+  5m without a 1m lane:
+  `unknown`.
 - The targets: `m3.swingTargets`, the next swing each side (15m, 1h,
   4h).
 - Strategy rules: `htfd_*` (strategy-rules).
@@ -1107,7 +1098,7 @@ Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.
   on the 1h close a rejection wick, on the 3m close a bearish engulfing: one close.
   Stack agrees.
   Reads: 1h rejected prior rth high down, 3m pattern bearish engulfing.
-  Priority order -> take.
+  Filter passed -> take.
 Skip: at the session POC 21522.00, on the 3m close a doji (body 0.25, range 5.50); 15m forming:
   no setup yet -> pass.
   The session VAH 0.4R ahead is a read, not the reason.
@@ -1133,7 +1124,7 @@ Side, then the trend rule: a 15m long-wick rejection of the prior RTH high (clos
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`).
+Confirmation only: no flow read at a marked level, no trade (`trader-process`).
   Thresholds are
 hypotheses; a missing field is `unknown`.
 
@@ -1195,7 +1186,7 @@ did not save it on Train (F8A, docs/research/mtf-setup-catalog.md).
 Take: bar H 21510.00 L 21499.75 C 21509.25: close top third; rangeAtr 1.40; vol 1.8x: momentum up.
   Trend: adxSlope +3.2.
   Reads: 3m momentum up, 3m close top.
-  Priority order: aligned; the count for -> take.
+  Filter passed -> take.
 Skip: close middle third, rangeAtr 0.60, relVolLast3VsPrior20 0.7, adxFallingBars 6.
   Read: fading,
   no close or momentum read its way; the priority order leaves it to judgement: skip.
@@ -1209,9 +1200,9 @@ Loser: momentum up; long at 21512.50, stop 21508.00 (4.50 pts = 18 ticks, $9.00 
 # Top-Down Entry
 
 The fractal read: the bias (4h + 1h) gives the side, the levels come from
-the 1h and up, the session, the VWAP and the 15m swings, the setup (15m)
-is the entry, the entry timing (3m) only times it (how the timeframes
-align: `htf-to-ltf`).
+the 1h and up, the session, the VWAP and the 15m swings, the flow at the
+level is the read, the earliest price evidence its way is the entry
+(`trader-process`; how the timeframes align: `htf-to-ltf`).
 
 ## When to Use
 
@@ -1231,12 +1222,13 @@ points to the read it uses.
   The level price comes into
    (`levels-and-reactions`) is the point of interest.
 2.
-  **15m: the setup there.** A rejection or a breakout with acceptance
+  **15m: the narrative there.** A rejection or a breakout with acceptance
    (`rejection`, `breakout`), a CISD (`cisd`), a pullback or a
-   reversal (`pullback-vs-reversal`, `bos-vs-choch`).
+   reversal (`pullback-vs-reversal`, `bos-vs-choch`); the read is the flow
+   at the level (`flow-reading`).
 3.
-  **3m: the entry timing.** The setup is the entry, on the next 3m bar:
-   no confirming close, no 3m turn or break to wait for (unless a `Pullback` line is printed: `pullback-vs-reversal`); a 3m read
+  **Entry: the earliest price evidence.** The flow's way (`trader-process`
+   step 6): no 3m turn or break to wait for; a 3m read
    (`candle-reading`, `momentum-and-volume`) is timing context.
 4.
   **Stop: compose's.** One tick beyond the setup's invalidation, as
@@ -1262,7 +1254,7 @@ NQ, back-adjusted CSV prices:
 ```text
 2022-06-22, trend rule 4h up, long aligned.
   The 15m 12:45 candle rejects the prior
-POC 14942.75 (the setup and the entry); the head composed on the 13:03 cycle, the limit that bar's close:
+POC 14942.75 (price confirming at the level: the entry); the head composed on the 13:03 cycle, the limit that bar's close:
 long 14960.00, stop 14938.50 under the 15m low (21.50 pts = 86 ticks, $43.00 per MNQ);
 target trail: the 2R mark 15003.00 armed it; the 15m swing high 15040.25 was reached 14:15.
 2022-08-12, trend rule 4h up.
@@ -1664,7 +1656,7 @@ up at 16235.00.
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`).
+The map, never the read (`trader-process`).
   Thresholds are
 hypotheses; a missing field is `unknown`.
 
@@ -1727,8 +1719,8 @@ A level may be a first touch or a later one: say which, from the candles shown; 
 ```text
 Take: m3.vwap.rth 21520.50; lows 21520.75, 21519.50, 21521.00, closes back above.
   Read: rejection,
-  3m rejected vwap rth up; the session VAH ahead, a read.
-  For outweighs against -> take.
+  3m rejected vwap rth up, sellers absorbed; the session VAH ahead, a read.
+  Filter passed -> take.
 Skip: short at 21481.25, prior VAL 21480.00 5 ticks below, inTheWay 0.3R.
   No rejection read -> pass.
   That level is a read, not the reason.
@@ -1748,7 +1740,7 @@ Loser: rejection at prior RTH low 21402.00 (wick 21401.25); long at 21408.50, st
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`).
+Confirmation only: no flow read at a marked level, no trade (`trader-process`).
   Thresholds are
 hypotheses; a missing field is `unknown`.
 
@@ -1942,7 +1934,7 @@ trend entries until a range break.
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`).
+Confirmation only: no flow read at a marked level, no trade (`trader-process`).
   Thresholds are
 hypotheses; a missing field is `unknown`.
   "Last 10 bars": the prompt's `V`, `(c-o)`.
@@ -2003,46 +1995,37 @@ never the composed setup read (`compose_check` takes a live strong one):
   Printed proxies: the printed `inside the <time> candle <low>-<high>`
    (the impulse candle's), the `Pullback` depth.
 4.
-  **The setup**: the 15m turn: a live strong 15m CISD, a 15m BOS, a 15m CHoCH
+  **The 15m turn** (narrative: the pullback ended): a live strong 15m CISD, a 15m BOS, a 15m CHoCH
    back or a 15m reaction at the level, the side's way → the pullback ended
    on the 15m; no 15m BOS to wait for after a strong CISD, a CHoCH back or a
    reaction; a 15m CHoCH back: the first 15m break back after the
    pullback's break against (`m15.lastBreak.last` the side's way, known at
    its close), the potential reversal of the pullback, the trend resuming;
-   a later 15m BOS: hold; a live strong 15m CISD on the CISD line is the setup read even when the last 15m
+   a later 15m BOS: hold; a live strong 15m CISD on the CISD line is compose's setup read even when the last 15m
    candle line shows no pattern (`15m cisd up|down`).
   The level: the
    broken one or a level next to it (the RTH VWAP, a 15m swing; within
    about 0.25 x the 15m ATR, a hypothesis: one zone; `levels-and-reactions`).
    A 15m rejection of the RTH VWAP or a 15m swing inside the zone (within
    about 0.25 × the 15m ATR of the broken level) is the reaction; no
-   exact touch of the broken level is needed; the entry still needs the
-   3m BOS or CISD near value.
+   exact touch of the broken level is needed.
    Composed as `15m cisd up` (true while live), or that 15m candle's read
    (`15m rejected <level> up`: long-wick, engulfing or confirmed,
    `candle-reading`; a BOS's breaking candle `15m broke <level> up`), true
    only while it is the last 15m candle; `15m bos up` is a bias read.
 5.
-  A 3m CHoCH back the side's way: the 3m counter-move ended; watch for
-   the BOS or CISD; not the entry.
-  No BOS or CISD after it: no setup, pass.
+  A 3m CHoCH back the side's way: the 3m counter-move ended (narrative).
 6.
-  **Entry**: the first 3m BOS or 3m CISD the side's way, near value
-   (the `Trend declared?` RTH VWAP or EMA20 within about ±0.5; + is the
-   side's way, a short's too), the step
-   4 read true now → compose on that bar: the setup `15m cisd up` (or the
-   15m candle's read), `3m bos up` in the bias step or `3m cisd up` in the
-   setup step (a 3m CISD is the entry as a 3m BOS is, no BOS to wait for
-   after it); a limit at its close, filled within `valid_bars`
-   (`trade-lifecycle`).
-  Never a limit back at the broken or the CHoCH
-   level.
-  The step 4 read gone: no setup until a new 15m read.
-  Unfilled
-   or run away: no chase.
-  Far past the level, no retest: late, not this
-   read's entry; a 15m BOS far past value (no 3m BOS or CISD near it):
-   late, not an entry; wait for the next pullback.
+  **Entry**: `trader-process` step 6: the flow signal at the level, then
+   the earliest price evidence its way, composed with the reads true then
+   (the step 4 read: `15m cisd up` or the 15m candle's read;
+   `trade-lifecycle`); no 3m BOS or CISD to wait for, never a limit
+   back at the broken or the CHoCH level.
+  The step 4 read gone: no setup
+   until a new 15m read.
+  Unfilled or run away: no chase.
+  Far past the
+   level, no retest: late, not an entry; wait for the next pullback.
 7.
   A 15m BOS the side's way after the entry: continuation confirmed →
    hold.
@@ -2066,9 +2049,9 @@ candle type and the distance to value weigh in the count
 (`confluence-counting`); a stop short of the level inside the zone, or no
 named candle, is no reason to wait (a strong 15m CISD or a 15m BOS is the read).
   Three lines hold, whatever the count: the 4h + 1h side; a 15m CHoCH
-or CISD against → wait; the entry needs a 3m BOS or CISD the side's way
+or CISD against → wait; the entry needs a flow signal at the level
 and a true 15m setup read the side's way (`compose_check` requires the
-15m read; the 3m timing and the wait lines are yours).
+15m read).
 
 **Top-down** (`bos-vs-choch`): a 3m CHoCH against the side inside an
 intact 15m trend: a pullback starting, wait.
@@ -2079,7 +2062,7 @@ leg's 15m pullback failed (step 8).
   CHoCHs stacking up the timeframes
 (15m, then 1h) are a reversal developing; a 1h CHoCH against the trend
 weighs most: a reversal attempt.
-The pullback ends with the setup (15m) the bias's way at a level
+The pullback ends with the 15m confirmation the bias's way of a flow signal at a level
 (`rejection`, `breakout`, `fair-value-gaps`, `cisd`); its entry: step 6.
 A CISD (`cisd`) is an earlier sign than the CHoCH; depth in fib terms: `fib-retracement`.
 **Premium and discount** (`fib-retracement`): within a trend, pullbacks into discount
@@ -2114,12 +2097,12 @@ engulfing the impulse: unmeasured.
 
 ```text
 Take: long (4h, 1h up); 15m pullback to the broken prior RTH high 21500.00, inside candles, V
-  falling, swing 21462.50 holds; 15m turn: CISD up, strong (a bullish engulfing); 3m: BOS up,
-  RTH VWAP +0.3, near value -> strong setup: enter, a limit at the 3m close 21518.25.
-Watch: long; 15m pullback to 21500.00; 15m turn: CISD up, weak; 3m: CHoCH up -> watch.
+  falling, swing 21462.50 holds; sellers absorbed there (the signal); 15m turn: CISD up, strong;
+  the 3m close back above it, 21501.50 -> enter, a limit there.
+Watch: long; 15m pullback to 21500.00; 15m turn: CISD up, weak; no signal printed -> pass.
 Wait: long; 15m pullback to 21500.00; 15m turn: none, a 15m CHoCH down -> wait; no short.
 Close: long; the pullback stopped at 21502.25 (no touch); 15m turn: rejected the RTH VWAP 21502.50
-  up (long-wick, still the last 15m); 3m: CISD up, RTH VWAP +0.4 -> enter: the lines hold.
+  up (long-wick, still the last 15m); buyers stepped in there -> enter: the lines hold.
 Pause: 4h, 1h up; after the 15m break up, 15m transition, inside candles, swing holds; the
   Market state line prints the pullback -> class trend-up (the line's).
 Skip: 15m, then 1h CHoCH down, the 1h ranging; 15m swing low broken; wide down bars, rising V:
@@ -2128,8 +2111,8 @@ Skip: 15m, then 1h CHoCH down, the 1h ranging; 15m swing low broken; wide down b
 Loser: long at 21502.25, stop 21493.75 (8.50 pts = 34 ticks, $17.00 on 1 MNQ); a 15m close
   back below 21500.00, then a 15m CHoCH down: failed, stopped: -34 ticks, -$17.00.
   Wait; no short.
-Down: short (4h, 1h down); 15m pullback to the broken prior RTH low 21400.00; 15m turn: CISD
-  down, strong; 3m: BOS down, EMA20 +0.4 -> strong setup: enter, a limit at its close.
+Down: short (4h, 1h down); 15m pullback to the broken prior RTH low 21400.00; buyers absorbed
+  there; 15m turn: CISD down, strong; the 3m close back below it -> enter, a limit there.
 Open: 15m push FAILED, pushes fading, no 15m break -> weakening.
 ```
 </skill>
@@ -2144,7 +2127,7 @@ Open: 15m push FAILED, pushes fading, no 15m break -> weakening.
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`).
+Confirmation only: no flow read at a marked level, no trade (`trader-process`).
   A missing field
 or a null break is `unknown`.
 
@@ -2306,7 +2289,7 @@ strength (`displacement`).
 
 | Timeframe | BOS | CHoCH |
 |---|---|---|
-| 3m, 5m | a candle fact only: never the setup, never a wait (unless a `Pullback` line is printed: `pullback-vs-reversal`) | a candle fact only (its swings are the stop's) |
+| 3m, 5m | a candle fact only: never the setup, never a wait | a candle fact only (its swings are the stop's) |
 | 15m | the working structure continues | the working structure shifting: a deeper pullback, or a reversal starting |
 | 1h (4h swings) | the HTF trend continues | the strongest sign of an HTF trend change, not a reversal by itself: a BOS the new way confirms it |
 
@@ -2320,8 +2303,8 @@ developing; a 1h CHoCH while the 4h and 1h agree is context.
 
 - **1 HTF**: a 1h break is the side rule's, a 15m one structure
   (`confluence-counting`).
-- **4 Setup**: a 15m (or higher) BOS the bias's way, or a pullback to a
-  level ending in the 15m turn the bias's way; never a 3m break.
+- **4 Setup**: compose's read: a 15m (or higher) BOS the bias's way, or a
+  pullback to a level ending in the 15m turn; never a 3m break.
 - **9 Manage**: a CHoCH against an open trade on its timeframe or higher
   (15m, 1h) is significant (`invalidation`); a 3m one is noise.
   The exit stays the trail.
@@ -2331,7 +2314,7 @@ developing; a 1h CHoCH while the 4h and 1h agree is context.
 ```text
 Take: 4h, 1h up, 1h and 15m BOS up; pullback to the RTH VWAP 21520.50; the 15m rejected it up.
   Reads: 1h bos up, at vwap rth, 15m rejected vwap rth up, 3m close top.
-  Priority order: aligned -> take.
+  Filter passed -> take.
 Skip: 1h trending up; a 15m CHoCH down through 21512.50: a 15m pullback.
   A short: against the 1h
   trend (the trend rule refuses it, whatever CHoCH) -> pass.
@@ -2353,7 +2336,7 @@ Loser: 4h up, 1h ranging; a 15m CHoCH down through 21560.00, then a 15m BOS down
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`).
+Confirmation only: no flow read at a marked level, no trade (`trader-process`).
   Thresholds are
 hypotheses (config/analysis.json `compression`); a missing field is `unknown`.
 
@@ -2380,8 +2363,8 @@ or more (`rangeAtr`); `withPole` the pole its way, `volVsBox` support only
 (`beyondNow`; acceptance by closes: `breakout-vs-fakeout`) and under 1 x
 ATR past its close (`late`).
 
-**Detect it**, the setup (`<tf> compression break up|down`), the 15m or
-higher in an attempt (a 3m box only times it):
+**Detect it**, compose's read (`<tf> compression break up|down`), the 15m
+or higher in an attempt:
 
 1.
   `state` `compressing`: the narrow candle, its box and `levels`.
@@ -2413,7 +2396,7 @@ added nothing measured.
 
 ```text
 Take: (no attempt) 1h up; 3m inside box 27413.00-27422.00 on the prior POC;
-  04:39 ET expansion closed 27428.50 (1.13 ATR, 0.54 beyond, volume 2.69x): the setup and the entry, a limit there.
+  04:39 ET expansion closed 27428.50 (1.13 ATR, 0.54 beyond, volume 2.69x), buyers' initiative: the entry, a limit there.
   Reads: 3m compression break up, stop 3m box low 27413.00, target trail (2.16R); hit
   the prior RTH high 27462.50 at 05:51.
 Skip: pennant: a 20:09 ET pole up, then 2 candles inside 27102.50-27116.25; expansion 27118.50;
@@ -2447,7 +2430,7 @@ formed is not a hammer.
   In strategy rules `htfc_*` is the candle in
 progress: never judge a pattern on it.
 
-A read, never a veto: the count decides (`confluence-counting`).
+Confirmation only: no flow read at a marked level, no trade (`trader-process`).
   Thresholds are
 hypotheses; a missing field is `unknown`.
 
@@ -2458,12 +2441,12 @@ stronger confirmation than a lower one's (`rejection`, `breakout`).
   The
 3m only times the entry; alone it can be noise.
 
-- 3m, 5m, 15m, 1h and 4h: `m3.candles` (fields: `bar-briefing`), its
+- 3m, 5m, 15m, 1h and 4h: `m3.candles` (`bar-briefing`), its
   `pattern` and the levels it
   met (`rejected`, `broke`, `touched`: `rejection`, `breakout`), only
   levels that existed before it opened.
-  5m, `unavailable` without a 1m
-  lane, is `unknown`.
+  5m without a 1m lane:
+  `unknown`.
 - The targets: `m3.swingTargets`, the next swing each side (15m, 1h,
   4h).
 - Strategy rules: `htfd_*` (strategy-rules).
@@ -2591,7 +2574,7 @@ Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.
   on the 1h close a rejection wick, on the 3m close a bearish engulfing: one close.
   Stack agrees.
   Reads: 1h rejected prior rth high down, 3m pattern bearish engulfing.
-  Priority order -> take.
+  Filter passed -> take.
 Skip: at the session POC 21522.00, on the 3m close a doji (body 0.25, range 5.50); 15m forming:
   no setup yet -> pass.
   The session VAH 0.4R ahead is a read, not the reason.
@@ -2617,7 +2600,7 @@ Side, then the trend rule: a 15m long-wick rejection of the prior RTH high (clos
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`).
+Confirmation only: no flow read at a marked level, no trade (`trader-process`).
   Thresholds are
 hypotheses; a missing field is `unknown`.
 
@@ -2679,7 +2662,7 @@ did not save it on Train (F8A, docs/research/mtf-setup-catalog.md).
 Take: bar H 21510.00 L 21499.75 C 21509.25: close top third; rangeAtr 1.40; vol 1.8x: momentum up.
   Trend: adxSlope +3.2.
   Reads: 3m momentum up, 3m close top.
-  Priority order: aligned; the count for -> take.
+  Filter passed -> take.
 Skip: close middle third, rangeAtr 0.60, relVolLast3VsPrior20 0.7, adxFallingBars 6.
   Read: fading,
   no close or momentum read its way; the priority order leaves it to judgement: skip.
@@ -2693,9 +2676,9 @@ Loser: momentum up; long at 21512.50, stop 21508.00 (4.50 pts = 18 ticks, $9.00 
 # Top-Down Entry
 
 The fractal read: the bias (4h + 1h) gives the side, the levels come from
-the 1h and up, the session, the VWAP and the 15m swings, the setup (15m)
-is the entry, the entry timing (3m) only times it (how the timeframes
-align: `htf-to-ltf`).
+the 1h and up, the session, the VWAP and the 15m swings, the flow at the
+level is the read, the earliest price evidence its way is the entry
+(`trader-process`; how the timeframes align: `htf-to-ltf`).
 
 ## When to Use
 
@@ -2715,12 +2698,13 @@ points to the read it uses.
   The level price comes into
    (`levels-and-reactions`) is the point of interest.
 2.
-  **15m: the setup there.** A rejection or a breakout with acceptance
+  **15m: the narrative there.** A rejection or a breakout with acceptance
    (`rejection`, `breakout`), a CISD (`cisd`), a pullback or a
-   reversal (`pullback-vs-reversal`, `bos-vs-choch`).
+   reversal (`pullback-vs-reversal`, `bos-vs-choch`); the read is the flow
+   at the level (`flow-reading`).
 3.
-  **3m: the entry timing.** The setup is the entry, on the next 3m bar:
-   no confirming close, no 3m turn or break to wait for (unless a `Pullback` line is printed: `pullback-vs-reversal`); a 3m read
+  **Entry: the earliest price evidence.** The flow's way (`trader-process`
+   step 6): no 3m turn or break to wait for; a 3m read
    (`candle-reading`, `momentum-and-volume`) is timing context.
 4.
   **Stop: compose's.** One tick beyond the setup's invalidation, as
@@ -2746,7 +2730,7 @@ NQ, back-adjusted CSV prices:
 ```text
 2022-06-22, trend rule 4h up, long aligned.
   The 15m 12:45 candle rejects the prior
-POC 14942.75 (the setup and the entry); the head composed on the 13:03 cycle, the limit that bar's close:
+POC 14942.75 (price confirming at the level: the entry); the head composed on the 13:03 cycle, the limit that bar's close:
 long 14960.00, stop 14938.50 under the 15m low (21.50 pts = 86 ticks, $43.00 per MNQ);
 target trail: the 2R mark 15003.00 armed it; the 15m swing high 15040.25 was reached 14:15.
 2022-08-12, trend rule 4h up.
@@ -3148,7 +3132,7 @@ up at 16235.00.
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`).
+The map, never the read (`trader-process`).
   Thresholds are
 hypotheses; a missing field is `unknown`.
 
@@ -3211,8 +3195,8 @@ A level may be a first touch or a later one: say which, from the candles shown; 
 ```text
 Take: m3.vwap.rth 21520.50; lows 21520.75, 21519.50, 21521.00, closes back above.
   Read: rejection,
-  3m rejected vwap rth up; the session VAH ahead, a read.
-  For outweighs against -> take.
+  3m rejected vwap rth up, sellers absorbed; the session VAH ahead, a read.
+  Filter passed -> take.
 Skip: short at 21481.25, prior VAL 21480.00 5 ticks below, inTheWay 0.3R.
   No rejection read -> pass.
   That level is a read, not the reason.
@@ -3232,7 +3216,7 @@ Loser: rejection at prior RTH low 21402.00 (wick 21401.25); long at 21408.50, st
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`).
+Confirmation only: no flow read at a marked level, no trade (`trader-process`).
   Thresholds are
 hypotheses; a missing field is `unknown`.
 
@@ -3426,7 +3410,7 @@ trend entries until a range break.
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`).
+Confirmation only: no flow read at a marked level, no trade (`trader-process`).
   Thresholds are
 hypotheses; a missing field is `unknown`.
   "Last 10 bars": the prompt's `V`, `(c-o)`.
@@ -3487,46 +3471,37 @@ never the composed setup read (`compose_check` takes a live strong one):
   Printed proxies: the printed `inside the <time> candle <low>-<high>`
    (the impulse candle's), the `Pullback` depth.
 4.
-  **The setup**: the 15m turn: a live strong 15m CISD, a 15m BOS, a 15m CHoCH
+  **The 15m turn** (narrative: the pullback ended): a live strong 15m CISD, a 15m BOS, a 15m CHoCH
    back or a 15m reaction at the level, the side's way → the pullback ended
    on the 15m; no 15m BOS to wait for after a strong CISD, a CHoCH back or a
    reaction; a 15m CHoCH back: the first 15m break back after the
    pullback's break against (`m15.lastBreak.last` the side's way, known at
    its close), the potential reversal of the pullback, the trend resuming;
-   a later 15m BOS: hold; a live strong 15m CISD on the CISD line is the setup read even when the last 15m
+   a later 15m BOS: hold; a live strong 15m CISD on the CISD line is compose's setup read even when the last 15m
    candle line shows no pattern (`15m cisd up|down`).
   The level: the
    broken one or a level next to it (the RTH VWAP, a 15m swing; within
    about 0.25 x the 15m ATR, a hypothesis: one zone; `levels-and-reactions`).
    A 15m rejection of the RTH VWAP or a 15m swing inside the zone (within
    about 0.25 × the 15m ATR of the broken level) is the reaction; no
-   exact touch of the broken level is needed; the entry still needs the
-   3m BOS or CISD near value.
+   exact touch of the broken level is needed.
    Composed as `15m cisd up` (true while live), or that 15m candle's read
    (`15m rejected <level> up`: long-wick, engulfing or confirmed,
    `candle-reading`; a BOS's breaking candle `15m broke <level> up`), true
    only while it is the last 15m candle; `15m bos up` is a bias read.
 5.
-  A 3m CHoCH back the side's way: the 3m counter-move ended; watch for
-   the BOS or CISD; not the entry.
-  No BOS or CISD after it: no setup, pass.
+  A 3m CHoCH back the side's way: the 3m counter-move ended (narrative).
 6.
-  **Entry**: the first 3m BOS or 3m CISD the side's way, near value
-   (the `Trend declared?` RTH VWAP or EMA20 within about ±0.5; + is the
-   side's way, a short's too), the step
-   4 read true now → compose on that bar: the setup `15m cisd up` (or the
-   15m candle's read), `3m bos up` in the bias step or `3m cisd up` in the
-   setup step (a 3m CISD is the entry as a 3m BOS is, no BOS to wait for
-   after it); a limit at its close, filled within `valid_bars`
-   (`trade-lifecycle`).
-  Never a limit back at the broken or the CHoCH
-   level.
-  The step 4 read gone: no setup until a new 15m read.
-  Unfilled
-   or run away: no chase.
-  Far past the level, no retest: late, not this
-   read's entry; a 15m BOS far past value (no 3m BOS or CISD near it):
-   late, not an entry; wait for the next pullback.
+  **Entry**: `trader-process` step 6: the flow signal at the level, then
+   the earliest price evidence its way, composed with the reads true then
+   (the step 4 read: `15m cisd up` or the 15m candle's read;
+   `trade-lifecycle`); no 3m BOS or CISD to wait for, never a limit
+   back at the broken or the CHoCH level.
+  The step 4 read gone: no setup
+   until a new 15m read.
+  Unfilled or run away: no chase.
+  Far past the
+   level, no retest: late, not an entry; wait for the next pullback.
 7.
   A 15m BOS the side's way after the entry: continuation confirmed →
    hold.
@@ -3550,9 +3525,9 @@ candle type and the distance to value weigh in the count
 (`confluence-counting`); a stop short of the level inside the zone, or no
 named candle, is no reason to wait (a strong 15m CISD or a 15m BOS is the read).
   Three lines hold, whatever the count: the 4h + 1h side; a 15m CHoCH
-or CISD against → wait; the entry needs a 3m BOS or CISD the side's way
+or CISD against → wait; the entry needs a flow signal at the level
 and a true 15m setup read the side's way (`compose_check` requires the
-15m read; the 3m timing and the wait lines are yours).
+15m read).
 
 **Top-down** (`bos-vs-choch`): a 3m CHoCH against the side inside an
 intact 15m trend: a pullback starting, wait.
@@ -3563,7 +3538,7 @@ leg's 15m pullback failed (step 8).
   CHoCHs stacking up the timeframes
 (15m, then 1h) are a reversal developing; a 1h CHoCH against the trend
 weighs most: a reversal attempt.
-The pullback ends with the setup (15m) the bias's way at a level
+The pullback ends with the 15m confirmation the bias's way of a flow signal at a level
 (`rejection`, `breakout`, `fair-value-gaps`, `cisd`); its entry: step 6.
 A CISD (`cisd`) is an earlier sign than the CHoCH; depth in fib terms: `fib-retracement`.
 **Premium and discount** (`fib-retracement`): within a trend, pullbacks into discount
@@ -3598,12 +3573,12 @@ engulfing the impulse: unmeasured.
 
 ```text
 Take: long (4h, 1h up); 15m pullback to the broken prior RTH high 21500.00, inside candles, V
-  falling, swing 21462.50 holds; 15m turn: CISD up, strong (a bullish engulfing); 3m: BOS up,
-  RTH VWAP +0.3, near value -> strong setup: enter, a limit at the 3m close 21518.25.
-Watch: long; 15m pullback to 21500.00; 15m turn: CISD up, weak; 3m: CHoCH up -> watch.
+  falling, swing 21462.50 holds; sellers absorbed there (the signal); 15m turn: CISD up, strong;
+  the 3m close back above it, 21501.50 -> enter, a limit there.
+Watch: long; 15m pullback to 21500.00; 15m turn: CISD up, weak; no signal printed -> pass.
 Wait: long; 15m pullback to 21500.00; 15m turn: none, a 15m CHoCH down -> wait; no short.
 Close: long; the pullback stopped at 21502.25 (no touch); 15m turn: rejected the RTH VWAP 21502.50
-  up (long-wick, still the last 15m); 3m: CISD up, RTH VWAP +0.4 -> enter: the lines hold.
+  up (long-wick, still the last 15m); buyers stepped in there -> enter: the lines hold.
 Pause: 4h, 1h up; after the 15m break up, 15m transition, inside candles, swing holds; the
   Market state line prints the pullback -> class trend-up (the line's).
 Skip: 15m, then 1h CHoCH down, the 1h ranging; 15m swing low broken; wide down bars, rising V:
@@ -3612,8 +3587,8 @@ Skip: 15m, then 1h CHoCH down, the 1h ranging; 15m swing low broken; wide down b
 Loser: long at 21502.25, stop 21493.75 (8.50 pts = 34 ticks, $17.00 on 1 MNQ); a 15m close
   back below 21500.00, then a 15m CHoCH down: failed, stopped: -34 ticks, -$17.00.
   Wait; no short.
-Down: short (4h, 1h down); 15m pullback to the broken prior RTH low 21400.00; 15m turn: CISD
-  down, strong; 3m: BOS down, EMA20 +0.4 -> strong setup: enter, a limit at its close.
+Down: short (4h, 1h down); 15m pullback to the broken prior RTH low 21400.00; buyers absorbed
+  there; 15m turn: CISD down, strong; the 3m close back below it -> enter, a limit there.
 Open: 15m push FAILED, pushes fading, no 15m break -> weakening.
 ```
 </skill>
@@ -3628,7 +3603,7 @@ Open: 15m push FAILED, pushes fading, no 15m break -> weakening.
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`).
+Confirmation only: no flow read at a marked level, no trade (`trader-process`).
   A missing field
 or a null break is `unknown`.
 
@@ -3790,7 +3765,7 @@ strength (`displacement`).
 
 | Timeframe | BOS | CHoCH |
 |---|---|---|
-| 3m, 5m | a candle fact only: never the setup, never a wait (unless a `Pullback` line is printed: `pullback-vs-reversal`) | a candle fact only (its swings are the stop's) |
+| 3m, 5m | a candle fact only: never the setup, never a wait | a candle fact only (its swings are the stop's) |
 | 15m | the working structure continues | the working structure shifting: a deeper pullback, or a reversal starting |
 | 1h (4h swings) | the HTF trend continues | the strongest sign of an HTF trend change, not a reversal by itself: a BOS the new way confirms it |
 
@@ -3804,8 +3779,8 @@ developing; a 1h CHoCH while the 4h and 1h agree is context.
 
 - **1 HTF**: a 1h break is the side rule's, a 15m one structure
   (`confluence-counting`).
-- **4 Setup**: a 15m (or higher) BOS the bias's way, or a pullback to a
-  level ending in the 15m turn the bias's way; never a 3m break.
+- **4 Setup**: compose's read: a 15m (or higher) BOS the bias's way, or a
+  pullback to a level ending in the 15m turn; never a 3m break.
 - **9 Manage**: a CHoCH against an open trade on its timeframe or higher
   (15m, 1h) is significant (`invalidation`); a 3m one is noise.
   The exit stays the trail.
@@ -3815,7 +3790,7 @@ developing; a 1h CHoCH while the 4h and 1h agree is context.
 ```text
 Take: 4h, 1h up, 1h and 15m BOS up; pullback to the RTH VWAP 21520.50; the 15m rejected it up.
   Reads: 1h bos up, at vwap rth, 15m rejected vwap rth up, 3m close top.
-  Priority order: aligned -> take.
+  Filter passed -> take.
 Skip: 1h trending up; a 15m CHoCH down through 21512.50: a 15m pullback.
   A short: against the 1h
   trend (the trend rule refuses it, whatever CHoCH) -> pass.
@@ -3837,7 +3812,7 @@ Loser: 4h up, 1h ranging; a 15m CHoCH down through 21560.00, then a 15m BOS down
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`).
+Confirmation only: no flow read at a marked level, no trade (`trader-process`).
   Thresholds are
 hypotheses (config/analysis.json `compression`); a missing field is `unknown`.
 
@@ -3864,8 +3839,8 @@ or more (`rangeAtr`); `withPole` the pole its way, `volVsBox` support only
 (`beyondNow`; acceptance by closes: `breakout-vs-fakeout`) and under 1 x
 ATR past its close (`late`).
 
-**Detect it**, the setup (`<tf> compression break up|down`), the 15m or
-higher in an attempt (a 3m box only times it):
+**Detect it**, compose's read (`<tf> compression break up|down`), the 15m
+or higher in an attempt:
 
 1.
   `state` `compressing`: the narrow candle, its box and `levels`.
@@ -3897,7 +3872,7 @@ added nothing measured.
 
 ```text
 Take: (no attempt) 1h up; 3m inside box 27413.00-27422.00 on the prior POC;
-  04:39 ET expansion closed 27428.50 (1.13 ATR, 0.54 beyond, volume 2.69x): the setup and the entry, a limit there.
+  04:39 ET expansion closed 27428.50 (1.13 ATR, 0.54 beyond, volume 2.69x), buyers' initiative: the entry, a limit there.
   Reads: 3m compression break up, stop 3m box low 27413.00, target trail (2.16R); hit
   the prior RTH high 27462.50 at 05:51.
 Skip: pennant: a 20:09 ET pole up, then 2 candles inside 27102.50-27116.25; expansion 27118.50;
@@ -3931,7 +3906,7 @@ formed is not a hammer.
   In strategy rules `htfc_*` is the candle in
 progress: never judge a pattern on it.
 
-A read, never a veto: the count decides (`confluence-counting`).
+Confirmation only: no flow read at a marked level, no trade (`trader-process`).
   Thresholds are
 hypotheses; a missing field is `unknown`.
 
@@ -3942,12 +3917,12 @@ stronger confirmation than a lower one's (`rejection`, `breakout`).
   The
 3m only times the entry; alone it can be noise.
 
-- 3m, 5m, 15m, 1h and 4h: `m3.candles` (fields: `bar-briefing`), its
+- 3m, 5m, 15m, 1h and 4h: `m3.candles` (`bar-briefing`), its
   `pattern` and the levels it
   met (`rejected`, `broke`, `touched`: `rejection`, `breakout`), only
   levels that existed before it opened.
-  5m, `unavailable` without a 1m
-  lane, is `unknown`.
+  5m without a 1m lane:
+  `unknown`.
 - The targets: `m3.swingTargets`, the next swing each side (15m, 1h,
   4h).
 - Strategy rules: `htfd_*` (strategy-rules).
@@ -4075,7 +4050,7 @@ Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.
   on the 1h close a rejection wick, on the 3m close a bearish engulfing: one close.
   Stack agrees.
   Reads: 1h rejected prior rth high down, 3m pattern bearish engulfing.
-  Priority order -> take.
+  Filter passed -> take.
 Skip: at the session POC 21522.00, on the 3m close a doji (body 0.25, range 5.50); 15m forming:
   no setup yet -> pass.
   The session VAH 0.4R ahead is a read, not the reason.
@@ -4101,7 +4076,7 @@ Side, then the trend rule: a 15m long-wick rejection of the prior RTH high (clos
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`).
+Confirmation only: no flow read at a marked level, no trade (`trader-process`).
   Thresholds are
 hypotheses; a missing field is `unknown`.
 
@@ -4163,7 +4138,7 @@ did not save it on Train (F8A, docs/research/mtf-setup-catalog.md).
 Take: bar H 21510.00 L 21499.75 C 21509.25: close top third; rangeAtr 1.40; vol 1.8x: momentum up.
   Trend: adxSlope +3.2.
   Reads: 3m momentum up, 3m close top.
-  Priority order: aligned; the count for -> take.
+  Filter passed -> take.
 Skip: close middle third, rangeAtr 0.60, relVolLast3VsPrior20 0.7, adxFallingBars 6.
   Read: fading,
   no close or momentum read its way; the priority order leaves it to judgement: skip.
@@ -4177,9 +4152,9 @@ Loser: momentum up; long at 21512.50, stop 21508.00 (4.50 pts = 18 ticks, $9.00 
 # Top-Down Entry
 
 The fractal read: the bias (4h + 1h) gives the side, the levels come from
-the 1h and up, the session, the VWAP and the 15m swings, the setup (15m)
-is the entry, the entry timing (3m) only times it (how the timeframes
-align: `htf-to-ltf`).
+the 1h and up, the session, the VWAP and the 15m swings, the flow at the
+level is the read, the earliest price evidence its way is the entry
+(`trader-process`; how the timeframes align: `htf-to-ltf`).
 
 ## When to Use
 
@@ -4199,12 +4174,13 @@ points to the read it uses.
   The level price comes into
    (`levels-and-reactions`) is the point of interest.
 2.
-  **15m: the setup there.** A rejection or a breakout with acceptance
+  **15m: the narrative there.** A rejection or a breakout with acceptance
    (`rejection`, `breakout`), a CISD (`cisd`), a pullback or a
-   reversal (`pullback-vs-reversal`, `bos-vs-choch`).
+   reversal (`pullback-vs-reversal`, `bos-vs-choch`); the read is the flow
+   at the level (`flow-reading`).
 3.
-  **3m: the entry timing.** The setup is the entry, on the next 3m bar:
-   no confirming close, no 3m turn or break to wait for (unless a `Pullback` line is printed: `pullback-vs-reversal`); a 3m read
+  **Entry: the earliest price evidence.** The flow's way (`trader-process`
+   step 6): no 3m turn or break to wait for; a 3m read
    (`candle-reading`, `momentum-and-volume`) is timing context.
 4.
   **Stop: compose's.** One tick beyond the setup's invalidation, as
@@ -4230,7 +4206,7 @@ NQ, back-adjusted CSV prices:
 ```text
 2022-06-22, trend rule 4h up, long aligned.
   The 15m 12:45 candle rejects the prior
-POC 14942.75 (the setup and the entry); the head composed on the 13:03 cycle, the limit that bar's close:
+POC 14942.75 (price confirming at the level: the entry); the head composed on the 13:03 cycle, the limit that bar's close:
 long 14960.00, stop 14938.50 under the 15m low (21.50 pts = 86 ticks, $43.00 per MNQ);
 target trail: the 2R mark 15003.00 armed it; the 15m swing high 15040.25 was reached 14:15.
 2022-08-12, trend rule 4h up.
@@ -4623,7 +4599,7 @@ up at 16235.00.
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`).
+The map, never the read (`trader-process`).
   Thresholds are
 hypotheses; a missing field is `unknown`.
 
@@ -4686,8 +4662,8 @@ A level may be a first touch or a later one: say which, from the candles shown; 
 ```text
 Take: m3.vwap.rth 21520.50; lows 21520.75, 21519.50, 21521.00, closes back above.
   Read: rejection,
-  3m rejected vwap rth up; the session VAH ahead, a read.
-  For outweighs against -> take.
+  3m rejected vwap rth up, sellers absorbed; the session VAH ahead, a read.
+  Filter passed -> take.
 Skip: short at 21481.25, prior VAL 21480.00 5 ticks below, inTheWay 0.3R.
   No rejection read -> pass.
   That level is a read, not the reason.
@@ -4707,7 +4683,7 @@ Loser: rejection at prior RTH low 21402.00 (wick 21401.25); long at 21408.50, st
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`).
+Confirmation only: no flow read at a marked level, no trade (`trader-process`).
   Thresholds are
 hypotheses; a missing field is `unknown`.
 
@@ -4901,7 +4877,7 @@ trend entries until a range break.
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`).
+Confirmation only: no flow read at a marked level, no trade (`trader-process`).
   Thresholds are
 hypotheses; a missing field is `unknown`.
   "Last 10 bars": the prompt's `V`, `(c-o)`.
@@ -4962,46 +4938,37 @@ never the composed setup read (`compose_check` takes a live strong one):
   Printed proxies: the printed `inside the <time> candle <low>-<high>`
    (the impulse candle's), the `Pullback` depth.
 4.
-  **The setup**: the 15m turn: a live strong 15m CISD, a 15m BOS, a 15m CHoCH
+  **The 15m turn** (narrative: the pullback ended): a live strong 15m CISD, a 15m BOS, a 15m CHoCH
    back or a 15m reaction at the level, the side's way → the pullback ended
    on the 15m; no 15m BOS to wait for after a strong CISD, a CHoCH back or a
    reaction; a 15m CHoCH back: the first 15m break back after the
    pullback's break against (`m15.lastBreak.last` the side's way, known at
    its close), the potential reversal of the pullback, the trend resuming;
-   a later 15m BOS: hold; a live strong 15m CISD on the CISD line is the setup read even when the last 15m
+   a later 15m BOS: hold; a live strong 15m CISD on the CISD line is compose's setup read even when the last 15m
    candle line shows no pattern (`15m cisd up|down`).
   The level: the
    broken one or a level next to it (the RTH VWAP, a 15m swing; within
    about 0.25 x the 15m ATR, a hypothesis: one zone; `levels-and-reactions`).
    A 15m rejection of the RTH VWAP or a 15m swing inside the zone (within
    about 0.25 × the 15m ATR of the broken level) is the reaction; no
-   exact touch of the broken level is needed; the entry still needs the
-   3m BOS or CISD near value.
+   exact touch of the broken level is needed.
    Composed as `15m cisd up` (true while live), or that 15m candle's read
    (`15m rejected <level> up`: long-wick, engulfing or confirmed,
    `candle-reading`; a BOS's breaking candle `15m broke <level> up`), true
    only while it is the last 15m candle; `15m bos up` is a bias read.
 5.
-  A 3m CHoCH back the side's way: the 3m counter-move ended; watch for
-   the BOS or CISD; not the entry.
-  No BOS or CISD after it: no setup, pass.
+  A 3m CHoCH back the side's way: the 3m counter-move ended (narrative).
 6.
-  **Entry**: the first 3m BOS or 3m CISD the side's way, near value
-   (the `Trend declared?` RTH VWAP or EMA20 within about ±0.5; + is the
-   side's way, a short's too), the step
-   4 read true now → compose on that bar: the setup `15m cisd up` (or the
-   15m candle's read), `3m bos up` in the bias step or `3m cisd up` in the
-   setup step (a 3m CISD is the entry as a 3m BOS is, no BOS to wait for
-   after it); a limit at its close, filled within `valid_bars`
-   (`trade-lifecycle`).
-  Never a limit back at the broken or the CHoCH
-   level.
-  The step 4 read gone: no setup until a new 15m read.
-  Unfilled
-   or run away: no chase.
-  Far past the level, no retest: late, not this
-   read's entry; a 15m BOS far past value (no 3m BOS or CISD near it):
-   late, not an entry; wait for the next pullback.
+  **Entry**: `trader-process` step 6: the flow signal at the level, then
+   the earliest price evidence its way, composed with the reads true then
+   (the step 4 read: `15m cisd up` or the 15m candle's read;
+   `trade-lifecycle`); no 3m BOS or CISD to wait for, never a limit
+   back at the broken or the CHoCH level.
+  The step 4 read gone: no setup
+   until a new 15m read.
+  Unfilled or run away: no chase.
+  Far past the
+   level, no retest: late, not an entry; wait for the next pullback.
 7.
   A 15m BOS the side's way after the entry: continuation confirmed →
    hold.
@@ -5025,9 +4992,9 @@ candle type and the distance to value weigh in the count
 (`confluence-counting`); a stop short of the level inside the zone, or no
 named candle, is no reason to wait (a strong 15m CISD or a 15m BOS is the read).
   Three lines hold, whatever the count: the 4h + 1h side; a 15m CHoCH
-or CISD against → wait; the entry needs a 3m BOS or CISD the side's way
+or CISD against → wait; the entry needs a flow signal at the level
 and a true 15m setup read the side's way (`compose_check` requires the
-15m read; the 3m timing and the wait lines are yours).
+15m read).
 
 **Top-down** (`bos-vs-choch`): a 3m CHoCH against the side inside an
 intact 15m trend: a pullback starting, wait.
@@ -5038,7 +5005,7 @@ leg's 15m pullback failed (step 8).
   CHoCHs stacking up the timeframes
 (15m, then 1h) are a reversal developing; a 1h CHoCH against the trend
 weighs most: a reversal attempt.
-The pullback ends with the setup (15m) the bias's way at a level
+The pullback ends with the 15m confirmation the bias's way of a flow signal at a level
 (`rejection`, `breakout`, `fair-value-gaps`, `cisd`); its entry: step 6.
 A CISD (`cisd`) is an earlier sign than the CHoCH; depth in fib terms: `fib-retracement`.
 **Premium and discount** (`fib-retracement`): within a trend, pullbacks into discount
@@ -5073,12 +5040,12 @@ engulfing the impulse: unmeasured.
 
 ```text
 Take: long (4h, 1h up); 15m pullback to the broken prior RTH high 21500.00, inside candles, V
-  falling, swing 21462.50 holds; 15m turn: CISD up, strong (a bullish engulfing); 3m: BOS up,
-  RTH VWAP +0.3, near value -> strong setup: enter, a limit at the 3m close 21518.25.
-Watch: long; 15m pullback to 21500.00; 15m turn: CISD up, weak; 3m: CHoCH up -> watch.
+  falling, swing 21462.50 holds; sellers absorbed there (the signal); 15m turn: CISD up, strong;
+  the 3m close back above it, 21501.50 -> enter, a limit there.
+Watch: long; 15m pullback to 21500.00; 15m turn: CISD up, weak; no signal printed -> pass.
 Wait: long; 15m pullback to 21500.00; 15m turn: none, a 15m CHoCH down -> wait; no short.
 Close: long; the pullback stopped at 21502.25 (no touch); 15m turn: rejected the RTH VWAP 21502.50
-  up (long-wick, still the last 15m); 3m: CISD up, RTH VWAP +0.4 -> enter: the lines hold.
+  up (long-wick, still the last 15m); buyers stepped in there -> enter: the lines hold.
 Pause: 4h, 1h up; after the 15m break up, 15m transition, inside candles, swing holds; the
   Market state line prints the pullback -> class trend-up (the line's).
 Skip: 15m, then 1h CHoCH down, the 1h ranging; 15m swing low broken; wide down bars, rising V:
@@ -5087,8 +5054,8 @@ Skip: 15m, then 1h CHoCH down, the 1h ranging; 15m swing low broken; wide down b
 Loser: long at 21502.25, stop 21493.75 (8.50 pts = 34 ticks, $17.00 on 1 MNQ); a 15m close
   back below 21500.00, then a 15m CHoCH down: failed, stopped: -34 ticks, -$17.00.
   Wait; no short.
-Down: short (4h, 1h down); 15m pullback to the broken prior RTH low 21400.00; 15m turn: CISD
-  down, strong; 3m: BOS down, EMA20 +0.4 -> strong setup: enter, a limit at its close.
+Down: short (4h, 1h down); 15m pullback to the broken prior RTH low 21400.00; buyers absorbed
+  there; 15m turn: CISD down, strong; the 3m close back below it -> enter, a limit there.
 Open: 15m push FAILED, pushes fading, no 15m break -> weakening.
 ```
 </skill>
@@ -5103,7 +5070,7 @@ Open: 15m push FAILED, pushes fading, no 15m break -> weakening.
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`).
+Confirmation only: no flow read at a marked level, no trade (`trader-process`).
   A missing field
 or a null break is `unknown`.
 
@@ -5265,7 +5232,7 @@ strength (`displacement`).
 
 | Timeframe | BOS | CHoCH |
 |---|---|---|
-| 3m, 5m | a candle fact only: never the setup, never a wait (unless a `Pullback` line is printed: `pullback-vs-reversal`) | a candle fact only (its swings are the stop's) |
+| 3m, 5m | a candle fact only: never the setup, never a wait | a candle fact only (its swings are the stop's) |
 | 15m | the working structure continues | the working structure shifting: a deeper pullback, or a reversal starting |
 | 1h (4h swings) | the HTF trend continues | the strongest sign of an HTF trend change, not a reversal by itself: a BOS the new way confirms it |
 
@@ -5279,8 +5246,8 @@ developing; a 1h CHoCH while the 4h and 1h agree is context.
 
 - **1 HTF**: a 1h break is the side rule's, a 15m one structure
   (`confluence-counting`).
-- **4 Setup**: a 15m (or higher) BOS the bias's way, or a pullback to a
-  level ending in the 15m turn the bias's way; never a 3m break.
+- **4 Setup**: compose's read: a 15m (or higher) BOS the bias's way, or a
+  pullback to a level ending in the 15m turn; never a 3m break.
 - **9 Manage**: a CHoCH against an open trade on its timeframe or higher
   (15m, 1h) is significant (`invalidation`); a 3m one is noise.
   The exit stays the trail.
@@ -5290,7 +5257,7 @@ developing; a 1h CHoCH while the 4h and 1h agree is context.
 ```text
 Take: 4h, 1h up, 1h and 15m BOS up; pullback to the RTH VWAP 21520.50; the 15m rejected it up.
   Reads: 1h bos up, at vwap rth, 15m rejected vwap rth up, 3m close top.
-  Priority order: aligned -> take.
+  Filter passed -> take.
 Skip: 1h trending up; a 15m CHoCH down through 21512.50: a 15m pullback.
   A short: against the 1h
   trend (the trend rule refuses it, whatever CHoCH) -> pass.
@@ -5312,7 +5279,7 @@ Loser: 4h up, 1h ranging; a 15m CHoCH down through 21560.00, then a 15m BOS down
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`).
+Confirmation only: no flow read at a marked level, no trade (`trader-process`).
   Thresholds are
 hypotheses (config/analysis.json `compression`); a missing field is `unknown`.
 
@@ -5339,8 +5306,8 @@ or more (`rangeAtr`); `withPole` the pole its way, `volVsBox` support only
 (`beyondNow`; acceptance by closes: `breakout-vs-fakeout`) and under 1 x
 ATR past its close (`late`).
 
-**Detect it**, the setup (`<tf> compression break up|down`), the 15m or
-higher in an attempt (a 3m box only times it):
+**Detect it**, compose's read (`<tf> compression break up|down`), the 15m
+or higher in an attempt:
 
 1.
   `state` `compressing`: the narrow candle, its box and `levels`.
@@ -5372,7 +5339,7 @@ added nothing measured.
 
 ```text
 Take: (no attempt) 1h up; 3m inside box 27413.00-27422.00 on the prior POC;
-  04:39 ET expansion closed 27428.50 (1.13 ATR, 0.54 beyond, volume 2.69x): the setup and the entry, a limit there.
+  04:39 ET expansion closed 27428.50 (1.13 ATR, 0.54 beyond, volume 2.69x), buyers' initiative: the entry, a limit there.
   Reads: 3m compression break up, stop 3m box low 27413.00, target trail (2.16R); hit
   the prior RTH high 27462.50 at 05:51.
 Skip: pennant: a 20:09 ET pole up, then 2 candles inside 27102.50-27116.25; expansion 27118.50;
@@ -5406,7 +5373,7 @@ formed is not a hammer.
   In strategy rules `htfc_*` is the candle in
 progress: never judge a pattern on it.
 
-A read, never a veto: the count decides (`confluence-counting`).
+Confirmation only: no flow read at a marked level, no trade (`trader-process`).
   Thresholds are
 hypotheses; a missing field is `unknown`.
 
@@ -5417,12 +5384,12 @@ stronger confirmation than a lower one's (`rejection`, `breakout`).
   The
 3m only times the entry; alone it can be noise.
 
-- 3m, 5m, 15m, 1h and 4h: `m3.candles` (fields: `bar-briefing`), its
+- 3m, 5m, 15m, 1h and 4h: `m3.candles` (`bar-briefing`), its
   `pattern` and the levels it
   met (`rejected`, `broke`, `touched`: `rejection`, `breakout`), only
   levels that existed before it opened.
-  5m, `unavailable` without a 1m
-  lane, is `unknown`.
+  5m without a 1m lane:
+  `unknown`.
 - The targets: `m3.swingTargets`, the next swing each side (15m, 1h,
   4h).
 - Strategy rules: `htfd_*` (strategy-rules).
@@ -5550,7 +5517,7 @@ Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.
   on the 1h close a rejection wick, on the 3m close a bearish engulfing: one close.
   Stack agrees.
   Reads: 1h rejected prior rth high down, 3m pattern bearish engulfing.
-  Priority order -> take.
+  Filter passed -> take.
 Skip: at the session POC 21522.00, on the 3m close a doji (body 0.25, range 5.50); 15m forming:
   no setup yet -> pass.
   The session VAH 0.4R ahead is a read, not the reason.
@@ -5576,7 +5543,7 @@ Side, then the trend rule: a 15m long-wick rejection of the prior RTH high (clos
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`).
+Confirmation only: no flow read at a marked level, no trade (`trader-process`).
   Thresholds are
 hypotheses; a missing field is `unknown`.
 
@@ -5638,7 +5605,7 @@ did not save it on Train (F8A, docs/research/mtf-setup-catalog.md).
 Take: bar H 21510.00 L 21499.75 C 21509.25: close top third; rangeAtr 1.40; vol 1.8x: momentum up.
   Trend: adxSlope +3.2.
   Reads: 3m momentum up, 3m close top.
-  Priority order: aligned; the count for -> take.
+  Filter passed -> take.
 Skip: close middle third, rangeAtr 0.60, relVolLast3VsPrior20 0.7, adxFallingBars 6.
   Read: fading,
   no close or momentum read its way; the priority order leaves it to judgement: skip.
@@ -5652,9 +5619,9 @@ Loser: momentum up; long at 21512.50, stop 21508.00 (4.50 pts = 18 ticks, $9.00 
 # Top-Down Entry
 
 The fractal read: the bias (4h + 1h) gives the side, the levels come from
-the 1h and up, the session, the VWAP and the 15m swings, the setup (15m)
-is the entry, the entry timing (3m) only times it (how the timeframes
-align: `htf-to-ltf`).
+the 1h and up, the session, the VWAP and the 15m swings, the flow at the
+level is the read, the earliest price evidence its way is the entry
+(`trader-process`; how the timeframes align: `htf-to-ltf`).
 
 ## When to Use
 
@@ -5674,12 +5641,13 @@ points to the read it uses.
   The level price comes into
    (`levels-and-reactions`) is the point of interest.
 2.
-  **15m: the setup there.** A rejection or a breakout with acceptance
+  **15m: the narrative there.** A rejection or a breakout with acceptance
    (`rejection`, `breakout`), a CISD (`cisd`), a pullback or a
-   reversal (`pullback-vs-reversal`, `bos-vs-choch`).
+   reversal (`pullback-vs-reversal`, `bos-vs-choch`); the read is the flow
+   at the level (`flow-reading`).
 3.
-  **3m: the entry timing.** The setup is the entry, on the next 3m bar:
-   no confirming close, no 3m turn or break to wait for (unless a `Pullback` line is printed: `pullback-vs-reversal`); a 3m read
+  **Entry: the earliest price evidence.** The flow's way (`trader-process`
+   step 6): no 3m turn or break to wait for; a 3m read
    (`candle-reading`, `momentum-and-volume`) is timing context.
 4.
   **Stop: compose's.** One tick beyond the setup's invalidation, as
@@ -5705,7 +5673,7 @@ NQ, back-adjusted CSV prices:
 ```text
 2022-06-22, trend rule 4h up, long aligned.
   The 15m 12:45 candle rejects the prior
-POC 14942.75 (the setup and the entry); the head composed on the 13:03 cycle, the limit that bar's close:
+POC 14942.75 (price confirming at the level: the entry); the head composed on the 13:03 cycle, the limit that bar's close:
 long 14960.00, stop 14938.50 under the 15m low (21.50 pts = 86 ticks, $43.00 per MNQ);
 target trail: the 2R mark 15003.00 armed it; the 15m swing high 15040.25 was reached 14:15.
 2022-08-12, trend rule 4h up.
@@ -6107,7 +6075,7 @@ up at 16235.00.
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`).
+The map, never the read (`trader-process`).
   Thresholds are
 hypotheses; a missing field is `unknown`.
 
@@ -6170,8 +6138,8 @@ A level may be a first touch or a later one: say which, from the candles shown; 
 ```text
 Take: m3.vwap.rth 21520.50; lows 21520.75, 21519.50, 21521.00, closes back above.
   Read: rejection,
-  3m rejected vwap rth up; the session VAH ahead, a read.
-  For outweighs against -> take.
+  3m rejected vwap rth up, sellers absorbed; the session VAH ahead, a read.
+  Filter passed -> take.
 Skip: short at 21481.25, prior VAL 21480.00 5 ticks below, inTheWay 0.3R.
   No rejection read -> pass.
   That level is a read, not the reason.
@@ -6191,7 +6159,7 @@ Loser: rejection at prior RTH low 21402.00 (wick 21401.25); long at 21408.50, st
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`).
+Confirmation only: no flow read at a marked level, no trade (`trader-process`).
   Thresholds are
 hypotheses; a missing field is `unknown`.
 
@@ -6385,7 +6353,7 @@ trend entries until a range break.
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`).
+Confirmation only: no flow read at a marked level, no trade (`trader-process`).
   Thresholds are
 hypotheses; a missing field is `unknown`.
   "Last 10 bars": the prompt's `V`, `(c-o)`.
@@ -6446,46 +6414,37 @@ never the composed setup read (`compose_check` takes a live strong one):
   Printed proxies: the printed `inside the <time> candle <low>-<high>`
    (the impulse candle's), the `Pullback` depth.
 4.
-  **The setup**: the 15m turn: a live strong 15m CISD, a 15m BOS, a 15m CHoCH
+  **The 15m turn** (narrative: the pullback ended): a live strong 15m CISD, a 15m BOS, a 15m CHoCH
    back or a 15m reaction at the level, the side's way → the pullback ended
    on the 15m; no 15m BOS to wait for after a strong CISD, a CHoCH back or a
    reaction; a 15m CHoCH back: the first 15m break back after the
    pullback's break against (`m15.lastBreak.last` the side's way, known at
    its close), the potential reversal of the pullback, the trend resuming;
-   a later 15m BOS: hold; a live strong 15m CISD on the CISD line is the setup read even when the last 15m
+   a later 15m BOS: hold; a live strong 15m CISD on the CISD line is compose's setup read even when the last 15m
    candle line shows no pattern (`15m cisd up|down`).
   The level: the
    broken one or a level next to it (the RTH VWAP, a 15m swing; within
    about 0.25 x the 15m ATR, a hypothesis: one zone; `levels-and-reactions`).
    A 15m rejection of the RTH VWAP or a 15m swing inside the zone (within
    about 0.25 × the 15m ATR of the broken level) is the reaction; no
-   exact touch of the broken level is needed; the entry still needs the
-   3m BOS or CISD near value.
+   exact touch of the broken level is needed.
    Composed as `15m cisd up` (true while live), or that 15m candle's read
    (`15m rejected <level> up`: long-wick, engulfing or confirmed,
    `candle-reading`; a BOS's breaking candle `15m broke <level> up`), true
    only while it is the last 15m candle; `15m bos up` is a bias read.
 5.
-  A 3m CHoCH back the side's way: the 3m counter-move ended; watch for
-   the BOS or CISD; not the entry.
-  No BOS or CISD after it: no setup, pass.
+  A 3m CHoCH back the side's way: the 3m counter-move ended (narrative).
 6.
-  **Entry**: the first 3m BOS or 3m CISD the side's way, near value
-   (the `Trend declared?` RTH VWAP or EMA20 within about ±0.5; + is the
-   side's way, a short's too), the step
-   4 read true now → compose on that bar: the setup `15m cisd up` (or the
-   15m candle's read), `3m bos up` in the bias step or `3m cisd up` in the
-   setup step (a 3m CISD is the entry as a 3m BOS is, no BOS to wait for
-   after it); a limit at its close, filled within `valid_bars`
-   (`trade-lifecycle`).
-  Never a limit back at the broken or the CHoCH
-   level.
-  The step 4 read gone: no setup until a new 15m read.
-  Unfilled
-   or run away: no chase.
-  Far past the level, no retest: late, not this
-   read's entry; a 15m BOS far past value (no 3m BOS or CISD near it):
-   late, not an entry; wait for the next pullback.
+  **Entry**: `trader-process` step 6: the flow signal at the level, then
+   the earliest price evidence its way, composed with the reads true then
+   (the step 4 read: `15m cisd up` or the 15m candle's read;
+   `trade-lifecycle`); no 3m BOS or CISD to wait for, never a limit
+   back at the broken or the CHoCH level.
+  The step 4 read gone: no setup
+   until a new 15m read.
+  Unfilled or run away: no chase.
+  Far past the
+   level, no retest: late, not an entry; wait for the next pullback.
 7.
   A 15m BOS the side's way after the entry: continuation confirmed →
    hold.
@@ -6509,9 +6468,9 @@ candle type and the distance to value weigh in the count
 (`confluence-counting`); a stop short of the level inside the zone, or no
 named candle, is no reason to wait (a strong 15m CISD or a 15m BOS is the read).
   Three lines hold, whatever the count: the 4h + 1h side; a 15m CHoCH
-or CISD against → wait; the entry needs a 3m BOS or CISD the side's way
+or CISD against → wait; the entry needs a flow signal at the level
 and a true 15m setup read the side's way (`compose_check` requires the
-15m read; the 3m timing and the wait lines are yours).
+15m read).
 
 **Top-down** (`bos-vs-choch`): a 3m CHoCH against the side inside an
 intact 15m trend: a pullback starting, wait.
@@ -6522,7 +6481,7 @@ leg's 15m pullback failed (step 8).
   CHoCHs stacking up the timeframes
 (15m, then 1h) are a reversal developing; a 1h CHoCH against the trend
 weighs most: a reversal attempt.
-The pullback ends with the setup (15m) the bias's way at a level
+The pullback ends with the 15m confirmation the bias's way of a flow signal at a level
 (`rejection`, `breakout`, `fair-value-gaps`, `cisd`); its entry: step 6.
 A CISD (`cisd`) is an earlier sign than the CHoCH; depth in fib terms: `fib-retracement`.
 **Premium and discount** (`fib-retracement`): within a trend, pullbacks into discount
@@ -6557,12 +6516,12 @@ engulfing the impulse: unmeasured.
 
 ```text
 Take: long (4h, 1h up); 15m pullback to the broken prior RTH high 21500.00, inside candles, V
-  falling, swing 21462.50 holds; 15m turn: CISD up, strong (a bullish engulfing); 3m: BOS up,
-  RTH VWAP +0.3, near value -> strong setup: enter, a limit at the 3m close 21518.25.
-Watch: long; 15m pullback to 21500.00; 15m turn: CISD up, weak; 3m: CHoCH up -> watch.
+  falling, swing 21462.50 holds; sellers absorbed there (the signal); 15m turn: CISD up, strong;
+  the 3m close back above it, 21501.50 -> enter, a limit there.
+Watch: long; 15m pullback to 21500.00; 15m turn: CISD up, weak; no signal printed -> pass.
 Wait: long; 15m pullback to 21500.00; 15m turn: none, a 15m CHoCH down -> wait; no short.
 Close: long; the pullback stopped at 21502.25 (no touch); 15m turn: rejected the RTH VWAP 21502.50
-  up (long-wick, still the last 15m); 3m: CISD up, RTH VWAP +0.4 -> enter: the lines hold.
+  up (long-wick, still the last 15m); buyers stepped in there -> enter: the lines hold.
 Pause: 4h, 1h up; after the 15m break up, 15m transition, inside candles, swing holds; the
   Market state line prints the pullback -> class trend-up (the line's).
 Skip: 15m, then 1h CHoCH down, the 1h ranging; 15m swing low broken; wide down bars, rising V:
@@ -6571,8 +6530,8 @@ Skip: 15m, then 1h CHoCH down, the 1h ranging; 15m swing low broken; wide down b
 Loser: long at 21502.25, stop 21493.75 (8.50 pts = 34 ticks, $17.00 on 1 MNQ); a 15m close
   back below 21500.00, then a 15m CHoCH down: failed, stopped: -34 ticks, -$17.00.
   Wait; no short.
-Down: short (4h, 1h down); 15m pullback to the broken prior RTH low 21400.00; 15m turn: CISD
-  down, strong; 3m: BOS down, EMA20 +0.4 -> strong setup: enter, a limit at its close.
+Down: short (4h, 1h down); 15m pullback to the broken prior RTH low 21400.00; buyers absorbed
+  there; 15m turn: CISD down, strong; the 3m close back below it -> enter, a limit there.
 Open: 15m push FAILED, pushes fading, no 15m break -> weakening.
 ```
 </skill>
@@ -6587,7 +6546,7 @@ Open: 15m push FAILED, pushes fading, no 15m break -> weakening.
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`).
+Confirmation only: no flow read at a marked level, no trade (`trader-process`).
   A missing field
 or a null break is `unknown`.
 
@@ -6749,7 +6708,7 @@ strength (`displacement`).
 
 | Timeframe | BOS | CHoCH |
 |---|---|---|
-| 3m, 5m | a candle fact only: never the setup, never a wait (unless a `Pullback` line is printed: `pullback-vs-reversal`) | a candle fact only (its swings are the stop's) |
+| 3m, 5m | a candle fact only: never the setup, never a wait | a candle fact only (its swings are the stop's) |
 | 15m | the working structure continues | the working structure shifting: a deeper pullback, or a reversal starting |
 | 1h (4h swings) | the HTF trend continues | the strongest sign of an HTF trend change, not a reversal by itself: a BOS the new way confirms it |
 
@@ -6763,8 +6722,8 @@ developing; a 1h CHoCH while the 4h and 1h agree is context.
 
 - **1 HTF**: a 1h break is the side rule's, a 15m one structure
   (`confluence-counting`).
-- **4 Setup**: a 15m (or higher) BOS the bias's way, or a pullback to a
-  level ending in the 15m turn the bias's way; never a 3m break.
+- **4 Setup**: compose's read: a 15m (or higher) BOS the bias's way, or a
+  pullback to a level ending in the 15m turn; never a 3m break.
 - **9 Manage**: a CHoCH against an open trade on its timeframe or higher
   (15m, 1h) is significant (`invalidation`); a 3m one is noise.
   The exit stays the trail.
@@ -6774,7 +6733,7 @@ developing; a 1h CHoCH while the 4h and 1h agree is context.
 ```text
 Take: 4h, 1h up, 1h and 15m BOS up; pullback to the RTH VWAP 21520.50; the 15m rejected it up.
   Reads: 1h bos up, at vwap rth, 15m rejected vwap rth up, 3m close top.
-  Priority order: aligned -> take.
+  Filter passed -> take.
 Skip: 1h trending up; a 15m CHoCH down through 21512.50: a 15m pullback.
   A short: against the 1h
   trend (the trend rule refuses it, whatever CHoCH) -> pass.
@@ -6796,7 +6755,7 @@ Loser: 4h up, 1h ranging; a 15m CHoCH down through 21560.00, then a 15m BOS down
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`).
+Confirmation only: no flow read at a marked level, no trade (`trader-process`).
   Thresholds are
 hypotheses (config/analysis.json `compression`); a missing field is `unknown`.
 
@@ -6823,8 +6782,8 @@ or more (`rangeAtr`); `withPole` the pole its way, `volVsBox` support only
 (`beyondNow`; acceptance by closes: `breakout-vs-fakeout`) and under 1 x
 ATR past its close (`late`).
 
-**Detect it**, the setup (`<tf> compression break up|down`), the 15m or
-higher in an attempt (a 3m box only times it):
+**Detect it**, compose's read (`<tf> compression break up|down`), the 15m
+or higher in an attempt:
 
 1.
   `state` `compressing`: the narrow candle, its box and `levels`.
@@ -6856,7 +6815,7 @@ added nothing measured.
 
 ```text
 Take: (no attempt) 1h up; 3m inside box 27413.00-27422.00 on the prior POC;
-  04:39 ET expansion closed 27428.50 (1.13 ATR, 0.54 beyond, volume 2.69x): the setup and the entry, a limit there.
+  04:39 ET expansion closed 27428.50 (1.13 ATR, 0.54 beyond, volume 2.69x), buyers' initiative: the entry, a limit there.
   Reads: 3m compression break up, stop 3m box low 27413.00, target trail (2.16R); hit
   the prior RTH high 27462.50 at 05:51.
 Skip: pennant: a 20:09 ET pole up, then 2 candles inside 27102.50-27116.25; expansion 27118.50;
@@ -6878,7 +6837,7 @@ Loser: 15m up; 3m inside x3 box 27066.75-27079.75 (prior VAH inside); 03:03 ET e
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`).
+Confirmation only: no flow read at a marked level, no trade (`trader-process`).
   Thresholds are
 hypotheses; a missing field is `unknown`.
 
@@ -6906,7 +6865,7 @@ Also: `leg` (`origin`, the run's extreme; `extreme`), `ote`, `status`
 
 **Where it works**:
 
-- **Trend pullback** (preferred; `trend-vs-range`): price pulls back to a level, then a CISD back the trend's way ends it; the entry: its 3m BOS or CISD (`pullback-vs-reversal`).
+- **Trend pullback** (preferred; `trend-vs-range`): price pulls back to a level, then a CISD back the trend's way ends it; the entry: the flow there and the earliest price evidence (`trader-process`).
 - **Range** (`range`): at an extreme (range high or low, value-area
   edge, prior day), a CISD back toward the middle, aiming at the other
   side.
@@ -6921,32 +6880,33 @@ Also: `leg` (`origin`, the run's extreme; `extreme`), `ote`, `status`
 **CISD vs CHoCH.** A CHoCH rests on swing points (`m3.lastBreak`).
   The
 CISD usually comes first: an early sign, not yet a change of structure.
-It is a setup read (`<tf> cisd up|down`), never a trade of its own.
-  By
-timeframe: a 15m (or 1h) CISD the bias's way is the setup read; a 3m
-or 5m one is entry timing (in a Pullback, beside the 15m read), never the setup alone; against the bias,
+It is compose's setup read (`<tf> cisd up|down`), never a trade of its
+own: narrative and management (`trader-process`).
+  By timeframe: a 15m
+(or 1h) CISD the bias's way is compose's read; a 3m
+or 5m one a candle fact, never a wait; against the bias,
 noise.
   The stronger one has a strong displacement candle (its strength
 and close: an engulfing ranks with other strong ones).
 
 **OTE and bounce** (`fib-retracement`): a strong CISD's `leg` gives
-`ote`: support, never a wait (the 15m CISD is the setup).
+`ote`: support, never a wait (the 15m CISD is the confirmation).
   A candle
 closing back the CISD's way in it (`candle-reading`) or `absorption`
-there counts, with the setup.
+there counts, with the confirmation.
   Never anticipate the bounce.
 
 ## Examples
 
 ```text
-Take: 1h up; pullback to the RTH VWAP 21520.50; 15m bullish CISD, strong: the setup; a 3m BOS
-  up, close 21527.25: the entry, a limit.
-  Reads: 15m cisd up, 3m bos up.
+Take: 1h up; pullback to the RTH VWAP 21520.50, sellers absorbed there (the signal); 15m
+  bullish CISD, strong; the 3m close 21527.25 up: the entry, a limit.
+  Reads: 15m cisd up.
   -> take.
 Take: range 21480.00-21560.00; at the prior VAL 21480.00 a 15m bullish CISD, strong (top third), closed 21492.25,
-  V 2.1x, little progress (absorption): setup and entry, a limit there.
+  the Tape line absorbed: the confirmation and entry, a limit there.
   Reads: at prior val, 15m cisd up.
-  Priority order -> take.
+  Filter passed -> take.
 Skip: transition, 15m mixed; 15m bearish CISD at 21640.00.
   Reads: regime transition, 15m cisd down; the priority order (step 3, location) decided skip.
 Loser: 15m bullish CISD after the sweep of the prior RTH low 21402.25;
@@ -6977,7 +6937,7 @@ formed is not a hammer.
   In strategy rules `htfc_*` is the candle in
 progress: never judge a pattern on it.
 
-A read, never a veto: the count decides (`confluence-counting`).
+Confirmation only: no flow read at a marked level, no trade (`trader-process`).
   Thresholds are
 hypotheses; a missing field is `unknown`.
 
@@ -6988,12 +6948,12 @@ stronger confirmation than a lower one's (`rejection`, `breakout`).
   The
 3m only times the entry; alone it can be noise.
 
-- 3m, 5m, 15m, 1h and 4h: `m3.candles` (fields: `bar-briefing`), its
+- 3m, 5m, 15m, 1h and 4h: `m3.candles` (`bar-briefing`), its
   `pattern` and the levels it
   met (`rejected`, `broke`, `touched`: `rejection`, `breakout`), only
   levels that existed before it opened.
-  5m, `unavailable` without a 1m
-  lane, is `unknown`.
+  5m without a 1m lane:
+  `unknown`.
 - The targets: `m3.swingTargets`, the next swing each side (15m, 1h,
   4h).
 - Strategy rules: `htfd_*` (strategy-rules).
@@ -7121,7 +7081,7 @@ Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.
   on the 1h close a rejection wick, on the 3m close a bearish engulfing: one close.
   Stack agrees.
   Reads: 1h rejected prior rth high down, 3m pattern bearish engulfing.
-  Priority order -> take.
+  Filter passed -> take.
 Skip: at the session POC 21522.00, on the 3m close a doji (body 0.25, range 5.50); 15m forming:
   no setup yet -> pass.
   The session VAH 0.4R ahead is a read, not the reason.
@@ -7147,7 +7107,7 @@ Side, then the trend rule: a 15m long-wick rejection of the prior RTH high (clos
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`).
+Confirmation only: no flow read at a marked level, no trade (`trader-process`).
   Thresholds are
 hypotheses; a missing field is `unknown`.
 
@@ -7209,7 +7169,7 @@ did not save it on Train (F8A, docs/research/mtf-setup-catalog.md).
 Take: bar H 21510.00 L 21499.75 C 21509.25: close top third; rangeAtr 1.40; vol 1.8x: momentum up.
   Trend: adxSlope +3.2.
   Reads: 3m momentum up, 3m close top.
-  Priority order: aligned; the count for -> take.
+  Filter passed -> take.
 Skip: close middle third, rangeAtr 0.60, relVolLast3VsPrior20 0.7, adxFallingBars 6.
   Read: fading,
   no close or momentum read its way; the priority order leaves it to judgement: skip.
@@ -7223,9 +7183,9 @@ Loser: momentum up; long at 21512.50, stop 21508.00 (4.50 pts = 18 ticks, $9.00 
 # Top-Down Entry
 
 The fractal read: the bias (4h + 1h) gives the side, the levels come from
-the 1h and up, the session, the VWAP and the 15m swings, the setup (15m)
-is the entry, the entry timing (3m) only times it (how the timeframes
-align: `htf-to-ltf`).
+the 1h and up, the session, the VWAP and the 15m swings, the flow at the
+level is the read, the earliest price evidence its way is the entry
+(`trader-process`; how the timeframes align: `htf-to-ltf`).
 
 ## When to Use
 
@@ -7245,12 +7205,13 @@ points to the read it uses.
   The level price comes into
    (`levels-and-reactions`) is the point of interest.
 2.
-  **15m: the setup there.** A rejection or a breakout with acceptance
+  **15m: the narrative there.** A rejection or a breakout with acceptance
    (`rejection`, `breakout`), a CISD (`cisd`), a pullback or a
-   reversal (`pullback-vs-reversal`, `bos-vs-choch`).
+   reversal (`pullback-vs-reversal`, `bos-vs-choch`); the read is the flow
+   at the level (`flow-reading`).
 3.
-  **3m: the entry timing.** The setup is the entry, on the next 3m bar:
-   no confirming close, no 3m turn or break to wait for (unless a `Pullback` line is printed: `pullback-vs-reversal`); a 3m read
+  **Entry: the earliest price evidence.** The flow's way (`trader-process`
+   step 6): no 3m turn or break to wait for; a 3m read
    (`candle-reading`, `momentum-and-volume`) is timing context.
 4.
   **Stop: compose's.** One tick beyond the setup's invalidation, as
@@ -7276,7 +7237,7 @@ NQ, back-adjusted CSV prices:
 ```text
 2022-06-22, trend rule 4h up, long aligned.
   The 15m 12:45 candle rejects the prior
-POC 14942.75 (the setup and the entry); the head composed on the 13:03 cycle, the limit that bar's close:
+POC 14942.75 (price confirming at the level: the entry); the head composed on the 13:03 cycle, the limit that bar's close:
 long 14960.00, stop 14938.50 under the 15m low (21.50 pts = 86 ticks, $43.00 per MNQ);
 target trail: the 2R mark 15003.00 armed it; the 15m swing high 15040.25 was reached 14:15.
 2022-08-12, trend rule 4h up.
@@ -7675,7 +7636,7 @@ up at 16235.00.
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`).
+The map, never the read (`trader-process`).
   Thresholds are
 hypotheses; a missing field is `unknown`.
 
@@ -7738,8 +7699,8 @@ A level may be a first touch or a later one: say which, from the candles shown; 
 ```text
 Take: m3.vwap.rth 21520.50; lows 21520.75, 21519.50, 21521.00, closes back above.
   Read: rejection,
-  3m rejected vwap rth up; the session VAH ahead, a read.
-  For outweighs against -> take.
+  3m rejected vwap rth up, sellers absorbed; the session VAH ahead, a read.
+  Filter passed -> take.
 Skip: short at 21481.25, prior VAL 21480.00 5 ticks below, inTheWay 0.3R.
   No rejection read -> pass.
   That level is a read, not the reason.
@@ -7759,7 +7720,7 @@ Loser: rejection at prior RTH low 21402.00 (wick 21401.25); long at 21408.50, st
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`).
+Confirmation only: no flow read at a marked level, no trade (`trader-process`).
   Thresholds are
 hypotheses; a missing field is `unknown`.
 
@@ -7953,7 +7914,7 @@ trend entries until a range break.
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`).
+Confirmation only: no flow read at a marked level, no trade (`trader-process`).
   Thresholds are
 hypotheses; a missing field is `unknown`.
   "Last 10 bars": the prompt's `V`, `(c-o)`.
@@ -8014,46 +7975,37 @@ never the composed setup read (`compose_check` takes a live strong one):
   Printed proxies: the printed `inside the <time> candle <low>-<high>`
    (the impulse candle's), the `Pullback` depth.
 4.
-  **The setup**: the 15m turn: a live strong 15m CISD, a 15m BOS, a 15m CHoCH
+  **The 15m turn** (narrative: the pullback ended): a live strong 15m CISD, a 15m BOS, a 15m CHoCH
    back or a 15m reaction at the level, the side's way → the pullback ended
    on the 15m; no 15m BOS to wait for after a strong CISD, a CHoCH back or a
    reaction; a 15m CHoCH back: the first 15m break back after the
    pullback's break against (`m15.lastBreak.last` the side's way, known at
    its close), the potential reversal of the pullback, the trend resuming;
-   a later 15m BOS: hold; a live strong 15m CISD on the CISD line is the setup read even when the last 15m
+   a later 15m BOS: hold; a live strong 15m CISD on the CISD line is compose's setup read even when the last 15m
    candle line shows no pattern (`15m cisd up|down`).
   The level: the
    broken one or a level next to it (the RTH VWAP, a 15m swing; within
    about 0.25 x the 15m ATR, a hypothesis: one zone; `levels-and-reactions`).
    A 15m rejection of the RTH VWAP or a 15m swing inside the zone (within
    about 0.25 × the 15m ATR of the broken level) is the reaction; no
-   exact touch of the broken level is needed; the entry still needs the
-   3m BOS or CISD near value.
+   exact touch of the broken level is needed.
    Composed as `15m cisd up` (true while live), or that 15m candle's read
    (`15m rejected <level> up`: long-wick, engulfing or confirmed,
    `candle-reading`; a BOS's breaking candle `15m broke <level> up`), true
    only while it is the last 15m candle; `15m bos up` is a bias read.
 5.
-  A 3m CHoCH back the side's way: the 3m counter-move ended; watch for
-   the BOS or CISD; not the entry.
-  No BOS or CISD after it: no setup, pass.
+  A 3m CHoCH back the side's way: the 3m counter-move ended (narrative).
 6.
-  **Entry**: the first 3m BOS or 3m CISD the side's way, near value
-   (the `Trend declared?` RTH VWAP or EMA20 within about ±0.5; + is the
-   side's way, a short's too), the step
-   4 read true now → compose on that bar: the setup `15m cisd up` (or the
-   15m candle's read), `3m bos up` in the bias step or `3m cisd up` in the
-   setup step (a 3m CISD is the entry as a 3m BOS is, no BOS to wait for
-   after it); a limit at its close, filled within `valid_bars`
-   (`trade-lifecycle`).
-  Never a limit back at the broken or the CHoCH
-   level.
-  The step 4 read gone: no setup until a new 15m read.
-  Unfilled
-   or run away: no chase.
-  Far past the level, no retest: late, not this
-   read's entry; a 15m BOS far past value (no 3m BOS or CISD near it):
-   late, not an entry; wait for the next pullback.
+  **Entry**: `trader-process` step 6: the flow signal at the level, then
+   the earliest price evidence its way, composed with the reads true then
+   (the step 4 read: `15m cisd up` or the 15m candle's read;
+   `trade-lifecycle`); no 3m BOS or CISD to wait for, never a limit
+   back at the broken or the CHoCH level.
+  The step 4 read gone: no setup
+   until a new 15m read.
+  Unfilled or run away: no chase.
+  Far past the
+   level, no retest: late, not an entry; wait for the next pullback.
 7.
   A 15m BOS the side's way after the entry: continuation confirmed →
    hold.
@@ -8077,9 +8029,9 @@ candle type and the distance to value weigh in the count
 (`confluence-counting`); a stop short of the level inside the zone, or no
 named candle, is no reason to wait (a strong 15m CISD or a 15m BOS is the read).
   Three lines hold, whatever the count: the 4h + 1h side; a 15m CHoCH
-or CISD against → wait; the entry needs a 3m BOS or CISD the side's way
+or CISD against → wait; the entry needs a flow signal at the level
 and a true 15m setup read the side's way (`compose_check` requires the
-15m read; the 3m timing and the wait lines are yours).
+15m read).
 
 **Top-down** (`bos-vs-choch`): a 3m CHoCH against the side inside an
 intact 15m trend: a pullback starting, wait.
@@ -8090,7 +8042,7 @@ leg's 15m pullback failed (step 8).
   CHoCHs stacking up the timeframes
 (15m, then 1h) are a reversal developing; a 1h CHoCH against the trend
 weighs most: a reversal attempt.
-The pullback ends with the setup (15m) the bias's way at a level
+The pullback ends with the 15m confirmation the bias's way of a flow signal at a level
 (`rejection`, `breakout`, `fair-value-gaps`, `cisd`); its entry: step 6.
 A CISD (`cisd`) is an earlier sign than the CHoCH; depth in fib terms: `fib-retracement`.
 **Premium and discount** (`fib-retracement`): within a trend, pullbacks into discount
@@ -8125,12 +8077,12 @@ engulfing the impulse: unmeasured.
 
 ```text
 Take: long (4h, 1h up); 15m pullback to the broken prior RTH high 21500.00, inside candles, V
-  falling, swing 21462.50 holds; 15m turn: CISD up, strong (a bullish engulfing); 3m: BOS up,
-  RTH VWAP +0.3, near value -> strong setup: enter, a limit at the 3m close 21518.25.
-Watch: long; 15m pullback to 21500.00; 15m turn: CISD up, weak; 3m: CHoCH up -> watch.
+  falling, swing 21462.50 holds; sellers absorbed there (the signal); 15m turn: CISD up, strong;
+  the 3m close back above it, 21501.50 -> enter, a limit there.
+Watch: long; 15m pullback to 21500.00; 15m turn: CISD up, weak; no signal printed -> pass.
 Wait: long; 15m pullback to 21500.00; 15m turn: none, a 15m CHoCH down -> wait; no short.
 Close: long; the pullback stopped at 21502.25 (no touch); 15m turn: rejected the RTH VWAP 21502.50
-  up (long-wick, still the last 15m); 3m: CISD up, RTH VWAP +0.4 -> enter: the lines hold.
+  up (long-wick, still the last 15m); buyers stepped in there -> enter: the lines hold.
 Pause: 4h, 1h up; after the 15m break up, 15m transition, inside candles, swing holds; the
   Market state line prints the pullback -> class trend-up (the line's).
 Skip: 15m, then 1h CHoCH down, the 1h ranging; 15m swing low broken; wide down bars, rising V:
@@ -8139,8 +8091,8 @@ Skip: 15m, then 1h CHoCH down, the 1h ranging; 15m swing low broken; wide down b
 Loser: long at 21502.25, stop 21493.75 (8.50 pts = 34 ticks, $17.00 on 1 MNQ); a 15m close
   back below 21500.00, then a 15m CHoCH down: failed, stopped: -34 ticks, -$17.00.
   Wait; no short.
-Down: short (4h, 1h down); 15m pullback to the broken prior RTH low 21400.00; 15m turn: CISD
-  down, strong; 3m: BOS down, EMA20 +0.4 -> strong setup: enter, a limit at its close.
+Down: short (4h, 1h down); 15m pullback to the broken prior RTH low 21400.00; buyers absorbed
+  there; 15m turn: CISD down, strong; the 3m close back below it -> enter, a limit there.
 Open: 15m push FAILED, pushes fading, no 15m break -> weakening.
 ```
 </skill>
@@ -8155,7 +8107,7 @@ Open: 15m push FAILED, pushes fading, no 15m break -> weakening.
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`).
+Confirmation only: no flow read at a marked level, no trade (`trader-process`).
   A missing field
 or a null break is `unknown`.
 
@@ -8317,7 +8269,7 @@ strength (`displacement`).
 
 | Timeframe | BOS | CHoCH |
 |---|---|---|
-| 3m, 5m | a candle fact only: never the setup, never a wait (unless a `Pullback` line is printed: `pullback-vs-reversal`) | a candle fact only (its swings are the stop's) |
+| 3m, 5m | a candle fact only: never the setup, never a wait | a candle fact only (its swings are the stop's) |
 | 15m | the working structure continues | the working structure shifting: a deeper pullback, or a reversal starting |
 | 1h (4h swings) | the HTF trend continues | the strongest sign of an HTF trend change, not a reversal by itself: a BOS the new way confirms it |
 
@@ -8331,8 +8283,8 @@ developing; a 1h CHoCH while the 4h and 1h agree is context.
 
 - **1 HTF**: a 1h break is the side rule's, a 15m one structure
   (`confluence-counting`).
-- **4 Setup**: a 15m (or higher) BOS the bias's way, or a pullback to a
-  level ending in the 15m turn the bias's way; never a 3m break.
+- **4 Setup**: compose's read: a 15m (or higher) BOS the bias's way, or a
+  pullback to a level ending in the 15m turn; never a 3m break.
 - **9 Manage**: a CHoCH against an open trade on its timeframe or higher
   (15m, 1h) is significant (`invalidation`); a 3m one is noise.
   The exit stays the trail.
@@ -8342,7 +8294,7 @@ developing; a 1h CHoCH while the 4h and 1h agree is context.
 ```text
 Take: 4h, 1h up, 1h and 15m BOS up; pullback to the RTH VWAP 21520.50; the 15m rejected it up.
   Reads: 1h bos up, at vwap rth, 15m rejected vwap rth up, 3m close top.
-  Priority order: aligned -> take.
+  Filter passed -> take.
 Skip: 1h trending up; a 15m CHoCH down through 21512.50: a 15m pullback.
   A short: against the 1h
   trend (the trend rule refuses it, whatever CHoCH) -> pass.
@@ -8364,7 +8316,7 @@ Loser: 4h up, 1h ranging; a 15m CHoCH down through 21560.00, then a 15m BOS down
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`).
+Confirmation only: no flow read at a marked level, no trade (`trader-process`).
   Thresholds are
 hypotheses (config/analysis.json `compression`); a missing field is `unknown`.
 
@@ -8391,8 +8343,8 @@ or more (`rangeAtr`); `withPole` the pole its way, `volVsBox` support only
 (`beyondNow`; acceptance by closes: `breakout-vs-fakeout`) and under 1 x
 ATR past its close (`late`).
 
-**Detect it**, the setup (`<tf> compression break up|down`), the 15m or
-higher in an attempt (a 3m box only times it):
+**Detect it**, compose's read (`<tf> compression break up|down`), the 15m
+or higher in an attempt:
 
 1.
   `state` `compressing`: the narrow candle, its box and `levels`.
@@ -8424,7 +8376,7 @@ added nothing measured.
 
 ```text
 Take: (no attempt) 1h up; 3m inside box 27413.00-27422.00 on the prior POC;
-  04:39 ET expansion closed 27428.50 (1.13 ATR, 0.54 beyond, volume 2.69x): the setup and the entry, a limit there.
+  04:39 ET expansion closed 27428.50 (1.13 ATR, 0.54 beyond, volume 2.69x), buyers' initiative: the entry, a limit there.
   Reads: 3m compression break up, stop 3m box low 27413.00, target trail (2.16R); hit
   the prior RTH high 27462.50 at 05:51.
 Skip: pennant: a 20:09 ET pole up, then 2 candles inside 27102.50-27116.25; expansion 27118.50;
@@ -8446,7 +8398,7 @@ Loser: 15m up; 3m inside x3 box 27066.75-27079.75 (prior VAH inside); 03:03 ET e
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`).
+Confirmation only: no flow read at a marked level, no trade (`trader-process`).
   Thresholds are
 hypotheses; a missing field is `unknown`.
 
@@ -8474,7 +8426,7 @@ Also: `leg` (`origin`, the run's extreme; `extreme`), `ote`, `status`
 
 **Where it works**:
 
-- **Trend pullback** (preferred; `trend-vs-range`): price pulls back to a level, then a CISD back the trend's way ends it; the entry: its 3m BOS or CISD (`pullback-vs-reversal`).
+- **Trend pullback** (preferred; `trend-vs-range`): price pulls back to a level, then a CISD back the trend's way ends it; the entry: the flow there and the earliest price evidence (`trader-process`).
 - **Range** (`range`): at an extreme (range high or low, value-area
   edge, prior day), a CISD back toward the middle, aiming at the other
   side.
@@ -8489,32 +8441,33 @@ Also: `leg` (`origin`, the run's extreme; `extreme`), `ote`, `status`
 **CISD vs CHoCH.** A CHoCH rests on swing points (`m3.lastBreak`).
   The
 CISD usually comes first: an early sign, not yet a change of structure.
-It is a setup read (`<tf> cisd up|down`), never a trade of its own.
-  By
-timeframe: a 15m (or 1h) CISD the bias's way is the setup read; a 3m
-or 5m one is entry timing (in a Pullback, beside the 15m read), never the setup alone; against the bias,
+It is compose's setup read (`<tf> cisd up|down`), never a trade of its
+own: narrative and management (`trader-process`).
+  By timeframe: a 15m
+(or 1h) CISD the bias's way is compose's read; a 3m
+or 5m one a candle fact, never a wait; against the bias,
 noise.
   The stronger one has a strong displacement candle (its strength
 and close: an engulfing ranks with other strong ones).
 
 **OTE and bounce** (`fib-retracement`): a strong CISD's `leg` gives
-`ote`: support, never a wait (the 15m CISD is the setup).
+`ote`: support, never a wait (the 15m CISD is the confirmation).
   A candle
 closing back the CISD's way in it (`candle-reading`) or `absorption`
-there counts, with the setup.
+there counts, with the confirmation.
   Never anticipate the bounce.
 
 ## Examples
 
 ```text
-Take: 1h up; pullback to the RTH VWAP 21520.50; 15m bullish CISD, strong: the setup; a 3m BOS
-  up, close 21527.25: the entry, a limit.
-  Reads: 15m cisd up, 3m bos up.
+Take: 1h up; pullback to the RTH VWAP 21520.50, sellers absorbed there (the signal); 15m
+  bullish CISD, strong; the 3m close 21527.25 up: the entry, a limit.
+  Reads: 15m cisd up.
   -> take.
 Take: range 21480.00-21560.00; at the prior VAL 21480.00 a 15m bullish CISD, strong (top third), closed 21492.25,
-  V 2.1x, little progress (absorption): setup and entry, a limit there.
+  the Tape line absorbed: the confirmation and entry, a limit there.
   Reads: at prior val, 15m cisd up.
-  Priority order -> take.
+  Filter passed -> take.
 Skip: transition, 15m mixed; 15m bearish CISD at 21640.00.
   Reads: regime transition, 15m cisd down; the priority order (step 3, location) decided skip.
 Loser: 15m bullish CISD after the sweep of the prior RTH low 21402.25;
@@ -8545,7 +8498,7 @@ formed is not a hammer.
   In strategy rules `htfc_*` is the candle in
 progress: never judge a pattern on it.
 
-A read, never a veto: the count decides (`confluence-counting`).
+Confirmation only: no flow read at a marked level, no trade (`trader-process`).
   Thresholds are
 hypotheses; a missing field is `unknown`.
 
@@ -8556,12 +8509,12 @@ stronger confirmation than a lower one's (`rejection`, `breakout`).
   The
 3m only times the entry; alone it can be noise.
 
-- 3m, 5m, 15m, 1h and 4h: `m3.candles` (fields: `bar-briefing`), its
+- 3m, 5m, 15m, 1h and 4h: `m3.candles` (`bar-briefing`), its
   `pattern` and the levels it
   met (`rejected`, `broke`, `touched`: `rejection`, `breakout`), only
   levels that existed before it opened.
-  5m, `unavailable` without a 1m
-  lane, is `unknown`.
+  5m without a 1m lane:
+  `unknown`.
 - The targets: `m3.swingTargets`, the next swing each side (15m, 1h,
   4h).
 - Strategy rules: `htfd_*` (strategy-rules).
@@ -8689,7 +8642,7 @@ Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.
   on the 1h close a rejection wick, on the 3m close a bearish engulfing: one close.
   Stack agrees.
   Reads: 1h rejected prior rth high down, 3m pattern bearish engulfing.
-  Priority order -> take.
+  Filter passed -> take.
 Skip: at the session POC 21522.00, on the 3m close a doji (body 0.25, range 5.50); 15m forming:
   no setup yet -> pass.
   The session VAH 0.4R ahead is a read, not the reason.
@@ -8715,7 +8668,7 @@ Side, then the trend rule: a 15m long-wick rejection of the prior RTH high (clos
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`).
+Confirmation only: no flow read at a marked level, no trade (`trader-process`).
   Thresholds are
 hypotheses; a missing field is `unknown`.
 
@@ -8777,7 +8730,7 @@ did not save it on Train (F8A, docs/research/mtf-setup-catalog.md).
 Take: bar H 21510.00 L 21499.75 C 21509.25: close top third; rangeAtr 1.40; vol 1.8x: momentum up.
   Trend: adxSlope +3.2.
   Reads: 3m momentum up, 3m close top.
-  Priority order: aligned; the count for -> take.
+  Filter passed -> take.
 Skip: close middle third, rangeAtr 0.60, relVolLast3VsPrior20 0.7, adxFallingBars 6.
   Read: fading,
   no close or momentum read its way; the priority order leaves it to judgement: skip.
@@ -8791,9 +8744,9 @@ Loser: momentum up; long at 21512.50, stop 21508.00 (4.50 pts = 18 ticks, $9.00 
 # Top-Down Entry
 
 The fractal read: the bias (4h + 1h) gives the side, the levels come from
-the 1h and up, the session, the VWAP and the 15m swings, the setup (15m)
-is the entry, the entry timing (3m) only times it (how the timeframes
-align: `htf-to-ltf`).
+the 1h and up, the session, the VWAP and the 15m swings, the flow at the
+level is the read, the earliest price evidence its way is the entry
+(`trader-process`; how the timeframes align: `htf-to-ltf`).
 
 ## When to Use
 
@@ -8813,12 +8766,13 @@ points to the read it uses.
   The level price comes into
    (`levels-and-reactions`) is the point of interest.
 2.
-  **15m: the setup there.** A rejection or a breakout with acceptance
+  **15m: the narrative there.** A rejection or a breakout with acceptance
    (`rejection`, `breakout`), a CISD (`cisd`), a pullback or a
-   reversal (`pullback-vs-reversal`, `bos-vs-choch`).
+   reversal (`pullback-vs-reversal`, `bos-vs-choch`); the read is the flow
+   at the level (`flow-reading`).
 3.
-  **3m: the entry timing.** The setup is the entry, on the next 3m bar:
-   no confirming close, no 3m turn or break to wait for (unless a `Pullback` line is printed: `pullback-vs-reversal`); a 3m read
+  **Entry: the earliest price evidence.** The flow's way (`trader-process`
+   step 6): no 3m turn or break to wait for; a 3m read
    (`candle-reading`, `momentum-and-volume`) is timing context.
 4.
   **Stop: compose's.** One tick beyond the setup's invalidation, as
@@ -8844,7 +8798,7 @@ NQ, back-adjusted CSV prices:
 ```text
 2022-06-22, trend rule 4h up, long aligned.
   The 15m 12:45 candle rejects the prior
-POC 14942.75 (the setup and the entry); the head composed on the 13:03 cycle, the limit that bar's close:
+POC 14942.75 (price confirming at the level: the entry); the head composed on the 13:03 cycle, the limit that bar's close:
 long 14960.00, stop 14938.50 under the 15m low (21.50 pts = 86 ticks, $43.00 per MNQ);
 target trail: the 2R mark 15003.00 armed it; the 15m swing high 15040.25 was reached 14:15.
 2022-08-12, trend rule 4h up.
@@ -9246,7 +9200,7 @@ up at 16235.00.
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`).
+The map, never the read (`trader-process`).
   Thresholds are
 hypotheses; a missing field is `unknown`.
 
@@ -9309,8 +9263,8 @@ A level may be a first touch or a later one: say which, from the candles shown; 
 ```text
 Take: m3.vwap.rth 21520.50; lows 21520.75, 21519.50, 21521.00, closes back above.
   Read: rejection,
-  3m rejected vwap rth up; the session VAH ahead, a read.
-  For outweighs against -> take.
+  3m rejected vwap rth up, sellers absorbed; the session VAH ahead, a read.
+  Filter passed -> take.
 Skip: short at 21481.25, prior VAL 21480.00 5 ticks below, inTheWay 0.3R.
   No rejection read -> pass.
   That level is a read, not the reason.
@@ -9330,7 +9284,7 @@ Loser: rejection at prior RTH low 21402.00 (wick 21401.25); long at 21408.50, st
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`).
+Confirmation only: no flow read at a marked level, no trade (`trader-process`).
   Thresholds are
 hypotheses; a missing field is `unknown`.
 
@@ -9524,7 +9478,7 @@ trend entries until a range break.
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`).
+Confirmation only: no flow read at a marked level, no trade (`trader-process`).
   Thresholds are
 hypotheses; a missing field is `unknown`.
   "Last 10 bars": the prompt's `V`, `(c-o)`.
@@ -9585,46 +9539,37 @@ never the composed setup read (`compose_check` takes a live strong one):
   Printed proxies: the printed `inside the <time> candle <low>-<high>`
    (the impulse candle's), the `Pullback` depth.
 4.
-  **The setup**: the 15m turn: a live strong 15m CISD, a 15m BOS, a 15m CHoCH
+  **The 15m turn** (narrative: the pullback ended): a live strong 15m CISD, a 15m BOS, a 15m CHoCH
    back or a 15m reaction at the level, the side's way → the pullback ended
    on the 15m; no 15m BOS to wait for after a strong CISD, a CHoCH back or a
    reaction; a 15m CHoCH back: the first 15m break back after the
    pullback's break against (`m15.lastBreak.last` the side's way, known at
    its close), the potential reversal of the pullback, the trend resuming;
-   a later 15m BOS: hold; a live strong 15m CISD on the CISD line is the setup read even when the last 15m
+   a later 15m BOS: hold; a live strong 15m CISD on the CISD line is compose's setup read even when the last 15m
    candle line shows no pattern (`15m cisd up|down`).
   The level: the
    broken one or a level next to it (the RTH VWAP, a 15m swing; within
    about 0.25 x the 15m ATR, a hypothesis: one zone; `levels-and-reactions`).
    A 15m rejection of the RTH VWAP or a 15m swing inside the zone (within
    about 0.25 × the 15m ATR of the broken level) is the reaction; no
-   exact touch of the broken level is needed; the entry still needs the
-   3m BOS or CISD near value.
+   exact touch of the broken level is needed.
    Composed as `15m cisd up` (true while live), or that 15m candle's read
    (`15m rejected <level> up`: long-wick, engulfing or confirmed,
    `candle-reading`; a BOS's breaking candle `15m broke <level> up`), true
    only while it is the last 15m candle; `15m bos up` is a bias read.
 5.
-  A 3m CHoCH back the side's way: the 3m counter-move ended; watch for
-   the BOS or CISD; not the entry.
-  No BOS or CISD after it: no setup, pass.
+  A 3m CHoCH back the side's way: the 3m counter-move ended (narrative).
 6.
-  **Entry**: the first 3m BOS or 3m CISD the side's way, near value
-   (the `Trend declared?` RTH VWAP or EMA20 within about ±0.5; + is the
-   side's way, a short's too), the step
-   4 read true now → compose on that bar: the setup `15m cisd up` (or the
-   15m candle's read), `3m bos up` in the bias step or `3m cisd up` in the
-   setup step (a 3m CISD is the entry as a 3m BOS is, no BOS to wait for
-   after it); a limit at its close, filled within `valid_bars`
-   (`trade-lifecycle`).
-  Never a limit back at the broken or the CHoCH
-   level.
-  The step 4 read gone: no setup until a new 15m read.
-  Unfilled
-   or run away: no chase.
-  Far past the level, no retest: late, not this
-   read's entry; a 15m BOS far past value (no 3m BOS or CISD near it):
-   late, not an entry; wait for the next pullback.
+  **Entry**: `trader-process` step 6: the flow signal at the level, then
+   the earliest price evidence its way, composed with the reads true then
+   (the step 4 read: `15m cisd up` or the 15m candle's read;
+   `trade-lifecycle`); no 3m BOS or CISD to wait for, never a limit
+   back at the broken or the CHoCH level.
+  The step 4 read gone: no setup
+   until a new 15m read.
+  Unfilled or run away: no chase.
+  Far past the
+   level, no retest: late, not an entry; wait for the next pullback.
 7.
   A 15m BOS the side's way after the entry: continuation confirmed →
    hold.
@@ -9648,9 +9593,9 @@ candle type and the distance to value weigh in the count
 (`confluence-counting`); a stop short of the level inside the zone, or no
 named candle, is no reason to wait (a strong 15m CISD or a 15m BOS is the read).
   Three lines hold, whatever the count: the 4h + 1h side; a 15m CHoCH
-or CISD against → wait; the entry needs a 3m BOS or CISD the side's way
+or CISD against → wait; the entry needs a flow signal at the level
 and a true 15m setup read the side's way (`compose_check` requires the
-15m read; the 3m timing and the wait lines are yours).
+15m read).
 
 **Top-down** (`bos-vs-choch`): a 3m CHoCH against the side inside an
 intact 15m trend: a pullback starting, wait.
@@ -9661,7 +9606,7 @@ leg's 15m pullback failed (step 8).
   CHoCHs stacking up the timeframes
 (15m, then 1h) are a reversal developing; a 1h CHoCH against the trend
 weighs most: a reversal attempt.
-The pullback ends with the setup (15m) the bias's way at a level
+The pullback ends with the 15m confirmation the bias's way of a flow signal at a level
 (`rejection`, `breakout`, `fair-value-gaps`, `cisd`); its entry: step 6.
 A CISD (`cisd`) is an earlier sign than the CHoCH; depth in fib terms: `fib-retracement`.
 **Premium and discount** (`fib-retracement`): within a trend, pullbacks into discount
@@ -9696,12 +9641,12 @@ engulfing the impulse: unmeasured.
 
 ```text
 Take: long (4h, 1h up); 15m pullback to the broken prior RTH high 21500.00, inside candles, V
-  falling, swing 21462.50 holds; 15m turn: CISD up, strong (a bullish engulfing); 3m: BOS up,
-  RTH VWAP +0.3, near value -> strong setup: enter, a limit at the 3m close 21518.25.
-Watch: long; 15m pullback to 21500.00; 15m turn: CISD up, weak; 3m: CHoCH up -> watch.
+  falling, swing 21462.50 holds; sellers absorbed there (the signal); 15m turn: CISD up, strong;
+  the 3m close back above it, 21501.50 -> enter, a limit there.
+Watch: long; 15m pullback to 21500.00; 15m turn: CISD up, weak; no signal printed -> pass.
 Wait: long; 15m pullback to 21500.00; 15m turn: none, a 15m CHoCH down -> wait; no short.
 Close: long; the pullback stopped at 21502.25 (no touch); 15m turn: rejected the RTH VWAP 21502.50
-  up (long-wick, still the last 15m); 3m: CISD up, RTH VWAP +0.4 -> enter: the lines hold.
+  up (long-wick, still the last 15m); buyers stepped in there -> enter: the lines hold.
 Pause: 4h, 1h up; after the 15m break up, 15m transition, inside candles, swing holds; the
   Market state line prints the pullback -> class trend-up (the line's).
 Skip: 15m, then 1h CHoCH down, the 1h ranging; 15m swing low broken; wide down bars, rising V:
@@ -9710,8 +9655,8 @@ Skip: 15m, then 1h CHoCH down, the 1h ranging; 15m swing low broken; wide down b
 Loser: long at 21502.25, stop 21493.75 (8.50 pts = 34 ticks, $17.00 on 1 MNQ); a 15m close
   back below 21500.00, then a 15m CHoCH down: failed, stopped: -34 ticks, -$17.00.
   Wait; no short.
-Down: short (4h, 1h down); 15m pullback to the broken prior RTH low 21400.00; 15m turn: CISD
-  down, strong; 3m: BOS down, EMA20 +0.4 -> strong setup: enter, a limit at its close.
+Down: short (4h, 1h down); 15m pullback to the broken prior RTH low 21400.00; buyers absorbed
+  there; 15m turn: CISD down, strong; the 3m close back below it -> enter, a limit there.
 Open: 15m push FAILED, pushes fading, no 15m break -> weakening.
 ```
 </skill>
@@ -9726,7 +9671,7 @@ Open: 15m push FAILED, pushes fading, no 15m break -> weakening.
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`).
+Confirmation only: no flow read at a marked level, no trade (`trader-process`).
   A missing field
 or a null break is `unknown`.
 
@@ -9888,7 +9833,7 @@ strength (`displacement`).
 
 | Timeframe | BOS | CHoCH |
 |---|---|---|
-| 3m, 5m | a candle fact only: never the setup, never a wait (unless a `Pullback` line is printed: `pullback-vs-reversal`) | a candle fact only (its swings are the stop's) |
+| 3m, 5m | a candle fact only: never the setup, never a wait | a candle fact only (its swings are the stop's) |
 | 15m | the working structure continues | the working structure shifting: a deeper pullback, or a reversal starting |
 | 1h (4h swings) | the HTF trend continues | the strongest sign of an HTF trend change, not a reversal by itself: a BOS the new way confirms it |
 
@@ -9902,8 +9847,8 @@ developing; a 1h CHoCH while the 4h and 1h agree is context.
 
 - **1 HTF**: a 1h break is the side rule's, a 15m one structure
   (`confluence-counting`).
-- **4 Setup**: a 15m (or higher) BOS the bias's way, or a pullback to a
-  level ending in the 15m turn the bias's way; never a 3m break.
+- **4 Setup**: compose's read: a 15m (or higher) BOS the bias's way, or a
+  pullback to a level ending in the 15m turn; never a 3m break.
 - **9 Manage**: a CHoCH against an open trade on its timeframe or higher
   (15m, 1h) is significant (`invalidation`); a 3m one is noise.
   The exit stays the trail.
@@ -9913,7 +9858,7 @@ developing; a 1h CHoCH while the 4h and 1h agree is context.
 ```text
 Take: 4h, 1h up, 1h and 15m BOS up; pullback to the RTH VWAP 21520.50; the 15m rejected it up.
   Reads: 1h bos up, at vwap rth, 15m rejected vwap rth up, 3m close top.
-  Priority order: aligned -> take.
+  Filter passed -> take.
 Skip: 1h trending up; a 15m CHoCH down through 21512.50: a 15m pullback.
   A short: against the 1h
   trend (the trend rule refuses it, whatever CHoCH) -> pass.
@@ -9935,7 +9880,7 @@ Loser: 4h up, 1h ranging; a 15m CHoCH down through 21560.00, then a 15m BOS down
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`).
+Confirmation only: no flow read at a marked level, no trade (`trader-process`).
   Thresholds are
 hypotheses; a missing field is `unknown`.
 
@@ -9963,7 +9908,7 @@ Also: `leg` (`origin`, the run's extreme; `extreme`), `ote`, `status`
 
 **Where it works**:
 
-- **Trend pullback** (preferred; `trend-vs-range`): price pulls back to a level, then a CISD back the trend's way ends it; the entry: its 3m BOS or CISD (`pullback-vs-reversal`).
+- **Trend pullback** (preferred; `trend-vs-range`): price pulls back to a level, then a CISD back the trend's way ends it; the entry: the flow there and the earliest price evidence (`trader-process`).
 - **Range** (`range`): at an extreme (range high or low, value-area
   edge, prior day), a CISD back toward the middle, aiming at the other
   side.
@@ -9978,32 +9923,33 @@ Also: `leg` (`origin`, the run's extreme; `extreme`), `ote`, `status`
 **CISD vs CHoCH.** A CHoCH rests on swing points (`m3.lastBreak`).
   The
 CISD usually comes first: an early sign, not yet a change of structure.
-It is a setup read (`<tf> cisd up|down`), never a trade of its own.
-  By
-timeframe: a 15m (or 1h) CISD the bias's way is the setup read; a 3m
-or 5m one is entry timing (in a Pullback, beside the 15m read), never the setup alone; against the bias,
+It is compose's setup read (`<tf> cisd up|down`), never a trade of its
+own: narrative and management (`trader-process`).
+  By timeframe: a 15m
+(or 1h) CISD the bias's way is compose's read; a 3m
+or 5m one a candle fact, never a wait; against the bias,
 noise.
   The stronger one has a strong displacement candle (its strength
 and close: an engulfing ranks with other strong ones).
 
 **OTE and bounce** (`fib-retracement`): a strong CISD's `leg` gives
-`ote`: support, never a wait (the 15m CISD is the setup).
+`ote`: support, never a wait (the 15m CISD is the confirmation).
   A candle
 closing back the CISD's way in it (`candle-reading`) or `absorption`
-there counts, with the setup.
+there counts, with the confirmation.
   Never anticipate the bounce.
 
 ## Examples
 
 ```text
-Take: 1h up; pullback to the RTH VWAP 21520.50; 15m bullish CISD, strong: the setup; a 3m BOS
-  up, close 21527.25: the entry, a limit.
-  Reads: 15m cisd up, 3m bos up.
+Take: 1h up; pullback to the RTH VWAP 21520.50, sellers absorbed there (the signal); 15m
+  bullish CISD, strong; the 3m close 21527.25 up: the entry, a limit.
+  Reads: 15m cisd up.
   -> take.
 Take: range 21480.00-21560.00; at the prior VAL 21480.00 a 15m bullish CISD, strong (top third), closed 21492.25,
-  V 2.1x, little progress (absorption): setup and entry, a limit there.
+  the Tape line absorbed: the confirmation and entry, a limit there.
   Reads: at prior val, 15m cisd up.
-  Priority order -> take.
+  Filter passed -> take.
 Skip: transition, 15m mixed; 15m bearish CISD at 21640.00.
   Reads: regime transition, 15m cisd down; the priority order (step 3, location) decided skip.
 Loser: 15m bullish CISD after the sweep of the prior RTH low 21402.25;
@@ -10034,7 +9980,7 @@ formed is not a hammer.
   In strategy rules `htfc_*` is the candle in
 progress: never judge a pattern on it.
 
-A read, never a veto: the count decides (`confluence-counting`).
+Confirmation only: no flow read at a marked level, no trade (`trader-process`).
   Thresholds are
 hypotheses; a missing field is `unknown`.
 
@@ -10045,12 +9991,12 @@ stronger confirmation than a lower one's (`rejection`, `breakout`).
   The
 3m only times the entry; alone it can be noise.
 
-- 3m, 5m, 15m, 1h and 4h: `m3.candles` (fields: `bar-briefing`), its
+- 3m, 5m, 15m, 1h and 4h: `m3.candles` (`bar-briefing`), its
   `pattern` and the levels it
   met (`rejected`, `broke`, `touched`: `rejection`, `breakout`), only
   levels that existed before it opened.
-  5m, `unavailable` without a 1m
-  lane, is `unknown`.
+  5m without a 1m lane:
+  `unknown`.
 - The targets: `m3.swingTargets`, the next swing each side (15m, 1h,
   4h).
 - Strategy rules: `htfd_*` (strategy-rules).
@@ -10178,7 +10124,7 @@ Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.
   on the 1h close a rejection wick, on the 3m close a bearish engulfing: one close.
   Stack agrees.
   Reads: 1h rejected prior rth high down, 3m pattern bearish engulfing.
-  Priority order -> take.
+  Filter passed -> take.
 Skip: at the session POC 21522.00, on the 3m close a doji (body 0.25, range 5.50); 15m forming:
   no setup yet -> pass.
   The session VAH 0.4R ahead is a read, not the reason.
@@ -10204,7 +10150,7 @@ Side, then the trend rule: a 15m long-wick rejection of the prior RTH high (clos
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`).
+Confirmation only: no flow read at a marked level, no trade (`trader-process`).
   Thresholds are
 hypotheses; a missing field is `unknown`.
 
@@ -10266,7 +10212,7 @@ did not save it on Train (F8A, docs/research/mtf-setup-catalog.md).
 Take: bar H 21510.00 L 21499.75 C 21509.25: close top third; rangeAtr 1.40; vol 1.8x: momentum up.
   Trend: adxSlope +3.2.
   Reads: 3m momentum up, 3m close top.
-  Priority order: aligned; the count for -> take.
+  Filter passed -> take.
 Skip: close middle third, rangeAtr 0.60, relVolLast3VsPrior20 0.7, adxFallingBars 6.
   Read: fading,
   no close or momentum read its way; the priority order leaves it to judgement: skip.
@@ -10280,9 +10226,9 @@ Loser: momentum up; long at 21512.50, stop 21508.00 (4.50 pts = 18 ticks, $9.00 
 # Top-Down Entry
 
 The fractal read: the bias (4h + 1h) gives the side, the levels come from
-the 1h and up, the session, the VWAP and the 15m swings, the setup (15m)
-is the entry, the entry timing (3m) only times it (how the timeframes
-align: `htf-to-ltf`).
+the 1h and up, the session, the VWAP and the 15m swings, the flow at the
+level is the read, the earliest price evidence its way is the entry
+(`trader-process`; how the timeframes align: `htf-to-ltf`).
 
 ## When to Use
 
@@ -10302,12 +10248,13 @@ points to the read it uses.
   The level price comes into
    (`levels-and-reactions`) is the point of interest.
 2.
-  **15m: the setup there.** A rejection or a breakout with acceptance
+  **15m: the narrative there.** A rejection or a breakout with acceptance
    (`rejection`, `breakout`), a CISD (`cisd`), a pullback or a
-   reversal (`pullback-vs-reversal`, `bos-vs-choch`).
+   reversal (`pullback-vs-reversal`, `bos-vs-choch`); the read is the flow
+   at the level (`flow-reading`).
 3.
-  **3m: the entry timing.** The setup is the entry, on the next 3m bar:
-   no confirming close, no 3m turn or break to wait for (unless a `Pullback` line is printed: `pullback-vs-reversal`); a 3m read
+  **Entry: the earliest price evidence.** The flow's way (`trader-process`
+   step 6): no 3m turn or break to wait for; a 3m read
    (`candle-reading`, `momentum-and-volume`) is timing context.
 4.
   **Stop: compose's.** One tick beyond the setup's invalidation, as
@@ -10333,7 +10280,7 @@ NQ, back-adjusted CSV prices:
 ```text
 2022-06-22, trend rule 4h up, long aligned.
   The 15m 12:45 candle rejects the prior
-POC 14942.75 (the setup and the entry); the head composed on the 13:03 cycle, the limit that bar's close:
+POC 14942.75 (price confirming at the level: the entry); the head composed on the 13:03 cycle, the limit that bar's close:
 long 14960.00, stop 14938.50 under the 15m low (21.50 pts = 86 ticks, $43.00 per MNQ);
 target trail: the 2R mark 15003.00 armed it; the 15m swing high 15040.25 was reached 14:15.
 2022-08-12, trend rule 4h up.
@@ -10735,7 +10682,7 @@ up at 16235.00.
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`).
+The map, never the read (`trader-process`).
   Thresholds are
 hypotheses; a missing field is `unknown`.
 
@@ -10798,8 +10745,8 @@ A level may be a first touch or a later one: say which, from the candles shown; 
 ```text
 Take: m3.vwap.rth 21520.50; lows 21520.75, 21519.50, 21521.00, closes back above.
   Read: rejection,
-  3m rejected vwap rth up; the session VAH ahead, a read.
-  For outweighs against -> take.
+  3m rejected vwap rth up, sellers absorbed; the session VAH ahead, a read.
+  Filter passed -> take.
 Skip: short at 21481.25, prior VAL 21480.00 5 ticks below, inTheWay 0.3R.
   No rejection read -> pass.
   That level is a read, not the reason.
@@ -10819,7 +10766,7 @@ Loser: rejection at prior RTH low 21402.00 (wick 21401.25); long at 21408.50, st
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`).
+Confirmation only: no flow read at a marked level, no trade (`trader-process`).
   Thresholds are
 hypotheses; a missing field is `unknown`.
 
@@ -11013,7 +10960,7 @@ trend entries until a range break.
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`).
+Confirmation only: no flow read at a marked level, no trade (`trader-process`).
   Thresholds are
 hypotheses; a missing field is `unknown`.
   "Last 10 bars": the prompt's `V`, `(c-o)`.
@@ -11074,46 +11021,37 @@ never the composed setup read (`compose_check` takes a live strong one):
   Printed proxies: the printed `inside the <time> candle <low>-<high>`
    (the impulse candle's), the `Pullback` depth.
 4.
-  **The setup**: the 15m turn: a live strong 15m CISD, a 15m BOS, a 15m CHoCH
+  **The 15m turn** (narrative: the pullback ended): a live strong 15m CISD, a 15m BOS, a 15m CHoCH
    back or a 15m reaction at the level, the side's way → the pullback ended
    on the 15m; no 15m BOS to wait for after a strong CISD, a CHoCH back or a
    reaction; a 15m CHoCH back: the first 15m break back after the
    pullback's break against (`m15.lastBreak.last` the side's way, known at
    its close), the potential reversal of the pullback, the trend resuming;
-   a later 15m BOS: hold; a live strong 15m CISD on the CISD line is the setup read even when the last 15m
+   a later 15m BOS: hold; a live strong 15m CISD on the CISD line is compose's setup read even when the last 15m
    candle line shows no pattern (`15m cisd up|down`).
   The level: the
    broken one or a level next to it (the RTH VWAP, a 15m swing; within
    about 0.25 x the 15m ATR, a hypothesis: one zone; `levels-and-reactions`).
    A 15m rejection of the RTH VWAP or a 15m swing inside the zone (within
    about 0.25 × the 15m ATR of the broken level) is the reaction; no
-   exact touch of the broken level is needed; the entry still needs the
-   3m BOS or CISD near value.
+   exact touch of the broken level is needed.
    Composed as `15m cisd up` (true while live), or that 15m candle's read
    (`15m rejected <level> up`: long-wick, engulfing or confirmed,
    `candle-reading`; a BOS's breaking candle `15m broke <level> up`), true
    only while it is the last 15m candle; `15m bos up` is a bias read.
 5.
-  A 3m CHoCH back the side's way: the 3m counter-move ended; watch for
-   the BOS or CISD; not the entry.
-  No BOS or CISD after it: no setup, pass.
+  A 3m CHoCH back the side's way: the 3m counter-move ended (narrative).
 6.
-  **Entry**: the first 3m BOS or 3m CISD the side's way, near value
-   (the `Trend declared?` RTH VWAP or EMA20 within about ±0.5; + is the
-   side's way, a short's too), the step
-   4 read true now → compose on that bar: the setup `15m cisd up` (or the
-   15m candle's read), `3m bos up` in the bias step or `3m cisd up` in the
-   setup step (a 3m CISD is the entry as a 3m BOS is, no BOS to wait for
-   after it); a limit at its close, filled within `valid_bars`
-   (`trade-lifecycle`).
-  Never a limit back at the broken or the CHoCH
-   level.
-  The step 4 read gone: no setup until a new 15m read.
-  Unfilled
-   or run away: no chase.
-  Far past the level, no retest: late, not this
-   read's entry; a 15m BOS far past value (no 3m BOS or CISD near it):
-   late, not an entry; wait for the next pullback.
+  **Entry**: `trader-process` step 6: the flow signal at the level, then
+   the earliest price evidence its way, composed with the reads true then
+   (the step 4 read: `15m cisd up` or the 15m candle's read;
+   `trade-lifecycle`); no 3m BOS or CISD to wait for, never a limit
+   back at the broken or the CHoCH level.
+  The step 4 read gone: no setup
+   until a new 15m read.
+  Unfilled or run away: no chase.
+  Far past the
+   level, no retest: late, not an entry; wait for the next pullback.
 7.
   A 15m BOS the side's way after the entry: continuation confirmed →
    hold.
@@ -11137,9 +11075,9 @@ candle type and the distance to value weigh in the count
 (`confluence-counting`); a stop short of the level inside the zone, or no
 named candle, is no reason to wait (a strong 15m CISD or a 15m BOS is the read).
   Three lines hold, whatever the count: the 4h + 1h side; a 15m CHoCH
-or CISD against → wait; the entry needs a 3m BOS or CISD the side's way
+or CISD against → wait; the entry needs a flow signal at the level
 and a true 15m setup read the side's way (`compose_check` requires the
-15m read; the 3m timing and the wait lines are yours).
+15m read).
 
 **Top-down** (`bos-vs-choch`): a 3m CHoCH against the side inside an
 intact 15m trend: a pullback starting, wait.
@@ -11150,7 +11088,7 @@ leg's 15m pullback failed (step 8).
   CHoCHs stacking up the timeframes
 (15m, then 1h) are a reversal developing; a 1h CHoCH against the trend
 weighs most: a reversal attempt.
-The pullback ends with the setup (15m) the bias's way at a level
+The pullback ends with the 15m confirmation the bias's way of a flow signal at a level
 (`rejection`, `breakout`, `fair-value-gaps`, `cisd`); its entry: step 6.
 A CISD (`cisd`) is an earlier sign than the CHoCH; depth in fib terms: `fib-retracement`.
 **Premium and discount** (`fib-retracement`): within a trend, pullbacks into discount
@@ -11185,12 +11123,12 @@ engulfing the impulse: unmeasured.
 
 ```text
 Take: long (4h, 1h up); 15m pullback to the broken prior RTH high 21500.00, inside candles, V
-  falling, swing 21462.50 holds; 15m turn: CISD up, strong (a bullish engulfing); 3m: BOS up,
-  RTH VWAP +0.3, near value -> strong setup: enter, a limit at the 3m close 21518.25.
-Watch: long; 15m pullback to 21500.00; 15m turn: CISD up, weak; 3m: CHoCH up -> watch.
+  falling, swing 21462.50 holds; sellers absorbed there (the signal); 15m turn: CISD up, strong;
+  the 3m close back above it, 21501.50 -> enter, a limit there.
+Watch: long; 15m pullback to 21500.00; 15m turn: CISD up, weak; no signal printed -> pass.
 Wait: long; 15m pullback to 21500.00; 15m turn: none, a 15m CHoCH down -> wait; no short.
 Close: long; the pullback stopped at 21502.25 (no touch); 15m turn: rejected the RTH VWAP 21502.50
-  up (long-wick, still the last 15m); 3m: CISD up, RTH VWAP +0.4 -> enter: the lines hold.
+  up (long-wick, still the last 15m); buyers stepped in there -> enter: the lines hold.
 Pause: 4h, 1h up; after the 15m break up, 15m transition, inside candles, swing holds; the
   Market state line prints the pullback -> class trend-up (the line's).
 Skip: 15m, then 1h CHoCH down, the 1h ranging; 15m swing low broken; wide down bars, rising V:
@@ -11199,8 +11137,8 @@ Skip: 15m, then 1h CHoCH down, the 1h ranging; 15m swing low broken; wide down b
 Loser: long at 21502.25, stop 21493.75 (8.50 pts = 34 ticks, $17.00 on 1 MNQ); a 15m close
   back below 21500.00, then a 15m CHoCH down: failed, stopped: -34 ticks, -$17.00.
   Wait; no short.
-Down: short (4h, 1h down); 15m pullback to the broken prior RTH low 21400.00; 15m turn: CISD
-  down, strong; 3m: BOS down, EMA20 +0.4 -> strong setup: enter, a limit at its close.
+Down: short (4h, 1h down); 15m pullback to the broken prior RTH low 21400.00; buyers absorbed
+  there; 15m turn: CISD down, strong; the 3m close back below it -> enter, a limit there.
 Open: 15m push FAILED, pushes fading, no 15m break -> weakening.
 ```
 </skill>
@@ -11215,7 +11153,7 @@ Open: 15m push FAILED, pushes fading, no 15m break -> weakening.
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`).
+Confirmation only: no flow read at a marked level, no trade (`trader-process`).
   A missing field
 or a null break is `unknown`.
 
@@ -11377,7 +11315,7 @@ strength (`displacement`).
 
 | Timeframe | BOS | CHoCH |
 |---|---|---|
-| 3m, 5m | a candle fact only: never the setup, never a wait (unless a `Pullback` line is printed: `pullback-vs-reversal`) | a candle fact only (its swings are the stop's) |
+| 3m, 5m | a candle fact only: never the setup, never a wait | a candle fact only (its swings are the stop's) |
 | 15m | the working structure continues | the working structure shifting: a deeper pullback, or a reversal starting |
 | 1h (4h swings) | the HTF trend continues | the strongest sign of an HTF trend change, not a reversal by itself: a BOS the new way confirms it |
 
@@ -11391,8 +11329,8 @@ developing; a 1h CHoCH while the 4h and 1h agree is context.
 
 - **1 HTF**: a 1h break is the side rule's, a 15m one structure
   (`confluence-counting`).
-- **4 Setup**: a 15m (or higher) BOS the bias's way, or a pullback to a
-  level ending in the 15m turn the bias's way; never a 3m break.
+- **4 Setup**: compose's read: a 15m (or higher) BOS the bias's way, or a
+  pullback to a level ending in the 15m turn; never a 3m break.
 - **9 Manage**: a CHoCH against an open trade on its timeframe or higher
   (15m, 1h) is significant (`invalidation`); a 3m one is noise.
   The exit stays the trail.
@@ -11402,7 +11340,7 @@ developing; a 1h CHoCH while the 4h and 1h agree is context.
 ```text
 Take: 4h, 1h up, 1h and 15m BOS up; pullback to the RTH VWAP 21520.50; the 15m rejected it up.
   Reads: 1h bos up, at vwap rth, 15m rejected vwap rth up, 3m close top.
-  Priority order: aligned -> take.
+  Filter passed -> take.
 Skip: 1h trending up; a 15m CHoCH down through 21512.50: a 15m pullback.
   A short: against the 1h
   trend (the trend rule refuses it, whatever CHoCH) -> pass.
@@ -11424,7 +11362,7 @@ Loser: 4h up, 1h ranging; a 15m CHoCH down through 21560.00, then a 15m BOS down
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`).
+Confirmation only: no flow read at a marked level, no trade (`trader-process`).
   Thresholds are
 hypotheses; a missing field is `unknown`.
 
@@ -11452,7 +11390,7 @@ Also: `leg` (`origin`, the run's extreme; `extreme`), `ote`, `status`
 
 **Where it works**:
 
-- **Trend pullback** (preferred; `trend-vs-range`): price pulls back to a level, then a CISD back the trend's way ends it; the entry: its 3m BOS or CISD (`pullback-vs-reversal`).
+- **Trend pullback** (preferred; `trend-vs-range`): price pulls back to a level, then a CISD back the trend's way ends it; the entry: the flow there and the earliest price evidence (`trader-process`).
 - **Range** (`range`): at an extreme (range high or low, value-area
   edge, prior day), a CISD back toward the middle, aiming at the other
   side.
@@ -11467,32 +11405,33 @@ Also: `leg` (`origin`, the run's extreme; `extreme`), `ote`, `status`
 **CISD vs CHoCH.** A CHoCH rests on swing points (`m3.lastBreak`).
   The
 CISD usually comes first: an early sign, not yet a change of structure.
-It is a setup read (`<tf> cisd up|down`), never a trade of its own.
-  By
-timeframe: a 15m (or 1h) CISD the bias's way is the setup read; a 3m
-or 5m one is entry timing (in a Pullback, beside the 15m read), never the setup alone; against the bias,
+It is compose's setup read (`<tf> cisd up|down`), never a trade of its
+own: narrative and management (`trader-process`).
+  By timeframe: a 15m
+(or 1h) CISD the bias's way is compose's read; a 3m
+or 5m one a candle fact, never a wait; against the bias,
 noise.
   The stronger one has a strong displacement candle (its strength
 and close: an engulfing ranks with other strong ones).
 
 **OTE and bounce** (`fib-retracement`): a strong CISD's `leg` gives
-`ote`: support, never a wait (the 15m CISD is the setup).
+`ote`: support, never a wait (the 15m CISD is the confirmation).
   A candle
 closing back the CISD's way in it (`candle-reading`) or `absorption`
-there counts, with the setup.
+there counts, with the confirmation.
   Never anticipate the bounce.
 
 ## Examples
 
 ```text
-Take: 1h up; pullback to the RTH VWAP 21520.50; 15m bullish CISD, strong: the setup; a 3m BOS
-  up, close 21527.25: the entry, a limit.
-  Reads: 15m cisd up, 3m bos up.
+Take: 1h up; pullback to the RTH VWAP 21520.50, sellers absorbed there (the signal); 15m
+  bullish CISD, strong; the 3m close 21527.25 up: the entry, a limit.
+  Reads: 15m cisd up.
   -> take.
 Take: range 21480.00-21560.00; at the prior VAL 21480.00 a 15m bullish CISD, strong (top third), closed 21492.25,
-  V 2.1x, little progress (absorption): setup and entry, a limit there.
+  the Tape line absorbed: the confirmation and entry, a limit there.
   Reads: at prior val, 15m cisd up.
-  Priority order -> take.
+  Filter passed -> take.
 Skip: transition, 15m mixed; 15m bearish CISD at 21640.00.
   Reads: regime transition, 15m cisd down; the priority order (step 3, location) decided skip.
 Loser: 15m bullish CISD after the sweep of the prior RTH low 21402.25;
@@ -11523,7 +11462,7 @@ formed is not a hammer.
   In strategy rules `htfc_*` is the candle in
 progress: never judge a pattern on it.
 
-A read, never a veto: the count decides (`confluence-counting`).
+Confirmation only: no flow read at a marked level, no trade (`trader-process`).
   Thresholds are
 hypotheses; a missing field is `unknown`.
 
@@ -11534,12 +11473,12 @@ stronger confirmation than a lower one's (`rejection`, `breakout`).
   The
 3m only times the entry; alone it can be noise.
 
-- 3m, 5m, 15m, 1h and 4h: `m3.candles` (fields: `bar-briefing`), its
+- 3m, 5m, 15m, 1h and 4h: `m3.candles` (`bar-briefing`), its
   `pattern` and the levels it
   met (`rejected`, `broke`, `touched`: `rejection`, `breakout`), only
   levels that existed before it opened.
-  5m, `unavailable` without a 1m
-  lane, is `unknown`.
+  5m without a 1m lane:
+  `unknown`.
 - The targets: `m3.swingTargets`, the next swing each side (15m, 1h,
   4h).
 - Strategy rules: `htfd_*` (strategy-rules).
@@ -11667,7 +11606,7 @@ Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.
   on the 1h close a rejection wick, on the 3m close a bearish engulfing: one close.
   Stack agrees.
   Reads: 1h rejected prior rth high down, 3m pattern bearish engulfing.
-  Priority order -> take.
+  Filter passed -> take.
 Skip: at the session POC 21522.00, on the 3m close a doji (body 0.25, range 5.50); 15m forming:
   no setup yet -> pass.
   The session VAH 0.4R ahead is a read, not the reason.
@@ -11693,7 +11632,7 @@ Side, then the trend rule: a 15m long-wick rejection of the prior RTH high (clos
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`).
+Confirmation only: no flow read at a marked level, no trade (`trader-process`).
   Thresholds are
 hypotheses; a missing field is `unknown`.
 
@@ -11755,7 +11694,7 @@ did not save it on Train (F8A, docs/research/mtf-setup-catalog.md).
 Take: bar H 21510.00 L 21499.75 C 21509.25: close top third; rangeAtr 1.40; vol 1.8x: momentum up.
   Trend: adxSlope +3.2.
   Reads: 3m momentum up, 3m close top.
-  Priority order: aligned; the count for -> take.
+  Filter passed -> take.
 Skip: close middle third, rangeAtr 0.60, relVolLast3VsPrior20 0.7, adxFallingBars 6.
   Read: fading,
   no close or momentum read its way; the priority order leaves it to judgement: skip.
@@ -11769,9 +11708,9 @@ Loser: momentum up; long at 21512.50, stop 21508.00 (4.50 pts = 18 ticks, $9.00 
 # Top-Down Entry
 
 The fractal read: the bias (4h + 1h) gives the side, the levels come from
-the 1h and up, the session, the VWAP and the 15m swings, the setup (15m)
-is the entry, the entry timing (3m) only times it (how the timeframes
-align: `htf-to-ltf`).
+the 1h and up, the session, the VWAP and the 15m swings, the flow at the
+level is the read, the earliest price evidence its way is the entry
+(`trader-process`; how the timeframes align: `htf-to-ltf`).
 
 ## When to Use
 
@@ -11791,12 +11730,13 @@ points to the read it uses.
   The level price comes into
    (`levels-and-reactions`) is the point of interest.
 2.
-  **15m: the setup there.** A rejection or a breakout with acceptance
+  **15m: the narrative there.** A rejection or a breakout with acceptance
    (`rejection`, `breakout`), a CISD (`cisd`), a pullback or a
-   reversal (`pullback-vs-reversal`, `bos-vs-choch`).
+   reversal (`pullback-vs-reversal`, `bos-vs-choch`); the read is the flow
+   at the level (`flow-reading`).
 3.
-  **3m: the entry timing.** The setup is the entry, on the next 3m bar:
-   no confirming close, no 3m turn or break to wait for (unless a `Pullback` line is printed: `pullback-vs-reversal`); a 3m read
+  **Entry: the earliest price evidence.** The flow's way (`trader-process`
+   step 6): no 3m turn or break to wait for; a 3m read
    (`candle-reading`, `momentum-and-volume`) is timing context.
 4.
   **Stop: compose's.** One tick beyond the setup's invalidation, as
@@ -11822,7 +11762,7 @@ NQ, back-adjusted CSV prices:
 ```text
 2022-06-22, trend rule 4h up, long aligned.
   The 15m 12:45 candle rejects the prior
-POC 14942.75 (the setup and the entry); the head composed on the 13:03 cycle, the limit that bar's close:
+POC 14942.75 (price confirming at the level: the entry); the head composed on the 13:03 cycle, the limit that bar's close:
 long 14960.00, stop 14938.50 under the 15m low (21.50 pts = 86 ticks, $43.00 per MNQ);
 target trail: the 2R mark 15003.00 armed it; the 15m swing high 15040.25 was reached 14:15.
 2022-08-12, trend rule 4h up.
@@ -12215,7 +12155,7 @@ up at 16235.00.
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`).
+The map, never the read (`trader-process`).
   Thresholds are
 hypotheses; a missing field is `unknown`.
 
@@ -12278,8 +12218,8 @@ A level may be a first touch or a later one: say which, from the candles shown; 
 ```text
 Take: m3.vwap.rth 21520.50; lows 21520.75, 21519.50, 21521.00, closes back above.
   Read: rejection,
-  3m rejected vwap rth up; the session VAH ahead, a read.
-  For outweighs against -> take.
+  3m rejected vwap rth up, sellers absorbed; the session VAH ahead, a read.
+  Filter passed -> take.
 Skip: short at 21481.25, prior VAL 21480.00 5 ticks below, inTheWay 0.3R.
   No rejection read -> pass.
   That level is a read, not the reason.
@@ -12299,7 +12239,7 @@ Loser: rejection at prior RTH low 21402.00 (wick 21401.25); long at 21408.50, st
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`).
+Confirmation only: no flow read at a marked level, no trade (`trader-process`).
   Thresholds are
 hypotheses; a missing field is `unknown`.
 
@@ -12493,7 +12433,7 @@ trend entries until a range break.
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`).
+Confirmation only: no flow read at a marked level, no trade (`trader-process`).
   Thresholds are
 hypotheses; a missing field is `unknown`.
   "Last 10 bars": the prompt's `V`, `(c-o)`.
@@ -12554,46 +12494,37 @@ never the composed setup read (`compose_check` takes a live strong one):
   Printed proxies: the printed `inside the <time> candle <low>-<high>`
    (the impulse candle's), the `Pullback` depth.
 4.
-  **The setup**: the 15m turn: a live strong 15m CISD, a 15m BOS, a 15m CHoCH
+  **The 15m turn** (narrative: the pullback ended): a live strong 15m CISD, a 15m BOS, a 15m CHoCH
    back or a 15m reaction at the level, the side's way → the pullback ended
    on the 15m; no 15m BOS to wait for after a strong CISD, a CHoCH back or a
    reaction; a 15m CHoCH back: the first 15m break back after the
    pullback's break against (`m15.lastBreak.last` the side's way, known at
    its close), the potential reversal of the pullback, the trend resuming;
-   a later 15m BOS: hold; a live strong 15m CISD on the CISD line is the setup read even when the last 15m
+   a later 15m BOS: hold; a live strong 15m CISD on the CISD line is compose's setup read even when the last 15m
    candle line shows no pattern (`15m cisd up|down`).
   The level: the
    broken one or a level next to it (the RTH VWAP, a 15m swing; within
    about 0.25 x the 15m ATR, a hypothesis: one zone; `levels-and-reactions`).
    A 15m rejection of the RTH VWAP or a 15m swing inside the zone (within
    about 0.25 × the 15m ATR of the broken level) is the reaction; no
-   exact touch of the broken level is needed; the entry still needs the
-   3m BOS or CISD near value.
+   exact touch of the broken level is needed.
    Composed as `15m cisd up` (true while live), or that 15m candle's read
    (`15m rejected <level> up`: long-wick, engulfing or confirmed,
    `candle-reading`; a BOS's breaking candle `15m broke <level> up`), true
    only while it is the last 15m candle; `15m bos up` is a bias read.
 5.
-  A 3m CHoCH back the side's way: the 3m counter-move ended; watch for
-   the BOS or CISD; not the entry.
-  No BOS or CISD after it: no setup, pass.
+  A 3m CHoCH back the side's way: the 3m counter-move ended (narrative).
 6.
-  **Entry**: the first 3m BOS or 3m CISD the side's way, near value
-   (the `Trend declared?` RTH VWAP or EMA20 within about ±0.5; + is the
-   side's way, a short's too), the step
-   4 read true now → compose on that bar: the setup `15m cisd up` (or the
-   15m candle's read), `3m bos up` in the bias step or `3m cisd up` in the
-   setup step (a 3m CISD is the entry as a 3m BOS is, no BOS to wait for
-   after it); a limit at its close, filled within `valid_bars`
-   (`trade-lifecycle`).
-  Never a limit back at the broken or the CHoCH
-   level.
-  The step 4 read gone: no setup until a new 15m read.
-  Unfilled
-   or run away: no chase.
-  Far past the level, no retest: late, not this
-   read's entry; a 15m BOS far past value (no 3m BOS or CISD near it):
-   late, not an entry; wait for the next pullback.
+  **Entry**: `trader-process` step 6: the flow signal at the level, then
+   the earliest price evidence its way, composed with the reads true then
+   (the step 4 read: `15m cisd up` or the 15m candle's read;
+   `trade-lifecycle`); no 3m BOS or CISD to wait for, never a limit
+   back at the broken or the CHoCH level.
+  The step 4 read gone: no setup
+   until a new 15m read.
+  Unfilled or run away: no chase.
+  Far past the
+   level, no retest: late, not an entry; wait for the next pullback.
 7.
   A 15m BOS the side's way after the entry: continuation confirmed →
    hold.
@@ -12617,9 +12548,9 @@ candle type and the distance to value weigh in the count
 (`confluence-counting`); a stop short of the level inside the zone, or no
 named candle, is no reason to wait (a strong 15m CISD or a 15m BOS is the read).
   Three lines hold, whatever the count: the 4h + 1h side; a 15m CHoCH
-or CISD against → wait; the entry needs a 3m BOS or CISD the side's way
+or CISD against → wait; the entry needs a flow signal at the level
 and a true 15m setup read the side's way (`compose_check` requires the
-15m read; the 3m timing and the wait lines are yours).
+15m read).
 
 **Top-down** (`bos-vs-choch`): a 3m CHoCH against the side inside an
 intact 15m trend: a pullback starting, wait.
@@ -12630,7 +12561,7 @@ leg's 15m pullback failed (step 8).
   CHoCHs stacking up the timeframes
 (15m, then 1h) are a reversal developing; a 1h CHoCH against the trend
 weighs most: a reversal attempt.
-The pullback ends with the setup (15m) the bias's way at a level
+The pullback ends with the 15m confirmation the bias's way of a flow signal at a level
 (`rejection`, `breakout`, `fair-value-gaps`, `cisd`); its entry: step 6.
 A CISD (`cisd`) is an earlier sign than the CHoCH; depth in fib terms: `fib-retracement`.
 **Premium and discount** (`fib-retracement`): within a trend, pullbacks into discount
@@ -12665,12 +12596,12 @@ engulfing the impulse: unmeasured.
 
 ```text
 Take: long (4h, 1h up); 15m pullback to the broken prior RTH high 21500.00, inside candles, V
-  falling, swing 21462.50 holds; 15m turn: CISD up, strong (a bullish engulfing); 3m: BOS up,
-  RTH VWAP +0.3, near value -> strong setup: enter, a limit at the 3m close 21518.25.
-Watch: long; 15m pullback to 21500.00; 15m turn: CISD up, weak; 3m: CHoCH up -> watch.
+  falling, swing 21462.50 holds; sellers absorbed there (the signal); 15m turn: CISD up, strong;
+  the 3m close back above it, 21501.50 -> enter, a limit there.
+Watch: long; 15m pullback to 21500.00; 15m turn: CISD up, weak; no signal printed -> pass.
 Wait: long; 15m pullback to 21500.00; 15m turn: none, a 15m CHoCH down -> wait; no short.
 Close: long; the pullback stopped at 21502.25 (no touch); 15m turn: rejected the RTH VWAP 21502.50
-  up (long-wick, still the last 15m); 3m: CISD up, RTH VWAP +0.4 -> enter: the lines hold.
+  up (long-wick, still the last 15m); buyers stepped in there -> enter: the lines hold.
 Pause: 4h, 1h up; after the 15m break up, 15m transition, inside candles, swing holds; the
   Market state line prints the pullback -> class trend-up (the line's).
 Skip: 15m, then 1h CHoCH down, the 1h ranging; 15m swing low broken; wide down bars, rising V:
@@ -12679,8 +12610,8 @@ Skip: 15m, then 1h CHoCH down, the 1h ranging; 15m swing low broken; wide down b
 Loser: long at 21502.25, stop 21493.75 (8.50 pts = 34 ticks, $17.00 on 1 MNQ); a 15m close
   back below 21500.00, then a 15m CHoCH down: failed, stopped: -34 ticks, -$17.00.
   Wait; no short.
-Down: short (4h, 1h down); 15m pullback to the broken prior RTH low 21400.00; 15m turn: CISD
-  down, strong; 3m: BOS down, EMA20 +0.4 -> strong setup: enter, a limit at its close.
+Down: short (4h, 1h down); 15m pullback to the broken prior RTH low 21400.00; buyers absorbed
+  there; 15m turn: CISD down, strong; the 3m close back below it -> enter, a limit there.
 Open: 15m push FAILED, pushes fading, no 15m break -> weakening.
 ```
 </skill>
@@ -12695,7 +12626,7 @@ Open: 15m push FAILED, pushes fading, no 15m break -> weakening.
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`).
+Confirmation only: no flow read at a marked level, no trade (`trader-process`).
   A missing field
 or a null break is `unknown`.
 
@@ -12857,7 +12788,7 @@ strength (`displacement`).
 
 | Timeframe | BOS | CHoCH |
 |---|---|---|
-| 3m, 5m | a candle fact only: never the setup, never a wait (unless a `Pullback` line is printed: `pullback-vs-reversal`) | a candle fact only (its swings are the stop's) |
+| 3m, 5m | a candle fact only: never the setup, never a wait | a candle fact only (its swings are the stop's) |
 | 15m | the working structure continues | the working structure shifting: a deeper pullback, or a reversal starting |
 | 1h (4h swings) | the HTF trend continues | the strongest sign of an HTF trend change, not a reversal by itself: a BOS the new way confirms it |
 
@@ -12871,8 +12802,8 @@ developing; a 1h CHoCH while the 4h and 1h agree is context.
 
 - **1 HTF**: a 1h break is the side rule's, a 15m one structure
   (`confluence-counting`).
-- **4 Setup**: a 15m (or higher) BOS the bias's way, or a pullback to a
-  level ending in the 15m turn the bias's way; never a 3m break.
+- **4 Setup**: compose's read: a 15m (or higher) BOS the bias's way, or a
+  pullback to a level ending in the 15m turn; never a 3m break.
 - **9 Manage**: a CHoCH against an open trade on its timeframe or higher
   (15m, 1h) is significant (`invalidation`); a 3m one is noise.
   The exit stays the trail.
@@ -12882,7 +12813,7 @@ developing; a 1h CHoCH while the 4h and 1h agree is context.
 ```text
 Take: 4h, 1h up, 1h and 15m BOS up; pullback to the RTH VWAP 21520.50; the 15m rejected it up.
   Reads: 1h bos up, at vwap rth, 15m rejected vwap rth up, 3m close top.
-  Priority order: aligned -> take.
+  Filter passed -> take.
 Skip: 1h trending up; a 15m CHoCH down through 21512.50: a 15m pullback.
   A short: against the 1h
   trend (the trend rule refuses it, whatever CHoCH) -> pass.
@@ -12904,7 +12835,7 @@ Loser: 4h up, 1h ranging; a 15m CHoCH down through 21560.00, then a 15m BOS down
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`).
+Confirmation only: no flow read at a marked level, no trade (`trader-process`).
   Thresholds are
 hypotheses (config/analysis.json `compression`); a missing field is `unknown`.
 
@@ -12931,8 +12862,8 @@ or more (`rangeAtr`); `withPole` the pole its way, `volVsBox` support only
 (`beyondNow`; acceptance by closes: `breakout-vs-fakeout`) and under 1 x
 ATR past its close (`late`).
 
-**Detect it**, the setup (`<tf> compression break up|down`), the 15m or
-higher in an attempt (a 3m box only times it):
+**Detect it**, compose's read (`<tf> compression break up|down`), the 15m
+or higher in an attempt:
 
 1.
   `state` `compressing`: the narrow candle, its box and `levels`.
@@ -12964,7 +12895,7 @@ added nothing measured.
 
 ```text
 Take: (no attempt) 1h up; 3m inside box 27413.00-27422.00 on the prior POC;
-  04:39 ET expansion closed 27428.50 (1.13 ATR, 0.54 beyond, volume 2.69x): the setup and the entry, a limit there.
+  04:39 ET expansion closed 27428.50 (1.13 ATR, 0.54 beyond, volume 2.69x), buyers' initiative: the entry, a limit there.
   Reads: 3m compression break up, stop 3m box low 27413.00, target trail (2.16R); hit
   the prior RTH high 27462.50 at 05:51.
 Skip: pennant: a 20:09 ET pole up, then 2 candles inside 27102.50-27116.25; expansion 27118.50;
@@ -12986,7 +12917,7 @@ Loser: 15m up; 3m inside x3 box 27066.75-27079.75 (prior VAH inside); 03:03 ET e
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`).
+Confirmation only: no flow read at a marked level, no trade (`trader-process`).
   Thresholds are
 hypotheses; a missing field is `unknown`.
 
@@ -13014,7 +12945,7 @@ Also: `leg` (`origin`, the run's extreme; `extreme`), `ote`, `status`
 
 **Where it works**:
 
-- **Trend pullback** (preferred; `trend-vs-range`): price pulls back to a level, then a CISD back the trend's way ends it; the entry: its 3m BOS or CISD (`pullback-vs-reversal`).
+- **Trend pullback** (preferred; `trend-vs-range`): price pulls back to a level, then a CISD back the trend's way ends it; the entry: the flow there and the earliest price evidence (`trader-process`).
 - **Range** (`range`): at an extreme (range high or low, value-area
   edge, prior day), a CISD back toward the middle, aiming at the other
   side.
@@ -13029,32 +12960,33 @@ Also: `leg` (`origin`, the run's extreme; `extreme`), `ote`, `status`
 **CISD vs CHoCH.** A CHoCH rests on swing points (`m3.lastBreak`).
   The
 CISD usually comes first: an early sign, not yet a change of structure.
-It is a setup read (`<tf> cisd up|down`), never a trade of its own.
-  By
-timeframe: a 15m (or 1h) CISD the bias's way is the setup read; a 3m
-or 5m one is entry timing (in a Pullback, beside the 15m read), never the setup alone; against the bias,
+It is compose's setup read (`<tf> cisd up|down`), never a trade of its
+own: narrative and management (`trader-process`).
+  By timeframe: a 15m
+(or 1h) CISD the bias's way is compose's read; a 3m
+or 5m one a candle fact, never a wait; against the bias,
 noise.
   The stronger one has a strong displacement candle (its strength
 and close: an engulfing ranks with other strong ones).
 
 **OTE and bounce** (`fib-retracement`): a strong CISD's `leg` gives
-`ote`: support, never a wait (the 15m CISD is the setup).
+`ote`: support, never a wait (the 15m CISD is the confirmation).
   A candle
 closing back the CISD's way in it (`candle-reading`) or `absorption`
-there counts, with the setup.
+there counts, with the confirmation.
   Never anticipate the bounce.
 
 ## Examples
 
 ```text
-Take: 1h up; pullback to the RTH VWAP 21520.50; 15m bullish CISD, strong: the setup; a 3m BOS
-  up, close 21527.25: the entry, a limit.
-  Reads: 15m cisd up, 3m bos up.
+Take: 1h up; pullback to the RTH VWAP 21520.50, sellers absorbed there (the signal); 15m
+  bullish CISD, strong; the 3m close 21527.25 up: the entry, a limit.
+  Reads: 15m cisd up.
   -> take.
 Take: range 21480.00-21560.00; at the prior VAL 21480.00 a 15m bullish CISD, strong (top third), closed 21492.25,
-  V 2.1x, little progress (absorption): setup and entry, a limit there.
+  the Tape line absorbed: the confirmation and entry, a limit there.
   Reads: at prior val, 15m cisd up.
-  Priority order -> take.
+  Filter passed -> take.
 Skip: transition, 15m mixed; 15m bearish CISD at 21640.00.
   Reads: regime transition, 15m cisd down; the priority order (step 3, location) decided skip.
 Loser: 15m bullish CISD after the sweep of the prior RTH low 21402.25;
@@ -13085,7 +13017,7 @@ formed is not a hammer.
   In strategy rules `htfc_*` is the candle in
 progress: never judge a pattern on it.
 
-A read, never a veto: the count decides (`confluence-counting`).
+Confirmation only: no flow read at a marked level, no trade (`trader-process`).
   Thresholds are
 hypotheses; a missing field is `unknown`.
 
@@ -13096,12 +13028,12 @@ stronger confirmation than a lower one's (`rejection`, `breakout`).
   The
 3m only times the entry; alone it can be noise.
 
-- 3m, 5m, 15m, 1h and 4h: `m3.candles` (fields: `bar-briefing`), its
+- 3m, 5m, 15m, 1h and 4h: `m3.candles` (`bar-briefing`), its
   `pattern` and the levels it
   met (`rejected`, `broke`, `touched`: `rejection`, `breakout`), only
   levels that existed before it opened.
-  5m, `unavailable` without a 1m
-  lane, is `unknown`.
+  5m without a 1m lane:
+  `unknown`.
 - The targets: `m3.swingTargets`, the next swing each side (15m, 1h,
   4h).
 - Strategy rules: `htfd_*` (strategy-rules).
@@ -13229,7 +13161,7 @@ Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.
   on the 1h close a rejection wick, on the 3m close a bearish engulfing: one close.
   Stack agrees.
   Reads: 1h rejected prior rth high down, 3m pattern bearish engulfing.
-  Priority order -> take.
+  Filter passed -> take.
 Skip: at the session POC 21522.00, on the 3m close a doji (body 0.25, range 5.50); 15m forming:
   no setup yet -> pass.
   The session VAH 0.4R ahead is a read, not the reason.
@@ -13255,7 +13187,7 @@ Side, then the trend rule: a 15m long-wick rejection of the prior RTH high (clos
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`).
+Confirmation only: no flow read at a marked level, no trade (`trader-process`).
   Thresholds are
 hypotheses; a missing field is `unknown`.
 
@@ -13317,7 +13249,7 @@ did not save it on Train (F8A, docs/research/mtf-setup-catalog.md).
 Take: bar H 21510.00 L 21499.75 C 21509.25: close top third; rangeAtr 1.40; vol 1.8x: momentum up.
   Trend: adxSlope +3.2.
   Reads: 3m momentum up, 3m close top.
-  Priority order: aligned; the count for -> take.
+  Filter passed -> take.
 Skip: close middle third, rangeAtr 0.60, relVolLast3VsPrior20 0.7, adxFallingBars 6.
   Read: fading,
   no close or momentum read its way; the priority order leaves it to judgement: skip.
@@ -13331,9 +13263,9 @@ Loser: momentum up; long at 21512.50, stop 21508.00 (4.50 pts = 18 ticks, $9.00 
 # Top-Down Entry
 
 The fractal read: the bias (4h + 1h) gives the side, the levels come from
-the 1h and up, the session, the VWAP and the 15m swings, the setup (15m)
-is the entry, the entry timing (3m) only times it (how the timeframes
-align: `htf-to-ltf`).
+the 1h and up, the session, the VWAP and the 15m swings, the flow at the
+level is the read, the earliest price evidence its way is the entry
+(`trader-process`; how the timeframes align: `htf-to-ltf`).
 
 ## When to Use
 
@@ -13353,12 +13285,13 @@ points to the read it uses.
   The level price comes into
    (`levels-and-reactions`) is the point of interest.
 2.
-  **15m: the setup there.** A rejection or a breakout with acceptance
+  **15m: the narrative there.** A rejection or a breakout with acceptance
    (`rejection`, `breakout`), a CISD (`cisd`), a pullback or a
-   reversal (`pullback-vs-reversal`, `bos-vs-choch`).
+   reversal (`pullback-vs-reversal`, `bos-vs-choch`); the read is the flow
+   at the level (`flow-reading`).
 3.
-  **3m: the entry timing.** The setup is the entry, on the next 3m bar:
-   no confirming close, no 3m turn or break to wait for (unless a `Pullback` line is printed: `pullback-vs-reversal`); a 3m read
+  **Entry: the earliest price evidence.** The flow's way (`trader-process`
+   step 6): no 3m turn or break to wait for; a 3m read
    (`candle-reading`, `momentum-and-volume`) is timing context.
 4.
   **Stop: compose's.** One tick beyond the setup's invalidation, as
@@ -13384,7 +13317,7 @@ NQ, back-adjusted CSV prices:
 ```text
 2022-06-22, trend rule 4h up, long aligned.
   The 15m 12:45 candle rejects the prior
-POC 14942.75 (the setup and the entry); the head composed on the 13:03 cycle, the limit that bar's close:
+POC 14942.75 (price confirming at the level: the entry); the head composed on the 13:03 cycle, the limit that bar's close:
 long 14960.00, stop 14938.50 under the 15m low (21.50 pts = 86 ticks, $43.00 per MNQ);
 target trail: the 2R mark 15003.00 armed it; the 15m swing high 15040.25 was reached 14:15.
 2022-08-12, trend rule 4h up.
@@ -13786,7 +13719,7 @@ up at 16235.00.
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`).
+The map, never the read (`trader-process`).
   Thresholds are
 hypotheses; a missing field is `unknown`.
 
@@ -13849,8 +13782,8 @@ A level may be a first touch or a later one: say which, from the candles shown; 
 ```text
 Take: m3.vwap.rth 21520.50; lows 21520.75, 21519.50, 21521.00, closes back above.
   Read: rejection,
-  3m rejected vwap rth up; the session VAH ahead, a read.
-  For outweighs against -> take.
+  3m rejected vwap rth up, sellers absorbed; the session VAH ahead, a read.
+  Filter passed -> take.
 Skip: short at 21481.25, prior VAL 21480.00 5 ticks below, inTheWay 0.3R.
   No rejection read -> pass.
   That level is a read, not the reason.
@@ -13988,7 +13921,7 @@ trend entries until a range break.
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`).
+Confirmation only: no flow read at a marked level, no trade (`trader-process`).
   Thresholds are
 hypotheses; a missing field is `unknown`.
   "Last 10 bars": the prompt's `V`, `(c-o)`.
@@ -14049,46 +13982,37 @@ never the composed setup read (`compose_check` takes a live strong one):
   Printed proxies: the printed `inside the <time> candle <low>-<high>`
    (the impulse candle's), the `Pullback` depth.
 4.
-  **The setup**: the 15m turn: a live strong 15m CISD, a 15m BOS, a 15m CHoCH
+  **The 15m turn** (narrative: the pullback ended): a live strong 15m CISD, a 15m BOS, a 15m CHoCH
    back or a 15m reaction at the level, the side's way → the pullback ended
    on the 15m; no 15m BOS to wait for after a strong CISD, a CHoCH back or a
    reaction; a 15m CHoCH back: the first 15m break back after the
    pullback's break against (`m15.lastBreak.last` the side's way, known at
    its close), the potential reversal of the pullback, the trend resuming;
-   a later 15m BOS: hold; a live strong 15m CISD on the CISD line is the setup read even when the last 15m
+   a later 15m BOS: hold; a live strong 15m CISD on the CISD line is compose's setup read even when the last 15m
    candle line shows no pattern (`15m cisd up|down`).
   The level: the
    broken one or a level next to it (the RTH VWAP, a 15m swing; within
    about 0.25 x the 15m ATR, a hypothesis: one zone; `levels-and-reactions`).
    A 15m rejection of the RTH VWAP or a 15m swing inside the zone (within
    about 0.25 × the 15m ATR of the broken level) is the reaction; no
-   exact touch of the broken level is needed; the entry still needs the
-   3m BOS or CISD near value.
+   exact touch of the broken level is needed.
    Composed as `15m cisd up` (true while live), or that 15m candle's read
    (`15m rejected <level> up`: long-wick, engulfing or confirmed,
    `candle-reading`; a BOS's breaking candle `15m broke <level> up`), true
    only while it is the last 15m candle; `15m bos up` is a bias read.
 5.
-  A 3m CHoCH back the side's way: the 3m counter-move ended; watch for
-   the BOS or CISD; not the entry.
-  No BOS or CISD after it: no setup, pass.
+  A 3m CHoCH back the side's way: the 3m counter-move ended (narrative).
 6.
-  **Entry**: the first 3m BOS or 3m CISD the side's way, near value
-   (the `Trend declared?` RTH VWAP or EMA20 within about ±0.5; + is the
-   side's way, a short's too), the step
-   4 read true now → compose on that bar: the setup `15m cisd up` (or the
-   15m candle's read), `3m bos up` in the bias step or `3m cisd up` in the
-   setup step (a 3m CISD is the entry as a 3m BOS is, no BOS to wait for
-   after it); a limit at its close, filled within `valid_bars`
-   (`trade-lifecycle`).
-  Never a limit back at the broken or the CHoCH
-   level.
-  The step 4 read gone: no setup until a new 15m read.
-  Unfilled
-   or run away: no chase.
-  Far past the level, no retest: late, not this
-   read's entry; a 15m BOS far past value (no 3m BOS or CISD near it):
-   late, not an entry; wait for the next pullback.
+  **Entry**: `trader-process` step 6: the flow signal at the level, then
+   the earliest price evidence its way, composed with the reads true then
+   (the step 4 read: `15m cisd up` or the 15m candle's read;
+   `trade-lifecycle`); no 3m BOS or CISD to wait for, never a limit
+   back at the broken or the CHoCH level.
+  The step 4 read gone: no setup
+   until a new 15m read.
+  Unfilled or run away: no chase.
+  Far past the
+   level, no retest: late, not an entry; wait for the next pullback.
 7.
   A 15m BOS the side's way after the entry: continuation confirmed →
    hold.
@@ -14112,9 +14036,9 @@ candle type and the distance to value weigh in the count
 (`confluence-counting`); a stop short of the level inside the zone, or no
 named candle, is no reason to wait (a strong 15m CISD or a 15m BOS is the read).
   Three lines hold, whatever the count: the 4h + 1h side; a 15m CHoCH
-or CISD against → wait; the entry needs a 3m BOS or CISD the side's way
+or CISD against → wait; the entry needs a flow signal at the level
 and a true 15m setup read the side's way (`compose_check` requires the
-15m read; the 3m timing and the wait lines are yours).
+15m read).
 
 **Top-down** (`bos-vs-choch`): a 3m CHoCH against the side inside an
 intact 15m trend: a pullback starting, wait.
@@ -14125,7 +14049,7 @@ leg's 15m pullback failed (step 8).
   CHoCHs stacking up the timeframes
 (15m, then 1h) are a reversal developing; a 1h CHoCH against the trend
 weighs most: a reversal attempt.
-The pullback ends with the setup (15m) the bias's way at a level
+The pullback ends with the 15m confirmation the bias's way of a flow signal at a level
 (`rejection`, `breakout`, `fair-value-gaps`, `cisd`); its entry: step 6.
 A CISD (`cisd`) is an earlier sign than the CHoCH; depth in fib terms: `fib-retracement`.
 **Premium and discount** (`fib-retracement`): within a trend, pullbacks into discount
@@ -14160,12 +14084,12 @@ engulfing the impulse: unmeasured.
 
 ```text
 Take: long (4h, 1h up); 15m pullback to the broken prior RTH high 21500.00, inside candles, V
-  falling, swing 21462.50 holds; 15m turn: CISD up, strong (a bullish engulfing); 3m: BOS up,
-  RTH VWAP +0.3, near value -> strong setup: enter, a limit at the 3m close 21518.25.
-Watch: long; 15m pullback to 21500.00; 15m turn: CISD up, weak; 3m: CHoCH up -> watch.
+  falling, swing 21462.50 holds; sellers absorbed there (the signal); 15m turn: CISD up, strong;
+  the 3m close back above it, 21501.50 -> enter, a limit there.
+Watch: long; 15m pullback to 21500.00; 15m turn: CISD up, weak; no signal printed -> pass.
 Wait: long; 15m pullback to 21500.00; 15m turn: none, a 15m CHoCH down -> wait; no short.
 Close: long; the pullback stopped at 21502.25 (no touch); 15m turn: rejected the RTH VWAP 21502.50
-  up (long-wick, still the last 15m); 3m: CISD up, RTH VWAP +0.4 -> enter: the lines hold.
+  up (long-wick, still the last 15m); buyers stepped in there -> enter: the lines hold.
 Pause: 4h, 1h up; after the 15m break up, 15m transition, inside candles, swing holds; the
   Market state line prints the pullback -> class trend-up (the line's).
 Skip: 15m, then 1h CHoCH down, the 1h ranging; 15m swing low broken; wide down bars, rising V:
@@ -14174,8 +14098,8 @@ Skip: 15m, then 1h CHoCH down, the 1h ranging; 15m swing low broken; wide down b
 Loser: long at 21502.25, stop 21493.75 (8.50 pts = 34 ticks, $17.00 on 1 MNQ); a 15m close
   back below 21500.00, then a 15m CHoCH down: failed, stopped: -34 ticks, -$17.00.
   Wait; no short.
-Down: short (4h, 1h down); 15m pullback to the broken prior RTH low 21400.00; 15m turn: CISD
-  down, strong; 3m: BOS down, EMA20 +0.4 -> strong setup: enter, a limit at its close.
+Down: short (4h, 1h down); 15m pullback to the broken prior RTH low 21400.00; buyers absorbed
+  there; 15m turn: CISD down, strong; the 3m close back below it -> enter, a limit there.
 Open: 15m push FAILED, pushes fading, no 15m break -> weakening.
 ```
 </skill>
@@ -14190,7 +14114,7 @@ Open: 15m push FAILED, pushes fading, no 15m break -> weakening.
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`).
+Confirmation only: no flow read at a marked level, no trade (`trader-process`).
   A missing field
 or a null break is `unknown`.
 
@@ -14352,7 +14276,7 @@ strength (`displacement`).
 
 | Timeframe | BOS | CHoCH |
 |---|---|---|
-| 3m, 5m | a candle fact only: never the setup, never a wait (unless a `Pullback` line is printed: `pullback-vs-reversal`) | a candle fact only (its swings are the stop's) |
+| 3m, 5m | a candle fact only: never the setup, never a wait | a candle fact only (its swings are the stop's) |
 | 15m | the working structure continues | the working structure shifting: a deeper pullback, or a reversal starting |
 | 1h (4h swings) | the HTF trend continues | the strongest sign of an HTF trend change, not a reversal by itself: a BOS the new way confirms it |
 
@@ -14366,8 +14290,8 @@ developing; a 1h CHoCH while the 4h and 1h agree is context.
 
 - **1 HTF**: a 1h break is the side rule's, a 15m one structure
   (`confluence-counting`).
-- **4 Setup**: a 15m (or higher) BOS the bias's way, or a pullback to a
-  level ending in the 15m turn the bias's way; never a 3m break.
+- **4 Setup**: compose's read: a 15m (or higher) BOS the bias's way, or a
+  pullback to a level ending in the 15m turn; never a 3m break.
 - **9 Manage**: a CHoCH against an open trade on its timeframe or higher
   (15m, 1h) is significant (`invalidation`); a 3m one is noise.
   The exit stays the trail.
@@ -14377,7 +14301,7 @@ developing; a 1h CHoCH while the 4h and 1h agree is context.
 ```text
 Take: 4h, 1h up, 1h and 15m BOS up; pullback to the RTH VWAP 21520.50; the 15m rejected it up.
   Reads: 1h bos up, at vwap rth, 15m rejected vwap rth up, 3m close top.
-  Priority order: aligned -> take.
+  Filter passed -> take.
 Skip: 1h trending up; a 15m CHoCH down through 21512.50: a 15m pullback.
   A short: against the 1h
   trend (the trend rule refuses it, whatever CHoCH) -> pass.
@@ -14399,7 +14323,7 @@ Loser: 4h up, 1h ranging; a 15m CHoCH down through 21560.00, then a 15m BOS down
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`).
+Confirmation only: no flow read at a marked level, no trade (`trader-process`).
   Thresholds are
 hypotheses (config/analysis.json `compression`); a missing field is `unknown`.
 
@@ -14426,8 +14350,8 @@ or more (`rangeAtr`); `withPole` the pole its way, `volVsBox` support only
 (`beyondNow`; acceptance by closes: `breakout-vs-fakeout`) and under 1 x
 ATR past its close (`late`).
 
-**Detect it**, the setup (`<tf> compression break up|down`), the 15m or
-higher in an attempt (a 3m box only times it):
+**Detect it**, compose's read (`<tf> compression break up|down`), the 15m
+or higher in an attempt:
 
 1.
   `state` `compressing`: the narrow candle, its box and `levels`.
@@ -14459,7 +14383,7 @@ added nothing measured.
 
 ```text
 Take: (no attempt) 1h up; 3m inside box 27413.00-27422.00 on the prior POC;
-  04:39 ET expansion closed 27428.50 (1.13 ATR, 0.54 beyond, volume 2.69x): the setup and the entry, a limit there.
+  04:39 ET expansion closed 27428.50 (1.13 ATR, 0.54 beyond, volume 2.69x), buyers' initiative: the entry, a limit there.
   Reads: 3m compression break up, stop 3m box low 27413.00, target trail (2.16R); hit
   the prior RTH high 27462.50 at 05:51.
 Skip: pennant: a 20:09 ET pole up, then 2 candles inside 27102.50-27116.25; expansion 27118.50;
@@ -14481,7 +14405,7 @@ Loser: 15m up; 3m inside x3 box 27066.75-27079.75 (prior VAH inside); 03:03 ET e
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`).
+Confirmation only: no flow read at a marked level, no trade (`trader-process`).
   Thresholds are
 hypotheses; a missing field is `unknown`.
 
@@ -14509,7 +14433,7 @@ Also: `leg` (`origin`, the run's extreme; `extreme`), `ote`, `status`
 
 **Where it works**:
 
-- **Trend pullback** (preferred; `trend-vs-range`): price pulls back to a level, then a CISD back the trend's way ends it; the entry: its 3m BOS or CISD (`pullback-vs-reversal`).
+- **Trend pullback** (preferred; `trend-vs-range`): price pulls back to a level, then a CISD back the trend's way ends it; the entry: the flow there and the earliest price evidence (`trader-process`).
 - **Range** (`range`): at an extreme (range high or low, value-area
   edge, prior day), a CISD back toward the middle, aiming at the other
   side.
@@ -14524,32 +14448,33 @@ Also: `leg` (`origin`, the run's extreme; `extreme`), `ote`, `status`
 **CISD vs CHoCH.** A CHoCH rests on swing points (`m3.lastBreak`).
   The
 CISD usually comes first: an early sign, not yet a change of structure.
-It is a setup read (`<tf> cisd up|down`), never a trade of its own.
-  By
-timeframe: a 15m (or 1h) CISD the bias's way is the setup read; a 3m
-or 5m one is entry timing (in a Pullback, beside the 15m read), never the setup alone; against the bias,
+It is compose's setup read (`<tf> cisd up|down`), never a trade of its
+own: narrative and management (`trader-process`).
+  By timeframe: a 15m
+(or 1h) CISD the bias's way is compose's read; a 3m
+or 5m one a candle fact, never a wait; against the bias,
 noise.
   The stronger one has a strong displacement candle (its strength
 and close: an engulfing ranks with other strong ones).
 
 **OTE and bounce** (`fib-retracement`): a strong CISD's `leg` gives
-`ote`: support, never a wait (the 15m CISD is the setup).
+`ote`: support, never a wait (the 15m CISD is the confirmation).
   A candle
 closing back the CISD's way in it (`candle-reading`) or `absorption`
-there counts, with the setup.
+there counts, with the confirmation.
   Never anticipate the bounce.
 
 ## Examples
 
 ```text
-Take: 1h up; pullback to the RTH VWAP 21520.50; 15m bullish CISD, strong: the setup; a 3m BOS
-  up, close 21527.25: the entry, a limit.
-  Reads: 15m cisd up, 3m bos up.
+Take: 1h up; pullback to the RTH VWAP 21520.50, sellers absorbed there (the signal); 15m
+  bullish CISD, strong; the 3m close 21527.25 up: the entry, a limit.
+  Reads: 15m cisd up.
   -> take.
 Take: range 21480.00-21560.00; at the prior VAL 21480.00 a 15m bullish CISD, strong (top third), closed 21492.25,
-  V 2.1x, little progress (absorption): setup and entry, a limit there.
+  the Tape line absorbed: the confirmation and entry, a limit there.
   Reads: at prior val, 15m cisd up.
-  Priority order -> take.
+  Filter passed -> take.
 Skip: transition, 15m mixed; 15m bearish CISD at 21640.00.
   Reads: regime transition, 15m cisd down; the priority order (step 3, location) decided skip.
 Loser: 15m bullish CISD after the sweep of the prior RTH low 21402.25;
@@ -14580,7 +14505,7 @@ formed is not a hammer.
   In strategy rules `htfc_*` is the candle in
 progress: never judge a pattern on it.
 
-A read, never a veto: the count decides (`confluence-counting`).
+Confirmation only: no flow read at a marked level, no trade (`trader-process`).
   Thresholds are
 hypotheses; a missing field is `unknown`.
 
@@ -14591,12 +14516,12 @@ stronger confirmation than a lower one's (`rejection`, `breakout`).
   The
 3m only times the entry; alone it can be noise.
 
-- 3m, 5m, 15m, 1h and 4h: `m3.candles` (fields: `bar-briefing`), its
+- 3m, 5m, 15m, 1h and 4h: `m3.candles` (`bar-briefing`), its
   `pattern` and the levels it
   met (`rejected`, `broke`, `touched`: `rejection`, `breakout`), only
   levels that existed before it opened.
-  5m, `unavailable` without a 1m
-  lane, is `unknown`.
+  5m without a 1m lane:
+  `unknown`.
 - The targets: `m3.swingTargets`, the next swing each side (15m, 1h,
   4h).
 - Strategy rules: `htfd_*` (strategy-rules).
@@ -14724,7 +14649,7 @@ Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.
   on the 1h close a rejection wick, on the 3m close a bearish engulfing: one close.
   Stack agrees.
   Reads: 1h rejected prior rth high down, 3m pattern bearish engulfing.
-  Priority order -> take.
+  Filter passed -> take.
 Skip: at the session POC 21522.00, on the 3m close a doji (body 0.25, range 5.50); 15m forming:
   no setup yet -> pass.
   The session VAH 0.4R ahead is a read, not the reason.
@@ -14750,7 +14675,7 @@ Side, then the trend rule: a 15m long-wick rejection of the prior RTH high (clos
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`).
+Confirmation only: no flow read at a marked level, no trade (`trader-process`).
   Thresholds are
 hypotheses; a missing field is `unknown`.
 
@@ -14812,7 +14737,7 @@ did not save it on Train (F8A, docs/research/mtf-setup-catalog.md).
 Take: bar H 21510.00 L 21499.75 C 21509.25: close top third; rangeAtr 1.40; vol 1.8x: momentum up.
   Trend: adxSlope +3.2.
   Reads: 3m momentum up, 3m close top.
-  Priority order: aligned; the count for -> take.
+  Filter passed -> take.
 Skip: close middle third, rangeAtr 0.60, relVolLast3VsPrior20 0.7, adxFallingBars 6.
   Read: fading,
   no close or momentum read its way; the priority order leaves it to judgement: skip.
@@ -14826,9 +14751,9 @@ Loser: momentum up; long at 21512.50, stop 21508.00 (4.50 pts = 18 ticks, $9.00 
 # Top-Down Entry
 
 The fractal read: the bias (4h + 1h) gives the side, the levels come from
-the 1h and up, the session, the VWAP and the 15m swings, the setup (15m)
-is the entry, the entry timing (3m) only times it (how the timeframes
-align: `htf-to-ltf`).
+the 1h and up, the session, the VWAP and the 15m swings, the flow at the
+level is the read, the earliest price evidence its way is the entry
+(`trader-process`; how the timeframes align: `htf-to-ltf`).
 
 ## When to Use
 
@@ -14848,12 +14773,13 @@ points to the read it uses.
   The level price comes into
    (`levels-and-reactions`) is the point of interest.
 2.
-  **15m: the setup there.** A rejection or a breakout with acceptance
+  **15m: the narrative there.** A rejection or a breakout with acceptance
    (`rejection`, `breakout`), a CISD (`cisd`), a pullback or a
-   reversal (`pullback-vs-reversal`, `bos-vs-choch`).
+   reversal (`pullback-vs-reversal`, `bos-vs-choch`); the read is the flow
+   at the level (`flow-reading`).
 3.
-  **3m: the entry timing.** The setup is the entry, on the next 3m bar:
-   no confirming close, no 3m turn or break to wait for (unless a `Pullback` line is printed: `pullback-vs-reversal`); a 3m read
+  **Entry: the earliest price evidence.** The flow's way (`trader-process`
+   step 6): no 3m turn or break to wait for; a 3m read
    (`candle-reading`, `momentum-and-volume`) is timing context.
 4.
   **Stop: compose's.** One tick beyond the setup's invalidation, as
@@ -14879,7 +14805,7 @@ NQ, back-adjusted CSV prices:
 ```text
 2022-06-22, trend rule 4h up, long aligned.
   The 15m 12:45 candle rejects the prior
-POC 14942.75 (the setup and the entry); the head composed on the 13:03 cycle, the limit that bar's close:
+POC 14942.75 (price confirming at the level: the entry); the head composed on the 13:03 cycle, the limit that bar's close:
 long 14960.00, stop 14938.50 under the 15m low (21.50 pts = 86 ticks, $43.00 per MNQ);
 target trail: the 2R mark 15003.00 armed it; the 15m swing high 15040.25 was reached 14:15.
 2022-08-12, trend rule 4h up.
@@ -15277,7 +15203,7 @@ up at 16235.00.
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`).
+The map, never the read (`trader-process`).
   Thresholds are
 hypotheses; a missing field is `unknown`.
 
@@ -15340,8 +15266,8 @@ A level may be a first touch or a later one: say which, from the candles shown; 
 ```text
 Take: m3.vwap.rth 21520.50; lows 21520.75, 21519.50, 21521.00, closes back above.
   Read: rejection,
-  3m rejected vwap rth up; the session VAH ahead, a read.
-  For outweighs against -> take.
+  3m rejected vwap rth up, sellers absorbed; the session VAH ahead, a read.
+  Filter passed -> take.
 Skip: short at 21481.25, prior VAL 21480.00 5 ticks below, inTheWay 0.3R.
   No rejection read -> pass.
   That level is a read, not the reason.
@@ -15361,7 +15287,7 @@ Loser: rejection at prior RTH low 21402.00 (wick 21401.25); long at 21408.50, st
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`).
+Confirmation only: no flow read at a marked level, no trade (`trader-process`).
   Thresholds are
 hypotheses; a missing field is `unknown`.
 
@@ -15555,7 +15481,7 @@ trend entries until a range break.
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`).
+Confirmation only: no flow read at a marked level, no trade (`trader-process`).
   Thresholds are
 hypotheses; a missing field is `unknown`.
   "Last 10 bars": the prompt's `V`, `(c-o)`.
@@ -15616,46 +15542,37 @@ never the composed setup read (`compose_check` takes a live strong one):
   Printed proxies: the printed `inside the <time> candle <low>-<high>`
    (the impulse candle's), the `Pullback` depth.
 4.
-  **The setup**: the 15m turn: a live strong 15m CISD, a 15m BOS, a 15m CHoCH
+  **The 15m turn** (narrative: the pullback ended): a live strong 15m CISD, a 15m BOS, a 15m CHoCH
    back or a 15m reaction at the level, the side's way → the pullback ended
    on the 15m; no 15m BOS to wait for after a strong CISD, a CHoCH back or a
    reaction; a 15m CHoCH back: the first 15m break back after the
    pullback's break against (`m15.lastBreak.last` the side's way, known at
    its close), the potential reversal of the pullback, the trend resuming;
-   a later 15m BOS: hold; a live strong 15m CISD on the CISD line is the setup read even when the last 15m
+   a later 15m BOS: hold; a live strong 15m CISD on the CISD line is compose's setup read even when the last 15m
    candle line shows no pattern (`15m cisd up|down`).
   The level: the
    broken one or a level next to it (the RTH VWAP, a 15m swing; within
    about 0.25 x the 15m ATR, a hypothesis: one zone; `levels-and-reactions`).
    A 15m rejection of the RTH VWAP or a 15m swing inside the zone (within
    about 0.25 × the 15m ATR of the broken level) is the reaction; no
-   exact touch of the broken level is needed; the entry still needs the
-   3m BOS or CISD near value.
+   exact touch of the broken level is needed.
    Composed as `15m cisd up` (true while live), or that 15m candle's read
    (`15m rejected <level> up`: long-wick, engulfing or confirmed,
    `candle-reading`; a BOS's breaking candle `15m broke <level> up`), true
    only while it is the last 15m candle; `15m bos up` is a bias read.
 5.
-  A 3m CHoCH back the side's way: the 3m counter-move ended; watch for
-   the BOS or CISD; not the entry.
-  No BOS or CISD after it: no setup, pass.
+  A 3m CHoCH back the side's way: the 3m counter-move ended (narrative).
 6.
-  **Entry**: the first 3m BOS or 3m CISD the side's way, near value
-   (the `Trend declared?` RTH VWAP or EMA20 within about ±0.5; + is the
-   side's way, a short's too), the step
-   4 read true now → compose on that bar: the setup `15m cisd up` (or the
-   15m candle's read), `3m bos up` in the bias step or `3m cisd up` in the
-   setup step (a 3m CISD is the entry as a 3m BOS is, no BOS to wait for
-   after it); a limit at its close, filled within `valid_bars`
-   (`trade-lifecycle`).
-  Never a limit back at the broken or the CHoCH
-   level.
-  The step 4 read gone: no setup until a new 15m read.
-  Unfilled
-   or run away: no chase.
-  Far past the level, no retest: late, not this
-   read's entry; a 15m BOS far past value (no 3m BOS or CISD near it):
-   late, not an entry; wait for the next pullback.
+  **Entry**: `trader-process` step 6: the flow signal at the level, then
+   the earliest price evidence its way, composed with the reads true then
+   (the step 4 read: `15m cisd up` or the 15m candle's read;
+   `trade-lifecycle`); no 3m BOS or CISD to wait for, never a limit
+   back at the broken or the CHoCH level.
+  The step 4 read gone: no setup
+   until a new 15m read.
+  Unfilled or run away: no chase.
+  Far past the
+   level, no retest: late, not an entry; wait for the next pullback.
 7.
   A 15m BOS the side's way after the entry: continuation confirmed →
    hold.
@@ -15679,9 +15596,9 @@ candle type and the distance to value weigh in the count
 (`confluence-counting`); a stop short of the level inside the zone, or no
 named candle, is no reason to wait (a strong 15m CISD or a 15m BOS is the read).
   Three lines hold, whatever the count: the 4h + 1h side; a 15m CHoCH
-or CISD against → wait; the entry needs a 3m BOS or CISD the side's way
+or CISD against → wait; the entry needs a flow signal at the level
 and a true 15m setup read the side's way (`compose_check` requires the
-15m read; the 3m timing and the wait lines are yours).
+15m read).
 
 **Top-down** (`bos-vs-choch`): a 3m CHoCH against the side inside an
 intact 15m trend: a pullback starting, wait.
@@ -15692,7 +15609,7 @@ leg's 15m pullback failed (step 8).
   CHoCHs stacking up the timeframes
 (15m, then 1h) are a reversal developing; a 1h CHoCH against the trend
 weighs most: a reversal attempt.
-The pullback ends with the setup (15m) the bias's way at a level
+The pullback ends with the 15m confirmation the bias's way of a flow signal at a level
 (`rejection`, `breakout`, `fair-value-gaps`, `cisd`); its entry: step 6.
 A CISD (`cisd`) is an earlier sign than the CHoCH; depth in fib terms: `fib-retracement`.
 **Premium and discount** (`fib-retracement`): within a trend, pullbacks into discount
@@ -15727,12 +15644,12 @@ engulfing the impulse: unmeasured.
 
 ```text
 Take: long (4h, 1h up); 15m pullback to the broken prior RTH high 21500.00, inside candles, V
-  falling, swing 21462.50 holds; 15m turn: CISD up, strong (a bullish engulfing); 3m: BOS up,
-  RTH VWAP +0.3, near value -> strong setup: enter, a limit at the 3m close 21518.25.
-Watch: long; 15m pullback to 21500.00; 15m turn: CISD up, weak; 3m: CHoCH up -> watch.
+  falling, swing 21462.50 holds; sellers absorbed there (the signal); 15m turn: CISD up, strong;
+  the 3m close back above it, 21501.50 -> enter, a limit there.
+Watch: long; 15m pullback to 21500.00; 15m turn: CISD up, weak; no signal printed -> pass.
 Wait: long; 15m pullback to 21500.00; 15m turn: none, a 15m CHoCH down -> wait; no short.
 Close: long; the pullback stopped at 21502.25 (no touch); 15m turn: rejected the RTH VWAP 21502.50
-  up (long-wick, still the last 15m); 3m: CISD up, RTH VWAP +0.4 -> enter: the lines hold.
+  up (long-wick, still the last 15m); buyers stepped in there -> enter: the lines hold.
 Pause: 4h, 1h up; after the 15m break up, 15m transition, inside candles, swing holds; the
   Market state line prints the pullback -> class trend-up (the line's).
 Skip: 15m, then 1h CHoCH down, the 1h ranging; 15m swing low broken; wide down bars, rising V:
@@ -15741,8 +15658,8 @@ Skip: 15m, then 1h CHoCH down, the 1h ranging; 15m swing low broken; wide down b
 Loser: long at 21502.25, stop 21493.75 (8.50 pts = 34 ticks, $17.00 on 1 MNQ); a 15m close
   back below 21500.00, then a 15m CHoCH down: failed, stopped: -34 ticks, -$17.00.
   Wait; no short.
-Down: short (4h, 1h down); 15m pullback to the broken prior RTH low 21400.00; 15m turn: CISD
-  down, strong; 3m: BOS down, EMA20 +0.4 -> strong setup: enter, a limit at its close.
+Down: short (4h, 1h down); 15m pullback to the broken prior RTH low 21400.00; buyers absorbed
+  there; 15m turn: CISD down, strong; the 3m close back below it -> enter, a limit there.
 Open: 15m push FAILED, pushes fading, no 15m break -> weakening.
 ```
 </skill>
@@ -15757,7 +15674,7 @@ Open: 15m push FAILED, pushes fading, no 15m break -> weakening.
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`).
+Confirmation only: no flow read at a marked level, no trade (`trader-process`).
   A missing field
 or a null break is `unknown`.
 
@@ -15919,7 +15836,7 @@ strength (`displacement`).
 
 | Timeframe | BOS | CHoCH |
 |---|---|---|
-| 3m, 5m | a candle fact only: never the setup, never a wait (unless a `Pullback` line is printed: `pullback-vs-reversal`) | a candle fact only (its swings are the stop's) |
+| 3m, 5m | a candle fact only: never the setup, never a wait | a candle fact only (its swings are the stop's) |
 | 15m | the working structure continues | the working structure shifting: a deeper pullback, or a reversal starting |
 | 1h (4h swings) | the HTF trend continues | the strongest sign of an HTF trend change, not a reversal by itself: a BOS the new way confirms it |
 
@@ -15933,8 +15850,8 @@ developing; a 1h CHoCH while the 4h and 1h agree is context.
 
 - **1 HTF**: a 1h break is the side rule's, a 15m one structure
   (`confluence-counting`).
-- **4 Setup**: a 15m (or higher) BOS the bias's way, or a pullback to a
-  level ending in the 15m turn the bias's way; never a 3m break.
+- **4 Setup**: compose's read: a 15m (or higher) BOS the bias's way, or a
+  pullback to a level ending in the 15m turn; never a 3m break.
 - **9 Manage**: a CHoCH against an open trade on its timeframe or higher
   (15m, 1h) is significant (`invalidation`); a 3m one is noise.
   The exit stays the trail.
@@ -15944,7 +15861,7 @@ developing; a 1h CHoCH while the 4h and 1h agree is context.
 ```text
 Take: 4h, 1h up, 1h and 15m BOS up; pullback to the RTH VWAP 21520.50; the 15m rejected it up.
   Reads: 1h bos up, at vwap rth, 15m rejected vwap rth up, 3m close top.
-  Priority order: aligned -> take.
+  Filter passed -> take.
 Skip: 1h trending up; a 15m CHoCH down through 21512.50: a 15m pullback.
   A short: against the 1h
   trend (the trend rule refuses it, whatever CHoCH) -> pass.
@@ -15978,7 +15895,7 @@ formed is not a hammer.
   In strategy rules `htfc_*` is the candle in
 progress: never judge a pattern on it.
 
-A read, never a veto: the count decides (`confluence-counting`).
+Confirmation only: no flow read at a marked level, no trade (`trader-process`).
   Thresholds are
 hypotheses; a missing field is `unknown`.
 
@@ -15989,12 +15906,12 @@ stronger confirmation than a lower one's (`rejection`, `breakout`).
   The
 3m only times the entry; alone it can be noise.
 
-- 3m, 5m, 15m, 1h and 4h: `m3.candles` (fields: `bar-briefing`), its
+- 3m, 5m, 15m, 1h and 4h: `m3.candles` (`bar-briefing`), its
   `pattern` and the levels it
   met (`rejected`, `broke`, `touched`: `rejection`, `breakout`), only
   levels that existed before it opened.
-  5m, `unavailable` without a 1m
-  lane, is `unknown`.
+  5m without a 1m lane:
+  `unknown`.
 - The targets: `m3.swingTargets`, the next swing each side (15m, 1h,
   4h).
 - Strategy rules: `htfd_*` (strategy-rules).
@@ -16122,7 +16039,7 @@ Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.
   on the 1h close a rejection wick, on the 3m close a bearish engulfing: one close.
   Stack agrees.
   Reads: 1h rejected prior rth high down, 3m pattern bearish engulfing.
-  Priority order -> take.
+  Filter passed -> take.
 Skip: at the session POC 21522.00, on the 3m close a doji (body 0.25, range 5.50); 15m forming:
   no setup yet -> pass.
   The session VAH 0.4R ahead is a read, not the reason.
@@ -16148,7 +16065,7 @@ Side, then the trend rule: a 15m long-wick rejection of the prior RTH high (clos
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`).
+Confirmation only: no flow read at a marked level, no trade (`trader-process`).
   Thresholds are
 hypotheses; a missing field is `unknown`.
 
@@ -16210,7 +16127,7 @@ did not save it on Train (F8A, docs/research/mtf-setup-catalog.md).
 Take: bar H 21510.00 L 21499.75 C 21509.25: close top third; rangeAtr 1.40; vol 1.8x: momentum up.
   Trend: adxSlope +3.2.
   Reads: 3m momentum up, 3m close top.
-  Priority order: aligned; the count for -> take.
+  Filter passed -> take.
 Skip: close middle third, rangeAtr 0.60, relVolLast3VsPrior20 0.7, adxFallingBars 6.
   Read: fading,
   no close or momentum read its way; the priority order leaves it to judgement: skip.
@@ -16224,9 +16141,9 @@ Loser: momentum up; long at 21512.50, stop 21508.00 (4.50 pts = 18 ticks, $9.00 
 # Top-Down Entry
 
 The fractal read: the bias (4h + 1h) gives the side, the levels come from
-the 1h and up, the session, the VWAP and the 15m swings, the setup (15m)
-is the entry, the entry timing (3m) only times it (how the timeframes
-align: `htf-to-ltf`).
+the 1h and up, the session, the VWAP and the 15m swings, the flow at the
+level is the read, the earliest price evidence its way is the entry
+(`trader-process`; how the timeframes align: `htf-to-ltf`).
 
 ## When to Use
 
@@ -16246,12 +16163,13 @@ points to the read it uses.
   The level price comes into
    (`levels-and-reactions`) is the point of interest.
 2.
-  **15m: the setup there.** A rejection or a breakout with acceptance
+  **15m: the narrative there.** A rejection or a breakout with acceptance
    (`rejection`, `breakout`), a CISD (`cisd`), a pullback or a
-   reversal (`pullback-vs-reversal`, `bos-vs-choch`).
+   reversal (`pullback-vs-reversal`, `bos-vs-choch`); the read is the flow
+   at the level (`flow-reading`).
 3.
-  **3m: the entry timing.** The setup is the entry, on the next 3m bar:
-   no confirming close, no 3m turn or break to wait for (unless a `Pullback` line is printed: `pullback-vs-reversal`); a 3m read
+  **Entry: the earliest price evidence.** The flow's way (`trader-process`
+   step 6): no 3m turn or break to wait for; a 3m read
    (`candle-reading`, `momentum-and-volume`) is timing context.
 4.
   **Stop: compose's.** One tick beyond the setup's invalidation, as
@@ -16277,7 +16195,7 @@ NQ, back-adjusted CSV prices:
 ```text
 2022-06-22, trend rule 4h up, long aligned.
   The 15m 12:45 candle rejects the prior
-POC 14942.75 (the setup and the entry); the head composed on the 13:03 cycle, the limit that bar's close:
+POC 14942.75 (price confirming at the level: the entry); the head composed on the 13:03 cycle, the limit that bar's close:
 long 14960.00, stop 14938.50 under the 15m low (21.50 pts = 86 ticks, $43.00 per MNQ);
 target trail: the 2R mark 15003.00 armed it; the 15m swing high 15040.25 was reached 14:15.
 2022-08-12, trend rule 4h up.

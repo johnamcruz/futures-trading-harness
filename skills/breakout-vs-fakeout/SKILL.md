@@ -1,6 +1,6 @@
 ---
 name: breakout-vs-fakeout
-description: Trader-process step 3, price through or at a level - accepted (closes hold, a retest holds) or a fakeout (a sweep closed back inside). A read, never a veto.
+description: Trader-process step 3, price through or at a level - accepted (closes hold, a retest holds) or a fakeout (a sweep closed back inside). Confirmation only.
 ---
 
 # Breakout vs Fakeout
@@ -12,7 +12,7 @@ description: Trader-process step 3, price through or at a level - accepted (clos
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`). Thresholds are
+Confirmation only: no flow read at a marked level, no trade (`trader-process`). Thresholds are
 hypotheses; a missing field is `unknown`.
 
 - **Fakeout (sweep), computed**: `m3.sweeps`, a level traded through from

@@ -1,6 +1,6 @@
 ---
 name: levels-and-reactions
-description: Trader-process step 3 - which levels sit near price (prior day, overnight, OR/IB, VWAP, value, swings) and how price reacted there. A read, never a veto.
+description: Trader-process step 3 - which levels sit near price (prior day, overnight, OR/IB, VWAP, value, swings) and how price reacted there. The map, never the read.
 ---
 
 # Levels and Reactions
@@ -11,7 +11,7 @@ description: Trader-process step 3 - which levels sit near price (prior day, ove
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`). Thresholds are
+The map, never the read (`trader-process`). Thresholds are
 hypotheses; a missing field is `unknown`.
 
 **Levels**: prior RTH `day.priorRth` high, low, close; overnight
@@ -63,7 +63,7 @@ A level may be a first touch or a later one: say which, from the candles shown; 
 
 ```text
 Take: m3.vwap.rth 21520.50; lows 21520.75, 21519.50, 21521.00, closes back above. Read: rejection,
-  3m rejected vwap rth up; the session VAH ahead, a read. For outweighs against -> take.
+  3m rejected vwap rth up, sellers absorbed; the session VAH ahead, a read. Filter passed -> take.
 Skip: short at 21481.25, prior VAL 21480.00 5 ticks below, inTheWay 0.3R.
   No rejection read -> pass. That level is a read, not the reason.
 Loser: rejection at prior RTH low 21402.00 (wick 21401.25); long at 21408.50, stop 21399.75

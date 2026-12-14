@@ -115,7 +115,7 @@ never paste a long `get_bars` reply into a file.
    and why it matters today), the arrival, the reaction on the `Tape` line
    (by the broker's words), whether price
    accepted or rejected it, what the described bar values show there (each
-   with its bar and time), the skill's classification, the flip status
+   with its bar and time), the skill's signal (or none), the flip status
    (flip, divergence without a flip, or none), and what is `unknown`: a
    measurement the briefing does not describe or leaves null, or no `Tape`
    line. Reads, never advice or a trigger.
@@ -132,7 +132,7 @@ Liquidity above: <price - type>, nearest first
 Liquidity below: <price - type>, nearest first
 Recent sweeps / FVGs: <price, time, status>
 Value: prior POC <p>, VA <val>-<vah>, price <above|inside|below>; session POC <p>; next HVN/LVN <prices>
-Flow: location <level, why>; arrival <read>; tape <per value: value, read | none>; price <accepted|rejected|none>; flow <per measurement: value, bar, read>; class <the skill's category, or no read>; flip <flip|divergence only|none>; unknown: <list>
+Flow: location <level, why>; arrival <read>; tape <per value: value, read | none>; price <accepted|rejected|none>; flow <per measurement: value, bar, read>; class <the skill's signal, or none>; flip <flip|divergence only|none>; unknown: <list>
 Reads for <the trend rule's side>: <category: fact, level, number>; against: <same>
 ```
 

@@ -1,8 +1,9 @@
 # How the trading agent trades
 
 A local AI model trades micro Nasdaq futures (MNQ) as a trend follower: it
-reads the higher-timeframe trend, waits for a pullback to a key level, enters
-on a confirmed reaction, and lets winners run on a trailing stop, while code
+reads the higher-timeframe trend for the side, marks its levels before the
+open, reads the order flow at a level as price arrives, enters on the
+earliest price move that confirms that read, and lets winners run on a trailing stop, while code
 checks every claim and enforces every risk limit. The goal is to pass a
 prop-firm challenge: reach the profit target without ever touching the
 max-loss floor.

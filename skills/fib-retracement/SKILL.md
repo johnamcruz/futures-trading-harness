@@ -1,6 +1,6 @@
 ---
 name: fib-retracement
-description: Use after an impulse to judge pullback depth, or for a CISD's OTE zone (0.62-0.79) - fib levels and a bounce on a completed candle. A read, never a veto.
+description: Use after an impulse to judge pullback depth, or for a CISD's OTE zone (0.62-0.79) - fib levels and a bounce on a completed candle. Confirmation only.
 ---
 
 # Fib Retracement
@@ -14,7 +14,7 @@ description: Use after an impulse to judge pullback depth, or for a CISD's OTE z
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`). Thresholds are
+Confirmation only: no flow read at a marked level, no trade (`trader-process`). Thresholds are
 hypotheses; the numbers are the code's (`scripts/lib/trading/fib.js`
 `LEVELS` and `OTE`); a missing field is `unknown`.
 
@@ -60,7 +60,7 @@ edge. The OTE bounce after a CISD showed no edge on Train either
 Take: bullish leg 21478.25 -> 21530.25; ote 21489.25-21498.00 (mid 21493.50);
   a 3m bar to 21492.50 closes 21500.25 above the zone: bounced (V 1.9x into the zone with little
   progress: the bar read, no evidence). Reads: 15m cisd up, 15m in ote,
-  3m close top. Priority order: aligned -> take.
+  3m close top. Filter passed -> take.
 Skip: bearish leg 21560.00 -> 21500.00, price 21520.00 = 0.333, not in the
   zone (21537.25-21547.50); no candle closed back, no close read yet. Priority order (step 1): skip.
 Loser: long at 21494.75, stop 21477.25 (17.50 pts = 70 ticks, $35.00 on 1 MNQ);

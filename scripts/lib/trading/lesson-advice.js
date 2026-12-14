@@ -18,7 +18,7 @@
  * 28 lessons of a real replay were exit, target or stop steers), and no text filter holds. What reaches the trader is
  * the closed vocabulary only, as tags and counts: a lesson shows its day, its record and its allowed content tags
  * (adviceText without `prose`), a mistake shows as "<tag> in N of the last M reviewed trades". The allowed tags are
- * chased, no-stop, rule-break, read:<name> (name from READS_ALLOWED: the STATE read's cites and the stop run),
+ * chased, no-stop, rule-break, the entry filter's no-narrative, off-level and weak-flow, read:<name> (name from READS_ALLOWED: the STATE read's cites and the stop run),
  * decision:<x> (x from DECISIONS), each also as mistake:<form>, and the loss-streak tags (lesson form only); context is a loaded strategy's
  * setup:, a regime: word, a contract root and number-form evidence tags (n:, sample:, E:, evidence:). Any other tag
  * drops the lesson, a lesson with no content tag is dropped, a setup/regime/evidence tag with a free value is dropped
@@ -71,7 +71,8 @@ function lessonDay(entry) {
 
 // The closed vocabulary (the trade-review skill teaches it; tests/plugin/reviewer-knows-the-exit.test.js keeps them equal).
 // A tag's VALUE is closed too: free words in a tag are prose by another name.
-const TAUGHT_MISTAKES = Object.freeze(['chased', 'no-stop', 'rule-break']);
+// The entry filter's process errors (trader-process): no clear narrative, an entry off a marked level, a weak or unknown flow signal.
+const TAUGHT_MISTAKES = Object.freeze(['chased', 'no-stop', 'rule-break', 'no-narrative', 'off-level', 'weak-flow']);
 /** The decisions a decision:<x> tag may name: entry and decision words only, none about an exit or a size. */
 const DECISIONS = Object.freeze(['take', 'wait', 'pass', 're-entry', 'early-entry', 'late-entry', 'fade', 'retest', 'reclaim', 'confirm']);
 /** The reads a read:<name> tag may name: the state read's own cites (read-cites.js READ_CITES, their one home) and the stop run. */

@@ -30,8 +30,8 @@ Strategies are Markdown documents, not code. Each lives at
 
 ### The priority order: the rule for every setup
 
-The ceiling (a policy's sizing call) caps size, never an order. A valid setup is the
-trade (`confluence-counting`). Go down the list; a higher step
+The ceiling (a policy's sizing call) caps size, never an order. A setup through the entry
+filter is the trade (`trader-process`). Go down the list; a higher step
 wins, and each step can only lower the size, never raise it: the size is the
 smaller of the ceiling's (or position-sizing's) and what the steps allow.
 In a prop attempt nothing halves: a serious factor against doesn't cut the

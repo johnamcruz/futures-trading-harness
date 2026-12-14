@@ -11,7 +11,7 @@ description: Use when an open or partly filled fair value gap is near price, ahe
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`). Thresholds are
+Confirmation only: no flow read at a marked level, no trade (`trader-process`). Thresholds are
 hypotheses; a missing field is `unknown`. Source: Flux Charts, "Fair Value
 Gaps (FVG) Explained" (fluxcharts.com/articles/fair-value-gaps-fvg-explained).
 
@@ -40,7 +40,7 @@ a completed candle reacting there (`candle-reading`), momentum
 (`momentum-and-volume`) and the other reads; a 15m gap outweighs a 5m one;
 gaps are among `levels-and-reactions`' levels.
 After a sweep (`breakout-vs-fakeout`) and displacement (`cisd`), the
-retest of its gap is the liquidity-grab setup read: it lives here.
+retest of its gap is the liquidity-grab confirmation read: it lives here.
 
 **The read forms**, on the `m3.fvgs` gaps (the base bars' own: none):
 location `at 15m fvg`; setup `15m rejected 15m fvg high up` (a bullish gap
@@ -59,7 +59,7 @@ read in the count, never a pass alone.
 
 ```text
 Take: bullish 15m gap partly filled, unfilled 21512.00-21515.25; a 15m close back above: held.
-  Reads: at 15m fvg, 15m rejected 15m fvg high up, 3m close top. Priority order -> take.
+  Reads: at 15m fvg, 15m rejected 15m fvg high up, 3m close top. Filter passed -> take.
 Skip: short at 21481.25, stop 8.00 points; open gap edge 21477.50 = 0.47R,
   inTheWay at 0.6R; the entry close not in yet -> pass. The edge is a read, not the reason.
 Loser: long at 21503.25, stop 21499.00 (4.25 pts = 17 ticks, $8.50 on 1 MNQ); gap edge

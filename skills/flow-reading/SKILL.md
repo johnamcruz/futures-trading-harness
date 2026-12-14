@@ -1,6 +1,6 @@
 ---
 name: flow-reading
-description: Use when the briefing prints the broker's described values of who traded aggressively, on bars or the Tape line at a level, against price. Never a trigger.
+description: Use when the briefing prints the broker's described values of who traded aggressively, on bars or the Tape line at a level - the entry filter's flow step.
 ---
 
 # Order Flow Reading
@@ -16,9 +16,9 @@ description: Use when the briefing prints the broker's described values of who t
 
 ## How It Works
 
-Order flow is a read for the count, never a setup and never an
-entry trigger. It never moves a stop and never sizes a trade on its own; its
-vote counts in `confluence-counting`. Present tense: what the bars show, never
+Order flow is the read at a marked level: the entry filter's flow step
+(`trader-process`). Price action confirms what we are reading from order flow. It never moves a stop and never
+sizes a trade on its own. Present tense: what the bars show, never
 what comes next. Thresholds are hypotheses. An armed plan's flow condition
 (`order-plan`) is your read written before arrival; code only compares the
 broker's values with it.
@@ -76,8 +76,7 @@ counts is its words):
   the print size). The threshold is arbitrary and big orders are split, so a low share proves nothing.
   With price: a high share on the side of a move that holds is with it; at
   a level that does not move, a candidate for absorption.
-- **Book imbalance**: `unknown` unless the broker's words describe it; a
-  value in a bar's JSON without words stays `unknown`.
+- **Book imbalance**: `unknown` unless the broker's words describe it.
 - **Completeness**: when the bar's flag says it is incomplete, its flow
   values are null and say nothing.
 
@@ -107,37 +106,45 @@ never OHLCV. It describes this bar (an earlier NQ 1m measurement, not
 re-checked here: bars with a clear one-sided reading closed that way 93%,
 near-neutral ones 66%; the next bar followed 49%): never a forecast. At a
 burst the side is clear but absorbed and a real push look alike on that
-bar: state the side, not which; it never delays a valid setup.
+bar: state the side, not which; the reaction decides which.
 
-**Reading order** (a read, never a trigger and never a veto, never moves a
-stop or sizes a trade on its own; positive delta is not automatically bullish, nor
-negative delta bearish), prepared while price approaches, at a level, never
-mid-range (mid-range, away from a mapped level, or in the day's balance: no
-flow read, nothing to confirm):
+**Reading order** (the entry filter's flow step; never moves a stop or
+sizes a trade on its own; positive delta is not automatically bullish, nor
+negative delta bearish), prepared while price approaches a marked level,
+never mid-range (between levels or in the day's balance: observe, no
+signal, nothing to confirm):
 
 1. **Context**: the day type and the range room (`day-context`; the gamma line);
    the running value's sign and slope, from the `Session path` (rising when
    above its value two quarter hours earlier).
-2. **Location**: the level that matters today, and why (`levels-and-reactions`).
+2. **Location**: the marked level, and why (`levels-and-reactions`).
+   A signal off a marked level is no trade (never a signal first and a
+   level found after); absorption there marks a level to watch.
 3. **Arrival**: the nets and runs into it; a big candle on a small net is a
-   move without aggression. One thin candle's net against the move is one
-   hint, never a reason to skip a valid setup.
+   move without aggression.
 4. **The reaction** to read at arrival, from the `Tape` line: absorbed or
    not, size refilling or pulled (quoted size counts once it trades), the
    net fading or turning, each against normal. On bars only: the swings
    line's divergence and the flip. A first touch with no reaction read is
    no reason to fade it (the blind fade measured worst).
-5. **The plan, written before arrival** (`trade-lifecycle`): the side and
+5. **The signal**, or none: initiative (aggression with progress: effort
+   and result agree), absorption, exhaustion, or the other side stepping
+   in (the net turning against the push at the level). Weak, unknown or
+   missing is no signal (bar volume alone too): no trade; good context
+   never upgrades it.
+6. **The plan, written before arrival** (`trade-lifecycle`): the side and
    the entry; armed, the reaction it waits for (`order-plan`).
-6. **Enter (or arm), or stand aside**: a missing flow read is never a reason to pass a
-   valid setup; a move missed is not chased.
+7. **Enter (or arm) on the earliest price evidence its way**: price
+   leaving the level (armed: the confirm-stop off the reaction's extreme,
+   `order-plan`; else the first base-bar close back across it, or beyond
+   it for initiative), never a wait for a BOS, CHoCH or CISD. No 15m read
+   true then (compose needs one): arm, or pass; never an untrue read. Past
+   K ticks (`trade-lifecycle`'s `[chase]`): missed, pass (L12).
 
 **The swings line**: compare a running value only between swings of this
-session (null or a restart is no read); per-bar values there are context
-for each swing, not a trend. A higher high on a lower running value is a
+session (null or a restart is no read). A higher high on a lower running value is a
 move that value does not back, a warning near highs; a lower low on a
-higher value, the same near lows. That is the delta divergence: price makes
-a lower low, the selling behind it does not. The flip: the net turning to
+higher value, the same near lows. That is the delta divergence. The flip: the net turning to
 the buyers after the divergence, at the level, with price confirming (the
 mirror at highs), is a confirming hint for the timing.
 
@@ -153,7 +160,7 @@ say which it was. The `Level` line's state words are `levels-and-reactions`'.
   stacked run against and the `Pullback` line's volume `falling` is no
   read against the side.
 - **Absorption**: aggression into a level with no progress (effort
-  without result), the passive side taking it: read on the `Tape` line
+  without result), the passive side (or a hidden order) taking it: read on the `Tape` line
   (traded, refilled, no progress); from bar volume it is `absorption`'s
   read. Confirmed when price then fails to progress or reacts back; alone it does
   not make an entry.
@@ -162,21 +169,16 @@ say which it was. The `Level` line's state words are `levels-and-reactions`'.
   net fading while the push stalls.
 - **Failed breakout**: price trades through a level and closes back inside
   (`breakout-vs-fakeout`); the break's aggression fading or flipping
-  confirms it. If it still prints on the closing candle, price and
-  structure outweigh it: the breakout stays failed, its read weakened.
+  confirms it; still printing at the close: no signal to fade, no trade.
   A failed breakdown is the mirror.
-- **Aggression with no price movement**: absorption or a hidden opposite
-  order. The reaction decides; it gives no direction by itself.
 
-Positive delta is not automatically bullish, nor negative delta bearish:
-the same net can be a push or a bar absorbed. No flow reading is a
-conclusion until price behaviour and structure agree. Conflict: price and
-structure outweigh flow. It confirms, weakens or is a note: never a veto,
-never a trigger.
+The same net can be a push or a bar absorbed. The signal is the read; price
+confirms it. Price against it (a close through the absorbed level, no
+progress after initiative) confirms nothing: the signal failed, no trade.
 
 **Evidence**: as a mechanical confirmer it was not shown to work (an
 earlier 26-month measurement, not re-checked here); a model reading a
-stated meaning is untested; a context read, never an edge. Outside
+stated meaning, as the signal, is untested; never an edge. Outside
 research (NQ 2021-25): absorption flagged from minute bars was rare and
 uninformative, and a mechanical price-only turn at levels stayed under 2R
 break-even: whether the read at the level selects is untested.
@@ -187,13 +189,12 @@ break-even: whether the read at the level selects is untested.
 Long: 4h and 1h up; the session VAL 21480.00 is the location. Price trades to 21478.50 (6 ticks
   below) and the running value there is 3350 against 2900 at the prior low 21480.25: a lower low
   on a higher value, the selling is not backed (divergence). The next bar nets +180 and closes
-  21482.25 (9 ticks back above VAL): the flip, at the level, price confirms. A confirming hint for
-  the timing; compose_check still decides.
+  21482.25 (9 ticks back above VAL): the flip, at the level, price confirms.
 Tape, prepared: prior VAL 21480.00 ahead, 4h and 1h up. The Tape line (made-up values): sellers
   traded far more than buyers there, the band's volume 2.4 times normal, price got 1 tick past,
   the bid refilled, the last 30 s net turned to buyers. Read: absorbed, defended, turning.
-No trade from flow: 4h and 1h down; price at the prior POC 21500.00; a bar nets +520 and closes
+No trade: 4h and 1h down; price at the prior POC 21500.00; a bar nets +520 and closes
   21501.00 (4 ticks up) with a stacked buy run of 4: buyers are aggressive, but a long goes against
-  the bias and a short has no setup. Flow changes neither the side nor the decision. Quote OFI not
+  the bias (no narrative that way) and a short has no signal. A signal never sets the side. Quote OFI not
   printed: unknown; book imbalance and any zero print: unknown.
 ```

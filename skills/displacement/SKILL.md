@@ -36,9 +36,9 @@ invalidation."
 
 **Three rules.**
 
-1. Displacement is a read, never a setup and never a wait. The entry is
-   the setup skill's (`breakout`, `top-down-entry`,
-   `pullback-vs-reversal`), unchanged.
+1. Displacement is a read, never a setup and never a wait. The entry:
+   `trader-process` step 6 (`breakout`, `top-down-entry`,
+   `pullback-vs-reversal`).
 2. A big candle that breaks no swing is a candle (`candle-reading`), not a
    structure change.
 3. An FVG marks a past displacement. It does not make the current move

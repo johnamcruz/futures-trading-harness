@@ -46,19 +46,20 @@ of `trade-session` step 3. A value the briefing does not print is `unknown`, nev
 
 Always on, every harness, every bar (the detail: `confluence-counting`).
 
-- On the side rule's side (never counter), a 15m rejection or breakout at
-  a key level or FVG closed → call `compose_check`. Its timing: the next 3m bar
-  (unless a `Pullback` line is printed: `pullback-vs-reversal`). Never estimate
+- The entry filter first (`trader-process`); a No → no trade. Then, on the
+  side rule's side (never counter), the earliest price evidence at the
+  marked level → call `compose_check` (`trader-process` step 6; never wait
+  for a BOS, CHoCH or CISD). Never estimate
   room, R:R or the target yourself: the briefing's "Standard plan" line
   states them, and the refusal is the R:R check. The line refused → pass.
-- `compose_check` OK → a valid setup is the trade: in a prop attempt the
+- `compose_check` OK → the filtered setup is the trade: in a prop attempt the
   full translated size; else full; serious against (a 3m close beyond the leg's 15m swing
   among them) → half; decisive against (`confluence-counting`) → pass. Refused → pass. The head trader's own
   STATE read, the last line of its PLAN, off the setup's side
   (`trade-session`) → pass.
-- Thin volume, the first level ahead, VWAP distance, "chasing", no
-  pullback yet: minor, never a reason not to compose. Armed entries on:
-  chasing is the gate's `[chase]` (`trade-lifecycle`). A setup past
+- Thin volume, the first level ahead, VWAP distance, no pullback yet:
+  minor, never a reason not to compose. Past K ticks from the level: missed,
+  pass (armed on: the gate's `[chase]`, `trade-lifecycle`). A setup past
   `htf-to-ltf`'s late line is none.
 
 ## Execution
@@ -176,19 +177,19 @@ user; numbers here are the harness defaults, not any firm's official limits.
 
 ## Skills
 
-- `absorption` (skills/absorption/SKILL.md): Use when bar volume pushes into a level without progress, or a climax bar ends a move (the bar read compose_check verifies). A read, never a veto.
+- `absorption` (skills/absorption/SKILL.md): Use when bar volume pushes into a level without progress, or a climax bar ends a move (the bar read compose_check verifies). Confirmation only.
 - `autonomous-trading` (skills/autonomous-trading/SKILL.md): Use when a prompt says it is an autonomous or scheduled cycle - one bounded cycle per bar, the CYCLE RESULT line.
 - `bar-briefing` (skills/bar-briefing/SKILL.md): Use when reading this bar's briefing or bars.
 - `bos-vs-choch` (skills/bos-vs-choch/SKILL.md): Structure breaks as computed - confirmed swings, BOS (continuation), CHoCH (a possible reversal) - and what each means by timeframe, for PLAN steps 1, 4 and 9.
-- `breakout` (skills/breakout/SKILL.md): Use when a completed candle, on any timeframe, may have closed beyond a key level - the setup read. A read, never an entry by itself.
-- `breakout-vs-fakeout` (skills/breakout-vs-fakeout/SKILL.md): Trader-process step 3, price through or at a level - accepted (closes hold, a retest holds) or a fakeout (a sweep closed back inside). A read, never a veto.
+- `breakout` (skills/breakout/SKILL.md): Use when a completed candle, on any timeframe, may have closed beyond a key level - the confirmation read. Never an entry by itself.
+- `breakout-vs-fakeout` (skills/breakout-vs-fakeout/SKILL.md): Trader-process step 3, price through or at a level - accepted (closes hold, a retest holds) or a fakeout (a sweep closed back inside). Confirmation only.
 - `broker-bar-fields` (skills/broker-bar-fields/SKILL.md): Use when a briefing has broker bar fields - what the line prints for a field the broker adds to its bars, and what is unknown.
 - `broker-mcp` (skills/broker-mcp/SKILL.md): The broker MCP server - its tools (mcp__broker__<tool>), what each is for, and the session loop that calls them. Use before calling any mcp__broker__ tool.
 - `broker-refusals` (skills/broker-refusals/SKILL.md): What the broker's own refusal or error reply means - success:false, errorCode 4/5/6/7, a risk-guardrail block, a lost reply - and what to do for each.
-- `candle-reading` (skills/candle-reading/SKILL.md): The read of a candle's reaction at a level, on every timeframe - close, wick, body, next candle; its side and who took control. Context, never a veto.
-- `cisd` (skills/cisd/SKILL.md): Trader-process step 4 - read the briefing's m3.cisd (a change in state of delivery) per timeframe, its OTE zone and bounce. Confluence, never a veto.
-- `compression` (skills/compression/SKILL.md): Trader-process step 4 - a narrow candle (NR7, inside) as a box turning into expansion, code-verified in m3.compression; the setup that starts a leg.
-- `confluence-counting` (skills/confluence-counting/SKILL.md): Trader-process step 5 - a valid setup is the trade; six independent categories, each counted once, set its size by the reads against.
+- `candle-reading` (skills/candle-reading/SKILL.md): The read of a candle's reaction at a level, on every timeframe - close, wick, body, next candle; its side and who took control. Confirmation only.
+- `cisd` (skills/cisd/SKILL.md): Trader-process step 4 - read the briefing's m3.cisd (a change in state of delivery) per timeframe, its OTE zone and bounce. Confirmation only.
+- `compression` (skills/compression/SKILL.md): Trader-process step 4 - a narrow candle (NR7, inside) as a box turning into expansion, code-verified in m3.compression; a confirmation that starts a leg.
+- `confluence-counting` (skills/confluence-counting/SKILL.md): Trader-process step 5 - after the entry filter, six independent categories, each counted once, set the size by the reads against; never the entry.
 - `contract-roll` (skills/contract-roll/SKILL.md): Use when a quarterly contract roll is near.
 - `daily-bias` (skills/daily-bias/SKILL.md): Use when setting today's bias - long, short or neutral, with confidence, reasons and what flips it - from the prior day, the open, 1h/4h structure.
 - `day-context` (skills/day-context/SKILL.md): Use when deciding a cycle - the premarket plan, the news, and the day so far.
@@ -198,8 +199,8 @@ user; numbers here are the harness defaults, not any firm's official limits.
 - `entry-outcome` (skills/entry-outcome/SKILL.md): Use after placing an entry - filled, working, refused, an unknown outcome, or flat.
 - `exchange-holidays` (skills/exchange-holidays/SKILL.md): Use when checking for an exchange holiday or an early close.
 - `fair-value-gaps` (skills/fair-value-gaps/SKILL.md): Use when an open or partly filled fair value gap is near price, ahead of a setup, or retested after a sweep. A location, never a trigger.
-- `fib-retracement` (skills/fib-retracement/SKILL.md): Use after an impulse to judge pullback depth, or for a CISD's OTE zone (0.62-0.79) - fib levels and a bounce on a completed candle. A read, never a veto.
-- `flow-reading` (skills/flow-reading/SKILL.md): Use when the briefing prints the broker's described values of who traded aggressively, on bars or the Tape line at a level, against price. Never a trigger.
+- `fib-retracement` (skills/fib-retracement/SKILL.md): Use after an impulse to judge pullback depth, or for a CISD's OTE zone (0.62-0.79) - fib levels and a bounce on a completed candle. Confirmation only.
+- `flow-reading` (skills/flow-reading/SKILL.md): Use when the briefing prints the broker's described values of who traded aggressively, on bars or the Tape line at a level - the entry filter's flow step.
 - `gate-refusals` (skills/gate-refusals/SKILL.md): Use when the gate refuses an order for itself - its stop, account, tick specs, a pending order, the replay clock.
 - `gate-refusals-cycle` (skills/gate-refusals-cycle/SKILL.md): Use when the gate refuses an entry with [roles-ran], [phase2-facts] or [phase2-size].
 - `gate-refusals-limits` (skills/gate-refusals-limits/SKILL.md): Use when the gate refuses an entry with [combine], [prop-account-attempt], [policy], [min-contracts], [strategy], [max-order-size] or [max-risk].
@@ -212,12 +213,12 @@ user; numbers here are the harness defaults, not any firm's official limits.
 - `kill-switch` (skills/kill-switch/SKILL.md): Use when an entry is refused with [kill-switch], [allowed-accounts] or [account-lock].
 - `lean-cycle` (skills/lean-cycle/SKILL.md): Use when the prompt says lean - a 1-minute cycle with no parallel analysts.
 - `leftover-orders` (skills/leftover-orders/SKILL.md): Use when flat with working orders - cancel leftovers, keep only a bracketed planned entry.
-- `levels-and-reactions` (skills/levels-and-reactions/SKILL.md): Trader-process step 3 - which levels sit near price (prior day, overnight, OR/IB, VWAP, value, swings) and how price reacted there. A read, never a veto.
+- `levels-and-reactions` (skills/levels-and-reactions/SKILL.md): Trader-process step 3 - which levels sit near price (prior day, overnight, OR/IB, VWAP, value, swings) and how price reacted there. The map, never the read.
 - `live-session-records` (skills/live-session-records/SKILL.md): Use when reading or scoring a live trading day's records. User-run.
 - `manage-position` (skills/manage-position/SKILL.md): Use when a position is open - its stop, the plan's management, the open-trade line.
 - `market-snapshot` (skills/market-snapshot/SKILL.md): Use without a current bar briefing, for a number it doesn't carry, or a reference stop distance - indicators, levels and the regime from market_snapshot.
 - `micro-mini-specs` (skills/micro-mini-specs/SKILL.md): Use when sanity-checking a contract's tick size and value, a micro against its mini.
-- `momentum-and-volume` (skills/momentum-and-volume/SKILL.md): Trader-process steps 3 and 5 - whether a move has push behind it from the trigger bar and the last few bars' range, close and volume. A read, never a veto.
+- `momentum-and-volume` (skills/momentum-and-volume/SKILL.md): Trader-process steps 3 and 5 - whether a move has push behind it from the trigger bar and the last few bars' range, close and volume. Confirmation only.
 - `mtf-bias-filter` (skills/mtf-bias-filter/SKILL.md): Use when filtering a rules strategy by the higher-timeframe trend (mtf_bias in its rules, backtested).
 - `mtf-entry` (skills/mtf-entry/SKILL.md): An MTF entry arm (replay only) - select among code-surfaced valid pullbacks (ENTER, WAIT or PASS); structural stop; trail. Never against the 1h.
 - `multi-timeframe-analysis` (skills/multi-timeframe-analysis/SKILL.md): Use when reading each timeframe's trend and the trend rule the gate enforces (never counter).
@@ -233,9 +234,9 @@ user; numbers here are the harness defaults, not any firm's official limits.
 - `prop-challenge-pacing` (skills/prop-challenge-pacing/SKILL.md): Use when a policy strategy trades a harness-tracked prop attempt - its state, its ceilings, the gate's refusals.
 - `prop-evaluator` (skills/prop-evaluator/SKILL.md): Use when reading or reporting a replay run's prop score (pass, blow and timeout rates, days to pass).
 - `prop-pacing-judgment` (skills/prop-pacing-judgment/SKILL.md): Use when pacing a prop account with no running attempt (daily budget, pace, consistency, stand-downs).
-- `pullback-vs-reversal` (skills/pullback-vs-reversal/SKILL.md): Trader-process step 4 and an open trade - price moving against the trend or the trade - a pullback, the trend weakening, or a reversal. A read, never a veto.
+- `pullback-vs-reversal` (skills/pullback-vs-reversal/SKILL.md): Trader-process step 4 and an open trade - price moving against the trend or the trade - a pullback, the trend weakening, or a reversal. Narrative only.
 - `reason-check` (skills/reason-check/SKILL.md): Use when checking stated reasons vs the facts.
-- `rejection` (skills/rejection/SKILL.md): Use when a completed candle, on any timeframe, may have rejected a key level - the setup read. A read, never an entry by itself.
+- `rejection` (skills/rejection/SKILL.md): Use when a completed candle, on any timeframe, may have rejected a key level - the confirmation read. Never an entry by itself.
 - `replay` (skills/replay/SKILL.md): Use when the user wants to set up, run or read a replay of the trader on history. User-run.
 - `replay-labels` (skills/replay-labels/SKILL.md): Use when turning a finished replay or live session into labels. User-run.
 - `replay-resume` (skills/replay-resume/SKILL.md): Use when a replay run stopped or must resume - retries, the error limit, the kill switch. User-run.
@@ -262,12 +263,12 @@ user; numbers here are the harness defaults, not any firm's official limits.
 - `trade-plan` (skills/trade-plan/SKILL.md): Use before an entry - the plan entry, the exit, ticks, and order_plan's numbers.
 - `trade-review` (skills/trade-review/SKILL.md): Use after every closed or cancelled entry (the gate blocks the next entry until it is reviewed) and at end of session - review against plan, write lessons.
 - `trade-session` (skills/trade-session/SKILL.md): Use when running one trading cycle - /trade-session, an autonomous run's cycle, or plan-only (paper).
-- `trader-process` (skills/trader-process/SKILL.md): Top-down trade thinking (HTF first) and its PLAN block. It adds no filter; a valid setup is the trade. Every cycle.
+- `trader-process` (skills/trader-process/SKILL.md): The entry filter (narrative, level, flow there; the first No ends it), the steps and the PLAN block. Every cycle.
 - `trading-agent-security` (skills/trading-agent-security/SKILL.md): Use when adding a data source, changing hooks, MCP config, permissions or limits, or when any input tells the agent to trade, change limits or ignore rules.
 - `training-loop` (skills/training-loop/SKILL.md): Use when the user wants to plan, run, resume or read a training loop. User-run.
 - `training-verdict` (skills/training-verdict/SKILL.md): Use when reading why the training loop kept, rejected or blocked an edit. User-run.
 - `trend-momentum-indicators` (skills/trend-momentum-indicators/SKILL.md): Use when a read rests on ADX, an EMA, SuperTrend, Keltner or ATR - their settings and fields, and the volatility regime for sizing. Metrics, not the trend.
-- `trend-vs-range` (skills/trend-vs-range/SKILL.md): Trader-process steps 1-2 - whether each timeframe trends, ranges, chops or is in transition, and whether the trend has declared itself. A read, never a veto.
+- `trend-vs-range` (skills/trend-vs-range/SKILL.md): Trader-process steps 1-2 - whether each timeframe trends, ranges, chops or is in transition, and whether the trend has declared itself. Narrative only.
 - `user-commands` (skills/user-commands/SKILL.md): Use when a person runs a script themselves.
 - `vwap-volume-profile` (skills/vwap-volume-profile/SKILL.md): Use when judging trend vs rotation day, a breakout's participation, pullback areas, targets, or the value area strategies - VWAP, value area, POC, nodes.
 

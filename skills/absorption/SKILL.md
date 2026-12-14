@@ -1,6 +1,6 @@
 ---
 name: absorption
-description: Use when bar volume pushes into a level without progress, or a climax bar ends a move (the bar read compose_check verifies). A read, never a veto.
+description: Use when bar volume pushes into a level without progress, or a climax bar ends a move (the bar read compose_check verifies). Confirmation only.
 ---
 
 # Absorption
@@ -13,7 +13,7 @@ description: Use when bar volume pushes into a level without progress, or a clim
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`). Thresholds are
+Confirmation only: no flow read at a marked level, no trade (`trader-process`). Bar volume alone is no signal. Thresholds are
 hypotheses; a missing field is `unknown`.
 
 Effort is volume (the last 10 bars' `V`, `m3.participation`); result is
@@ -42,7 +42,8 @@ uninformative: this bar read is no evidence and never confirms alone.
 ```text
 Take: a 15m rejection of prior VAL 21480.00, then 3m bars into it on V 2,400 / 2,650 / 2,900
   (about 1,100 before); (c-o) -1.25 / +0.50 / +0.75, no close below. Reads: at prior val,
-  15m rejected prior val up, 3m absorption at prior val up. The count for -> take.
+  15m rejected prior val up, 3m absorption at prior val up; the Tape line's sellers absorbed (the
+  signal). Filter passed -> take.
 Skip: the absorption read alone, no setup read: compose_check refuses.
   Priority order (step 1): skip.
 Loser: absorption at 21480.50; long at 21480.75, stop 21474.25 (6.50 pts = 26 ticks,

@@ -26,6 +26,12 @@ description: Read-only game plan for the day, placing no orders. Use at the star
    `blackouts_add` (it can't remove a window, so blackouts only ever
    restrict trading): `{"start": "<ISO>", "end": "<ISO>", "reason": "<event>"}`.
 4. Game plan (you, as head trader):
+   - First, three lines (they lead the note: a cycle's prompt shows only
+     its start): `HYPOTHESIS: trend up|trend down|rotation|no opportunity,
+     <why>`; `LEVELS: <2-3 prices, what each is>` (the tradable levels;
+     between them you observe); `INVALID: <what proves it wrong>`.
+     `no opportunity`: no levels; observe until the day changes it
+     (`day-context`).
    - Bias per timeframe from the multi-timeframe read (no bars file in
      premarket: `bars_fetch` 3m with `record` and `daily` first, once; then
      `mtf_read` with `bars` and `daily`, see the
@@ -49,6 +55,8 @@ description: Read-only game plan for the day, placing no orders. Use at the star
 ## Examples
 
 ```text
+HYPOTHESIS: trend up, 1h uptrend above settlement. LEVELS: PDL 21480 (prior low), settlement
+21610, PDH 21640. INVALID: an RTH close back below 21480.
 MNQ premarket 18:05 ET for the trading day 2026-10-08: daily range
 20900-21700, 1h uptrend, PDH 21640 / PDL 21480, settlement 21610. CPI 08:30
 tomorrow (blackout 08:25-08:40 ET). In play: composed longs with the 1h trend,
