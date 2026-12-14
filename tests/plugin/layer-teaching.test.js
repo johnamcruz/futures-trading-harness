@@ -135,9 +135,11 @@ test('layer teaching: the 15m turn is narrative and compose\'s read, stated with
   assert.ok(read('htf-to-ltf').includes('A 15m break far past value (RTH VWAP or EMA20 beyond about ±0.5): late, not an entry.'), 'htf-to-ltf: late');
   assert.ok(read('pullback-vs-reversal').includes('Far past the level, no retest: late, not an entry'), 'pullback-vs-reversal: late');
   for (const s of ['pullback-vs-reversal', 'htf-to-ltf', 'trade-session']) assert.doesNotMatch(read(s), /a live 15m CISD|a CISD strong or weak/, `${s}: no CISD turn without "strong"`);
-  // README's Setup row (its rewrite is the separate docs pull request): unchanged here.
+  // README's Setup row (merged from #407, updated here): the flow signal at a marked level is the setup; the 15m turn is
+  // narrative and compose's 15m read, with "strong" on the CISD.
   const readme = flat(fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8'));
-  assert.ok(readme.includes('| Setup | The 15m pullback turns the side\'s way: a live strong 15m CISD, a 15m BOS, a 15m CHoCH back, or a 15m reaction at the level. |'), 'README: the Setup row');
+  assert.ok(readme.includes("| Setup | A flow signal the side's way at a marked level (`flow-reading`). The 15m pullback turning (a live strong 15m CISD, a 15m BOS, a 15m CHoCH back, or a 15m reaction at the level) is narrative and compose's 15m setup read. |"), 'README: the Setup row');
+  assert.doesNotMatch(readme, /one vote|never decisive on its own|the default entry is a confirming 3m close/, 'README: no old-order sentence');
   assert.match(read('pullback-vs-reversal'), /5\. A 3m CHoCH back the side's way: the 3m counter-move ended \(narrative\)\./);
 });
 
