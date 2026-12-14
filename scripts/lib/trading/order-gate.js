@@ -374,6 +374,8 @@ function evaluateOrder({ input = {}, entries = [], now = new Date(), config, bla
   // An [exit] or [protect] is never an arm or a placement, whatever its tag (a risk-reducing order always goes its own way).
   const arming = String(input.customTag || '').startsWith(AE.ARM_TAG) && !isRiskReducing(rationale);
   if ((armedId || arming) && !config.armedEntries) return { intent: 'entry', violations: [{ check: 'armed', message: 'Armed entries are off (the runner config armedEntries turns them on): no arm and no armed placement. Exits, protective stops and stop moves still go.' }] };
+  // The placed tag (fth-armed:<id>) is the runner's placement's alone: on any other entry it would pass for the plan's order.
+  if (!armedId && String(input.customTag || '').startsWith('fth-armed:')) return { intent: 'entry', violations: [{ check: 'armed', message: 'customTag fth-armed:<id> marks the runner\'s armed placement only (its rationale names [armed] <id>): send the order without it.' }] };
   // A flow list is an arm's term, read by the gateway and never sent: on any other entry it would reach the broker.
   if (!arming && ['flowCondition', 'flowAgainst'].some(k => input[k] !== undefined && input[k] !== null)) return { intent: 'entry', violations: [{ check: 'armed', message: 'flowCondition and flowAgainst are an arm\'s terms (customTag fth-arm:<kind>), never sent to the broker: send the order without them, or arm it.' }] };
   // P1, the MTF entry arm (mtf-entry.js; config/runner.json mtfEntry, the gate config's mtfMode): today's (arm D) when
