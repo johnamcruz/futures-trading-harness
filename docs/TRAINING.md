@@ -2266,7 +2266,9 @@ config hash, the training preflight shows it (`flow-check`, WARN), and the
 driver logs that it skipped the check. Bars without a `flow` field (flow off)
 are not judged; a symbol with no bars in the window is logged ("flow not
 checked: no bars in the window"); a read that fails or times out refuses with
-its reason. A resume never checks again.
+its reason. Each call of the check has its own timeout (`flowCheck.timeoutMs` in
+config/replay.json, 60 s, pinned: a cold `get_bars` can be slow), and every
+refusal names the opt-out. A resume never checks again.
 
 Each attempt's entries are sized as live: the policy's verdict from the
 account's rulebook, never under its floor (`sizing.min_contracts`, in

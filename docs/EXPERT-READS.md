@@ -56,7 +56,7 @@ A go-deeper review on 2026-12-13 found that the replay, before step 0, graded ti
 
 - **Resting limits filled on a touch, with no slippage.** A fade's limit at the level was filled whenever the 1-minute bar's low or high reached it. Live, a touch-and-turn at the exact price often leaves a resting order unfilled in the queue. These are exactly the trades a fade at a level is made of, so arming fades would have looked better in replay than live.
 - **Fills and touches were timed by the 1-minute bar.** A fill inside a bar was stamped at the bar's close. Seconds from the touch could not be measured, although the store holds every trade.
-- **Decision latency.** A learning run charges it by default, and both training stages refuse `latency: false` (config/replay.json `stages`); only a run that is not a learning run can leave it off.
+- **Decision latency.** It is on by default for a learning run (`latency` unset). `resolveReplay` accepts `latency: false` (a run with a training stage refuses it: both stage presets refuse false, config/replay.json `stages`), and the training preflight then fails a learning run with it off, except on a pinned resume (a run started before latency was charged keeps its clock). The training loop's `probe.parallel` above 1 requires `probe.replay.latency: false` (train/probe-config.js), but a probe run is a learning run the loop preflights (train/loop.js windowRuns), so the preflight's latency check refuses it: as the code reads today, parallel probes can't run.
 
 The fixes:
 
