@@ -62,3 +62,29 @@ test('the words kept for the gateway: written by the runner, read back validated
   require('fs').writeFileSync(require('path').join(home, 'broker-level-fields.json'), '{"docs":{"a":{"meaning":"x\\ny"}}}\n');
   assert.strictEqual(LT.readLevelDocs(home), null);
 });
+
+test('the runner\'s tape step: the exact Tape lines for a fixture moment; no words, no level in reach, a failed or incomplete read: no tape', async () => {
+  const { tapeRecorder } = require('../../scripts/lib/runner-wiring');
+  const { readBriefing, writeBriefing, renderBriefing } = require('../../scripts/lib/trading/briefing');
+  const home = tmpDir();
+  const brief = price => writeBriefing(home, { symbol: 'MNQ', contractId: 'MNQ', minutes: 3, price, asOf: '2026-10-07T13:57:00.000Z', closedAt: '2026-10-07T14:00:00.000Z', sections: { m3: { version: 1, validUntil: '2026-10-07T14:03:00.000Z', data: { nearestLiquidity: { above: [{ name: 'prior VAH', price: 21540 }], below: [{ name: 'opening range low', price: 21530 }] } } } } });
+  const asks = [];
+  const client = reply => ({ levelDocs: words, levelFlow: async (id, args) => { asks.push([id, args]); if (reply instanceof Error) throw reply; return reply; } });
+  const item = { symbol: 'MNQ', contractId: 'MNQ', tickSize: 0.25, lane: 0, bar: { t: '2026-10-07T13:57:00.000Z' } };
+  brief(21531);
+  const tape = await tapeRecorder({ home, client: client(result()) })(item);
+  assert.deepStrictEqual(asks[0], ['MNQ', { prices: [21530], since: '2026-10-07T13:57:00.000Z' }]);
+  assert.deepStrictEqual(tape.values, { a: 7, b: 'above', z: 1 });
+  const lines = renderBriefing(readBriefing(home, 'MNQ'), { now: new Date('2026-10-07T14:00:00Z') }).split('\n').filter(l => l.startsWith('- Tape'));
+  assert.deepStrictEqual(lines, [
+    '- Tape at opening range low 21530 (the broker\'s values, 09:57-10:00 ET): a 7; b above.',
+    '- Tape words (the broker\'s): a: a count at the price | b: where price came from',
+  ]);
+  for (const [c, price] of [[client(result({ complete: false })), 21531], [client(new Error('lost')), 21531], [client(result()), 21600], [{ levelDocs: null, levelFlow: async () => result() }, 21531]]) {
+    brief(price);
+    await tapeRecorder({ home, client: c })(item);
+    const b = readBriefing(home, 'MNQ');
+    assert.ok(!b.tape, JSON.stringify(b.tape));
+    assert.ok(!renderBriefing(b).includes('Tape at'));
+  }
+});
