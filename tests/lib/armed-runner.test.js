@@ -65,7 +65,8 @@ test('armed runner: a working one is cancelled when the plan dies (expiry, the s
 });
 
 test('armed runner: a fill is counted once against the plan\'s stop; past it, counted filledPastInvalidation and never closed at market', async () => {
-  const open = fill => [{ contractId: 'MNQ', size: 2, type: 1, averagePrice: fill }];
+  // Opened at the third bar's close (T0 + 3 min): its range is known by the fill (the push's extreme is read by the fill).
+  const open = fill => [{ contractId: 'MNQ', size: 2, type: 1, averagePrice: fill, creationTimestamp: new Date(T0 + 3 * MIN).toISOString() }];
   const d = day();
   await d.pass([[21500, 21505], [21489, 21494]], 2);
   d.orders.length = 0; // filled: the order is gone, the position is open
@@ -213,7 +214,7 @@ test('armed runner: a fill that hit its bracket between passes (no position, its
   assert.deepStrictEqual([r.action, r.closedBetweenPasses, r.pastInvalidation], ['filled', true, undefined]);
   const sum = AS.summary(d.home, { now: new Date(T0 + 30 * MIN) });
   // 3 at 21491 and 1 at 21492: 21491.25, 9 ticks off the extreme 21489 (a first-fill or plain average would differ).
-  assert.deepStrictEqual([sum.filled, sum.placedUnfilled, sum.fillToExtremeTicks, AS.states(d.home).get(d.auth.id).filled.fill], [1, 0, 9, 21491.25]);
+  assert.deepStrictEqual([sum.filled, sum.placedUnfilled, sum.fillToExtremeTicks, AS.states(d.home).get(d.auth.id).filled.fill], [1, 0, { stop: 9, limit: null }, 21491.25]);
   // Past its trigger 21491 (21489 + confirmTicks): 1 tick of slippage.
   assert.deepStrictEqual(sum.fillToTriggerTicks, { stop: 1, limit: null });
   // In shadow (never sent) a same-side fill is never the plan's.
@@ -315,6 +316,56 @@ for (const side of ['long', 'short']) {
     assert.deepStrictEqual([d.st().filled.triggerTicks, d.st().filled.extremeTicks, d.st().filled.extensionTicks], [1, 11, 2]);
   });
 
+  test(`armed runner (${side}): the extreme and the extension are read by the fill only: a bar after it never counts, the bar holding it only from its open to the fill price`, async () => {
+    const d = sideDay(side);
+    await d.pass(d.P, 2);
+    const at = (i, o, l, h, c) => ({ t: new Date(T0 + i * MIN).toISOString(), o, h, l, c });
+    // Bar 2 holds the fill (10 s in, at the trigger); bar 3, after it, runs 3 points further against the trade.
+    const B = d.L
+      ? [at(0, 21505, 21500, 21505, 21500.5), at(1, 21494, 21489, 21494, 21489.5), at(2, 21488.5, 21488, 21492, 21491.5), at(3, 21487, 21486, 21491, 21486.5)]
+      : [at(0, 21495, 21495, 21500, 21499.5), at(1, 21506, 21506, 21511, 21510.5), at(2, 21511.5, 21508, 21512, 21508.5), at(3, 21513, 21509, 21514, 21513.5)];
+    const fill = d.L ? 21491 : 21509;
+    const r = await AR.armedPass({ home: d.home, client: {}, account: 7, item: { symbol: 'MNQ', contractId: 'MNQ', bars: B }, orders: [], positions: [{ contractId: 'MNQ', size: 2, type: d.L ? 1 : 2, averagePrice: fill, creationTimestamp: new Date(T0 + 2 * MIN + 10000).toISOString() }], now: new Date(T0 + 4 * MIN), tick, log: () => {} });
+    assert.strictEqual(r.action, 'filled');
+    // The fill's bar opened 2 ticks past the placement's extreme (its open is known by the fill; its far end is not):
+    // 2 ticks of extension, 10 from the extreme; bar 3's run is after the fill and never read.
+    const f = d.st().filled;
+    assert.deepStrictEqual([f.triggerTicks, f.extremeTicks, f.extensionTicks, f.pastInvalidation], [0, 10, 2, false]);
+  });
+
+  test(`armed runner (${side}): a fill between passes reads the extreme by its own fill time; a fill with no time has none`, async () => {
+    const d = sideDay(side);
+    await d.pass(d.P, 2);
+    const at = (i, l, h) => ({ t: new Date(T0 + i * MIN).toISOString(), o: d.L ? h : l, h, l, c: d.L ? l + 0.5 : h - 0.5 });
+    const B = d.L ? [at(0, 21500, 21505), at(1, 21489, 21494), at(2, 21490, 21492), at(3, 21486, 21491)] : [at(0, 21495, 21500), at(1, 21506, 21511), at(2, 21508, 21510), at(3, 21509, 21514)];
+    // Two partial fills: the first, at bar 2's close, is the fill's time (the second, later, never moves it).
+    const part = (ms, id) => ({ id, contractId: 'MNQ', creationTimestamp: new Date(T0 + ms).toISOString(), price: d.L ? 21491 : 21509, profitAndLoss: null, side: d.L ? 0 : 1, size: 1, voided: false, orderId: 41 });
+    const fills = [part(4.5 * MIN, 2), part(3 * MIN, 1)];
+    await AR.armedPass({ home: d.home, client: { fillsSince: async () => fills }, account: 7, item: { symbol: 'MNQ', contractId: 'MNQ', bars: B }, orders: [], positions: [], now: new Date(T0 + 5 * MIN), tick, log: () => {} });
+    // Filled at bar 2's close: bar 3 (after it) is never read: 8 ticks from the extreme, no extension.
+    assert.deepStrictEqual([d.st().filled.extremeTicks, d.st().filled.extensionTicks], [8, 0]);
+    const n = sideDay(side);
+    await n.pass(n.P, 2);
+    await AR.armedPass({ home: n.home, client: {}, account: 7, item: { symbol: 'MNQ', contractId: 'MNQ', bars: B }, orders: [], positions: [{ contractId: 'MNQ', size: 2, type: n.L ? 1 : 2, averagePrice: n.L ? 21491 : 21509 }], now: new Date(T0 + 5 * MIN), tick, log: () => {} });
+    assert.deepStrictEqual([n.st().filled.extremeTicks, n.st().filled.extensionTicks, n.st().filled.triggerTicks], [null, null, 0]);
+    // A fill price that is no price (0): no measure from it.
+    const z = sideDay(side);
+    await z.pass(z.P, 2);
+    await AR.armedPass({ home: z.home, client: {}, account: 7, item: { symbol: 'MNQ', contractId: 'MNQ', bars: B }, orders: [], positions: [{ contractId: 'MNQ', size: 2, type: z.L ? 1 : 2, averagePrice: 0, creationTimestamp: new Date(T0 + 3 * MIN).toISOString() }], now: new Date(T0 + 5 * MIN), tick, log: () => {} });
+    assert.deepStrictEqual([z.st().filled.extremeTicks, z.st().filled.triggerTicks], [null, null]);
+  });
+
+  test(`armed runner (${side}): a placement with no push recorded has no extension; a stored trigger of 0 is no trigger`, async () => {
+    for (const trigger of [21491, 0]) {
+      const d = sideDay(side);
+      AS.use(d.home, d.auth.id, { at: new Date(T0).toISOString() });
+      AS.record(d.home, { kind: 'placed', id: d.auth.id, at: new Date(T0).toISOString(), orderId: 41, shadow: false, trigger: d.L ? trigger : trigger && 21509 });
+      await AR.armedPass({ home: d.home, client: {}, account: 7, item: { symbol: 'MNQ', contractId: 'MNQ', bars: [{ t: new Date(T0 + MIN).toISOString(), o: 21500, h: 21511, l: 21489, c: 21500 }] }, orders: [], positions: [{ contractId: 'MNQ', size: 2, type: d.L ? 1 : 2, averagePrice: d.L ? 21491.5 : 21508.5, creationTimestamp: new Date(T0 + 3 * MIN).toISOString() }], now: new Date(T0 + 4 * MIN), tick, log: () => {} });
+      const f = d.st().filled;
+      assert.deepStrictEqual([f.extensionTicks, f.triggerTicks], [null, trigger ? 2 : null], String(trigger));
+    }
+  });
+
   test(`armed runner (${side}): an id-less reply keeps the trigger it placed when the working order is adopted (never the working order's price over it)`, async () => {
     const d = sideDay(side, { reply: { success: true }, working: { stopPrice: side === 'long' ? 21495 : 21505 } });
     await d.pass(d.P, 2);
@@ -336,6 +387,10 @@ test('armed runner: the trigger is the order type\'s own price (a stop\'s stopPr
     assert.strictEqual(T({ type: 1, limitPrice: bad, stopPrice: 21491 }), null, `limit ${bad}`);
   }
   assert.strictEqual(T({ type: 2, stopPrice: 21491, limitPrice: 21490 }), null, 'a market order has none');
+  // A price the broker gives as text is read; a type that is neither a name nor a code (true, an object) has none.
+  assert.strictEqual(T({ type: 4, stopPrice: '21491.25' }), 21491.25);
+  assert.strictEqual(T({ type: '1', limitPrice: ' 21490 ' }), 21490);
+  for (const type of [true, false, {}, [], null, undefined]) assert.strictEqual(T({ type, stopPrice: 21491, limitPrice: 21490 }), null, String(type));
   assert.strictEqual(T(null), null);
 });
 

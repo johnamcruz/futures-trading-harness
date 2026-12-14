@@ -517,12 +517,12 @@ test('entry accuracy (R3-6): citedLevel cites only reads whose check is true; a 
 });
 
 test('entry accuracy: the armed lines print with no filled entry (every plan a miss), and their targets are the config\'s: the slippage mark, confirmTicks plus its margin, never the chase K or the trigger bound', () => {
-  const armed = { authorized: 2, used: 1, cancelled: 0, expiredUnused: 1, filled: 1, filledPastInvalidation: 0, placedUnfilled: 0, fillToExtremeTicks: 9, fillToTriggerTicks: { stop: 1, limit: -2 }, extensionTicks: 3, unreadable: 1, live: 0 };
+  const armed = { authorized: 2, used: 1, cancelled: 0, expiredUnused: 1, filled: 1, filledPastInvalidation: 0, placedUnfilled: 0, fillToExtremeTicks: { stop: 9, limit: 4 }, fillToTriggerTicks: { stop: 1, limit: -2 }, extensionTicks: 3, unreadable: 1, live: 0 };
   // Every value apart, so a target read from the wrong key shows.
   const lines = EA.reportLines({ entries: 0, armed }, { armed: { chaseTicks: 8, triggerFromExtremeTicks: 9, confirmTicks: 4 }, targets: { slippageTicks: 1, extremeMarginTicks: 3 } });
   assert.deepStrictEqual(lines, [
     '  armed plans: 2 armed, 1 placed, 1 filled (0 past invalidation, left to the bracket), 0 cancelled, 1 expired unused and 0 placed unfilled (the confirmation never came, a miss); 1 unreadable (its arm time can\'t be read)',
-    '  armed fills: slippage past the order\'s own trigger: stop-entries median 1 ticks (the target: <= 1), limits median -2 ticks; fill to the push extreme median 9 ticks (against confirmTicks + 3 = 7: a confirm-stop fills at or beyond extreme + confirmTicks by construction); the push\'s extension past the placement\'s extreme median 3 ticks (reported, no target)',
+    '  armed fills: slippage past the order\'s own trigger: stop-entries median 1 ticks (the target: <= 1), limits median -2 ticks; fill to the push extreme by the fill: stop-entries median 9 ticks (against confirmTicks + 3 = 7: a confirm-stop fills at or beyond extreme + confirmTicks by construction), limits median 4 ticks; the push\'s extension past the placement\'s extreme by the fill median 3 ticks (reported, no target)',
   ]);
   // The defaults: config/runner.json armed and config/replay.json entryAccuracy.armed.
   assert.match(EA.reportLines({ entries: 0, armed })[1], /\(the target: <= 2\).*against confirmTicks \+ 2 = 10:/);

@@ -19,7 +19,7 @@
  *   use(home, id, { at, orderId })            marks it used (single use), or throws when it is not live
  *   pushOf(home, id)                          the push extreme the runner last recorded for it ({ extreme }), or null
  *   summary(home, { now, from, to })          { authorized, used, cancelled, expiredUnused, filled, filledPastInvalidation,
- *                                             placedUnfilled, fillToExtremeTicks, fillToTriggerTicks { stop, limit } and
+ *                                             placedUnfilled, fillToExtremeTicks and fillToTriggerTicks { stop, limit },
  *                                             extensionTicks (medians), unreadable, live } over the plans armed in
  *                                             [from, to) (ms; either absent: unbounded), so a run's report counts its own
  *                                             plans, never another run's in the same home; unreadable: the plans whose
@@ -32,6 +32,7 @@ const path = require('path');
 const FILE = 'armed-authorizations.jsonl';
 const median = xs => { if (!xs.length) return null; const v = [...xs].sort((a, b) => a - b); const m = Math.floor(v.length / 2); return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; };
 const isObj = x => Boolean(x) && typeof x === 'object' && !Array.isArray(x);
+const isPrice = x => typeof x === 'number' && Number.isFinite(x) && x > 0;
 
 function record(home, event) {
   if (!isObj(event) || !['authorized', 'used', 'placed', 'cancelled', 'push', 'filled'].includes(event.kind) || !event.id || !Number.isFinite(Date.parse(event.at))) {
@@ -56,7 +57,7 @@ function states(home) {
     if (e.kind === 'used' && !s.used) s.used = { at: e.at, orderId: e.orderId ?? null };
     // The runner's placement as the broker answered it: its order id (a fill between passes is matched to it), or shadow.
     if (e.kind === 'placed' && (!s.placed || s.placed.orderId === null)) {
-      const trigger = Number.isFinite(e.trigger) ? e.trigger : s.placed ? s.placed.trigger : null;
+      const trigger = isPrice(e.trigger) ? e.trigger : s.placed && isPrice(s.placed.trigger) ? s.placed.trigger : null;
       s.placed = { at: e.at, orderId: Number.isFinite(Number(e.orderId)) && e.orderId !== null ? Number(e.orderId) : null, shadow: e.shadow === true, trigger: trigger ?? null };
     }
     if (e.kind === 'cancelled' && !s.cancelled) s.cancelled = { at: e.at, why: e.why || null };
@@ -115,9 +116,12 @@ function summary(home, { now, from = -Infinity, to = Infinity }) {
     filledPastInvalidation: all.filter(s => s.filled && s.filled.pastInvalidation).length,
     // Placed and never filled (settled by the runner: its order cancelled or gone): a miss, as an expired unused plan.
     placedUnfilled: all.filter(s => s.used && s.cancelled && !s.filled).length,
-    // The accuracy target (docs/EXPERT-READS.md step 3, the owner's ruling): the median fill-to-extreme in ticks over the
-    // armed fills (the fill from the push's extreme by it, in the trade's favour), primary; null with none.
-    fillToExtremeTicks: median(all.filter(s => s.filled && Number.isFinite(s.filled.extremeTicks)).map(s => s.filled.extremeTicks)),
+    // The median fill-to-extreme in ticks (the fill from the push's extreme as known by the fill, in the trade's
+    // direction), null with none. By kind: the confirm-stop yardstick (confirmTicks plus its margin) is the stop-entries'; the limits' apart.
+    fillToExtremeTicks: {
+      stop: median(fills('extremeTicks').filter(s => !isLimit(s)).map(s => s.filled.extremeTicks)),
+      limit: median(fills('extremeTicks').filter(isLimit).map(s => s.filled.extremeTicks)),
+    },
     // The slippage: the median fill past the order's own trigger in ticks (a stop-entry's stop, a limit's price; positive
     // is worse, in the trade's direction); a fill recorded without it (an older store) is left out; null with none.
     // By kind: a stop-entry's (its stop) and a limit's (its price) apart, the slippage target being the stop-entries'.

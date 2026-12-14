@@ -358,9 +358,10 @@ const list = o => Object.entries(o).map(([k, n]) => `${k} ${n}`).join(', ');
 function armedLines(a, { armed = PARAMS_ARMED, targets = PARAMS.armed } = {}) {
   if (!isObj(a)) return [];
   const slip = isObj(a.fillToTriggerTicks) ? a.fillToTriggerTicks : {};
+  const ext = isObj(a.fillToExtremeTicks) ? a.fillToExtremeTicks : {};
   return [
     `  armed plans: ${a.authorized} armed, ${a.used} placed, ${a.filled} filled (${a.filledPastInvalidation} past invalidation, left to the bracket), ${a.cancelled} cancelled, ${a.expiredUnused} expired unused and ${a.placedUnfilled || 0} placed unfilled (the confirmation never came, a miss)${a.unreadable ? `; ${a.unreadable} unreadable (its arm time can't be read)` : ''}`,
-    `  armed fills: slippage past the order's own trigger: stop-entries median ${fmt(slip.stop)} ticks (the target: <= ${targets.slippageTicks}), limits median ${fmt(slip.limit)} ticks; fill to the push extreme median ${fmt(a.fillToExtremeTicks)} ticks (against confirmTicks + ${targets.extremeMarginTicks} = ${armed.confirmTicks + targets.extremeMarginTicks}: a confirm-stop fills at or beyond extreme + confirmTicks by construction); the push's extension past the placement's extreme median ${fmt(a.extensionTicks)} ticks (reported, no target)`,
+    `  armed fills: slippage past the order's own trigger: stop-entries median ${fmt(slip.stop)} ticks (the target: <= ${targets.slippageTicks}), limits median ${fmt(slip.limit)} ticks; fill to the push extreme by the fill: stop-entries median ${fmt(ext.stop)} ticks (against confirmTicks + ${targets.extremeMarginTicks} = ${armed.confirmTicks + targets.extremeMarginTicks}: a confirm-stop fills at or beyond extreme + confirmTicks by construction), limits median ${fmt(ext.limit)} ticks; the push's extension past the placement's extreme by the fill median ${fmt(a.extensionTicks)} ticks (reported, no target)`,
   ];
 }
 

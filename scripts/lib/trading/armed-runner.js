@@ -43,7 +43,7 @@ function placed(home, { account, root }) {
 /**
  * The broker's opening fills of a placed plan that is gone with no position (filled and closed between passes): the
  * unvoided, opening (no profit and loss) fills of its own order (the order id the placement's reply gave), their
- * size-weighted price { price }, or null (none; a shadow placement, never sent; no order id known; or no fills read:
+ * size-weighted price and the first one's time { price, ms } (ms NaN when unstamped), or null (none; a shadow placement, never sent; no order id known; or no fills read:
  * then the plan settles as before, a miss). Never throws.
  */
 async function fillBetween({ client, account, placed, usedMs, log, symbol }) {
@@ -58,7 +58,7 @@ async function fillBetween({ client, account, placed, usedMs, log, symbol }) {
     && (x.profitAndLoss === null || x.profitAndLoss === undefined) && Number.isFinite(Number(x.price)) && Number(x.size) > 0);
   if (!own.length) return null;
   const size = own.reduce((a, x) => a + Number(x.size), 0);
-  return { price: own.reduce((a, x) => a + Number(x.price) * Number(x.size), 0) / size };
+  return { price: own.reduce((a, x) => a + Number(x.price) * Number(x.size), 0) / size, ms: Math.min(...own.map(x => Date.parse(x.creationTimestamp))) };
 }
 
 const { ENUMS } = require('../broker/interface');
@@ -71,13 +71,39 @@ const { ENUMS } = require('../broker/interface');
 function triggerOf(order) {
   if (!order || typeof order !== 'object') return null;
   const t = order.type;
+  if (typeof t !== 'string' && typeof t !== 'number') return null;
   const key = t === 'stop' || Number(t) === ENUMS.orderType.stop ? 'stopPrice' : t === 'limit' || Number(t) === ENUMS.orderType.limit ? 'limitPrice' : null;
   const v = key && typeof order[key] === 'number' ? order[key] : key && typeof order[key] === 'string' && order[key].trim() ? Number(order[key]) : NaN;
   return Number.isFinite(v) && v > 0 ? v : null;
 }
 
-/** Ticks in the trade's direction: how far `a` is past `b` (a long: above; a short: below), or null when unknown. */
-const pastTicks = (side, a, b, tick) => (Number.isFinite(a) && Number.isFinite(b) && tick > 0 ? Math.round((side === 'short' ? b - a : a - b) / tick) : null);
+/** A price: a finite number above 0. */
+const isPrice = x => typeof x === 'number' && Number.isFinite(x) && x > 0;
+
+/** Ticks in the trade's direction: how far price `a` is past price `b` (a long: above; a short: below), or null when unknown. */
+const pastTicks = (side, a, b, tick) => (isPrice(a) && isPrice(b) && tick > 0 ? Math.round((side === 'short' ? b - a : a - b) / tick) : null);
+
+/**
+ * The bars as known by a fill at fillMs (entry-accuracy.js's rule): a bar that closed at or before it, whole; the bar
+ * holding it only from its open to the fill price (its high and low may have come after); a bar opening at or after it,
+ * never. The bars' length is their spacing (one minute when it can't be read). No fill time: null (nothing is known).
+ */
+function barsByFill(bars, fillMs, fill) {
+  if (!Number.isFinite(fillMs)) return null;
+  const list = bars.filter(b => b && Number.isFinite(Date.parse(b.t))).sort((a, b) => Date.parse(a.t) - Date.parse(b.t));
+  const gaps = list.slice(1).map((b, i) => Date.parse(b.t) - Date.parse(list[i].t)).filter(g => g > 0);
+  const step = gaps.length ? Math.min(...gaps) : MINUTE;
+  const out = [];
+  for (const b of list) {
+    const t = Date.parse(b.t);
+    if (t + step <= fillMs) out.push(b);
+    else if (t < fillMs) {
+      const known = [Number(b.o), fill].filter(isPrice);
+      if (known.length) out.push({ ...b, h: Math.max(...known), l: Math.min(...known), c: fill });
+    }
+  }
+  return out;
+}
 
 /**
  * A fill's measures: past the order's own trigger (positive: slippage), and the push's extension past its extreme at the
@@ -94,6 +120,15 @@ async function armedPass({ home, client, account, item, orders = [], positions =
   const price = bars.length ? Number(bars[bars.length - 1].c) : null;
   const working = id => (orders || []).find(o => o && String(o.customTag || '') === `${TAG}${id}`) || null;
   const open = (positions || []).some(p => p && famOf(p.contractId) === root && isOpen(p));
+  // A fill's check and measures on the push's extreme since the arm, as known by the fill (barsByFill: never a bar
+  // after it): past the plan's stop, from the extreme, past its trigger, and the push's extension. No fill time: the
+  // extreme unknown (its measures null; the check on the fill price alone).
+  const settled = (s, fill, fillMs) => {
+    const known = barsByFill(bars, fillMs, fill);
+    const push = known ? AE.pushExtreme(known, { side: s.auth.side, level: s.auth.level.price, zoneTicks: Infinity, tick, from: Date.parse(s.auth.at) }) : null;
+    const check = AE.fillCheck({ auth: s.auth, fill, extreme: push ? push.extreme : null });
+    return { check, measures: { extremeTicks: push ? pastTicks(s.auth.side, fill, push.extreme, tick) : null, ...fillMeasures(s, fill, push, tick) } };
+  };
   // A placed plan: its order working, filled, or gone.
   for (const s of placed(home, { account, root })) {
     const w = working(s.auth.id);
@@ -101,7 +136,7 @@ async function armedPass({ home, client, account, item, orders = [], positions =
     // reply after the send, or a store from before 'placed'): a fill between passes is then still matched to it.
     if (w && w.id !== undefined && w.id !== null && !(s.placed && (s.placed.orderId !== null || s.placed.shadow))) {
       // The trigger it placed, when the store has it; else the working order's own, by its type.
-      const trigger = s.placed && Number.isFinite(s.placed.trigger) ? s.placed.trigger : triggerOf(w);
+      const trigger = s.placed && isPrice(s.placed.trigger) ? s.placed.trigger : triggerOf(w);
       AS.record(home, { kind: 'placed', id: s.auth.id, at: now.toISOString(), orderId: w.id, shadow: false, trigger });
       s.placed = { at: now.toISOString(), orderId: Number(w.id), shadow: false, trigger };
     }
@@ -126,10 +161,8 @@ async function armedPass({ home, client, account, item, orders = [], positions =
       // the plan's side since the placement is its fill, counted filled, never a miss (owner 2026-12-13).
       const between = await fillBetween({ client, account, placed: s.placed, usedMs, log, symbol: item.symbol });
       if (between) {
-        const push = AE.pushExtreme(bars, { side: s.auth.side, level: s.auth.level.price, zoneTicks: Infinity, tick, from: Date.parse(s.auth.at) });
-        const check = AE.fillCheck({ auth: s.auth, fill: between.price, extreme: push ? push.extreme : null });
-        const extremeTicks = push && tick > 0 ? Math.round((s.auth.side === 'short' ? push.extreme - between.price : between.price - push.extreme) / tick) : null;
-        AS.record(home, { kind: 'filled', id: s.auth.id, at: now.toISOString(), fill: between.price, extremeTicks, ...fillMeasures(s, between.price, push, tick), pastInvalidation: check.pastInvalidation, closedBetweenPasses: true });
+        const { check, measures } = settled(s, between.price, between.ms);
+        AS.record(home, { kind: 'filled', id: s.auth.id, at: now.toISOString(), fill: between.price, ...measures, pastInvalidation: check.pastInvalidation, closedBetweenPasses: true });
         log(`${item.symbol}: the armed entry ${s.auth.id} filled at ${between.price} and closed between passes (its bracket): counted filled`);
         emit('armed_filled', { symbol: item.symbol, id: s.auth.id, fill: between.price, closedBetweenPasses: true });
         return { action: 'filled', id: s.auth.id, why: check.pastInvalidation ? check.why : null, closedBetweenPasses: true, ...(check.pastInvalidation ? { pastInvalidation: true } : {}) };
@@ -143,12 +176,11 @@ async function armedPass({ home, client, account, item, orders = [], positions =
       }
       continue;
     }
-    // Filled: the fill price and the push's final extreme since the arm, against the plan's stop. Counted, never closed.
+    // Filled: the fill price and the push's extreme by the fill (the position's opening time), against the plan's stop.
+    // Counted, never closed.
     const fill = pos && Number.isFinite(Number(pos.averagePrice)) ? Number(pos.averagePrice) : null;
-    const push = AE.pushExtreme(bars, { side: s.auth.side, level: s.auth.level.price, zoneTicks: Infinity, tick, from: Date.parse(s.auth.at) });
-    const check = AE.fillCheck({ auth: s.auth, fill, extreme: push ? push.extreme : null });
-    const extremeTicks = fill !== null && push && tick > 0 ? Math.round((s.auth.side === 'short' ? push.extreme - fill : fill - push.extreme) / tick) : null;
-    AS.record(home, { kind: 'filled', id: s.auth.id, at: now.toISOString(), fill, extremeTicks, ...fillMeasures(s, fill, push, tick), pastInvalidation: check.pastInvalidation });
+    const { check, measures } = settled(s, fill, Date.parse(pos.creationTimestamp));
+    AS.record(home, { kind: 'filled', id: s.auth.id, at: now.toISOString(), fill, ...measures, pastInvalidation: check.pastInvalidation });
     if (!check.pastInvalidation) { emit('armed_filled', { symbol: item.symbol, id: s.auth.id, fill }); return { action: 'filled', id: s.auth.id, why: null }; }
     log(`${item.symbol}: the armed entry ${s.auth.id} filled past invalidation (${check.why}); its bracket stop protects it, no market order`, 'error');
     emit('armed_filled_past_invalidation', { symbol: item.symbol, id: s.auth.id, fill, why: check.why });
