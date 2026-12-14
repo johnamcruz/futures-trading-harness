@@ -106,7 +106,7 @@ no entry. `(position open: not a pick)`: context, never an entry.
 structure trail). `prev_high_or_trail`:
 
 - Before the target, today's stop management.
-- A 3m candle that touches the target and closes back: the runner moves the stop a tick beyond the bid/ask and the close, never a market close.
+- A 3m candle that touches the target and closes back: the runner moves the stop a tick beyond the bid/ask and the close, never a market close while a stop works.
 - A 15m close past it: ride the trail.
 
 The Position line prints `target X (previous high): not reached | rejected | broken: riding`.

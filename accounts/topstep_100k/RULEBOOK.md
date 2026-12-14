@@ -126,7 +126,7 @@ each trade from its recorded path, prop/attempts.js exitAs):
   the trail and never loosens. A bar that sets a stop already through its
   own extreme moves the stop to the nearest level that can rest, one tick
   beyond the close (live, also beyond the fresh bid or ask), as the trail does;
-  never a close at market. The owner
+  never a close at market (live, only with no working stop). The owner
   asked for it after a short ran to +4.7R and closed at +2.29R behind a
   15m swing: "implement that ratchet since we shouldn't have give back too
   much when we caught 4.7r", with the giveback kept at 1.5: "3.2r is
@@ -151,7 +151,7 @@ each trade from its recorded path, prop/attempts.js exitAs):
   `lock_to_ticks` ticks, so a breakeven exit still fills at or over the entry
   with 2 ticks of slippage (keep it at least `stop_slippage_ticks`). It
   never loosens a tighter stop, and past the target the +0.5R lock and the
-  swing trail stand above it as before. Nothing closes the trade at market:
+  swing trail stand above it as before. Nothing closes the trade at market (live, only with no working stop):
   with the close beyond the new stop, the stop rests from that close, as the
   runner places it live; with a close at or through it (a stop above a long's
   market can't rest), the stop goes to the nearest level that can, one tick
