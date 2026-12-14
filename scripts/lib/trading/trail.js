@@ -98,19 +98,46 @@ function exitStop(price, sign, tickSize) {
  * stop). Returns:
  *   loosest  the loosest known, movable stop's price (the resting floor the trail reads), null with none
  *   move     every known, movable stop looser than `target` by a tick or more, [{ id, from }]
- *   over     every stop's size (known price or not, fixed or not) exceeds the position's `size` in total (they could
- *            reverse it when they fire, or cover a late fill the position read doesn't list yet): sizes are the bracket
- *            invariant's (runner.js ensureProtected, which reads the late-fill evidence first); the trail never resizes
+ *   over     every stop's size (known price or not, fixed or not) exceeds the position's listed `size` in total, or
+ *            that size can't be read (then nothing fits): sizes are the bracket invariant's (runner.js ensureProtected);
+ *            the trail never resizes
+ *   held     over only: every known, movable stop looser than `target` the trail leaves at its level, [{ id, from }]
+ * Over, the trail moves only the tightest stops whose sizes sum to at most the listed size, less what the fixed and
+ * unknown-priced stops cover (they may be anywhere; a trailing stop tightens at the broker): an oversized stop moved to
+ * the market flips the position when it fires, and the late-fill evidence that may explain the excess over-counts (a
+ * fill with no order id counted twice, an exit fill listed after the position read), so it never moves a stop. Tightest
+ * first (the larger first at one level, then the account's order) keeps the same stops bar after bar (the ones moved
+ * are the tightest); a tighter stop that doesn't fit blocks every looser one (it fires first). The floor is then the
+ * loosest of those moved; with none, the loosest of all.
  */
 function stopPlan(stops, { target, size, sign, tickSize }) {
   // Floor and moves: the stops with a known price the trail may modify; coverage: every stop (one whose price is
   // unknown, or a fixed one such as a trailing stop, still protects its size).
-  const list = (stops || []).filter(o => o && !o.fixed && Number.isFinite(o.price));
-  const loosest = list.length ? list.reduce((m, o) => (sign * (o.price - m) < 0 ? o.price : m), list[0].price) : null;
-  const move = Number.isFinite(target) ? list.filter(o => sign * (target - o.price) >= tickSize - 1e-9).map(o => ({ id: o.id, from: o.price })) : [];
-  const total = (stops || []).filter(Boolean).reduce((n, o) => n + (Number(o.size) || 0), 0);
-  const over = Number.isFinite(size) && total > size;
-  return { loosest, move, over };
+  const all = (stops || []).filter(Boolean);
+  const list = all.filter(o => !o.fixed && Number.isFinite(o.price));
+  const loosestOf = l => (l.length ? l.reduce((m, o) => (sign * (o.price - m) < 0 ? o.price : m), l[0].price) : null);
+  const looser = o => Number.isFinite(target) && sign * (target - o.price) >= tickSize - 1e-9;
+  const sizeOf = o => Number(o.size) || 0;
+  const total = all.reduce((n, o) => n + sizeOf(o), 0);
+  const listed = Number(size);
+  const readable = Number.isFinite(listed) && listed > 0;
+  const over = !readable || total > listed;
+  let trailed = list;
+  if (over) {
+    let room = readable ? listed - all.filter(o => !list.includes(o)).reduce((n, o) => n + sizeOf(o), 0) : 0;
+    const order = list.map((o, i) => ({ o, i })).sort((a, b) => sign * (b.o.price - a.o.price) || sizeOf(b.o) - sizeOf(a.o) || a.i - b.i).map(x => x.o);
+    trailed = [];
+    let blockedAt = null;
+    for (const o of order) {
+      if (blockedAt !== null && o.price !== blockedAt) break;
+      const n = Number(o.size);
+      if (Number.isFinite(n) && n > 0 && n <= room) { trailed.push(o); room -= n; } else if (blockedAt === null) blockedAt = o.price;
+    }
+  }
+  const loosest = loosestOf(trailed.length ? trailed : list);
+  const move = list.filter(o => trailed.includes(o) && looser(o)).map(o => ({ id: o.id, from: o.price }));
+  const held = over ? list.filter(o => !trailed.includes(o) && looser(o)).map(o => ({ id: o.id, from: o.price })) : [];
+  return { loosest, move, over, held };
 }
 
 /**

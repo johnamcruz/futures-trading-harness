@@ -138,6 +138,10 @@ test('modify_order under a refused config file: a bracket stop or target of a wo
   refused({ orderId: 32 }); // nothing to cut
   refused({ orderId: 32, stopPrice: 21390 }, [stop, target]); // no working entry: a leftover
   refused({ orderId: 32, stopPrice: 21390 }, [{ ...entry, limitPrice: undefined, type: 2 }, stop]); // an entry without a price
+  // A blank-string price is no price (bracket-legs.js orderPrice), never 0: a stop with a blank stopPrice is no leg, and a
+  // short entry with a blank limitPrice is no entry (read as 0, a buy stop above it moved "toward" it would go).
+  refused({ orderId: 32, stopPrice: 21390 }, [entry, { ...stop, stopPrice: '' }]);
+  refused({ orderId: 35, stopPrice: 21410 }, [{ ...entry, side: 1, limitPrice: ' ' }, { id: 35, contractId: CONTRACT, side: 0, type: 4, size: 2, stopPrice: 21420 }]);
   refused({ orderId: 32, stopPrice: 21370 }, [entry, { ...stop, stopPrice: 21395 }]); // a stop above... still loosened
   // A short entry mirrors: sell limit 21400 with a buy stop 21420.
   const sEntry = { ...entry, side: 1 };
