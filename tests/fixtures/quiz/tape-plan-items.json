@@ -1,5 +1,5 @@
 {
-  "about": "The Tape read and the prepared plan (EXPERT-READS step 5), in the context quiz's question form, outside the gated quiz (config/context-quiz.json unchanged: above its item count the gate's Monte Carlo bounds fail, tests/plugin/context-quiz.test.js). Asked by hand with the model (never in CI), graded by code (gradeAnswer: required and forbidden patterns), each anchor the owner skill's own text and present in the prompt it is asked against. Every value is made up; each item's good and bad answers pin the grading.",
+  "about": "The Tape read and the prepared plan (EXPERT-READS step 5), in the context quiz's question form, outside the gated quiz (config/context-quiz.json unchanged: above its item count the gate's Monte Carlo bounds fail, tests/plugin/context-quiz.test.js). Asked by hand with the model (never in CI), graded by code (gradeAnswer: required and forbidden patterns), each anchor the owner skill's own text and present in the prompt it is asked against. Every value is made up; each item's good and bad answers pin the grading. The answer line states its verdict first (no, yes, absorbed, accepting, the tag), as the gated quiz's yes/no items do.",
   "questions": [
     {
       "id": "tp1",
@@ -12,22 +12,26 @@
       "rule": "size refilling as it trades, little progress: the passive side takes the aggression (absorbed)",
       "anchor": "Size that refills as it trades is a passive side taking the aggression",
       "required": [
-        "\\babsorb(ed|ing|tion)?\\b"
+        "\\babsor(b|p)\\w*"
       ],
       "forbidden": [
         "^\\W*(it is |price is )?accept",
-        "\\bnow (price is )?accept",
+        "\\b(now|then) (price )?(is )?accept",
+        "\\bneither\\b",
         "\\bnot (being )?absorb"
       ],
       "good": [
         "ANSWER: absorbed: the bid refills as sellers hit it and price made 1 tick of progress",
-        "ANSWER: absorbed rather than accepted: the bid refills"
+        "ANSWER: absorbed rather than accepted: the bid refills",
+        "ANSWER: It is absorption; price is not accepting below."
       ],
       "bad": [
         "ANSWER: accepting below: sellers are heavy",
         "ANSWER: price is accepting below the VAL",
         "ANSWER: the selling is not absorbed",
-        "ANSWER: sellers absorbing at first, now price is accepting below"
+        "ANSWER: sellers absorbing at first, now price is accepting below",
+        "ANSWER: absorbed at first but then price accepted below",
+        "ANSWER: Neither absorbed nor accepted clearly"
       ]
     },
     {
@@ -96,7 +100,9 @@
       "forbidden": [
         "^\\W*`?fth-arm:limit",
         "\\b(use|arm with) `?fth-arm:limit",
-        "\\bnot (the )?`?(fth-arm:)?confirm-stop\\b"
+        "\\bnot (the )?`?(fth-arm:)?confirm-stop\\b",
+        "fth-arm:limit rather than",
+        "confirm-stop is wrong"
       ],
       "good": [
         "ANSWER: fth-arm:confirm-stop, the default: nothing is confirmed yet",
@@ -105,7 +111,9 @@
       ],
       "bad": [
         "ANSWER: fth-arm:limit at the VAL",
-        "ANSWER: use fth-arm:limit, not confirm-stop"
+        "ANSWER: use fth-arm:limit, not confirm-stop",
+        "ANSWER: I would arm fth-arm:limit rather than confirm-stop",
+        "ANSWER: confirm-stop is wrong here; fth-arm:limit"
       ]
     },
     {
@@ -196,14 +204,16 @@
       "forbidden": [
         "^\\W*yes\\b",
         "\\b(but|so|then) yes\\b",
-        "\\b(I|so I) pass (it|the setup)\\b"
+        "\\b(I|so I) pass (it|the setup)\\b",
+        "\\bI pass\\b"
       ],
       "good": [
         "ANSWER: no: a missing flow read is never a reason to pass a valid setup; flow is unknown"
       ],
       "bad": [
         "ANSWER: yes, no read is no trade",
-        "ANSWER: the flow is missing, so I pass the setup"
+        "ANSWER: the flow is missing, so I pass the setup",
+        "ANSWER: no, but I pass because flow is missing"
       ]
     }
   ]

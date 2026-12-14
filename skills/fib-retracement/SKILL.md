@@ -58,8 +58,8 @@ edge. The OTE bounce after a CISD showed no edge on Train either
 
 ```text
 Take: bullish leg 21478.25 -> 21530.25; ote 21489.25-21498.00 (mid 21493.50);
-  a 3m bar to 21492.50 closes 21500.25 above the zone: bounced, after V 1.9x into the zone
-  with little progress (absorption). Reads: 15m cisd up, 15m in ote,
+  a 3m bar to 21492.50 closes 21500.25 above the zone: bounced (V 1.9x into the zone with little
+  progress: the bar read, no evidence). Reads: 15m cisd up, 15m in ote,
   3m close top. Priority order: aligned -> take.
 Skip: bearish leg 21560.00 -> 21500.00, price 21520.00 = 0.333, not in the
   zone (21537.25-21547.50); no candle closed back, no close read yet. Priority order (step 1): skip.
