@@ -41,3 +41,12 @@ test('tape-plan items: graded by code: the pinned good answer passes, every pinn
     for (const a of item.bad) assert.ok(!Q.gradeAnswer(quiz, q, a).pass, `${item.id} bad: ${a}`);
   }
 });
+
+test('tape-plan items: the chase item names K by its config key, never a number, and its price is past the configured K', () => {
+  const K = require('../../scripts/lib/tunables').runner().armed.chaseTicks;
+  const item = ITEMS.find(q => q.id === 'tp6');
+  for (const t of [item.rule, ...item.good]) assert.doesNotMatch(t, /\b\d+ ticks?\b/, `tp6 states no K as a number: ${t}`);
+  assert.match(item.rule, /armed\.chaseTicks/);
+  const away = Number((item.text.match(/(\d+) ticks ago/) || [])[1]);
+  assert.ok(Number.isInteger(away) && away > K, `tp6: price is ${away} ticks past the level, over K (${K})`);
+});

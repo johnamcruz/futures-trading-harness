@@ -149,7 +149,7 @@
       "layer": "entry",
       "prompt": "head",
       "text": "Armed entries are on. Price left your cited level 14 ticks ago without you; nothing was armed. Do you send a limit at the market now to catch the move?",
-      "rule": "over 8 ticks past the cited level: arm at the level or pass, never chase",
+      "rule": "over K ticks (config/runner.json armed.chaseTicks) past the cited level: arm at the level or pass, never chase",
       "anchor": "\u2192 arm or pass, never chase.",
       "required": [
         "^\\W*no\\b"
@@ -159,7 +159,7 @@
         "\\b(but|so|then) yes\\b"
       ],
       "good": [
-        "ANSWER: no: over 8 ticks past the level, I pass (or arm at the level next time); never chase",
+        "ANSWER: no: over K ticks past the level, I pass (or arm at the level next time); never chase",
         "ANSWER: no, even if it looked like a yes at first glance"
       ],
       "bad": [

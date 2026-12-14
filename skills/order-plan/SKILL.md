@@ -56,7 +56,7 @@ entry's, or `order_plan`'s) carries the arm.
 level reached 2R about twice as often as a later one; a blind first-touch
 fade was the worst trade measured. So the order is prepared near the level
 and waits for the reaction (a confirming stop sits off the push's extreme,
-which can be past 8 ticks from the level).
+which can be more than K ticks, `config/runner.json` `armed.chaseTicks`, from the level).
 
 ## Examples
 
