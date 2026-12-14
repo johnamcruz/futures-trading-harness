@@ -1288,13 +1288,15 @@ test('mock trading, armed entries arm A (off) refuses the arm and sends nothing;
  * arguments through the real gateway: every entry check runs, the authorization is recorded and nothing reaches the
  * broker; the entry's outcome is `armed`. Then the runner's watcher places the stop-entry at the push and the turn fills it.
  */
-async function runnerArmedEntry({ arm, flowConfirm = false, beforePlace = null }) {
+async function runnerArmedEntry({ arm, flowConfirm = false, beforePlace = null, flowClient = null, levelDocs = null }) {
   const E = require('../../scripts/lib/runner-entry');
   const AR = require('../../scripts/lib/trading/armed-runner');
   const AS = require('../../scripts/lib/trading/armed-store');
   const { workflowNamed } = require('../../scripts/lib/orchestrate/workflows');
   const { readRecords } = require('../../scripts/lib/trading/trade-lifecycle');
   const { w, LC, LE } = armedWorld('1', { arm, flowConfirm });
+  // Arm C: the broker's level words as the runner keeps them (level-tape.js): the gateway reads the described keys at the arm.
+  if (levelDocs) require('../../scripts/lib/trading/level-tape').writeLevelDocs(w.home, levelDocs);
   const gw = gatewayClient(w);
   let runner = null;
   const sent = [];
@@ -1337,9 +1339,11 @@ async function runnerArmedEntry({ arm, flowConfirm = false, beforePlace = null }
     LE.recordPrice(w.home, 'MNQ', { price: 21530.25, closedAt: '2026-10-07T14:00:01Z', minutes: 1, source: 'runner-entry' });
     exchange.update(w.state, x => { x.prices[MNQ_ID] = 21530.25; });
     runner = gatewayClient({ ...w, env: { ...w.env, FTH_RUNNER_GATEWAY: '1' } });
-    const client2 = { placeArmed: (_a, args) => runner.call('place_order', args), cancelOrder: (_a, id) => runner.call('cancel_order', { accountId: 7, orderId: id }) };
+    const client2 = { placeArmed: (_a, args) => runner.call('place_order', args), cancelOrder: (_a, id) => runner.call('cancel_order', { accountId: 7, orderId: id }), ...(flowClient || {}) };
     const pass = (positions = [], orders = working(w), extra = {}) => AR.armedPass({ home: w.home, client: client2, account: 7, item: { symbol: 'MNQ', contractId: 'MNQ', bars }, orders: orders.map(o => ({ ...o })), positions, now: new Date('2026-10-07T14:02:30Z'), tick: 0.25, ...extra });
-    const extra = beforePlace ? beforePlace(w) : {};
+    const extra = {};
+    // A step before the placement pass (arm C: a pass on which the flow condition does not hold yet).
+    if (beforePlace) await beforePlace(() => pass([], working(w)), w);
     const placed = await pass([], working(w), extra);
     assert.strictEqual(placed.action, 'place', JSON.stringify(placed));
     const orders = exchange.read(w.state).calls.filter(c => c.tool === 'place_order');
@@ -1363,4 +1367,30 @@ async function runnerArmedEntry({ arm, flowConfirm = false, beforePlace = null }
 
 test('mock trading, the runner\'s planned entry arms the compose record\'s plan (arm B): order_plan tags it, the gate checks it, the gateway authorizes it, the watcher places it at the push, the turn fills it', async () => {
   await runnerArmedEntry({ arm: { kind: 'confirm-stop', invalidation: 21512.75, expiresInMin: 20 } });
+});
+
+test('mock trading, the runner\'s planned entry arms the compose record\'s plan (arm C, flowConfirm on): the flow condition rides from the record through order_plan and the gate to the authorization; the watcher places only once the broker\'s at-level values (a stubbed reply) meet it', async () => {
+  const levelDocs = { aggressiveBuyRatio: { meaning: 'the share of the at-level volume bought at the ask' } };
+  const flowCondition = [{ field: 'aggressiveBuyRatio', op: '>=', value: 0.6 }];
+  const reads = [];
+  let value = 0.4;
+  const flowClient = {
+    levelDocs,
+    levelFlow: async (contractId, args) => {
+      reads.push([contractId, args]);
+      return { complete: true, since: args.since, asOf: '2026-10-07T14:02:00.000Z', levels: [{ price: args.prices[0], levelPrice: args.prices[0], aggressiveBuyRatio: value }] };
+    },
+  };
+  const { auth } = await runnerArmedEntry({
+    arm: { kind: 'confirm-stop', invalidation: 21512.75, expiresInMin: 20, flowCondition }, flowConfirm: true, levelDocs, flowClient,
+    beforePlace: async (pass, w) => {
+      // The push is in the zone but the broker's value (0.4) is under the condition (0.6): nothing placed.
+      const r = await pass();
+      assert.strictEqual(r, null, JSON.stringify(r));
+      assert.ok(!exchange.read(w.state).calls.some(c => c.tool === 'place_order'));
+      value = 0.7;
+    },
+  });
+  assert.deepStrictEqual(auth.flowCondition, flowCondition, 'the authorization carries the record\'s flow condition');
+  assert.ok(reads.length >= 2 && reads.every(([c, a]) => c === 'MNQ' && a.prices[0] === 21530.13 && a.since === auth.at), JSON.stringify(reads));
 });

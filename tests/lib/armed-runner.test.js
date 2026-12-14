@@ -199,6 +199,86 @@ test('armed runner: a fill whose position shows a pass late (the order gone firs
   assert.deepStrictEqual([AS.states(d.home).get(d.auth.id).placed.trigger, AS.states(d.home).get(d.auth.id).filled.triggerTicks], [21491, -3]);
 });
 
+// Arm C: a plan with a flow condition reads the broker's at-level values at its level since its arm (get_level_flow,
+// complete results only); placed only while flowCondition holds, a working one cancelled once flowAgainst holds; a failed
+// or incomplete read places nothing and never cancels on flow (the price rules still do).
+function flowDay({ condition = null, against = null, reply }) {
+  const home = tmpDir();
+  const plan = { side: 'long', kind: 'confirm-stop', level: { name: 'opening range low', price: 21490 }, size: 2, stop: 21485, target: 21510, invalidation: 21485, expiresAt: new Date(T0 + 20 * MIN).toISOString(), flowCondition: condition, flowAgainst: against };
+  const auth = AE.authorize(plan, { at: new Date(T0).toISOString(), account: 7, root: 'MNQ' });
+  AS.arm(home, auth, { now: new Date(T0) });
+  const orders = [];
+  const calls = [];
+  const reads = [];
+  const client = {
+    levelDocs: { a: { meaning: 'a count' }, b: { meaning: 'a side' } },
+    levelFlow: async (contractId, args) => { reads.push([contractId, args]); if (reply instanceof Error) throw reply; return typeof reply === 'function' ? reply() : reply; },
+    placeArmed: async (account, args) => { calls.push(['place', args]); AS.use(home, auth.id, { at: new Date(T0).toISOString() }); orders.push({ id: 41, customTag: args.customTag }); return { orderId: 41 }; },
+    cancelOrder: async (account, id) => { calls.push(['cancel', id]); orders.splice(orders.findIndex(o => o.id === id), 1); },
+  };
+  const pass = (ranges, at) => AR.armedPass({ home, client, account: 7, item: { symbol: 'MNQ', contractId: 'MNQ', bars: bars(ranges) }, orders, positions: [], now: new Date(T0 + at * MIN), tick });
+  return { home, auth, calls, reads, pass };
+}
+const levelReply = (values, complete = true) => ({ complete, since: new Date(T0).toISOString(), asOf: new Date(T0 + 2 * MIN).toISOString(), levels: [{ price: 21490, levelPrice: 21490, ...values }] });
+const PUSH = [[21500, 21505], [21489, 21494]];
+
+test('armed runner, arm C: placed only while flowCondition holds on a complete read at the plan\'s level since its arm', async () => {
+  const no = flowDay({ condition: [{ field: 'a', op: '>=', value: 5 }], reply: levelReply({ a: 3 }) });
+  assert.strictEqual(await no.pass(PUSH, 2), null);
+  assert.deepStrictEqual(no.calls, []);
+  assert.deepStrictEqual(no.reads[0], ['MNQ', { prices: [21490], since: no.auth.at }]);
+  const yes = flowDay({ condition: [{ field: 'a', op: '>=', value: 5 }, { field: 'b', op: '==', value: 'above' }], reply: levelReply({ a: 5, b: 'above' }) });
+  assert.strictEqual((await yes.pass(PUSH, 2)).action, 'place');
+  // Incomplete, failed, or a field the broker doesn't describe: nothing placed.
+  for (const [condition, reply] of [[[{ field: 'a', op: '>=', value: 5 }], levelReply({ a: 9 }, false)], [[{ field: 'a', op: '>=', value: 5 }], new Error('lost')], [[{ field: 'z', op: '>=', value: 0 }], levelReply({ z: 9 })]]) {
+    const d = flowDay({ condition, reply });
+    assert.strictEqual(await d.pass(PUSH, 2), null);
+    assert.deepStrictEqual(d.calls, []);
+  }
+});
+
+test('armed runner, arm C: a working entry is cancelled once flowAgainst holds; a failed or incomplete read never cancels on flow', async () => {
+  let values = { a: 0 };
+  let complete = true;
+  const d = flowDay({ against: [{ field: 'a', op: '>', value: 4 }], reply: () => levelReply(values, complete) });
+  assert.strictEqual((await d.pass(PUSH, 2)).action, 'place');
+  assert.strictEqual(await d.pass(PUSH, 3), null, 'flowAgainst does not hold');
+  values = { a: 9 };
+  complete = false;
+  assert.strictEqual(await d.pass(PUSH, 4), null, 'incomplete: no flow cancel');
+  complete = true;
+  const c = await d.pass(PUSH, 5);
+  assert.deepStrictEqual([c.action, c.why], ['cancel', 'the plan\'s flowAgainst holds']);
+  // A reply ending after the clock never cancels a working entry on flow.
+  let lateAsOf = true;
+  const late = flowDay({ against: [{ field: 'a', op: '>', value: 4 }], reply: () => ({ ...levelReply({ a: 9 }), ...(lateAsOf ? { asOf: new Date(T0 + 30 * MIN).toISOString() } : {}) }) });
+  assert.strictEqual((await late.pass(PUSH, 2)).action, 'place');
+  assert.strictEqual(await late.pass(PUSH, 3), null);
+  lateAsOf = false;
+  assert.strictEqual((await late.pass(PUSH, 4)).action, 'cancel');
+  // A plan whose price rules cancel it reads nothing first (a slow tape never delays that cancel).
+  const dying = flowDay({ against: [{ field: 'a', op: '>', value: 4 }], reply: () => new Promise(() => {}) });
+  await dying.pass(PUSH, 2).catch(() => null);
+  const dead = await dying.pass(PUSH, 21);
+  assert.match(dead.why, /expired/);
+  // A working plan with only a flowCondition reads nothing (the value would not be used).
+  const onlyCond = flowDay({ condition: [{ field: 'a', op: '>=', value: 0 }], reply: levelReply({ a: 1 }) });
+  await onlyCond.pass(PUSH, 2);
+  const before = onlyCond.reads.length;
+  await onlyCond.pass(PUSH, 3);
+  assert.strictEqual(onlyCond.reads.length, before);
+  // A reply ending after the runner's clock is not read.
+  const ahead = flowDay({ condition: [{ field: 'a', op: '>=', value: 5 }], reply: { ...levelReply({ a: 9 }), asOf: new Date(T0 + 10 * MIN).toISOString() } });
+  assert.strictEqual(await ahead.pass(PUSH, 2), null);
+  // A reply for another window is not read.
+  const other = flowDay({ condition: [{ field: 'a', op: '>=', value: 5 }], reply: { ...levelReply({ a: 9 }), since: '2020-01-01T00:00:00.000Z' } });
+  assert.strictEqual(await other.pass(PUSH, 2), null);
+  // A plan without flow lists reads nothing from the broker.
+  const plain = flowDay({ reply: levelReply({ a: 1 }) });
+  await plain.pass(PUSH, 2);
+  assert.deepStrictEqual(plain.reads, []);
+});
+
 test('armed runner: a fill that hit its bracket between passes (no position, its order gone) is counted filled from the broker\'s opening fill, never a miss; a closing, other-side, earlier or voided fill is not its fill', async () => {
   const d = day();
   await d.pass([[21500, 21505], [21489, 21494]], 2);

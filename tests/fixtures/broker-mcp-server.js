@@ -18,7 +18,10 @@
  * get_server_config reports replay: true and it as serverTime, and get_bars serves only the bars closed by
  * it), FAKE_REPLAY_LEAK (get_bars serves bars after the clock too, as a non-conforming replay server
  * would: with FAKE_REPLAY_NOW, every bar; with FAKE_BARS, those of the hour after endTime). FAKE_MAX_ORDER, FAKE_MAX_POSITION and FAKE_MAX_DAILY: the limits
- * get_server_config reports (else 1, 2 and 500).
+ * get_server_config reports (else 1, 2 and 500). FAKE_LEVEL (JSON: { fields, values, complete?, late? }): it serves
+ * get_level_flow (listed only then): each asked price gets `values`, `fields` are its levelFields, `complete` (default
+ * true) its flag, `late` an asOf an hour after its clock (a non-conforming replay server), `early` one an hour before (before since); without FAKE_LEVEL the tool is
+ * not listed, as a server without the data.
  */
 
 const fs = require('fs');
@@ -55,8 +58,13 @@ const journal = entry => {
 };
 const ok = { success: true, errorCode: 0, errorName: 'Success', errorMessage: null };
 
+const LEVEL = process.env.FAKE_LEVEL ? JSON.parse(process.env.FAKE_LEVEL) : null;
 const HANDLERS = {
-  get_server_config: () => ({ apiUrl: process.env.FAKE_BROKER_API_URL || 'https://api.fake-broker.test', tradingEnabled: !process.env.FAKE_TRADING_OFF, maxOrderSize: Number(process.env.FAKE_MAX_ORDER) || 1, maxPositionSize: Number(process.env.FAKE_MAX_POSITION) || 2, maxDailyLoss: process.env.FAKE_MAX_DAILY ? Number(process.env.FAKE_MAX_DAILY) : 500, allowedAccountIds: process.env.FAKE_SERVER_ACCOUNTS ? process.env.FAKE_SERVER_ACCOUNTS.split(',').map(Number) : [7], allowedSymbols: ['MNQ'], journalPath: '/tmp/j.jsonl', tradingDayStartedAt: '2026-10-06T22:00:00Z', serverTime: new Date().toISOString(), ...(process.env.FAKE_BAR_FIELDS ? { barFields: JSON.parse(process.env.FAKE_BAR_FIELDS) } : {}), ...(process.env.FAKE_REPLAY_NOW ? { replay: true, serverTime: process.env.FAKE_REPLAY_NOW } : {}) }),
+  get_level_flow: a => {
+    const asOf = new Date(clock().getTime() + (LEVEL.late ? 3600000 : 0) - (LEVEL.early ? 3600000 : 0)).toISOString();
+    return { contractId: a.contractId, since: a.since, asOf, tickSize: 0.25, bandTicks: a.bandTicks ?? 2, complete: LEVEL.complete !== false, normal: null, levels: (a.prices || []).map(p => ({ price: p, levelPrice: Math.round(p * 4) / 4, ...LEVEL.values })) };
+  },
+  get_server_config: () => ({ apiUrl: process.env.FAKE_BROKER_API_URL || 'https://api.fake-broker.test', tradingEnabled: !process.env.FAKE_TRADING_OFF, maxOrderSize: Number(process.env.FAKE_MAX_ORDER) || 1, maxPositionSize: Number(process.env.FAKE_MAX_POSITION) || 2, maxDailyLoss: process.env.FAKE_MAX_DAILY ? Number(process.env.FAKE_MAX_DAILY) : 500, allowedAccountIds: process.env.FAKE_SERVER_ACCOUNTS ? process.env.FAKE_SERVER_ACCOUNTS.split(',').map(Number) : [7], allowedSymbols: ['MNQ'], journalPath: '/tmp/j.jsonl', tradingDayStartedAt: '2026-10-06T22:00:00Z', serverTime: new Date().toISOString(), ...(process.env.FAKE_BAR_FIELDS ? { barFields: JSON.parse(process.env.FAKE_BAR_FIELDS) } : {}), ...(LEVEL && LEVEL.fields !== undefined ? { levelFields: LEVEL.fields } : {}), ...(process.env.FAKE_REPLAY_NOW ? { replay: true, serverTime: process.env.FAKE_REPLAY_NOW } : {}) }),
   list_accounts: () => state.accounts,
   get_account_snapshot: a => ({ account: state.accounts.find(x => x.id === a.accountId) || null, positions: state.positions, openOrders: state.orders, today: { realizedNetPnL: 0 } }),
   search_contracts: a => state.contracts.filter(c => c.name.startsWith(String(a.searchText).toUpperCase())),
@@ -130,7 +138,7 @@ const HANDLERS = {
   journal_read: () => [],
 };
 
-const tools = Object.keys(TOOLS).filter(n => !drop.has(n)).map(name => ({
+const tools = Object.keys(TOOLS).filter(n => !drop.has(n) && (n !== 'get_level_flow' || LEVEL)).map(name => ({
   name,
   inputSchema: { type: 'object', properties: Object.fromEntries(Object.keys(TOOLS[name].input).map(k => [k, {}])) },
 }));

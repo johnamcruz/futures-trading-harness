@@ -54,13 +54,22 @@ const barFieldProblems = v => {
   return out;
 };
 const barFieldsOk = v => barFieldProblems(v).length === 0;
+/**
+ * A level entry of get_level_flow (optional tool): { price, levelPrice, <key>: number | string | null, ... }, the keys
+ * the server describes in get_server_config.levelFields (the barFields entry rules). The harness reads a value only by a
+ * described key, and only from a complete result.
+ */
+const levelValueOk = v => v === null || typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v));
+const levelEntryOk = e => e !== null && typeof e === 'object' && !Array.isArray(e) && typeof e.price === 'number' && Number.isFinite(e.price)
+  && typeof e.levelPrice === 'number' && Number.isFinite(e.levelPrice) && Object.values(e).every(levelValueOk);
+const levelsOk = v => Array.isArray(v) && v.every(levelEntryOk);
 const listOf = fields => Object.fromEntries([['[]', field('array', true)], ...Object.entries(fields).map(([k, f]) => [`[].${k}`, f])]);
 
 const TOOLS = {
   // Session and accounts.
   get_server_config: {
     role: 'read', input: {},
-    result: { tradingEnabled: field('boolean', true), allowedAccountIds: field('array|string', true, 'integer[] or "any"'), allowedSymbols: field('array|string', true, 'string[] or "any"'), maxOrderSize: field('number', true), maxPositionSize: field('number', true), maxDailyLoss: field('number|string', true, 'number or "off"'), journalPath: field('string', true), tradingDayStartedAt: field('string', true), serverTime: field('string', true), barFields: field('object', false, '{ <dotted path on a bar>: { meaning, per?, digits? } }: the words and presentation of the bars\' extra fields; the harness prints a meaning only when the server gives it', barFieldsOk), replay: field('boolean', false, 'true only for a replay server (serverTime is then the replayed time); live servers omit it'), dataGaps: field('object', false, 'replay only: { <root>: [{ day, bars, flow }] }, the trading days of the replay window missing bars (the replay driver skips them) or only flow; live servers omit it', dataGapsOk) },
+    result: { tradingEnabled: field('boolean', true), allowedAccountIds: field('array|string', true, 'integer[] or "any"'), allowedSymbols: field('array|string', true, 'string[] or "any"'), maxOrderSize: field('number', true), maxPositionSize: field('number', true), maxDailyLoss: field('number|string', true, 'number or "off"'), journalPath: field('string', true), tradingDayStartedAt: field('string', true), serverTime: field('string', true), barFields: field('object', false, '{ <dotted path on a bar>: { meaning, per?, digits? } }: the words and presentation of the bars\' extra fields; the harness prints a meaning only when the server gives it', barFieldsOk), levelFields: field('object', false, '{ <key of a get_level_flow level>: { meaning } }: the words for the at-level values (the barFields entry rules); a key without one is never read', barFieldsOk), replay: field('boolean', false, 'true only for a replay server (serverTime is then the replayed time); live servers omit it'), dataGaps: field('object', false, 'replay only: { <root>: [{ day, bars, flow }] }, the trading days of the replay window missing bars (the replay driver skips them) or only flow; live servers omit it', dataGapsOk) },
   },
   list_accounts: {
     role: 'read', input: { onlyActiveAccounts: field('boolean', false, 'default true') },
@@ -86,6 +95,12 @@ const TOOLS = {
   get_quote: {
     role: 'read', input: { contractId: field('string', true), timeoutMs: field('number', false, '500 to 15,000; default 5,000') },
     result: { contractId: field('string', true), quote: field('object|null', true, 'lastPrice, bestBid, bestAsk, ...; null when the market is closed') },
+  },
+  // The tape and the book at given prices (optional: a server without the data omits it; docs/BROKER-MCP-INTERFACE.md).
+  get_level_flow: {
+    role: 'read', optional: true,
+    input: { contractId: field('string', true), prices: field('array', true, '1 to 8 prices'), since: field('string', true, 'ISO'), until: field('string', false, 'ISO; default the server\'s now, never later'), bandTicks: field('number', false, 'whole ticks 0 to 8; default 2') },
+    result: { contractId: field('string', true), since: field('string', true), asOf: field('string', true, 'the window\'s end: until, or the server\'s now'), complete: field('boolean', true, 'values are read only from a complete result'), levels: field('array', true, 'one entry per asked price, in order', levelsOk), 'levels[].price': field('number', true), 'levels[].levelPrice': field('number', true, 'the price on the tick grid') },
   },
   // Positions, orders, fills (read).
   list_open_positions: {
@@ -180,6 +195,7 @@ function validateTools(tools) {
   const byName = new Map((tools || []).map(t => [t.name, t]));
   for (const [name, spec] of Object.entries(TOOLS)) {
     const t = byName.get(name);
+    if (!t && spec.optional) continue;
     if (!t) {
       problems.push(`missing tool ${name}`);
       continue;
@@ -215,8 +231,9 @@ function validateResult(name, data) {
       }
       if (m[2]) list.forEach((el, i) => { if (!typeOk(f.type, el && el[m[2]])) problems.push(`${name}: ${m[1] || ''}[${i}].${m[2]} is not ${f.type}`); });
     } else if (!typeOk(f.type, data && data[path])) problems.push(`${name}: ${path} is not ${f.type === 'array' ? 'a list' : f.type}`);
+    else if (f.check && !f.check(data[path])) problems.push(`${name}: ${path} is malformed`);
   }
   return [...new Set(problems)];
 }
 
-module.exports = { TRANSPORT, TOOLS, OUTCOMES, ENUMS, JOURNAL, GUARDRAILS, validateTools, validateResult, dataGapsOk, barFieldsOk, barFieldProblems };
+module.exports = { TRANSPORT, TOOLS, OUTCOMES, ENUMS, JOURNAL, GUARDRAILS, validateTools, validateResult, dataGapsOk, barFieldsOk, barFieldProblems, levelsOk };

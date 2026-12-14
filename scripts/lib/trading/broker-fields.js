@@ -13,7 +13,7 @@
  *                                                  than `maxBytes` of JSON keeps only their size (`omitted`), so a
  *                                                  broker's large field never floods the briefing.
  *   fieldPathsOf(obj)                              the dotted paths to the values in an object, sorted
- *   barFieldDocsOf(config)                         { docs, dropped }: the server's own words for its bar fields (get_server_config
+ *   barFieldDocsOf(config, { key })                { docs, dropped }: the server's own words for its bar fields (get_server_config
  *                                                  barFields, docs/BROKER-MCP-INTERFACE.md), the valid entries, at most
  *                                                  brokerFieldsShown, each meaning at most brokerFieldChars; `dropped` says why
  *                                                  any was left out; docs null when the server gives none. Never invented.
@@ -56,8 +56,8 @@ function fieldsOf(bar) {
   return own.length ? JSON.parse(JSON.stringify(Object.fromEntries(own))) : null;
 }
 
-function barFieldDocsOf(config, { cap = SHOWN, chars = TEXT_MAX } = {}) {
-  const given = config && typeof config === 'object' ? config.barFields : undefined;
+function barFieldDocsOf(config, { cap = SHOWN, chars = TEXT_MAX, key = 'barFields' } = {}) {
+  const given = config && typeof config === 'object' ? config[key] : undefined;
   if (given === undefined || given === null) return { docs: null, dropped: [] };
   if (!isObject(given)) return { docs: null, dropped: barFieldProblems(given) };
   const dropped = [];

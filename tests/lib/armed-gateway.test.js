@@ -53,3 +53,16 @@ test('armed gateway: shadow runs every step and suppresses only the send (the wo
   assert.deepStrictEqual([r.forward, r.reply.shadow, r.reply.notSent, r.reply.success, r.reply.order], [undefined, true, true, true, order]);
   assert.strictEqual(AS.live(env.FTH_HOME, { account: 1, root: 'MNQ', now: NOW }), null, 'spent, as on');
 });
+
+test('armed gateway, arm C: the described keys come from the broker\'s words the runner kept; a flow condition on them arms, any other key or no words is refused', () => {
+  const LT = require('../../scripts/lib/trading/level-tape');
+  const env = { FTH_HOME: tmpDir(), FTH_ARMED_ENTRIES: '1', FTH_ARMED_FLOW_CONFIRM: '1' };
+  const withFlow = flowCondition => ({ ...armArgs, flowCondition });
+  const arm = args => G.armedAfterGate({ tool: 'place_order', args, result: { allowed: true, composed: { record: 'r1' } }, env, now: NOW, deps: { readRecord: deps.readRecord, price: deps.price, tick: deps.tick } });
+  assert.match(arm(withFlow([{ field: 'a', op: '>=', value: 5 }])).blocked, /at-level flow not available from this broker/);
+  LT.writeLevelDocs(env.FTH_HOME, { a: { meaning: 'a count at the price' } });
+  assert.match(arm(withFlow([{ field: 'zz', op: '>=', value: 5 }])).blocked, /does not describe the field "zz"/);
+  const ok = arm(withFlow([{ field: 'a', op: '>=', value: 5 }]));
+  assert.strictEqual(ok.reply && ok.reply.armed, true, JSON.stringify(ok));
+  assert.deepStrictEqual(AS.live(env.FTH_HOME, { account: 1, root: 'MNQ', now: NOW }).flowCondition, [{ field: 'a', op: '>=', value: 5 }]);
+});
