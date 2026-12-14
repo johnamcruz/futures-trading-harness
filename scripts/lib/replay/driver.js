@@ -165,6 +165,10 @@ function defaultDeps(run, root) {
     },
     // The replay server's days without source data in the run's window (replay/data-gaps.js), read at a fresh start.
     dataGaps: base => dataGaps.readGaps(run, root, base),
+    // At a fresh start, the window's trading days in order, every run symbol on each, until each has a day with bars: a
+    // symbol whose bars carry flow that is all null or incomplete refuses the run (replay/flow-served.js: an old server
+    // build against a rebuilt store); the replay config's flowCheck "off" skips it.
+    flowServed: base => require('./flow-served').readFlowDay(run, root, base),
     // Whether the account holds a position or a working order (a curated run manages what is open after a window).
     async open(env, account) {
       return accountOpen(await withAdapter({ root, env }, a => a.accountState(account)));
@@ -207,6 +211,10 @@ function defaultDeps(run, root) {
         const tripLow = recent.length ? combineRun.tripsLow(recent, { worstOf: t => tripWorst.get(t), specOf, feeOf }) : 0;
         return Math.min(openLow, tripLow);
       });
+    },
+    // After the run: the one-minute bars of each session with an entry (replay/accuracy-bars.js), in the run's folder.
+    async accuracyBars(env, log) {
+      return require('./accuracy-bars').fetchForRun({ runDir: run.paths.runDir, home: run.paths.runHome, using: fn => withAdapter({ root, env }, fn), log });
     },
     async trades(env, account, since, until) {
       // The run home's broker specs (env carries the run's FTH_HOME and FTH_BROKER).
@@ -368,7 +376,11 @@ async function replayLoop({ run, baseEnv = process.env, root, deps = defaultDeps
   const problems = brokerErrors(startEnv, run);
   if (problems.length) throw new Error(`replay refused:\n- ${problems.join('\n- ')}`);
   // The server's days without source data: read once at a fresh start, else the ones the run was started with (pinned).
+  const fresh = dataGaps.pinnedGaps(paths.manifest) === null;
   await dataGaps.gapsForRun(run, { manifestFile: paths.manifest, read: deps.dataGaps ? () => deps.dataGaps(baseEnv) : null, root: root || run.root, env: baseEnv, log });
+  // At a fresh start: the broker serves flow on its bars when they carry it (replay/flow-served.js); refused before any step.
+  if (fresh && run.flowCheck === 'off') log('flow check off (the replay config\'s flowCheck: "off"): the broker\'s bars are not checked for flow');
+  else if (fresh && deps.flowServed) await require('./flow-served').flowServedForRun({ read: () => deps.flowServed(baseEnv), log });
   const hash = configHash(run, baseEnv);
   const manifest = store.openRun(paths, {
     runId: run.runId, hash,
@@ -413,6 +425,12 @@ async function replayLoop({ run, baseEnv = process.env, root, deps = defaultDeps
     writeJsonAtomic(paths.manifest, manifest);
   }
   const lastOfDay = new Map(points.map(p => [p.day, p]));
+  // Every step ran: the entry accuracy's one-minute bars, read from the broker after the run (outside any charged clock),
+  // by the same code a live session's report uses (accuracy-bars.js). A failure is logged; the run is done regardless.
+  const accuracyBars = async at => {
+    if (!deps.accuracyBars) return;
+    try { await deps.accuracyBars(replayEnv(baseEnv, run, { at }), log); } catch (err) { log(`entry accuracy's one-minute bars not fetched (${err.message}); its entries read the run's own bars`); }
+  };
   if (!todo.length) {
     // A combine run stopped right after its last step: its attempt under way ends now.
     if (run.combine) {
@@ -421,6 +439,7 @@ async function replayLoop({ run, baseEnv = process.env, root, deps = defaultDeps
       await combineRun.finishCombine(run, replayEnv(baseEnv, run, { at }), deps, { ...combineCtx, at });
     }
     for (const day of new Set(points.map(p => p.day))) store.markDayDone(paths, manifest, day);
+    if (points.length) await accuracyBars(Number.isFinite(lastAtStart) ? new Date(lastAtStart) : points[points.length - 1].t);
     return finished(paths, manifest, 0, points);
   }
   log(`${todo.length} of ${points.length} decision times left (${run.cfg.harness}, ${cfg.symbols.join(',')} ${cfg.timeframe}m)`);
@@ -635,6 +654,7 @@ async function replayLoop({ run, baseEnv = process.env, root, deps = defaultDeps
   }
   if (run.accountStates) endEpisode(run, accountNamed(root || run.root, run.accountStates.account, startEnv));
   if (run.combine) await combineRun.finishCombine(run, replayEnv(baseEnv, run, { at: new Date(latency.runAt(points[points.length - 1], clockMs)) }), deps, { ...combineCtx, at: new Date(latency.runAt(points[points.length - 1], clockMs)) });
+  if (points.length) await accuracyBars(new Date(latency.runAt(points[points.length - 1], clockMs)));
   return finished(paths, manifest, cycles, points);
 }
 
