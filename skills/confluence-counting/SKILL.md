@@ -29,8 +29,8 @@ OK → the count sets the size. In a prop attempt nothing halves: a serious fact
   prop attempt no cut, the full size; outside one, half. Closed
   back inside, it is a sweep (`breakout-vs-fakeout`): liquidity for.
 - **Minor** → full size: thin volume, the first level ahead, VWAP distance (no edge in the census),
-  no pullback yet, mixed reads. Past K from the level: missed (`flow-reading` step 7).
-  Past `htf-to-ltf`'s late line: no setup.
+  no pullback yet, mixed reads.
+- Past K from the level: missed (`flow-reading` step 7). Past `htf-to-ltf`'s late line: no setup.
 
 **Six independent categories**, one vote each, so for + against +
 neutral = 6: reads of one price move are one piece of evidence.

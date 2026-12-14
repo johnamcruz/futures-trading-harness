@@ -92,7 +92,7 @@ test('flow-reading: who is aggressive now, and the reading order (the entry filt
     // evidence, never a wait for a BOS, CHoCH or CISD; past K: missed (lesson L12).
     "7. **Enter (or arm) on the earliest price evidence its way**: price leaving the level (armed: the confirm-stop off the reaction's extreme, `order-plan`; else the first base-bar close back across it, or beyond it for initiative), never a wait for a BOS, CHoCH or CISD.",
     // compose_check still requires a 15m-or-higher setup read in an attempt (composed-reads.js): never an untrue read.
-    "No 15m read true then (compose needs one): arm, or pass; never an untrue read. Past K ticks (`trade-lifecycle`'s `[chase]`): missed, pass (L12).",
+    "No 15m read true then (compose needs one): pass; never an untrue read. Past K ticks (`trade-lifecycle`'s `[chase]`): missed, pass (L12).",
     '**The swings line**: compare a running value only between swings of this session (null or a restart is no read).',
     'A higher high on a lower running value is a move that value does not back, a warning near highs; a lower low on a higher value, the same near lows.',
   ]) has(SKILL, pin);

@@ -623,7 +623,7 @@ engulfing the impulse: unmeasured.
 Take: long (4h, 1h up); 15m pullback to the broken prior RTH high 21500.00, inside candles, V
   falling, swing 21462.50 holds; sellers absorbed there (the signal); 15m turn: CISD up, strong;
   the 3m close back above it, 21501.50 -> enter, a limit there.
-Watch: long; 15m pullback to 21500.00; 15m turn: CISD up, weak; no signal printed -> pass.
+Pass: long; 15m pullback to 21500.00; 15m turn: CISD up, weak; no signal printed -> pass.
 Wait: long; 15m pullback to 21500.00; 15m turn: none, a 15m CHoCH down -> wait; no short.
 Close: long; the pullback stopped at 21502.25 (no touch); 15m turn: rejected the RTH VWAP 21502.50
   up (long-wick, still the last 15m); buyers stepped in there -> enter: the lines hold.
@@ -2099,7 +2099,7 @@ engulfing the impulse: unmeasured.
 Take: long (4h, 1h up); 15m pullback to the broken prior RTH high 21500.00, inside candles, V
   falling, swing 21462.50 holds; sellers absorbed there (the signal); 15m turn: CISD up, strong;
   the 3m close back above it, 21501.50 -> enter, a limit there.
-Watch: long; 15m pullback to 21500.00; 15m turn: CISD up, weak; no signal printed -> pass.
+Pass: long; 15m pullback to 21500.00; 15m turn: CISD up, weak; no signal printed -> pass.
 Wait: long; 15m pullback to 21500.00; 15m turn: none, a 15m CHoCH down -> wait; no short.
 Close: long; the pullback stopped at 21502.25 (no touch); 15m turn: rejected the RTH VWAP 21502.50
   up (long-wick, still the last 15m); buyers stepped in there -> enter: the lines hold.
@@ -3575,7 +3575,7 @@ engulfing the impulse: unmeasured.
 Take: long (4h, 1h up); 15m pullback to the broken prior RTH high 21500.00, inside candles, V
   falling, swing 21462.50 holds; sellers absorbed there (the signal); 15m turn: CISD up, strong;
   the 3m close back above it, 21501.50 -> enter, a limit there.
-Watch: long; 15m pullback to 21500.00; 15m turn: CISD up, weak; no signal printed -> pass.
+Pass: long; 15m pullback to 21500.00; 15m turn: CISD up, weak; no signal printed -> pass.
 Wait: long; 15m pullback to 21500.00; 15m turn: none, a 15m CHoCH down -> wait; no short.
 Close: long; the pullback stopped at 21502.25 (no touch); 15m turn: rejected the RTH VWAP 21502.50
   up (long-wick, still the last 15m); buyers stepped in there -> enter: the lines hold.
@@ -5042,7 +5042,7 @@ engulfing the impulse: unmeasured.
 Take: long (4h, 1h up); 15m pullback to the broken prior RTH high 21500.00, inside candles, V
   falling, swing 21462.50 holds; sellers absorbed there (the signal); 15m turn: CISD up, strong;
   the 3m close back above it, 21501.50 -> enter, a limit there.
-Watch: long; 15m pullback to 21500.00; 15m turn: CISD up, weak; no signal printed -> pass.
+Pass: long; 15m pullback to 21500.00; 15m turn: CISD up, weak; no signal printed -> pass.
 Wait: long; 15m pullback to 21500.00; 15m turn: none, a 15m CHoCH down -> wait; no short.
 Close: long; the pullback stopped at 21502.25 (no touch); 15m turn: rejected the RTH VWAP 21502.50
   up (long-wick, still the last 15m); buyers stepped in there -> enter: the lines hold.
@@ -6518,7 +6518,7 @@ engulfing the impulse: unmeasured.
 Take: long (4h, 1h up); 15m pullback to the broken prior RTH high 21500.00, inside candles, V
   falling, swing 21462.50 holds; sellers absorbed there (the signal); 15m turn: CISD up, strong;
   the 3m close back above it, 21501.50 -> enter, a limit there.
-Watch: long; 15m pullback to 21500.00; 15m turn: CISD up, weak; no signal printed -> pass.
+Pass: long; 15m pullback to 21500.00; 15m turn: CISD up, weak; no signal printed -> pass.
 Wait: long; 15m pullback to 21500.00; 15m turn: none, a 15m CHoCH down -> wait; no short.
 Close: long; the pullback stopped at 21502.25 (no touch); 15m turn: rejected the RTH VWAP 21502.50
   up (long-wick, still the last 15m); buyers stepped in there -> enter: the lines hold.
@@ -8079,7 +8079,7 @@ engulfing the impulse: unmeasured.
 Take: long (4h, 1h up); 15m pullback to the broken prior RTH high 21500.00, inside candles, V
   falling, swing 21462.50 holds; sellers absorbed there (the signal); 15m turn: CISD up, strong;
   the 3m close back above it, 21501.50 -> enter, a limit there.
-Watch: long; 15m pullback to 21500.00; 15m turn: CISD up, weak; no signal printed -> pass.
+Pass: long; 15m pullback to 21500.00; 15m turn: CISD up, weak; no signal printed -> pass.
 Wait: long; 15m pullback to 21500.00; 15m turn: none, a 15m CHoCH down -> wait; no short.
 Close: long; the pullback stopped at 21502.25 (no touch); 15m turn: rejected the RTH VWAP 21502.50
   up (long-wick, still the last 15m); buyers stepped in there -> enter: the lines hold.
@@ -9643,7 +9643,7 @@ engulfing the impulse: unmeasured.
 Take: long (4h, 1h up); 15m pullback to the broken prior RTH high 21500.00, inside candles, V
   falling, swing 21462.50 holds; sellers absorbed there (the signal); 15m turn: CISD up, strong;
   the 3m close back above it, 21501.50 -> enter, a limit there.
-Watch: long; 15m pullback to 21500.00; 15m turn: CISD up, weak; no signal printed -> pass.
+Pass: long; 15m pullback to 21500.00; 15m turn: CISD up, weak; no signal printed -> pass.
 Wait: long; 15m pullback to 21500.00; 15m turn: none, a 15m CHoCH down -> wait; no short.
 Close: long; the pullback stopped at 21502.25 (no touch); 15m turn: rejected the RTH VWAP 21502.50
   up (long-wick, still the last 15m); buyers stepped in there -> enter: the lines hold.
@@ -11125,7 +11125,7 @@ engulfing the impulse: unmeasured.
 Take: long (4h, 1h up); 15m pullback to the broken prior RTH high 21500.00, inside candles, V
   falling, swing 21462.50 holds; sellers absorbed there (the signal); 15m turn: CISD up, strong;
   the 3m close back above it, 21501.50 -> enter, a limit there.
-Watch: long; 15m pullback to 21500.00; 15m turn: CISD up, weak; no signal printed -> pass.
+Pass: long; 15m pullback to 21500.00; 15m turn: CISD up, weak; no signal printed -> pass.
 Wait: long; 15m pullback to 21500.00; 15m turn: none, a 15m CHoCH down -> wait; no short.
 Close: long; the pullback stopped at 21502.25 (no touch); 15m turn: rejected the RTH VWAP 21502.50
   up (long-wick, still the last 15m); buyers stepped in there -> enter: the lines hold.
@@ -12598,7 +12598,7 @@ engulfing the impulse: unmeasured.
 Take: long (4h, 1h up); 15m pullback to the broken prior RTH high 21500.00, inside candles, V
   falling, swing 21462.50 holds; sellers absorbed there (the signal); 15m turn: CISD up, strong;
   the 3m close back above it, 21501.50 -> enter, a limit there.
-Watch: long; 15m pullback to 21500.00; 15m turn: CISD up, weak; no signal printed -> pass.
+Pass: long; 15m pullback to 21500.00; 15m turn: CISD up, weak; no signal printed -> pass.
 Wait: long; 15m pullback to 21500.00; 15m turn: none, a 15m CHoCH down -> wait; no short.
 Close: long; the pullback stopped at 21502.25 (no touch); 15m turn: rejected the RTH VWAP 21502.50
   up (long-wick, still the last 15m); buyers stepped in there -> enter: the lines hold.
@@ -14086,7 +14086,7 @@ engulfing the impulse: unmeasured.
 Take: long (4h, 1h up); 15m pullback to the broken prior RTH high 21500.00, inside candles, V
   falling, swing 21462.50 holds; sellers absorbed there (the signal); 15m turn: CISD up, strong;
   the 3m close back above it, 21501.50 -> enter, a limit there.
-Watch: long; 15m pullback to 21500.00; 15m turn: CISD up, weak; no signal printed -> pass.
+Pass: long; 15m pullback to 21500.00; 15m turn: CISD up, weak; no signal printed -> pass.
 Wait: long; 15m pullback to 21500.00; 15m turn: none, a 15m CHoCH down -> wait; no short.
 Close: long; the pullback stopped at 21502.25 (no touch); 15m turn: rejected the RTH VWAP 21502.50
   up (long-wick, still the last 15m); buyers stepped in there -> enter: the lines hold.
@@ -15646,7 +15646,7 @@ engulfing the impulse: unmeasured.
 Take: long (4h, 1h up); 15m pullback to the broken prior RTH high 21500.00, inside candles, V
   falling, swing 21462.50 holds; sellers absorbed there (the signal); 15m turn: CISD up, strong;
   the 3m close back above it, 21501.50 -> enter, a limit there.
-Watch: long; 15m pullback to 21500.00; 15m turn: CISD up, weak; no signal printed -> pass.
+Pass: long; 15m pullback to 21500.00; 15m turn: CISD up, weak; no signal printed -> pass.
 Wait: long; 15m pullback to 21500.00; 15m turn: none, a 15m CHoCH down -> wait; no short.
 Close: long; the pullback stopped at 21502.25 (no touch); 15m turn: rejected the RTH VWAP 21502.50
   up (long-wick, still the last 15m); buyers stepped in there -> enter: the lines hold.

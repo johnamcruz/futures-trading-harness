@@ -138,7 +138,7 @@ signal, nothing to confirm):
    leaving the level (armed: the confirm-stop off the reaction's extreme,
    `order-plan`; else the first base-bar close back across it, or beyond
    it for initiative), never a wait for a BOS, CHoCH or CISD. No 15m read
-   true then (compose needs one): arm, or pass; never an untrue read. Past
+   true then (compose needs one): pass; never an untrue read. Past
    K ticks (`trade-lifecycle`'s `[chase]`): missed, pass (L12).
 
 **The swings line**: compare a running value only between swings of this
