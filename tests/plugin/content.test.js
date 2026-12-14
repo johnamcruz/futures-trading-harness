@@ -315,8 +315,8 @@ test('the roles start from the bar briefing, reuse it, and say which versions th
   assert.match(read('agents/risk-manager.md'), /Judge every setup, a policy's ceiling too, by the priority order \(the\s+strategy-library skill, "The priority order"\)/);
   assert.match(read('skills/prop-challenge-pacing/SKILL.md'), /\*\*A ceiling is never an order\*\*/);
   // Interactive management (no runner) closes through the trade-executor too (it holds the order tools in every harness config).
-  assert.match(read('skills/manage-position/SKILL.md'), /the stop to a tick below the close \(long\) or above it \(short\), as the\s+runner moves it; the trail never closes at market; after `maxBars` bars, the\s+same \(time stop\)\. Each stop move and\s+close goes through the\s+trade-executor role\./);
-  assert.match(read('skills/mtf-entry/SKILL.md'), /closes back: the runner moves the stop a tick below the close \(long; above, short\), never a market close\./);
+  assert.match(read('skills/manage-position/SKILL.md'), /the stop a tick below the bid and the close \(long\) or above the ask\s+and the close \(short\), as the runner moves it; the trail never closes at market; after `maxBars` bars, the\s+same \(time stop\)\. Each stop move and\s+close goes through the\s+trade-executor role\./);
+  assert.match(read('skills/mtf-entry/SKILL.md'), /closes back: the runner moves the stop a tick below the bid and the close \(long; above the ask and the close, short\), never a market close\./);
   // Step 6 has no exception: a conflict is no trade, a reversal too.
   assert.match(read('agents/risk-manager.md'), /`confluence\.against`\):\s+its step 6\./);
   assert.match(read('skills/setup-judgment/SKILL.md'), /firing both sides \(`confluence\.against`\):\s+stand aside \(priority step 6: no exception\)\./);

@@ -154,7 +154,9 @@ each trade from its recorded path, prop/attempts.js exitAs):
   runner places it live; with a close at or through it (a stop above a long's
   market can't rest), the stop goes to the nearest level that can, one tick
   beyond the close. Any other new stop a bar already traded through goes
-  there too (never left at the level the bar went through). "Green never red" holds bar
+  there too (never left at the level the bar went through). Live, that tick
+  is also beyond the fresh bid (a long) or ask (a short) when the market has
+  moved past the close, so the stop rests; the simulators use the close. "Green never red" holds bar
   by bar: a gap through the resting stop, or a refused or late modify (the
   next bar through the resting stop fills it), can still exit under it. Worked on an MNQ long (entry 21500.00, 1R 10
   points = 40 ticks, $20.00 a micro; tick 0.25, $0.50 a tick; the target at
