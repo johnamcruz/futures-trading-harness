@@ -1394,13 +1394,19 @@ counted):
     (`fillToTriggerTicks`, in the trade's direction), printed for
     stop-entries and limits apart. The target is the stop-entries' median,
     at most `slippageTicks` (2).
-  - **Fill-to-extreme.** The median (`fillToExtremeTicks`), printed against
-    `armed.confirmTicks` (config/runner.json) plus `extremeMarginTicks` (2).
+  - **Fill-to-extreme.** The stop-entries' median (`fillToExtremeTicks`),
+    printed against `armed.confirmTicks` (config/runner.json) plus
+    `extremeMarginTicks` (2). The limits' median is printed apart.
   - **Extension.** How far the push extended past its extreme at the
     placement, by the fill (`extensionTicks`). Reported, with no target.
 
-  A store written before these were recorded shows `-`. The lines print
-  even when the run filled no entry.
+  The extreme is read by the fill, with entry accuracy's rule: a bar that
+  closed by the fill's time counts whole, and the bar holding the fill counts
+  only from its open to the fill price. A bar after the fill is never read. A
+  fill with no time has no extreme, so those measures are `-` for it. A
+  store written before these were recorded also shows `-`. The lines print
+  even when the run filled no entry, and never for a run with armed entries
+  off. Unreadable plans are reported only beside the run's own plans.
 
 The bars. Once every step of a replay has run, the driver fetches one-minute
 bars from the broker through the adapter (`scripts/lib/replay/accuracy-bars.js`):

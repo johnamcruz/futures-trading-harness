@@ -211,7 +211,8 @@ stop-entry trailed by modify_order, a flag on in replay only), this subsection h
   (`config/replay.json` `entryAccuracy.armed`, pinned exactly) are these:
   - the stop-entries' median slippage past their own trigger
     (`fillToTriggerTicks`), at most 2 ticks, with the limits' printed apart;
-  - the median fill-to-extreme (`fillToExtremeTicks`), against
+  - the stop-entries' median fill-to-extreme by the fill
+    (`fillToExtremeTicks`; a bar after the fill is never read), against
     confirmTicks plus 2;
   - the push's extension past its extreme at the placement
     (`extensionTicks`), reported with no target.
