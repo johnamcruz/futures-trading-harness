@@ -1311,12 +1311,21 @@ carries `accuracy`; `totals.accuracy` sums them for the run.
 
 - **Distance from the level.** The fill's distance from the level its
   plan cited, from structured fields only, of the reads whose check is
-  true (a failed read is skipped, never cited): the compose record's location
-  `at` read's accepted price (its check's `matched`, the one price inside
-  the bar or near and met; never `value`, the first price listed, which
-  the gate reads), else a setup level read whose level name ends in its
-  price. An `at` read with no single accepted price cites none. A number in free text ("200 EMA", a why) is never one, and
-  a name with two prices cites none. A plan that cites no priced level has
+  true (a failed read is skipped, never cited). The sources, in order:
+  1. the compose record's location `at` read: its accepted price (its
+     check's `matched`, the one price inside the bar or near and met;
+     never `value`, the first price listed, which the gate reads), else
+     the one price its level name ends in;
+  2. a setup level read (a relation, absorption, box, sweep or `at`)
+     whose level name ends in its price ("15m swing low 21480");
+  3. a location level read of those kinds, the same way;
+  4. in either step, a candle relation on a gap's edge ("15m fvg low")
+     cites the one price after the edge's name at the end of its check's
+     fact.
+
+  An `at` read with no single accepted price cites none and ends the
+  search. A number in free text ("200 EMA", a why) is never one, and a
+  name with two prices cites none. A plan that cites no priced level has
   none.
 - **Distance from the extreme.** The fill's distance from the reaction's
   extreme. Distances are in ticks and in R; positive means past the
@@ -1355,7 +1364,7 @@ carries `accuracy`; `totals.accuracy` sums them for the run.
 The flags' thresholds and the touch tolerance (`touchTicks`) are pinned
 exactly in `config/replay.json` `entryAccuracy`. The replay report prints an "Entry accuracy" block with
 the medians, the share within `withinTicks` of the level, the share with
-2R left, LATE by reason, CROWDED by the level in the way, and the entries
+2R left, LATE (past the level), CROWDED by the level in the way, and the entries
 per resolution of the diagnostics' bars. Like the ride, this is analysis after the run: no
 screen, keep rule or prompt reads it.
 
@@ -1366,9 +1375,10 @@ start to its end. The fetch runs outside any charged clock and is the same
 code a live session's report would use; only the client differs (no live
 report builds a trend capture today). The bars go to `accuracy-bars.json` in
 the run's folder, never to the bars archive, which holds what the model was
-served. A fetch that fails for a window (or returns no bars) never replaces
-that window's bars from an earlier fetch: they are kept, and the window
-records the failure. The one-minute bars refine an entry's diagnostics only:
+served. A fetch that fails for a window, returns no bars, or returns a
+shorter span than an earlier fetch got (starting later or ending sooner)
+never replaces that window's earlier bars: they are kept, and the window
+records why. The one-minute bars refine an entry's diagnostics only:
 the reaction's extreme and its distance, the room to the stop, and
 `secondsFromEpisodeFine` (from the first minute holding the level within
 the base episode). They serve an entry only when they hold every minute it
@@ -2241,6 +2251,19 @@ preflight's `data-gaps` check warns listing them. A day with bars but no order
 flow (`bars: true, flow: false`) is traded normally, its flow facts absent as on
 any minute without flow; the check notes it. A server without the field skips
 nothing.
+
+At the same fresh start the driver checks that the server serves flow on its
+bars (`scripts/lib/replay/flow-served.js`): for every run symbol whose root the
+server stores (a root its `dataGaps` names; a root it keeps no store for, a CSV
+series, is not judged), it reads the window's first trading day with bars and
+flow (a day answering no bars moves to the next, each day at most once). When
+the bars carry a `flow` field and every one is null or incomplete, the run is
+refused before its first step: "the broker serves no flow on its bars: check
+the server build matches its data" (an old server build against a rebuilt
+store serves exactly that). Bars without a `flow` field (flow off) are not
+judged; a symbol with no bars in the window is logged ("flow not checked: no
+bars in the window"); a read that fails or times out refuses with its reason.
+A resume never checks again.
 
 Each attempt's entries are sized as live: the policy's verdict from the
 account's rulebook, never under its floor (`sizing.min_contracts`, in
