@@ -213,9 +213,9 @@ function bracketExit({ bars, i, partial = false, tfMs, side, fill, risk, targetD
       const step = after ? afterTargetStep(t, b, plan, tick, swingAt ? swingAt(j, s) : null) : trailStep(t, b, plan, tick);
       peakR = step.peakR;
       armed = Boolean(step.armed);
-      // The new level rests only beyond the close; else the resting stop stays and the next bar retries (the runner's
+      // The new level, or with the bar through it the nearest level that can rest, a tick beyond the close (the runner's
       // rule: trailing only modifies the resting stop, never a close at market).
-      stopPx = restAfter(stopPx, step.stop, b.c, s, tick);
+      stopPx = restAfter(stopPx, step.stop, b.c, s, tick, Boolean(step.close));
     }
     if (b.ms + tfMs >= eodMs) return out(b.c, b, 'eod');
     last = b;

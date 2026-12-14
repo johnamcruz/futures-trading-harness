@@ -133,7 +133,7 @@ test('guard: a forced exit (a prop floor) comes before the stop, given the worst
   assert.strictEqual(h.position.barsHeld, 1);
 });
 
-test('trail: the stop moves toward the market only; a bar already through the new stop closes nothing: the stop rests when the close is beyond it, else the resting stop stays and the move waits for the next bar', () => {
+test('trail: the stop moves toward the market only; a bar already through the new stop closes nothing: the stop rests when the close is beyond it, or when the bar went through it, a tick beyond the close', () => {
   const plan = { trailActivateR: 1, trailGivebackR: 0.5, maxBars: null };
   // Entry 100.25, 1R = 2. High 103.25 = 1.5R: the stop goes to 1R above entry, 102.25.
   const b = open({ plan });
@@ -145,26 +145,33 @@ test('trail: the stop moves toward the market only; a bar already through the ne
   // The resting trailed stop fills as 'trail'.
   const x = b.onBar(bar(102.5, 102.75, 101.5, 101.75));
   assert.deepStrictEqual([x.reason, x.price], ['trail', 102]);
-  // The bar's low went through the tightened stop but it closed beyond it (102.5 over 102.25): the stop rests there, no exit.
+  // The bar's low went through the tightened stop (102.25) but it closed beyond it: the trail says out, so the stop goes a
+  // tick under the close (102.25 at a 102.5 close; 102.75 at a 103 close), never left at the level it went through, no exit.
   const c = open({ plan });
   assert.strictEqual(c.manage(bar(101, 103.25, 101.5, 102.5)), null);
   assert.strictEqual(c.position.stop, 102.25);
-  // Closing at or through it (102 under 102.25): a stop there can't rest, so the resting stop stays (98.25), never a
-  // close at market; the peak is kept and the next bar retries: it closes beyond 102.25, so the stop lands there.
+  const c2 = open({ plan });
+  assert.strictEqual(c2.manage(bar(101, 103.25, 101.5, 103)), null);
+  assert.strictEqual(c2.position.stop, 102.75);
+  // Closing at or through it (102 under 102.25): a stop there can't rest, so it goes to the nearest level that can, a
+  // tick under the close (101.75), never left at 98.25 and never a close at market; the peak is kept. A next bar holding
+  // over 101.75 and closing beyond 102.25 lands the trail's level.
   const d = open({ plan });
   assert.strictEqual(d.manage(bar(101, 103.25, 101.5, 102)), null);
-  assert.deepStrictEqual([d.position.stop, d.position.peakR], [98.25, 1.5]);
-  assert.strictEqual(d.onBar(bar(102, 102.5, 101.75, 102.5)), null, 'the resting 98.25 is not reached');
-  assert.strictEqual(d.manage(bar(102, 102.5, 101.75, 102.5)), null);
-  assert.strictEqual(d.position.stop, 102.25, 'the retried move lands');
-  // Still through it on the next bar too: it waits again; a bar through the resting stop fills it as 'stop'.
+  assert.deepStrictEqual([d.position.stop, d.position.peakR], [101.75, 1.5]);
+  assert.strictEqual(d.onBar(bar(102, 102.5, 102, 102.5)), null, 'the nearest stop 101.75 is not reached');
+  assert.strictEqual(d.manage(bar(102, 102.5, 102, 102.5)), null);
+  assert.strictEqual(d.position.stop, 102.25, 'the trail\'s level lands');
+  // The next bar through the nearest stop: it fills there less the slippage, from that bar on (never at the trail's
+  // unrestable 102.25, never at the old 98.25); a gap through it fills at the open less the slippage.
   const w2 = open({ plan });
   w2.manage(bar(101, 103.25, 101.5, 102));
-  w2.onBar(bar(102, 102.25, 101, 101.25));
-  assert.strictEqual(w2.manage(bar(102, 102.25, 101, 101.25)), null);
-  assert.strictEqual(w2.position.stop, 98.25);
-  const out = w2.onBar(bar(101, 101.25, 98, 98.5));
-  assert.deepStrictEqual([out.reason, out.price], ['stop', 98]);
+  const out = w2.onBar(bar(102, 102.25, 101, 101.25));
+  assert.deepStrictEqual([out.reason, out.price], ['trail', 101.5]);
+  const g = open({ plan });
+  g.manage(bar(101, 103.25, 101.5, 102));
+  const gap = g.onBar(bar(100.5, 101, 100, 100.25));
+  assert.deepStrictEqual([gap.reason, gap.price], ['trail', 100.25]);
   // Short: the stop moves down.
   const s = open({ sign: -1, plan });
   assert.strictEqual(s.manage(bar(97.5, 97.5, 96.75, 97)), null);

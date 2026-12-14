@@ -201,7 +201,8 @@ function runAttempt(days, ctx) {
  * reads the rulebook's) from its recorded price path (trade-stream.js pricePath), as the engine's broker exits it:
  * each bar the resting stop first (filled at the stop, or a worse open, less `slipTicks`), then the target (at it,
  * or a better open), then the trail at the bar's close (trail.js trailStep, the live and backtest rule: the new level
- * rests only beyond the close, else the resting stop stays and the next bar retries, trail.js restAfter); still open
+ * rests where the bar didn't trade through it and closed beyond it, else the nearest level that can, a tick beyond the
+ * close, trail.js restAfter); still open
  * at the path's end, out at its last close. Mode `target`: the trade's own target (trade.ownExit) and its own trail,
  * or the policy's trail on top when it has one; mode `target_then_trail`: the original stop until the trade's own
  * target, then no exit there but the lock and the swing or R trail at each close (trading/exit-trail.js
@@ -242,8 +243,8 @@ function exitAs(t, exit, slipTicks = 1) {
     if (target !== null && fav >= target) { move = Math.max(o, target); break; }
     const step = trailStep({ sign: 1, entry: 0, risk: t.stopTicks, stop, peakR }, { h: fav, l: adv, c: close }, plan, 1);
     peakR = step.peakR;
-    // The new level rests only beyond the close; else the resting stop stays and the next bar retries (never at market).
-    stop = restAfter(stop, step.stop, close, 1, 1);
+    // The new level, or with the bar through it the nearest level that can rest, a tick beyond the close (never at market).
+    stop = restAfter(stop, step.stop, close, 1, 1, Boolean(step.close));
   }
   if (move === null) move = t.path[t.path.length - 1][3];
   return { ...t, moveTicks: round6(move), troughTicks: troughs, exitedAs: exit.mode, ...exitTimeAt(t, k) };
@@ -288,7 +289,7 @@ function afterTargetExit(t, exit, slipTicks) {
     deeper(adv);
     const swing = swings[k] === undefined ? null : swings[k];
     const step = afterTargetStep(trade, { h: fav, l: adv, c: close }, plan, 1, swing);
-    Object.assign(trade, { stop: restAfter(trade.stop, step.stop, close, 1, 1), peakR: step.peakR, armed: step.armed });
+    Object.assign(trade, { stop: restAfter(trade.stop, step.stop, close, 1, 1, Boolean(step.close)), peakR: step.peakR, armed: step.armed });
   }
   if (move === null) move = t.path[t.path.length - 1][3];
   return { ...t, moveTicks: round6(move), troughTicks: troughs, exitedAs: exit.mode, ...exitTimeAt(t, k) };

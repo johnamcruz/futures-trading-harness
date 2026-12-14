@@ -352,8 +352,9 @@ for (const [label, bars] of [['plain bars', BARS], ['gapped bars', GAPPY]]) test
 });
 
 for (const [label, bars] of [['plain bars', BARS], ['gapped bars: blows and daily limits', GAPPY]]) test(`trade stream: layer 2 on the stream reproduces the engine's own attempts, start by start (${label})`, () => {
-  // The plain bars without the consistency rule, so some attempts pass (statuses beyond timeout): since the trail only
-  // modifies the resting stop, no plain start passes under a 50% rule; the gapped bars keep it.
+  // The plain bars without the consistency rule, so some attempts pass (statuses beyond timeout): with the trail only
+  // modifying the resting stop (a tick past the close where the bar went through the new level, filled on a later bar,
+  // never the bar's close at market), no plain start passes under a 50% rule; the gapped bars keep it.
   const acct = account({ profit_target: 250, max_loss: 500, daily_loss_limit: 300, daily_loss_soft: 250, consistency_pct: bars === BARS ? 0 : 50, sessions: 6, max_contracts: { MNQ: 20 } });
   const prop = { strategy: strategy(), components: ['trendy'], contracts: 'micro' };
   const sizing = testSizing({ cushion_frac: 0.9 });
@@ -377,33 +378,16 @@ for (const [label, bars] of [['plain bars', BARS], ['gapped bars: blows and dail
   let n = 0;
   const statuses = new Set();
   const reasons = new Set();
-  // The one gap allowed, from the stream applying the gate's count rules on its own trades (trade-stream.js): an entry
-  // the stream's gate refused after losses this attempt never took is missing from the stream (seen once, 1 of 26 plain
-  // starts). A start that differs must differ only so: the same status and sessions, every engine trade missing from the
-  // stream one an ungated stream has, and the profit gap exactly those trades' net; such starts stay rare.
-  const inStream = new Set(s.trades.map(t => t.entryTime));
-  let ungated = null;
-  let gapStarts = 0;
   for (let i = 0; i < s.days.length - acct.sessions; i += 1) {
     const direct = runAttempt(starts[i]);
     const replayed = at.runAttempt(s.days.slice(i), ctx);
     const cents = x => Math.round(x * 100) / 100;
-    const got = [replayed.status, replayed.sessions, cents(replayed.profit)];
-    const want = [direct.status, direct.sessions, cents(direct.profit)];
-    if (JSON.stringify(got) !== JSON.stringify(want)) {
-      ungated = ungated || new Set(tradeStream({ markets: [market(bars)], strategies: [strategy()], prop, engine: { ...engine, gate: false }, from: starts[0], to: null, facts: false }).trades.map(t => t.entryTime));
-      const missing = direct.trades.filter(t => !inStream.has(t.entryTime));
-      const gap = cents(missing.reduce((a, t) => a + t.net, 0));
-      assert.ok(got[0] === want[0] && got[1] === want[1] && missing.length && missing.every(t => ungated.has(t.entryTime)) && cents(got[2] + gap) === want[2],
-        `start ${s.days[i].day}: ${JSON.stringify(got)} vs ${JSON.stringify(want)} (missing ${gap}), not the stream gate's gap`);
-      gapStarts += 1;
-    }
+    assert.deepStrictEqual([replayed.status, replayed.sessions, cents(replayed.profit)], [direct.status, direct.sessions, cents(direct.profit)], `start ${s.days[i].day}`);
     statuses.add(direct.status);
     for (const t of direct.trades) reasons.add(t.reason);
     n += 1;
   }
   assert.ok(n > 15 && statuses.size >= 2, `${n} starts, ${[...statuses]}`);
-  assert.ok(gapStarts * 10 <= n, `${gapStarts} of ${n} starts differ by the stream gate's gap`);
   if (bars === GAPPY) assert.ok(reasons.has('blow') && reasons.has('daily_limit') && statuses.has('blown'), `forced exits replayed: ${[...reasons]}`);
 });
 

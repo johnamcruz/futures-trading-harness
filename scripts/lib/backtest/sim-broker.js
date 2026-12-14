@@ -22,10 +22,11 @@
  *     reached it, and every bar after, exit-trail.js moves the stop (the lock,
  *     then the swing or R trail) toward the market only;
  *   - at the bar's close the trail (trail.js) moves the stop toward the
- *     market only, as the live runner modifies it: the new level rests only
- *     when the close is beyond it (trail.js restAfter); a bar that closed at
- *     or through it leaves the resting stop where it was and the move is
- *     retried on the next bar (never a close at market). Then the time stop
+ *     market only, as the live runner modifies it (trail.js restAfter): a bar
+ *     whose extreme already went through the new level, or that closed at or
+ *     through it, moves the stop to the nearest level that can rest, one tick
+ *     beyond the close, live from the next bar and filled by the stop rule
+ *     with slippage (never a close at market). Then the time stop
  *     (`plan.maxBars`, bars held) tightens the resting stop to one tick
  *     beyond the close (trail.js exitStop), again each later bar, and the bar
  *     through it fills it (reason `max_bars`); anything else (end of day, the
@@ -154,7 +155,7 @@ function createSimBroker({ tickSize, slippageTicks = 1 }) {
       const q = b.position;
       if (!q || q.pending) return null;
       const step = q.plan.afterTarget ? afterTargetStep(q, bar, q.plan, tickSize, swing) : trailStep(q, bar, q.plan, tickSize);
-      Object.assign(q, { stop: restAfter(q.stop, tick(step.stop), bar.c, q.sign, tickSize), peakR: step.peakR }, q.plan.afterTarget ? { armed: step.armed } : {});
+      Object.assign(q, { stop: restAfter(q.stop, tick(step.stop), bar.c, q.sign, tickSize, Boolean(step.close)), peakR: step.peakR }, q.plan.afterTarget ? { armed: step.armed } : {});
       if (q.plan.maxBars && q.barsHeld >= q.plan.maxBars) {
         q.stop = restAfter(q.stop, exitStop(bar.c, q.sign, tickSize), bar.c, q.sign, tickSize);
         q.timeStopped = true;

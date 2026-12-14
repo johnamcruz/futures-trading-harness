@@ -198,9 +198,10 @@ test('a composed trade outside an attempt is managed by its policy\'s rulebook e
   assert.deepStrictEqual(r.managed[0].plan, want.plan);
   assert.ok(r.managed[0].plan.afterTarget, 'past its target the trade is trailed, not closed at the bracket');
   // Past the target (+1R) the trail runs: 1R behind the best price (+3R, no 15m swing in these bars), 21520. These bars'
-  // lows (21499) went through it, but they close at 21529, above it: the stop is modified there, never a market close.
+  // lows (21499) went through it, so the trail says out: the stop goes to the nearest level that can rest, a tick under
+  // the close 21529 (21528.75), never left far away and never a market close.
   const moved = r.events.find(e => e.kind === 'stop_moved');
-  assert.ok(moved && moved.target === 21520 && moved.peakR >= 2, JSON.stringify(r.events.filter(e => /position|stop_/.test(e.kind))));
-  assert.strictEqual(r.modified[0], 21520);
+  assert.ok(moved && moved.target === 21528.75 && moved.peakR >= 2, JSON.stringify(r.events.filter(e => /position|stop_/.test(e.kind))));
+  assert.strictEqual(r.modified[0], 21528.75);
   assert.ok(!r.events.some(e => e.kind === 'position_closed'), 'no runner close-out');
 });

@@ -10,9 +10,9 @@
  * structure; the latest swing, even one confirmed before the entry, so the R trail is the fallback only when the bars
  * hold none or that swing's stop is not on the protective side of the bar's close). The stop only ratchets toward the
  * market, snapped to the tick on the safe side; a bar whose adverse extreme already went through the new stop says so
- * (`close`: the stop wasn't resting there yet), and every caller with a stop resting moves it only where it can rest
- * (trail.js restAfter: beyond the close), else keeps it and retries on the next bar; never a close at market (only the
- * runner with no working stop at all closes there). Every input is a closed bar: nothing reads ahead.
+ * (`close`: the stop wasn't resting there yet), and every caller with a stop resting then moves it to the nearest level
+ * that can rest, a tick beyond the close (trail.js restAfter); never a close at market (only the runner with no working
+ * stop at all closes there). Every input is a closed bar: nothing reads ahead.
  *
  *   SWING_TFS                                   the swing timeframes a structure trail may name, in minutes
  *   swingSeries(bars, minutes, k)               per base bar: the latest swing low and high confirmed by its close
@@ -77,7 +77,7 @@ function swingSeries(bars, minutes, k = 2) {
  * lock level reports no close when its close is beyond the new stop (the stop rests from that close, as the runner
  * places it live); a close at or through it reports `close` (reason 'lock': a stop on the wrong side of the market
  * can't rest). Every other newly set stop already traded through by its bar reports `close` (reason 'trail'). Callers
- * with a stop resting never close on it: they keep the resting stop and retry the move next bar (trail.js restAfter).
+ * with a stop resting never close on it: they move it to the nearest level that can rest (trail.js restAfter).
  * Returns { stop, peakR, armed, locked, close: null | { price, reason: 'trail' | 'lock' }, fellBack (structure with no
  * usable swing: the R trail) }, and wrongSide: true when it fell back because the swing given was on the wrong side of
  * the close (not for want of one).

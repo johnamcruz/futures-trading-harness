@@ -16,9 +16,9 @@
  *     stop, the step says so (`close`, the bar's close): the new stop wasn't
  *     resting yet when price went through it. Only with no working stop is
  *     that a close at market (the live runner); with a stop resting, every
- *     caller rests the new level only where it can (restAfter: beyond the
- *     close) and otherwise keeps the resting stop and retries on the next bar
- *     (the owner's rule: trailing only modifies the existing stop).
+ *     caller moves it to the nearest level that can rest, one tick beyond the
+ *     close (restAfter; the owner's rule: trailing only modifies the existing
+ *     stop, never a market order).
  */
 
 /** Round a stop to the tick on the safe side: below for a long, above for a short. */
@@ -68,12 +68,17 @@ function canRest(stop, price, sign, tickSize) {
 
 /**
  * The stop resting after a bar's step, the same rule live and in every simulator: the `wanted` level (the step's stop)
- * when it tightens the `resting` one and can rest with the market at `price` (the bar's close: canRest); otherwise the
- * resting stop stays and the move waits for the next bar, which steps again from the kept peak. Never a market order.
+ * when it tightens the `resting` one and can rest with the market at `price` (the bar's close: canRest). When the bar
+ * already traded through the wanted level (`through`: the step's `close`, the trail saying to be out) or the market is at
+ * or through it, the nearest level that can rest instead: one tick beyond `price` on the protective side (exitStop), when
+ * that tightens the resting stop; otherwise the resting stop stays. Never looser, never at or through the market: never a
+ * market order in effect, and never the stop left at a level the bar already went through.
  */
-function restAfter(resting, wanted, price, sign, tickSize) {
+function restAfter(resting, wanted, price, sign, tickSize, through = false) {
   if (typeof wanted !== 'number' || !Number.isFinite(wanted) || !(sign * (wanted - resting) > 0)) return resting;
-  return canRest(wanted, price, sign, tickSize) ? wanted : resting;
+  if (!through && canRest(wanted, price, sign, tickSize)) return wanted;
+  const near = exitStop(price, sign, tickSize);
+  return near !== null && sign * (near - resting) > 0 ? near : resting;
 }
 
 /**

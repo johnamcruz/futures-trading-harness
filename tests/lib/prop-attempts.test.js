@@ -196,15 +196,17 @@ test('exitAs: the trade re-exited under a policy exit mode from its path, as the
   // Mode target: out at its own target (60 ticks) on the third bar; the trough is the first bar's -5.
   assert.deepStrictEqual(at.exitAs(pathed(up), target, 1), { ...pathed(up), moveTicks: 60, troughTicks: [-5], exitedAs: 'target' });
   // Mode trail: no target; the second bar reaches 2.5R, the stop moves to 2R (40 ticks): that bar's low (20) went through
-  // it, but it closed beyond it (45), so the stop rests there (never a close at market); the third bar's low (30) fills it
-  // at 40 less a tick.
+  // it, so the trail says out: the stop goes to the nearest level that can rest, a tick under its close (44), never a
+  // close at market and never left at 40; the third bar's low (30) fills it at 44 less a tick.
   const t = at.exitAs(pathed(up), trail, 1);
-  assert.deepStrictEqual([t.moveTicks, t.troughTicks], [39, [-5]]);
-  // Closing through the new level (38 under 40): it can't rest, the original stop stays and the next bar retries; the
-  // next bar closes beyond it (42): it lands, and the last bar fills it at 40 less a tick.
-  assert.strictEqual(at.exitAs(pathed([[0, -5, 30, 25], [25, 20, 50, 38], [38, 30, 45, 42], [42, 30, 44, 35]]), trail, 1).moveTicks, 39);
-  // Never back beyond it: the original stop (-20) fills, less a tick; never the old market close at 38.
-  assert.strictEqual(at.exitAs(pathed([[0, -5, 30, 25], [25, 20, 50, 38], [38, -25, 40, -22]]), trail, 1).moveTicks, -21);
+  assert.deepStrictEqual([t.moveTicks, t.troughTicks], [43, [-5]]);
+  // Closing through the new level (38 under 40): it can't rest; the stop goes to the nearest level that can, a tick under
+  // the close (37), never left at the original stop; the next bar's low (30) fills it at 37 less a tick.
+  assert.strictEqual(at.exitAs(pathed([[0, -5, 30, 25], [25, 20, 50, 38], [38, 30, 45, 42], [42, 30, 44, 35]]), trail, 1).moveTicks, 36);
+  // A collapse after it: the nearest stop (37) fills less a tick, never the original stop (-20), never a close at market.
+  assert.strictEqual(at.exitAs(pathed([[0, -5, 30, 25], [25, 20, 50, 38], [38, -25, 40, -22]]), trail, 1).moveTicks, 36);
+  // The nearest stop held and the next bar clear of 40 (low 41, close 42): the level lands; the last bar fills it.
+  assert.strictEqual(at.exitAs(pathed([[0, -5, 30, 25], [25, 20, 50, 38], [38, 41, 45, 42], [42, 30, 44, 35]]), trail, 1).moveTicks, 39);
   // A resting trailed stop: a later bar through it fills at the stop less the slippage.
   const rest = [[0, -5, 30, 25], [41, 41, 50, 45], [44, 30, 45, 35]];
   assert.strictEqual(at.exitAs(pathed(rest), trail, 1).moveTicks, 39);
@@ -253,16 +255,17 @@ test('exitAs, target_then_trail: the stop holds to the trade\'s own target, then
   for (const bad of [ttt({ trail_by: 'atr' }), ttt({ lock_giveback_r: 0 }), ttt({ trail_by: 'structure', swing_tf: '4h' })]) { const x = pathed(run); assert.strictEqual(at.exitAs(x, bad, 1), x, JSON.stringify(bad)); }
 });
 
-test('exitAs, target_then_trail with the early lock: from +lock_at_r the stop is lock_to_ticks over the entry; the lock bar rests above its close; closing through it, the move waits', () => {
+test('exitAs, target_then_trail with the early lock: from +lock_at_r the stop is lock_to_ticks over the entry; the lock bar rests above its close; closing through it, a tick under the close', () => {
   const ttt = (over = {}) => ({ mode: 'target_then_trail', lock_giveback_r: 0.5, trail_by: 'r', trail_r: 1, lock_at_r: 1, lock_to_ticks: 2, ...over });
   // 1R = 20 ticks. Bar 0 reaches 21 (1.05R) after trading at -5, closes at 15: the stop rests at +2; bar 1's low (1) fills
   // it at 2 less a tick.
   const rest = [[0, -5, 21, 15], [15, 1, 16, 4]];
   assert.strictEqual(at.exitAs(pathed(rest), ttt(), 1).moveTicks, 1, 'no market close at the lock bar: the resting lock fills');
-  // The lock bar closing at 0 (through the +2 stop): no close at market; the plan's stop stays and the move waits; bar 1
-  // closes at -8, under it still: out at the path's last close. A bar closing beyond it (4) lands it; the next fills it.
-  assert.strictEqual(at.exitAs(pathed([[0, -5, 21, 0], [0, -10, 5, -8]]), ttt(), 1).moveTicks, -8);
-  assert.strictEqual(at.exitAs(pathed([[0, -5, 21, 0], [0, -1, 5, 4], [4, 1, 6, 3]]), ttt(), 1).moveTicks, 1);
+  // The lock bar closing at 0 (through the +2 stop): no close at market; the stop goes a tick under the close (-1), not
+  // left at the plan's stop (-20); bar 1 (low -10) fills it at -1 less a tick. A bar holding over -1 and closing beyond
+  // the lock (4) lands the lock; the next fills it.
+  assert.strictEqual(at.exitAs(pathed([[0, -5, 21, 0], [0, -10, 5, -8]]), ttt(), 1).moveTicks, -2);
+  assert.strictEqual(at.exitAs(pathed([[0, -5, 21, 0], [0, 0, 5, 4], [4, 1, 6, 3]]), ttt(), 1).moveTicks, 1);
   // Lock off (keys left out or off): the original stop holds, out at the path's last close.
   assert.strictEqual(at.exitAs(pathed(rest), ttt({ lock_at_r: undefined, lock_to_ticks: undefined }), 1).moveTicks, 4);
   assert.strictEqual(at.exitAs(pathed(rest), ttt({ lock_at_r: 'off', lock_to_ticks: 'off' }), 1).moveTicks, 4);
@@ -274,17 +277,18 @@ test('exitAs, target_then_trail with the early lock: from +lock_at_r the stop is
 
 test('exitAs, target_then_trail with the ratchet: on, the lock follows the best R less the giveback; off (or left out), as before; anything else kept as recorded', () => {
   const ttt = (over = {}) => ({ mode: 'target_then_trail', lock_giveback_r: 0.5, trail_by: 'r', trail_r: 1, ...over });
-  // 1R = 20 ticks, its target 60 (3R). Bar 2 reaches 70 (3.5R): on, the lock is 3R (60), through the bar's low (52) but
-  // closing beyond it (65): it rests; bar 3's 100 (5R) lifts it to 4.5R (90), closing at 95 beyond it; bar 4 fills it, 89.
+  // 1R = 20 ticks, its target 60 (3R). Bar 2 reaches 70 (3.5R): on, the lock is 3R (60), through the bar's low (52): a
+  // tick under its close, 64; bar 3's 100 (5R) lifts it to 4.5R (90), through its low (82): a tick under 95, 94; bar 4
+  // fills it, 93.
   const run = [[0, -5, 30, 25], [52, 52, 70, 65], [82, 82, 100, 95], [95, 70, 96, 72]];
-  assert.strictEqual(at.exitAs(pathed(run), ttt({ ratchet: 'on' }), 1).moveTicks, 89);
+  assert.strictEqual(at.exitAs(pathed(run), ttt({ ratchet: 'on' }), 1).moveTicks, 93);
   // Off, stated or left out: the lock at 2.5R (50), the R trail to 80, out at 79.
   for (const off of [ttt(), ttt({ ratchet: 'off' })]) assert.strictEqual(at.exitAs(pathed(run), off, 1).moveTicks, 79, JSON.stringify(off));
   // A loose 3R trail, so past the target only the lock moves the stop. Armed at 62 (3.1R): on, the lock at 2.6R (52);
-  // at 100 (5R) it is 4.5R (90), through that bar's low (82) but closing beyond it (95): it rests, and the last bar (85)
-  // fills it, 89. Off: the 2.5R lock (50) holds, out at the path's last close, 88.
+  // at 100 (5R) it is 4.5R (90), through that bar's low (82): a tick under its close (94), and the last bar (85) fills
+  // it, 93. Off: the 2.5R lock (50) holds, out at the path's last close, 88.
   const loose = [[0, -5, 30, 25], [62, 62, 62, 62], [82, 82, 100, 95], [95, 85, 96, 88]];
-  assert.strictEqual(at.exitAs(pathed(loose), ttt({ trail_r: 3, ratchet: 'on' }), 1).moveTicks, 89);
+  assert.strictEqual(at.exitAs(pathed(loose), ttt({ trail_r: 3, ratchet: 'on' }), 1).moveTicks, 93);
   assert.strictEqual(at.exitAs(pathed(loose), ttt({ trail_r: 3 }), 1).moveTicks, 88);
   for (const bad of [true, 'yes', 1]) { const x = pathed(run); assert.strictEqual(at.exitAs(x, ttt({ ratchet: bad }), 1), x, String(bad)); }
 });
