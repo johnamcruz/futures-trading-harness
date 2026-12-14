@@ -317,8 +317,9 @@ Result:
   levels: [{ price, levelPrice, <field>: number | string | null, ... }] }
 ```
 
-- `asOf` is the end of the window: `until`, or the server's now when `until` is
-  absent or later. A replay server's now is its clock: nothing after it is read.
+- `asOf` is the end of the window: `until`, but never later than 2 seconds
+  before the server's now (a print stamped before `asOf` has had that long to
+  arrive). A replay server's now is its clock: nothing after it is read.
 - `since` later than `asOf`, or a window longer than 240 minutes, is an error.
 - `levels` has one entry per asked price, in the order asked. `price` is the
   price as asked; `levelPrice` is it on the tick grid (the nearest tick).
@@ -372,12 +373,19 @@ minute's volume and of its absolute buy minus sell volume), `meanPrint` (their
 volume over their prints) and `restingPerLevel` (the median visible size of the
 10 best levels of each side at `asOf`; null when the server can't rebuild the
 whole book at an `asOf` before its newest book change). With fewer than 5 such minutes the session baselines are
-null, and so is every ratio on them. A ratio is rounded to 2 decimals; it is
-null when its baseline is null or 0.
+null, and so is every ratio on them. `meanPrint` and every ratio are rounded
+to 2 decimals (half up, toward positive infinity, as JavaScript's `Math.round`
+of the value times 100); a ratio is null when its baseline is null or 0, and
+`nearVolumeVsNormal` is null for a window of zero length. The 30 and 60 second
+windows are `(asOf - 30 s, asOf]` and `(asOf - 60 s, asOf]`. `approach` reads
+the last print received at or before `since`, and only one received inside
+the live stretch of the feed that covers the window (none across a gap).
 
 The book is the visible book: a level that comes into view as price nears it
-counts as added, and one dropped from view as removed. A depth reset or a
-disconnect in the window makes the result incomplete.
+counts as added, and one dropped from view as removed (a deep book's churn at
+its edge shows in the added and pulled values). A depth reset, a disconnect, a
+feed silent for over 10 seconds, or a data gap in the window makes the result
+incomplete.
 
 ### Positions, orders, fills (read)
 

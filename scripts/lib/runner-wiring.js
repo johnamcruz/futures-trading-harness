@@ -153,7 +153,10 @@ async function openRunnerBroker({ cfg, root, env = process.env, open = openAdapt
     // The server's words for the tape at a level (get_level_flow's levelFields, optional), read once: the briefing's Tape
     // line prints them, an armed plan's flow condition may name only these keys, and the gateway reads them from the home.
     client.levelDocs = await levelDocsFrom(client, config, log);
-    try { LT.writeLevelDocs(loadConfig(env).home, client.levelDocs); } catch (err) { log(`broker level words not kept for the gateway (${err.message}): an arm naming a flow condition is refused`, 'error'); }
+    // None: any earlier copy is removed (quietly), so the gateway never reads another server's words.
+    if (client.levelDocs) {
+      try { LT.writeLevelDocs(loadConfig(env).home, client.levelDocs); } catch (err) { log(`broker level words not kept for the gateway (${err.message}): an arm naming a flow condition is refused`, 'error'); }
+    } else LT.clearLevelDocs(loadConfig(env).home);
     const why = cfg.paper ? null : liveRunBlocked({ broker: b, config, env, accountId: cfg.account });
     if (why) throw new Error(why);
     // A live run on an account the user marks as a prop account starts only with its profile's attempt running: the

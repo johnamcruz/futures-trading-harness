@@ -18,7 +18,7 @@
  *   tapeLines(tape, { et })                 the briefing's lines: the values of the described keys (tape.words, the docs
  *                                           kept with it), then their words;
  *                                           [] for no tape, an incomplete one, or no words (a missing source prints nothing)
- *   readLevelDocs(home) / writeLevelDocs(home, docs)   the words the runner read, kept for the gateway (its arm reads
+ *   readLevelDocs(home) / writeLevelDocs(home, docs) / clearLevelDocs(home)   the words the runner read, kept for the gateway (its arm reads
  *                                           the described keys from here; none: an arm naming a flow condition is refused)
  */
 
@@ -86,6 +86,11 @@ function writeLevelDocs(home, docs) {
   fs.renameSync(tmp, file);
 }
 
+/** Remove the kept words (a server that gives none); never throws. */
+function clearLevelDocs(home) {
+  try { fs.unlinkSync(docsFile(home)); } catch (_err) { /* none kept */ }
+}
+
 function readLevelDocs(home) {
   try {
     const d = JSON.parse(fs.readFileSync(docsFile(home), 'utf8')).docs;
@@ -95,4 +100,4 @@ function readLevelDocs(home) {
   }
 }
 
-module.exports = { levelDocsOf, describedOf, valuesOf, tapeLevel, tapeLines, readLevelDocs, writeLevelDocs };
+module.exports = { levelDocsOf, describedOf, valuesOf, tapeLevel, tapeLines, readLevelDocs, writeLevelDocs, clearLevelDocs };
