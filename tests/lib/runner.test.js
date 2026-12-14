@@ -1198,6 +1198,24 @@ test('trailing: consecutive refused modifies are counted in the trail state, a l
   assert.ok(shown.length >= 1 && shown.some(c => c.stopRefusals[0].contractId === 'MNQ' && c.stopRefusals[0].refusals >= 2), JSON.stringify((r.contexts || []).map(c => c && c.stopRefusals)));
 });
 
+test('trailing: the refusal count resets whenever no stop is left looser than the trail\'s level (a stop moved there by another path), not only when a modify lands', async () => {
+  // The 10:00 bar wants 21520: refused once (count 1). Before the next bar the stop stands at 21520 (the model's own
+  // modify): the next bar has nothing to move, and the count is gone (no stale warning in the cycle's record).
+  let st0 = null;
+  const r = await trailSim({ tape: { 0: [21525, 21521, 21524], 3: [21525, 21521, 21524] }, until: et(10, 9),
+    modifyHook: (price, st) => { if (!st0) { st0 = st; throw new Error('HTTP 503'); } st.set(price); return true; },
+    beforeStep: t => { if (st0 && t >= et(10, 4)) st0.set(21520); } });
+  assert.deepStrictEqual(r.events.filter(e => e.kind === 'stop_refused').map(e => e.refusals), [1], r.logs.join('\n'));
+  assert.deepStrictEqual(r.modified, [], 'nothing left to move');
+  assert.ok(!r.saved.trails.MNQ.refusals, JSON.stringify(r.saved.trails.MNQ));
+  // A level clamped back to the resting stop (the market at or through it, nothing tighter can rest) still has a stop
+  // looser than the trail's level: the count stands.
+  let st1 = null;
+  const held = await trailSim({ tape: { 0: [21525, 21521, 21524] }, quote: t => (t >= et(10, 4) ? { bid: 21490, ask: 21490.25, last: 21490 } : { bid: 21524, ask: 21524.25, last: 21524 }), until: et(10, 9),
+    modifyHook: (price, st) => { if (!st1) { st1 = st; throw new Error('HTTP 503'); } st.set(price); return true; } });
+  assert.strictEqual(held.saved.trails.MNQ.refusals, 1, held.logs.join('\n'));
+});
+
 test('trailing: an entry record from an earlier day is not used for today\'s position', async () => {
   const r = await trailSim({ tape: { 0: [21525, 21521, 21524] }, record: { at: new Date(et(10, 0) - 864e5).toISOString(), stopTicks: 8 }, until: et(10, 9) });
   assert.deepStrictEqual([r.modified, r.closed], [[], []]);

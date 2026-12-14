@@ -937,10 +937,12 @@ function createRunner(deps) {
     // the nearest level that can rest instead, one tick beyond the market (trail.js restAfter, the simulators' rule),
     // never the stop left far away and never a market order. Nothing tighter than the resting stop: it stays.
     const thru = through && !exitWhy;
+    let heldBack = false; // the level clamped back to the resting stop: a stop is still looser than the trail's level
     if (typeof target === 'number' && Number.isFinite(target) && sign * (target - base) >= tick - 1e-9 && (thru || !canRest(target, px, sign, tick))) {
       const near = restAfter(base, target, px, sign, tick, true);
       const said = thru ? 'a bar went through the new stop' : 'the market is at or through the new stop';
       if (sign * (near - base) < tick - 1e-9) {
+        heldBack = true;
         log(`${item.symbol}: trail: ${said} ${target} (${pxSaid}) and nothing tighter than ${base} can rest; the stop stays (never a market order)`);
         emit('stop_move_deferred', { symbol: item.symbol, contractId: cid, setup: t.setup, resting, target, price: px, peakR });
       } else {
@@ -959,7 +961,15 @@ function createRunner(deps) {
     const plan = stopPlan(stops, { target, size: Number(p.size), sign, tickSize: tick });
     // A target that is not a price moves nothing here; the not-a-price guard below says so (it never reads as nothing to do).
     const moving = Number.isFinite(target) ? plan.move : stops.map(o => ({ id: o.id, from: o.price }));
-    if (!moving.length) return;
+    if (!moving.length) {
+      // No stop left looser than the trail's level (moved there by another path: the model's modify, a late landing):
+      // the refusal count is spent, whatever ended it. A level clamped back to the resting stop is not that.
+      if (!heldBack && Number.isFinite(target) && trails[item.contractId].refusals) {
+        const { refusals: _spent, ...rest } = trails[item.contractId];
+        save(rest);
+      }
+      return;
+    }
     if (plan.over) {
       // Stops bigger than the position in total: a part the position read doesn't list yet (a late fill the bracket
       // invariant's evidence shows) or a flip risk. Sizes are the bracket invariant's alone (ensureProtected, which reads
