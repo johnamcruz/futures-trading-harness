@@ -1,12 +1,13 @@
 # Futures Trading Harness
 
-An LLM-agnostic futures trading harness. A reasoning model trades by combining
-skills (plain Markdown documents that teach it structure, liquidity, bias,
-entries and risk), reads facts that code computes and checks, and places
-orders only through a fail-closed order gate in front of a broker MCP server.
-An autonomous runner drives it on a schedule, a replay driver runs the same
-harness over history, and a learning loop improves the skills and rulebook
-toward passing a prop-firm combine without blowing the account.
+An LLM-agnostic futures trading harness built to read the market the way an
+order flow trader does: the levels are the map, the orders traded at a level
+are the read, and price structure confirms it. A reasoning model reads the
+facts code computes and checks, and places orders only through a
+fail-closed order gate in front of a broker MCP server. An autonomous runner
+drives it on a schedule, a replay driver runs the same harness over history,
+and a learning loop improves the skills and rulebook toward passing a
+prop-firm combine without blowing the account.
 
 It runs on Claude Code, Codex, Qwen Code or opencode, with any model those
 CLIs can drive. The harness names no broker, firm or model.
@@ -19,28 +20,96 @@ CLIs can drive. The harness names no broker, firm or model.
 > account, micro contracts and size 1. You are responsible for every order
 > placed.
 
-## Goal: the edge is reading the market
+## The idea: order flow is the cause, price is the effect
+
+Price moves because orders move it. Aggressive buyers lifting offers, or
+sellers hitting bids, push price; resting orders absorb that push or step
+aside. A candle, a break of structure or a trend is what is left after
+that fight. Reading only the candles reads the effect, and it reads it late:
+by the time the structure confirms, most of the move is gone.
+
+That sets the order a trader on the tape reads in, and the order this harness
+is being built toward:
+
+1. **Where** trading matters: the levels (the volume profile's value area
+   and point of control, the prior session's and overnight highs and lows,
+   the gamma walls and flip).
+2. **What the orders do there** (the cause): is the aggression into the
+   level absorbed, does it run out, does the other side step in, does price
+   make progress for the volume traded?
+3. **What price shows** (the effect): the structure that confirms it on the
+   3m, 15m and the higher timeframes.
+4. **Plan before the touch, never chase:** the entry is prepared while price
+   approaches the level and filled at the reaction; a missed reaction is a
+   pass, never a late entry.
+
+**Where the code is today.** The pieces are in place: the levels, the
+broker's order flow on its bars and on the nearest levels' lines (when the
+server describes its fields), the gamma read,
+and armed entries. The skills don't yet read in that order. Today the side
+comes first (the 4h and 1h), then the market state and a structural setup;
+order flow is one vote and the confirmation at a level, never decisive on its
+own; and the default entry is a confirming 3m close, with armed entries off.
+Making the flow at the level the read, and price only its confirmation, is
+the next change to the skills, and it will be judged in paired replays.
 
 The edge isn't a prediction and isn't a mechanical signal. It is the model
-learning to read the market as it is at each candle, and reacting correctly
-to what it reads:
-
-- It recognizes a real trend and gets in on a confirmed pullback.
-- It sits out chop.
-- It holds the trends that run.
-
-The exit is built so that losers stop at 1R, and a trend that keeps running
-(2-5R) is left to run. The model doesn't forecast where price goes next. It
-reads what is true now and acts on it.
-
-The aim is a model that trades profitably and passes a 30-session prop-firm
-combine consistently, with zero blown accounts.
+reading what the orders are doing at a level, now, and acting on it: getting
+into the moves that run, sitting out chop, and holding a trend with the
+trailing stop. The aim is a model that trades profitably and passes a
+30-session prop-firm combine consistently, with zero blown accounts.
 
 ## How the model reads the market
 
 Each read states what is true at this candle, and each read leads to an
-action. The skills teach the reads, and the briefing prints the facts they
-rest on.
+action. The skills teach the reads; the briefing prints the facts they rest
+on, computed and checked by code.
+
+### 1. Where: the levels
+
+The briefing prints the levels (the prior session's and the developing
+session's value area and point of control, the prior RTH high, low and close,
+the overnight high and low, the opening range and initial balance, VWAP), and
+a `Level` state for the six nearest of the ones `config/analysis.json` lists
+(the value area edges, the session's point of control, the prior RTH and
+overnight highs and lows, the 15m and 1h swings, and the gamma levels):
+what the session's
+completed bars did there. The gamma line adds the dealers' walls, flip and largest same-day
+strike as further places to read (`skills/gex-regime`, from your own gamma
+files, `FTH_GAMMA_DIR`). A level is a place to read, never a trigger.
+
+### 2. The cause: order flow at the level
+
+The order flow measurements come from the broker MCP server, which computes
+them from its market data and puts them on its bars, with its own words for
+what each value means. The harness computes none of it and passes it through
+untouched ([docs/ORDER-FLOW.md](docs/ORDER-FLOW.md)). The model reads the
+values the server describes: the `Broker bar fields` line, and, on a level's
+`Level` line, the values of the bar that probed it (when the server describes
+its fields), and, when the server serves the optional at-level read, a `Tape at
+<level>` line: the trades and the book at that price.
+
+[skills/flow-reading](skills/flow-reading/SKILL.md) is the one skill that
+teaches what they mean against price: aggression backing a move or stalling
+at a level, absorption, exhaustion, the other side stepping in. A measurement
+the briefing doesn't print is `unknown`, said plainly and never guessed from
+the candles. Today the flow read is the participation vote in the
+confluence count and the confirmation at a level, never decisive on its own
+and not an entry trigger (`skills/confluence-counting`).
+
+**Gamma and net delta.** The gamma line is read as liquidity and range: where
+dealers' hedging damps or extends a move. Vanna and charm (the dealer flow for
+an IV change and into the close), net delta, the IV level and the implied move
+are context. Its measured evidence, outside this harness: dealer gamma went
+with the day's range, not its direction. It never picks the side, sizes, stops
+or exits. The preflight fails without the day's gamma file unless
+`FTH_GAMMA_OPTIONAL=1`.
+
+### 3. The effect: what price shows
+
+Structure confirms what the orders did. The higher timeframes give the side,
+the 3m market state says what the market is doing, and the 15m and 3m turns
+time the trade.
 
 | Step | Read | Action |
 |---|---|---|
@@ -67,25 +136,69 @@ The full pullback sequence is in
 evidence behind it is in
 [docs/research/pullback-read-evidence.md](docs/research/pullback-read-evidence.md).
 
-That evidence is why the work goes into the reading. Entry rules tested on
-their own came out about break-even or worse. Beyond how deep a pullback
-already is, no single fact visible at it separated the pullbacks that
-resumed from the ones that ranged or reversed. The 3m timing has not been
-measured on its own. The edge has to come from the model reading correctly:
+That evidence is why price structure is read as the effect, not the edge.
+Entry rules tested on their own came out about break-even or worse. Beyond
+how deep a pullback already is, no single fact visible at it separated the
+pullbacks that resumed from the ones that ranged or reversed, and a
+mechanical turn at a level won 21-29% of the time against a 33% break-even
+([docs/EXPERT-READS.md](docs/EXPERT-READS.md), L13). The read at the level
+(the orders there, and the day's context) has to carry the trade.
 
-- getting into the trends that run;
-- staying out of chop;
-- letting the trail carry the winners.
+### The desk and the head trader's READ
+
+Every full cycle the runner runs the desk in parallel before any decision
+([workflows/desk](workflows/desk/WORKFLOW.md)): the market-structure,
+trend-momentum and volume-liquidity analysts and the risk manager, each a
+role in [agents/](agents/) (the risk manager's first phase; its second
+reviews the plan). Then the head trader writes its READ above its plan:
+
+```text
+READ:
+Day: the day's character in its printed word, and whether it held
+At level: the broker's flow values at the level in play, against price | unknown
+Lean: long, short or none, inside the 4h/1h bias, and why
+unknown: what the briefing does not show
+```
+
+The READ orders the thinking; it is not a trigger or a veto.
+`compose_check` checks every read in the plan against the briefing's facts,
+and only the `trade-executor` role can place an order.
+
+### 4. Plan before the touch, never chase
+
+Entering late was measured to cost: at every cut from 4 to 24 ticks from the
+cited level, fills within it reached 2R before the stop 39-41% of the time,
+fills beyond it 20-26%
+([docs/EXPERT-READS.md](docs/EXPERT-READS.md), L12). A model turn takes tens
+of seconds, too slow to place an order at the reaction. So the model can arm
+a plan while price approaches a level: the level, the side, the stop beyond
+it, when to cancel and an expiry. When the push lands in the zone, the runner
+places a plain stop-entry a few ticks (`armed.confirmTicks`) beyond the
+reaction's extreme, or a limit at the level for a read already confirmed, and
+the order gate checks it whole. It is a switch in the runner config,
+`armedEntries`: off (the default), on, or shadow (every step runs, nothing is
+sent). With it on, an entry citing a level that is priced more than 8 ticks
+past it is refused (`[chase]`): arm at the level or pass. Three arms compare on the
+same days: A off, B on with price confirming alone, and C on with order flow
+at the level confirming (`flowConfirm`); C arms only when the broker
+serves its optional at-level read (`get_level_flow`: the trades and the book
+at given prices, shown as a `Tape at <level>` line), and the comparison has not run yet.
+
+Every replay records how far each entry that cites a priced level filled
+from it, and flags it LATE past 8 ticks.
 
 Whether the reading earns is what the replays measure.
 
 **How improvement is measured:** by how well the model reads.
 
-- **A context quiz:** closed-choice questions on every read, many with a trap
+- **A context quiz:** questions on the agreed rules (bias, levels, setup,
+  entry, stop, exit, size), free-text and closed-choice, many with a trap
   answer, asked several times.
 - **The recognition test:** real trend legs and chop days, candle by candle.
   Does the model name the trend early, enter through the pullback read, and
   sit out chop?
+- **Entry accuracy:** how far each filled entry is from its level, and how
+  much room it had left.
 - **Replays:** the full harness over history, with a 30-session combine
   Monte Carlo.
 
@@ -101,6 +214,7 @@ The harness ships one active strategy stack, written as documents in
 |---|---|
 | `trade_lifecycle` | The model's own trade: it composes bias, location, setup, entry, stop and target from its skills as one record, and code checks every read in it before the order can go ([docs/COMPOSED-ENTRY.md](docs/COMPOSED-ENTRY.md)). |
 | `momentum_continuation` | A rules strategy (a closed 3m momentum candle the prevailing trend's way, in the morning window). It never trades on its own: a composed record may cite it as a setup. |
+| `level_flow` | A rules strategy: a 15m candle rejects or breaks a printed level (value area, point of control, VWAP and others) on the allowed side, and a strong order-flow reading from the broker backs it. Shipped disabled: inert until the owner lists and activates it. |
 | `prop_portfolio` | The account layer: a policy strategy that sizes each composed trade within the account's budget (or skips it) and exits it by the account's rulebook. |
 
 What the trade looks like:
@@ -112,8 +226,10 @@ What the trade looks like:
   and the gate set the hours, and everything is flat before the session
   closes.
 - **Side:** never against a trending 4h or 1h. A trade against it is a pass.
-- **Entry:** after a pullback ends, on a confirming 3m close (the cited
-  momentum setup enters on its own momentum candle).
+- **Entry:** today, on a confirming 3m close after a pullback ends, with
+  order flow as one vote; or, with armed entries on, a plan armed at a level
+  before the touch and filled at the reaction (the cited momentum
+  setup enters on its own momentum candle). Never a chase.
 - **Stop:** where the trend idea is wrong, beyond the reaction's swing.
 - **Exit:** the stop and the target are set when the trade goes on. Once the
   target is reached, the stop locks at a level the rulebook sets below the target (room for an
@@ -163,22 +279,6 @@ the soft stops in its rulebook, the per-trade cap and minimum reward to risk
 in the strategy documents, and the gate's entry limits in `config/runner.json`.
 The runner, the gate and the simulator all read them from there.
 
-## Context the model may read: gamma
-
-The `gex-regime` skill reads a line the code computes from your own gamma
-data (`FTH_GAMMA_DIR`, one file per day, as of the prior close): the dealers'
-gamma (read as liquidity and range), net delta, vanna and charm (the dealer
-flow for an IV change and into the close), the call and put walls, flip, the
-largest same-day-expiry strike, the IV level and the implied move; and, when a
-producer writes one, an optional intraday IV line. Gamma's range read is one
-read inside the context vote; vanna, charm and the walls do not vote. It never picks the
-side, sizes, stops or exits, and the walls and flip are places to read (they
-appear as levels in the briefing), never triggers. Its evidence, measured
-outside this harness: dealer gamma went with the day's range, not its
-direction. The preflight fails without the day's gamma file (and a replay with
-a source set refuses a missing day) unless `FTH_GAMMA_OPTIONAL=1`; with no line
-in a cycle, the skill does not apply.
-
 ## Where it stands
 
 Honestly:
@@ -187,6 +287,9 @@ Honestly:
   worse expectancy in model-free tests on historical data. The bet is that the model's
   reading, with the exit that holds trends, earns where a mechanical rule
   doesn't. That is measured in replays and not assumed.
+- **Order flow's part is a test, not a given.** Whether flow at the level
+  makes entries better is what arm C against arm B measures on the same days;
+  it has not run yet.
 - **Replay only.** No live account is involved. Live trading needs the
   consistent-replay-pass requirement and the runbook in
   [docs/LIVE-DRY-RUN.md](docs/LIVE-DRY-RUN.md), and the owner's decision.
@@ -203,7 +306,7 @@ with the evidence behind the reads.
 ```text
  skills (agents/, skills/, strategies/)     what the model knows and how it reasons
         │
- briefing facts                              bars, levels, session, account, computed and checked by code
+ briefing facts                              levels, the broker's order flow, gamma, bars, session, account
         │
  trade_lifecycle / compose_check             the model composes a trade from skills; code checks its reads
         │
@@ -215,13 +318,14 @@ with the evidence behind the reads.
         │
  replay (scripts/replay.js)                  the same runner on historical data and a simulated clock and fills
         │
- learning loop (scripts/train-loop.js)       scorecards and paired A/B runs; a change is kept only if it measurably helps
+ learning loop (scripts/train-loop.js)       scorecards and paired re-runs; a change is kept only if it measurably helps
 ```
 
 - **Skills and agents** are canonical documents; adapters for each CLI are
   generated from them (`node scripts/sync-harness.js`).
 - **Briefing facts** put computed, checked facts in front of the model, so it
-  reasons from data and not from what it remembers.
+  reasons from data and not from what it remembers. Order flow is the broker
+  server's own measurement, passed through untouched.
 - **`trade_lifecycle` and `compose_check`** are the harness tools the model
   uses to compose a trade and to have its reads checked against the facts.
 - **The order gate** refuses an order that breaks a strategy or account rule
@@ -323,6 +427,10 @@ multi-role step is run: [docs/TOOL-CALLS-AND-ORCHESTRATION.md](docs/TOOL-CALLS-A
 | Scorecard of a run (each decision against the priority order) | `node scripts/replay.js scorecard <run dir>` | [docs/TRAINING.md](docs/TRAINING.md) |
 | 30-day Monte Carlo (printed at the end of a stage-2 run) | `node scripts/replay.js report <run dir>` | [docs/TRAINING.md](docs/TRAINING.md#5-stage-2-pass-prop) |
 | A/B compare two runs | `node scripts/ab-compare.js <runA home> <runB home>` | [docs/AB-COMPARE.md](docs/AB-COMPARE.md) |
+| Judge a candidate change against its baseline (a report: a blow added or risk raised rejects it) | `node scripts/lesson-accept.js --base <run> --cand <run> --window <from>..<to> --account <name>` | [docs/TRAINING.md](docs/TRAINING.md) |
+| Audit a run's reads | `node scripts/read-audit.js --run <run>` | [docs/TRAINING.md](docs/TRAINING.md) |
+| Context quiz (questions on the agreed rules, with trap answers) | `node scripts/context-quiz.js run --config <runner config> --out <dir>` | [docs/TRAINING.md](docs/TRAINING.md) |
+| Goal regression (tier 2, and the local real-data run) | `npm run goal:full`, `npm run goal:real` | [docs/TRAINING.md](docs/TRAINING.md) |
 | Backtest a strategy on bar files | `node scripts/backtest.js --config <backtest.json>` | [docs/BACKTESTING.md](docs/BACKTESTING.md) |
 | Check each CLI headless | `node scripts/check-headless.js` | [docs/OPERATING.md](docs/OPERATING.md#setup) |
 | Live dry run (preflight, then the runner) | `node scripts/preflight.js --config ~/autotrader.json`, then `node scripts/autotrader.js --config ~/autotrader.json --dry-run` | [docs/LIVE-DRY-RUN.md](docs/LIVE-DRY-RUN.md) |
