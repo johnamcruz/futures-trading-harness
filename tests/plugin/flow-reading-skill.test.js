@@ -48,7 +48,7 @@ test('flow-reading: the seven measurements, each with its meaning, limit and rel
     'the zone they cover is a level to watch, confirmed only by price (a hint, never a trigger)',
     'The zone\'s prices are not described: never claim a per-price cell or a zero print.',
     '**Large buy/sell prints**: a share of the bar\'s volume (the words give the print size).', 'The threshold is arbitrary and big orders are split, so a low share proves nothing.',
-    '**Book imbalance**: `unknown` unless the broker\'s words describe it; a value in a bar\'s JSON without words stays `unknown`.',
+    '**Book imbalance**: `unknown` unless the broker\'s words describe it.',
     '**Completeness**: when the bar\'s flag says it is incomplete, its flow values are null and say nothing.',
   ]) has(SKILL, pin);
   assert.strictEqual((SKILL.match(/With price:/g) || []).length, 6, 'each provided measurement says how it relates to price');
@@ -86,12 +86,13 @@ test('flow-reading: who is aggressive now, and the reading order (the entry filt
     '3. **Arrival**: the nets and runs into it; a big candle on a small net is a move without aggression.',
     '4. **The reaction** to read at arrival, from the `Tape` line: absorbed or not, size refilling or pulled (quoted size counts once it trades), the net fading or turning, each against normal.',
     'A first touch with no reaction read is no reason to fade it (the blind fade measured worst).',
-    '5. **The signal**, or none: initiative (aggression with progress: effort and result agree), absorption, exhaustion, or the other side stepping in (the net turning against the push at the level). Weak, unknown or missing is no signal: no trade; good context never upgrades it.',
+    '5. **The signal**, or none: initiative (aggression with progress: effort and result agree), absorption, exhaustion, or the other side stepping in (the net turning against the push at the level). Weak, unknown or missing is no signal (bar volume alone too): no trade; good context never upgrades it.',
     '6. **The plan, written before arrival** (`trade-lifecycle`): the side and the entry; armed, the reaction it waits for (`order-plan`).',
     // The speed rule (the owner: "some price action concepts are after the fact so could be slow"): the earliest price
     // evidence, never a wait for a BOS, CHoCH or CISD; past K: missed (lesson L12).
-    "7. **Enter (or arm) on the earliest price evidence its way**: price leaving the level (armed: the confirm-stop off the reaction's extreme, `order-plan`; else the first base-bar close back across it), never a wait for a BOS, CHoCH or CISD; compose still needs its 15m setup read.",
-    "Past K ticks from the level (`trade-lifecycle`'s `[chase]`): missed, pass (L12: fills within it reached 2R about twice as often).",
+    "7. **Enter (or arm) on the earliest price evidence its way**: price leaving the level (armed: the confirm-stop off the reaction's extreme, `order-plan`; else the first base-bar close back across it, or beyond it for initiative), never a wait for a BOS, CHoCH or CISD.",
+    // compose_check still requires a 15m-or-higher setup read in an attempt (composed-reads.js): never an untrue read.
+    "No 15m read true then (compose needs one): arm, or pass; never an untrue read. Past K ticks (`trade-lifecycle`'s `[chase]`): missed, pass (L12).",
     '**The swings line**: compare a running value only between swings of this session (null or a restart is no read).',
     'A higher high on a lower running value is a move that value does not back, a warning near highs; a lower low on a higher value, the same near lows.',
   ]) has(SKILL, pin);
@@ -141,7 +142,7 @@ test('flow-reading: the delta divergence and the flip, the composed procedure, a
 test('the head trader gets the skill\'s reading order with the entry-filter line, the speed rule and the positive-delta rule in the text a cycle embeds', () => {
   const SS = require('../../scripts/lib/situational-skills');
   const section = flat(SS.sectionOf(ROOT, SS.SECTIONS.flow));
-  for (const pin of ['**Reading order** (the entry filter\'s flow step; never moves a stop or sizes a trade on its own; positive delta is not automatically bullish, nor negative delta bearish)', '4. **The reaction** to read at arrival, from the `Tape` line', 'Weak, unknown or missing is no signal: no trade', 'never a wait for a BOS, CHoCH or CISD']) has(section, pin);
+  for (const pin of ['**Reading order** (the entry filter\'s flow step; never moves a stop or sizes a trade on its own; positive delta is not automatically bullish, nor negative delta bearish)', '4. **The reaction** to read at arrival, from the `Tape` line', 'Weak, unknown or missing is no signal (bar volume alone too): no trade', 'never a wait for a BOS, CHoCH or CISD']) has(section, pin);
   // One procedure: the old second order is gone, and the Level state words are levels-and-reactions' alone.
   assert.ok(!SKILL.includes('Putting it together') && !SKILL.includes('crossed-back or repeated crossings'));
 });

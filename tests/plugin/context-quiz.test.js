@@ -233,7 +233,7 @@ test('context quiz: the pullback questions (q87-q112) are asked against the prom
     // Round 17: re-anchored to the table keyed on the printed line (one authority for the class word). Read audit F1: the
     // 1h up with the 4h ranging is the entry rule's side, so the line prints trend-up and q112 anchors to the trend row.
     ['q112', 'head', undefined, /\| `trend-up`, `trend-down` \| setups the side's way \(what the line prints picks the setup, below\) \|/g],
-    ['q95', 'head', undefined, /`forming`: no setup yet: wait for the first RTH 3m break\./g],
+    ['q95', 'head', undefined, /`forming`: no narrative yet: the first RTH 3m break forms it\./g],
     ['q96', 'lookup', PB, /A 3m CHoCH back the side's way: the 3m counter-move ended \(narrative\)\./g],
     ['q97', 'lookup', PB, /no 3m BOS or CISD to wait for, never a limit back at the broken or the CHoCH level\./g],
     ['q98', 'lookup', PB, /a candle at the level is no confirmation alone/g],
@@ -292,7 +292,7 @@ test('context quiz: the chop-read questions (q114-q133, less q115, q116, q117, q
     ['q118a', 'head', undefined, 'F2', /Small overlapping candles inside a printed pullback are a pause, not chop/g],
     ['q119', 'head', undefined, 'F2', /\| `chop` \| sit out \|/g],
     ['q123', 'head', undefined, 'F3', /the flow at the level it pulls into; the entry is `trader-process` step 6's/g],
-    ['q121', 'head', undefined, 'enter long: the turn at the low edge the side\'s way, 3m BOS near value', /setups at the range edge or on a breakout, the side's way/g],
+    ['q121', 'head', undefined, 'enter long: sellers absorbed at the IB low (the signal), the 3m close back above it', /setups at the range edge or on a breakout, the side's way/g],
     // How chop ends (owner, 2026-11-14; round 20, decision 6: on displacement, the code's rule as trade-session states it).
     ['q124', 'head', undefined, 'F2', /a displaced 3m break or a displaced 3m CISD/g],
     ['q125', 'head', undefined, 'F2', /a displaced close beyond the IB \(complete at 10:30\)/g],
@@ -309,7 +309,7 @@ test('context quiz: the chop-read questions (q114-q133, less q115, q116, q117, q
     // The 15m CHoCH back the side's way is a 15m turn (owner-approved 2026-11-15).
     ['q129', 'head', undefined, 'no trade: no flow signal is printed at the level; the 15m CHoCH up is narrative', /against it, or no signal: no trade\./g],
     // The owner: "15min up trend, 3min down trend could mean pullback".
-    ['q126', 'head', undefined, 'a pullback in the 15m trend: class trend-up; watch for the 15m turn, then a 3m BOS or CISD up', /or "15m up: a pullback in the 15m trend", down the mirror/g],
+    ['q126', 'head', undefined, 'a pullback in the 15m trend: class trend-up; read the flow at the level it pulls into', /or "15m up: a pullback in the 15m trend", down the mirror/g],
   ];
   assert.deepStrictEqual(Q.anchorsMissing(QUIZ, prompts).filter(x => want.some(w => w[0] === x)), []);
   for (const [id, prompt, lookup, answer, re] of want) {

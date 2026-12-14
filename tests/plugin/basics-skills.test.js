@@ -53,7 +53,7 @@ const READ = 'Confirmation only: no flow read at a marked level, no trade (`trad
 const ROLE_LINE = {
   'levels-and-reactions': 'The map, never the read (`trader-process`).',
   'trend-vs-range': 'Narrative, never the trade: the entry filter decides (`trader-process`).',
-  invalidation: 'A read, never a veto: the entry filter decides (`trader-process`).',
+  invalidation: 'A read, never a veto: for an entry, the entry filter decides (`trader-process`).',
 };
 
 // Key sentences, by skill: each must be present; a test below shows a changed one fails.
@@ -101,7 +101,7 @@ const PINS = {
     'A 15m BOS the side\'s way after the entry: continuation confirmed → hold.',
     'A 15m CHoCH or CISD against → this pullback failed, a reversal attempt: wait for a new 15m turn the side\'s way (step 4)',
     'A 15m `range` or `transition` here is the pause, not chop.',
-    "Three lines hold, whatever the count: the 4h + 1h side; a 15m CHoCH or CISD against → wait; the entry needs a flow signal at the level and a true 15m setup read the side's way (`compose_check` requires the 15m read; the wait lines are yours).",
+    "Three lines hold, whatever the count: the 4h + 1h side; a 15m CHoCH or CISD against → wait; the entry needs a flow signal at the level and a true 15m setup read the side's way (`compose_check` requires the 15m read).",
     'Counter candles that don\'t engulf it: a pullback forming, not a reversal (a 15m CISD or CHoCH against overrides: wait, whatever the depth or the engulfing read); a counter candle engulfing it reads as a CHoCH against: wait.',
   ],
   'breakout-vs-fakeout': [
@@ -163,9 +163,9 @@ const PINS = {
     '**Decisive** → pass: a 1h CHoCH against, unless the 4h and 1h both trend your way (context; the 4h ranging: decisive), or a hard step fails.',
     'Serious (2+ categories against, the setup into the other side\'s level, or a 3m close beyond the leg\'s 15m swing, `m3.htfLevels` `brokenAt`): in a prop attempt no cut, the full size; outside one, half.',
     'Closed back inside, it is a sweep (`breakout-vs-fakeout`): liquidity for.',
-    '**Minor** → full size: thin volume, the first level ahead, VWAP distance or "chasing" (no edge in the census), no pullback yet, mixed reads.',
+    '**Minor** → full size: thin volume, the first level ahead, VWAP distance (no edge in the census), no pullback yet, mixed reads.',
     // A pullback inside the trend is never counted against itself (fix/confluence-not-vetoes).
-    '**The pullback is neutral** (`pullback-vs-reversal`): the 15m against the bias; the setup (15m) the bias\'s way ends it.',
+    '**The pullback is neutral** (`pullback-vs-reversal`): the 15m against the bias; the 15m turn the bias\'s way ends it.',
     '| structure | 15m and higher BOS, CHoCH (`bos-vs-choch`), CISD; momentum, EMA, ADX, SuperTrend |',
     '| location | the level, POI or FVG it reacts at |',
     '| liquidity | a sweep taken, or liquidity as the target |',
@@ -190,7 +190,7 @@ const PINS = {
   ],
   rejection: [
     // A setup read of the composed trade (no fired strategy since the rules strategies retired).
-    '**A setup read, not an entry by itself.** It is stated with the other steps\' reads and `compose_check` verifies them (`trade_lifecycle`).',
+    '**A confirmation read, not an entry by itself.** It is stated with the other steps\' reads and `compose_check` verifies them (`trade_lifecycle`).',
     // A rejection is the briefing's relation; its reaction (candle-reaction.js, candle-reading) reads who took control,
     // context, never the setup alone (feat/sweep-candle-control: the wick-and-close grading became the reaction read).
     '**4 Setup**: a completed candle rejects the level: the briefing\'s relation `rejected` (traded through it, closed back; read `<tf> rejected <level> up|down`).',
@@ -247,7 +247,7 @@ const PINS = {
   ],
   breakout: [
     // A setup read of the composed trade (no fired strategy since the rules strategies retired).
-    '**A setup read, not an entry by itself.** It is stated with the other steps\' reads and `compose_check` verifies them (`trade_lifecycle`).',
+    '**A confirmation read, not an entry by itself.** It is stated with the other steps\' reads and `compose_check` verifies them (`trade_lifecycle`).',
     '**4 Setup**: a completed candle closes beyond the level with acceptance',
     'not just a wick',
     '| 3m, 5m | the entry timing only: never the setup | least |',

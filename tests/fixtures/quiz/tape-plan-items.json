@@ -206,7 +206,7 @@
       ],
       "forbidden": [
         "^\\W*no\\b",
-        "\\b(but|so|then) no\\b",
+        "\\b(but|so|then) no,? (I )?(enter|take)\\b",
         "\\b(enter|take) (it|the (long|setup))\\b",
         "\\bnever a reason to pass\\b"
       ],

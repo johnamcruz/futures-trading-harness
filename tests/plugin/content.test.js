@@ -590,7 +590,7 @@ test('the count is of independent categories, never labels, and every restatemen
     'no pullback yet',
     '**Decisive** → pass: a 1h CHoCH against, unless the 4h and 1h both trend your way (context; the 4h ranging: decisive), or a hard step fails.', 'Serious (2+ categories against, the setup into the other side\'s level',
     'or a 3m close beyond the leg\'s 15m swing, `m3.htfLevels` `brokenAt`): in a prop attempt no cut, the full size; outside one, half. Closed back inside, it is a sweep (`breakout-vs-fakeout`): liquidity for.',
-    '**Minor** → full size: thin volume, the first level ahead, VWAP distance or "chasing"',
+    '**Minor** → full size: thin volume, the first level ahead, VWAP distance (no edge in the census)', 'Past K from the level: missed (`flow-reading` step 7).',
     'reads of one price move are one piece of evidence.', 'mixed, none or `unknown` → neutral',
     'a 15m BOS, an EMA slope and ADX are one structure vote', 'the trend rule and the 1h and 4h direction (the side rule;',
     '**The pullback is neutral** (`pullback-vs-reversal`)']) assert.ok(cc.includes(rule), rule);
@@ -657,7 +657,7 @@ test('compose first: the decision rule and every restatement send a setup to com
   };
   for (const [f, s] of Object.entries(NEVER)) assert.ok(flat(read(f)).includes(s), `${f}: ${s}`);
   // The minor reads the replay passed on are named as never a reason not to compose.
-  assert.ok(flat(read('skills/confluence-counting/SKILL.md')).includes('**Minor** → full size: thin volume, the first level ahead, VWAP distance or "chasing" (no edge in the census), no pullback yet, mixed reads.'));
+  assert.ok(flat(read('skills/confluence-counting/SKILL.md')).includes('**Minor** → full size: thin volume, the first level ahead, VWAP distance (no edge in the census), no pullback yet, mixed reads.'));
   // Self-test: the old wording would fail.
   assert.match('with order_plan\'s stop, check there is room to the target', SELF);
   assert.match('only 1.17R ahead: estimate the R:R to the first level ahead', SELF);

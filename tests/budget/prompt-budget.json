@@ -41,13 +41,13 @@
     },
     "role-full/risk-manager": {
       "base": 97081,
-      "max": 97451,
-      "why": "feat/expert-skills (EXPERT-READS step 5, one owner per fact): confluence-counting's evidence column and the [chase] pointer (the risk manager embeds it) (+270). Measured on main after #402 (its gamma context row is in the base); then feat/flow-first (the owner, 2026-12-14: flow is the read at a marked level, price only confirms it, at its earliest): the entry filter in trader-process, flow-reading's signals and speed rule, the structure skills' one role line (\"Confirmation only: no flow read at a marked level, no trade\"), the analysts' signal word, trade-review's three process-error tags, premarket's three pre-open lines and day-context's hypothesis update rules, each net of the conflicting text it replaced (now 97451)"
+      "max": 97472,
+      "why": "feat/expert-skills (EXPERT-READS step 5, one owner per fact): confluence-counting's evidence column and the [chase] pointer (the risk manager embeds it) (+270). Measured on main after #402 (its gamma context row is in the base); then feat/flow-first (the owner, 2026-12-14: flow is the read at a marked level, price only confirms it): the skills the role embeds changed: trader-process carries the entry filter, confluence-counting sets the size after it (its participation row the signal's strength), invalidation's role line and strategy-library's priority-order line point to the filter, net of the replaced text (now 97472)"
     },
     "role-index/risk-manager": {
       "base": 82969,
-      "max": 83339,
-      "why": "feat/expert-skills (EXPERT-READS step 5, one owner per fact): confluence-counting's evidence column and the [chase] pointer (the risk manager embeds it) (+270). Measured on main after #402 (its gamma context row is in the base); then feat/flow-first (the owner, 2026-12-14: flow is the read at a marked level, price only confirms it, at its earliest): the entry filter in trader-process, flow-reading's signals and speed rule, the structure skills' one role line (\"Confirmation only: no flow read at a marked level, no trade\"), the analysts' signal word, trade-review's three process-error tags, premarket's three pre-open lines and day-context's hypothesis update rules, each net of the conflicting text it replaced (now 83339)"
+      "max": 83360,
+      "why": "feat/expert-skills (EXPERT-READS step 5, one owner per fact): confluence-counting's evidence column and the [chase] pointer (the risk manager embeds it) (+270). Measured on main after #402 (its gamma context row is in the base); then feat/flow-first (the owner, 2026-12-14: flow is the read at a marked level, price only confirms it): the skills the role embeds changed: trader-process carries the entry filter, confluence-counting sets the size after it (its participation row the signal's strength), invalidation's role line and strategy-library's priority-order line point to the filter, net of the replaced text (now 83360)"
     },
     "head-cycle-load": {
       "base": 41864,
@@ -56,8 +56,8 @@
     },
     "path/full cycle, no candidate": {
       "base": 93136,
-      "max": 93361,
-      "why": "feat/expert-skills (EXPERT-READS step 5, one owner per fact): trade-lifecycle and confluence-counting as in head-cycle-load, and the order-plan and flow-reading catalog lines (their descriptions name arming and the Tape line) (+180). Measured on main after #402 (its gex-regime catalog line is in the base); then feat/flow-first (the owner, 2026-12-14: flow is the read at a marked level, price only confirms it, at its earliest): the entry filter in trader-process, flow-reading's signals and speed rule, the structure skills' one role line (\"Confirmation only: no flow read at a marked level, no trade\"), the analysts' signal word, trade-review's three process-error tags, premarket's three pre-open lines and day-context's hypothesis update rules, each net of the conflicting text it replaced (now 93361)"
+      "max": 93399,
+      "why": "feat/expert-skills (EXPERT-READS step 5, one owner per fact): trade-lifecycle and confluence-counting as in head-cycle-load, and the order-plan and flow-reading catalog lines (their descriptions name arming and the Tape line) (+180). Measured on main after #402 (its gex-regime catalog line is in the base); then feat/flow-first (the owner, 2026-12-14: flow is the read at a marked level, price only confirms it, at its earliest): the entry filter in trader-process, flow-reading's signals and speed rule, the structure skills' one role line (\"Confirmation only: no flow read at a marked level, no trade\"), the analysts' signal word, trade-review's three process-error tags, premarket's three pre-open lines and day-context's hypothesis update rules, each net of the conflicting text it replaced (now 93361); then feat/flow-first (the owner, 2026-12-14: flow is the read at a marked level, price only confirms it, at its earliest): the entry filter in trader-process, flow-reading's signals and speed rule, the structure skills' one role line (\"Confirmation only: no flow read at a marked level, no trade\"), the analysts' signal word, trade-review's three process-error tags, premarket's three pre-open lines and day-context's hypothesis update rules, each net of the conflicting text it replaced (now 93399)"
     },
     "path/lean cycle": {
       "base": 81029,
@@ -71,8 +71,8 @@
     },
     "path/worst entry": {
       "base": 101925,
-      "max": 102150,
-      "why": "feat/expert-skills (EXPERT-READS step 5, one owner per fact): trade-lifecycle and confluence-counting as in head-cycle-load, and the order-plan and flow-reading catalog lines (their descriptions name arming and the Tape line) (+180). Measured on main after #402 (its gex-regime catalog line is in the base); then feat/flow-first (the owner, 2026-12-14: flow is the read at a marked level, price only confirms it, at its earliest): the entry filter in trader-process, flow-reading's signals and speed rule, the structure skills' one role line (\"Confirmation only: no flow read at a marked level, no trade\"), the analysts' signal word, trade-review's three process-error tags, premarket's three pre-open lines and day-context's hypothesis update rules, each net of the conflicting text it replaced (now 102150)"
+      "max": 102188,
+      "why": "feat/expert-skills (EXPERT-READS step 5, one owner per fact): trade-lifecycle and confluence-counting as in head-cycle-load, and the order-plan and flow-reading catalog lines (their descriptions name arming and the Tape line) (+180). Measured on main after #402 (its gex-regime catalog line is in the base); then feat/flow-first (the owner, 2026-12-14: flow is the read at a marked level, price only confirms it, at its earliest): the entry filter in trader-process, flow-reading's signals and speed rule, the structure skills' one role line (\"Confirmation only: no flow read at a marked level, no trade\"), the analysts' signal word, trade-review's three process-error tags, premarket's three pre-open lines and day-context's hypothesis update rules, each net of the conflicting text it replaced (now 102150); then feat/flow-first (the owner, 2026-12-14: flow is the read at a marked level, price only confirms it, at its earliest): the entry filter in trader-process, flow-reading's signals and speed rule, the structure skills' one role line (\"Confirmation only: no flow read at a marked level, no trade\"), the analysts' signal word, trade-review's three process-error tags, premarket's three pre-open lines and day-context's hypothesis update rules, each net of the conflicting text it replaced (now 102188)"
     },
     "role-full/market-structure-analyst": {
       "base": 125210,
@@ -91,8 +91,8 @@
     },
     "role-full/volume-liquidity-analyst": {
       "base": 66416,
-      "max": 67378,
-      "why": "feat/expert-skills (EXPERT-READS step 5, one owner per fact): the analyst becomes the tape reader for the level (step 7, its Flow line), and the skills it embeds gain the Tape read (flow-reading), the developing and gamma levels with their evidence (levels-and-reactions) and absorption's evidence and pointer; review round 1: the plan step scoped to armed plans, no veto from a missing read, evidence stated as untested; then feat/flow-first (the owner, 2026-12-14: flow is the read at a marked level, price only confirms it, at its earliest): the entry filter in trader-process, flow-reading's signals and speed rule, the structure skills' one role line (\"Confirmation only: no flow read at a marked level, no trade\"), the analysts' signal word, trade-review's three process-error tags, premarket's three pre-open lines and day-context's hypothesis update rules, each net of the conflicting text it replaced (now 67378)"
+      "max": 67432,
+      "why": "feat/expert-skills (EXPERT-READS step 5, one owner per fact): the analyst becomes the tape reader for the level (step 7, its Flow line), and the skills it embeds gain the Tape read (flow-reading), the developing and gamma levels with their evidence (levels-and-reactions) and absorption's evidence and pointer; review round 1: the plan step scoped to armed plans, no veto from a missing read, evidence stated as untested; then feat/flow-first (the owner, 2026-12-14: flow is the read at a marked level, price only confirms it, at its earliest): the entry filter in trader-process, flow-reading's signals and speed rule, the structure skills' one role line (\"Confirmation only: no flow read at a marked level, no trade\"), the analysts' signal word, trade-review's three process-error tags, premarket's three pre-open lines and day-context's hypothesis update rules, each net of the conflicting text it replaced (now 67378); then feat/flow-first (the owner, 2026-12-14: flow is the read at a marked level, price only confirms it, at its earliest): the entry filter in trader-process, flow-reading's signals and speed rule, the structure skills' one role line (\"Confirmation only: no flow read at a marked level, no trade\"), the analysts' signal word, trade-review's three process-error tags, premarket's three pre-open lines and day-context's hypothesis update rules, each net of the conflicting text it replaced (now 67432)"
     },
     "role-index/market-structure-analyst": {
       "base": 54771,
@@ -148,6 +148,11 @@
       "base": 369,
       "max": 377,
       "why": "feat/flow-first: the READ Day line carries the pre-open hypothesis held|changed (day-context), the At level line the marked level and its signal (`<level | none>; <signal | none | unknown>`), the unknown slot shortened (+8)"
+    },
+    "section/flow-reading": {
+      "base": 1992,
+      "max": 1998,
+      "why": "feat/flow-first (the owner, 2026-12-14: flow is the read at a marked level, price only confirms it, at its earliest): the reading order embedded in a cycle names the four signals (step 5), a signal off a marked level is no trade (step 2) and the speed rule (step 7: the earliest price evidence, no 15m read true then: arm or pass, past K missed), net of the removed never-a-trigger and missing-read lines (+6 over main)"
     }
   },
   "retired": {}

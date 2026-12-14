@@ -216,6 +216,7 @@ const LATE = {
     { from: "Against the HTF, whether a structure break went its way (`m15.lastBreak.last` or `h1.lastBreak.last` a CHoCH) is the trend rule's CHoCH tier (`trade-lifecycle`), never counted.", to: null,
       reason: "feat/bias-bg (never counter): the setup is the 15m or higher, the next 3m close times the entry (no 3m confirmation to wait for), the trail exits; the rewritten text is new" },
     { from: "A read, never a veto: the count decides (`confluence-counting`).", to: "Confirmation only: no flow read at a marked level, no trade (`trader-process`).", reason: REASON_FLOW_FIRST },
+    { from: "**A setup read, not an entry by itself.** It is stated with the other steps' reads and `compose_check` verifies them (`trade_lifecycle`).", to: "**A confirmation read, not an entry by itself.** It is stated with the other steps' reads and `compose_check` verifies them (`trade_lifecycle`).", reason: REASON_FLOW_FIRST },
   ],
   breakout: [
     { from: "**Evidence** (Train, docs/research/mtf-setup-catalog.md): a first 3m close through the IB high lost after costs (F8A); its retest form (F8B) was positive on 38 trades, interval straddling zero.",
@@ -300,6 +301,7 @@ const LATE = {
       reason: "feat/bias-bg (never counter): the setup is the 15m or higher, the next 3m close times the entry (no 3m confirmation to wait for), the trail exits; the rewritten text is new" },
     { from: "a 15m close back inside at 21611.00. -34 ticks, -$17.00.", to: null, reason: "fix/trail-swing-side-capture (owner-approved 2026-10-31): the setup is the entry, a limit at the last close when you compose; the example's entry is that limit, its stop where the setup's rule puts it, tick-correct" },
     { from: "A read, never a veto: the count decides (`confluence-counting`).", to: "Confirmation only: no flow read at a marked level, no trade (`trader-process`).", reason: REASON_FLOW_FIRST },
+    { from: "**A setup read, not an entry by itself.** It is stated with the other steps' reads and `compose_check` verifies them (`trade_lifecycle`).", to: "**A confirmation read, not an entry by itself.** It is stated with the other steps' reads and `compose_check` verifies them (`trade_lifecycle`).", reason: REASON_FLOW_FIRST },
   ],
 };
 const LATE_STALE = [];
