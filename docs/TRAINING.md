@@ -1402,15 +1402,28 @@ counted):
 
   The extreme is read by the fill. A bar that closed before the fill's time
   counts whole. The bar holding the fill counts only from its open to the fill
-  price. A fill stamped exactly on a bar boundary belongs to the bar that ends
-  there, because the replay's bar rule stamps a resting fill at its bar's close
-  and what that bar did after the trigger is unknown. That bar is read from its
-  open to the fill price too, never whole, and the fill is counted at bar
-  resolution: the server's `fillStamp` when the fill carries one, else a stamp
-  on the boundary. A bar after the fill is never read, and neither is
-  `filledPastInvalidation`'s extreme. The bars' length is the pass's own (the
-  1m read's, or the lane's timeframe on its fallback). A fill with no time has
-  no extreme, so those measures are `-` for it. A
+  price. A bar after the fill is never read, for the measures or for
+  `filledPastInvalidation`'s extreme. A fill with no time has no extreme, so
+  those measures are `-` for it. The bars' length is the pass's own: the 1m
+  read's, or on its fallback the item's own (its lane's minutes).
+
+  A fill's stamp comes from its order's row (`search_orders` `fillStamp`, a
+  replay server's: docs/BROKER-MCP-INTERFACE.md):
+  - **`bar-close`.** The bar rule stamped the fill at its bar's close, and what
+    that bar did after the trigger is unknown. The bar ending at the stamp is
+    read from its open to the fill price, never whole. The fill is at bar
+    resolution: its measures are lower bounds.
+  - **`trade`.** The fill is stamped at its print, so it is at tick resolution.
+    A print exactly on a boundary comes after the bar ending there closed, so
+    that bar is read whole.
+  - **Absent** (a live server omits it). A stamp exactly on a boundary is taken
+    as `bar-close`, and any other stamp as tick resolution.
+
+  Bar-resolution fills never count toward the targets: slippage and
+  fill-to-extreme are judged on tick-resolution fills only. They are reported
+  apart, with their count and their fill-to-extreme median labelled a lower
+  bound. Judged runs use the queue fill model with the trade tape, so almost
+  every fill there is at tick resolution. A
   store written before these were recorded also shows `-`. The lines print
   even when the run filled no entry, and never for a run whose every runner
   config in its folder (`autotrader*.json`) has armed entries off. With no
