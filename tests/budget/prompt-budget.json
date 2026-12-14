@@ -35,9 +35,9 @@
   },
   "approvedGrowth": {
     "head-prompt": {
-      "base": 90228,
+      "base": 90643,
       "max": 91037,
-      "why": "feat/arm-level (+415, its own entry on that branch): trade-lifecycle teaches the [chase] refusal and how to arm through compose_check (arm: kind, confirmed, invalidation, expiresInMin), and names the chase K by its config key (`config/runner.json` `armed.chaseTicks`); feat/expert-skills (EXPERT-READS step 5, one owner per fact): trade-lifecycle says when an armed plan replaces the limit at the close (owner of entries) and arms through compose_check's arm, confluence-counting's six votes carry their evidence and chasing points to [chase], decision.md points to [chase] and names the late line, rejection's weight column is labelled a hypothesis (+394); the armed sentence trimmed by 31 bytes after the merge (\"armed on\", \"price nears\", one sentence for the unsent order) to stay under the 42,240 ceiling. Measured on main after #402 (its gamma text is in the base)"
+      "why": "feat/expert-skills (EXPERT-READS step 5, one owner per fact): trade-lifecycle says when an armed plan replaces the limit at the close (owner of entries) and arms through compose_check's arm, confluence-counting's six votes carry their evidence and chasing points to [chase], decision.md points to [chase] and names the late line, rejection's weight column is labelled a hypothesis (+394); the armed sentence trimmed by 31 bytes after the merge with feat/arm-level (\"armed on\", \"price nears\", one sentence for the unsent order) to stay under the 42,240 head-cycle-load ceiling. Measured on main after #403 (arm-level's growth is in the base)"
     },
     "role-full/risk-manager": {
       "base": 97081,
@@ -50,9 +50,9 @@
       "why": "feat/expert-skills (EXPERT-READS step 5, one owner per fact): confluence-counting's evidence column and the [chase] pointer (the risk manager embeds it) (+270). Measured on main after #402 (its gamma context row is in the base)"
     },
     "head-cycle-load": {
-      "base": 41449,
+      "base": 41864,
       "max": 42232,
-      "why": "feat/arm-level (+415, its own entry on that branch): trade-lifecycle teaches the [chase] refusal and how to arm through compose_check (arm: kind, confirmed, invalidation, expiresInMin), and names the chase K by its config key (`config/runner.json` `armed.chaseTicks`); feat/expert-skills (EXPERT-READS step 5, one owner per fact): trade-lifecycle says when an armed plan replaces the limit at the close (owner of entries) and arms through compose_check's arm, confluence-counting's six votes carry their evidence and chasing points to [chase] (+368); the armed sentence trimmed by 31 bytes after the merge (\"armed on\", \"price nears\", one sentence for the unsent order) to stay under the 42,240 ceiling. Measured on main after #402 (its gamma text is in the base)"
+      "why": "feat/expert-skills (EXPERT-READS step 5, one owner per fact): trade-lifecycle says when an armed plan replaces the limit at the close (owner of entries) and arms through compose_check's arm, confluence-counting's six votes carry their evidence and chasing points to [chase] (+368); the armed sentence trimmed by 31 bytes after the merge with feat/arm-level (\"armed on\", \"price nears\", one sentence for the unsent order) to stay under the 42,240 head-cycle-load ceiling. Measured on main after #403 (arm-level's growth is in the base)"
     },
     "path/full cycle, no candidate": {
       "base": 93136,
@@ -118,16 +118,6 @@
       "base": 11329,
       "max": 11393,
       "why": "feat/expert-skills (EXPERT-READS step 5, one owner per fact): the Tape line read (traded, progress, resting/pulled/refilled, the last 30/60 s net, against normal), one reading order as the expert sequence (Putting it together folded in), the two book-study reads of feat/flow-reading-book, the outside-research evidence; restated value definitions cut to the broker's words"
-    },
-    "role-full/trade-executor": {
-      "base": 30807,
-      "max": 31021,
-      "why": "feat/arm-level wiring: the trade-executor reports an armed reply (the runner's planned entry now arms a compose record's plan) as EXECUTED, armed, not sent, and skips the fill check"
-    },
-    "role-index/trade-executor": {
-      "base": 30796,
-      "max": 31010,
-      "why": "feat/arm-level wiring: the trade-executor reports an armed reply (the runner's planned entry now arms a compose record's plan) as EXECUTED, armed, not sent, and skips the fill check"
     }
   },
   "retired": {}
