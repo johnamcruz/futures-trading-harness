@@ -7,7 +7,9 @@
  *
  *   FILE
  *   record(home, event)                       append { kind: 'authorized' | 'used' | 'placed' | 'cancelled' | 'push' | 'filled', ... }
- *                                             (at, id required; push: the extreme the runner saw; filled: pastInvalidation)
+ *                                             (at, id required; push: the extreme the runner saw; placed: the order's
+ *                                             trigger, its stop or limit price; filled: pastInvalidation, extremeTicks
+ *                                             and triggerTicks, the fill past that trigger in the trade's direction)
  *   states(home)                              id -> { auth, used: { at, orderId } | null, cancelled: { at, why } | null }
  *   live(home, { account, root, now })       the one authorization of that account and family neither used, cancelled
  *                                             nor expired at `now`, or null (one armed entry at a time: a second is
@@ -15,8 +17,10 @@
  *   arm(home, auth, { now })                  records it, or throws when one is live for its account and family
  *   use(home, id, { at, orderId })            marks it used (single use), or throws when it is not live
  *   pushOf(home, id)                          the push extreme the runner last recorded for it ({ extreme }), or null
- *   summary(home, { now })                    { authorized, used, cancelled, expiredUnused, filled, filledPastInvalidation,
- *                                             fillToExtremeTicks (median), live } over the file
+ *   summary(home, { now, from, to })          { authorized, used, cancelled, expiredUnused, filled, filledPastInvalidation,
+ *                                             placedUnfilled, fillToExtremeTicks and fillToTriggerTicks (medians), live }
+ *                                             over the plans armed in [from, to) (ms; either absent: unbounded), so a
+ *                                             run's report counts its own plans, never another run's in the same home
  */
 
 const fs = require('fs');
@@ -48,10 +52,13 @@ function states(home) {
     if (!s) continue;
     if (e.kind === 'used' && !s.used) s.used = { at: e.at, orderId: e.orderId ?? null };
     // The runner's placement as the broker answered it: its order id (a fill between passes is matched to it), or shadow.
-    if (e.kind === 'placed' && (!s.placed || s.placed.orderId === null)) s.placed = { at: e.at, orderId: Number.isFinite(Number(e.orderId)) && e.orderId !== null ? Number(e.orderId) : null, shadow: e.shadow === true };
+    if (e.kind === 'placed' && (!s.placed || s.placed.orderId === null)) {
+      const trigger = Number.isFinite(e.trigger) ? e.trigger : s.placed ? s.placed.trigger : null;
+      s.placed = { at: e.at, orderId: Number.isFinite(Number(e.orderId)) && e.orderId !== null ? Number(e.orderId) : null, shadow: e.shadow === true, trigger: trigger ?? null };
+    }
     if (e.kind === 'cancelled' && !s.cancelled) s.cancelled = { at: e.at, why: e.why || null };
     if (e.kind === 'push' && Number.isFinite(e.extreme)) s.push = { extreme: e.extreme, at: e.at };
-    if (e.kind === 'filled' && !s.filled) s.filled = { at: e.at, pastInvalidation: e.pastInvalidation === true, fill: Number.isFinite(e.fill) ? e.fill : null, extremeTicks: Number.isFinite(e.extremeTicks) ? e.extremeTicks : null };
+    if (e.kind === 'filled' && !s.filled) s.filled = { at: e.at, pastInvalidation: e.pastInvalidation === true, fill: Number.isFinite(e.fill) ? e.fill : null, extremeTicks: Number.isFinite(e.extremeTicks) ? e.extremeTicks : null, triggerTicks: Number.isFinite(e.triggerTicks) ? e.triggerTicks : null };
   }
   return out;
 }
@@ -91,8 +98,8 @@ function pushOf(home, id) {
   return s && s.push ? { extreme: s.push.extreme } : null;
 }
 
-function summary(home, { now }) {
-  const all = [...states(home).values()];
+function summary(home, { now, from = -Infinity, to = Infinity }) {
+  const all = [...states(home).values()].filter(s => { const t = Date.parse(s.auth.at); return t >= from && t < to; });
   return {
     authorized: all.length,
     used: all.filter(s => s.used).length,
@@ -105,6 +112,9 @@ function summary(home, { now }) {
     // The accuracy target (docs/EXPERT-READS.md step 3, the owner's ruling): the median fill-to-extreme in ticks over the
     // armed fills (the fill from the push's extreme by it, in the trade's favour), primary; null with none.
     fillToExtremeTicks: median(all.filter(s => s.filled && Number.isFinite(s.filled.extremeTicks)).map(s => s.filled.extremeTicks)),
+    // The slippage: the median fill past the order's own trigger in ticks (a stop-entry's stop, a limit's price; positive
+    // is worse, in the trade's direction); a fill recorded without it (an older store) is left out; null with none.
+    fillToTriggerTicks: median(all.filter(s => s.filled && Number.isFinite(s.filled.triggerTicks)).map(s => s.filled.triggerTicks)),
     live: all.filter(s => alive(s, now)).length,
   };
 }

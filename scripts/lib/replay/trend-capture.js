@@ -404,20 +404,25 @@ function captureReport({ runDir, home = path.resolve(runDir, '..', '..'), days =
     detector: { version: DETECTOR, minMove: { atr: TUN.minMoveAtr, scale: 'the session\'s mean true range of its base bars' }, session, catchShare: TUN.catchShare },
     legs: out,
     entries,
-    totals: { legs: out.length, captured: out.filter(l => l.captured).length, captureRate: out.length ? round2(out.filter(l => l.captured).length / out.length) : null, missedR: round2(missed.reduce((a, l) => a + (l.availableR || 0), 0)), byStep, ride: TR.summarize({ legs: out, entries }), accuracy: { ...EA.summarize(entries.map(e => e.accuracy).filter(Boolean)), ...armedOf(home, bars) } },
+    totals: { legs: out.length, captured: out.filter(l => l.captured).length, captureRate: out.length ? round2(out.filter(l => l.captured).length / out.length) : null, missedR: round2(missed.reduce((a, l) => a + (l.availableR || 0), 0)), byStep, ride: TR.summarize({ legs: out, entries }), accuracy: { ...EA.summarize(entries.map(e => e.accuracy).filter(Boolean)), ...armedOf(home, { bars, stepMs, manifest }) } },
     noLegDays,
     exits: minutes ? exitsOf({ home, days, bars, minutes, cycles, session, broker: manifest.broker || '' }) : null,
   };
 }
 
 /**
- * An armed run's plans (trading/armed-store.js summary, as of its last served bar): armed, placed, cancelled, the
- * confirmations that never came (expired unused), filled, filled past invalidation. None armed: nothing.
+ * An armed run's plans (trading/armed-store.js summary): armed, placed, cancelled, the confirmations that never came
+ * (expired unused), filled, filled past invalidation, the fill to the extreme and past the trigger. Only the run's own:
+ * the plans armed in its window (its served bars' first open to its last bar's close, inclusive: a cycle arms at a bar's
+ * close), as of that close; no served bars: the manifest's window (start, end); neither: nothing (never the clock's
+ * now, never another run's plans in the same home). None armed: nothing.
  */
-function armedOf(home, bars) {
+function armedOf(home, { bars, stepMs, manifest }) {
   const AS = require('../trading/armed-store');
-  const end = bars.length ? Date.parse(bars[bars.length - 1].t) : Date.now();
-  const s = AS.summary(home, { now: new Date(end) });
+  const m = isObj(manifest) ? manifest : {};
+  const [from, end] = bars.length ? [Date.parse(bars[0].t), Date.parse(bars[bars.length - 1].t) + stepMs] : [Date.parse(m.start), Date.parse(m.end)];
+  if (!Number.isFinite(from) || !Number.isFinite(end) || end < from) return {};
+  const s = AS.summary(home, { now: new Date(end), from, to: end + 1 });
   return s.authorized ? { armed: s } : {};
 }
 

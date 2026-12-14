@@ -187,6 +187,8 @@ test('armed runner: a fill whose position shows a pass late (the order gone firs
   assert.strictEqual(await d.pass([[21500, 21505], [21489, 21494]], 12), null);
   const r = await d.pass([[21500, 21505], [21489, 21494], [21490, 21496]], 13, { positions: [{ contractId: 'MNQ', size: 2, type: 1, averagePrice: 21490.25, creationTimestamp: new Date(T0 + 12 * MIN).toISOString() }] });
   assert.strictEqual(r.action, 'filled');
+  // Its trigger as placed (the push extreme 21489 plus confirmTicks) and the fill against it: 3 ticks better (the slippage).
+  assert.deepStrictEqual([AS.states(d.home).get(d.auth.id).placed.trigger, AS.states(d.home).get(d.auth.id).filled.triggerTicks], [21491, -3]);
 });
 
 test('armed runner: a fill that hit its bracket between passes (no position, its order gone) is counted filled from the broker\'s opening fill, never a miss; a closing, other-side, earlier or voided fill is not its fill', async () => {
@@ -212,6 +214,8 @@ test('armed runner: a fill that hit its bracket between passes (no position, its
   const sum = AS.summary(d.home, { now: new Date(T0 + 30 * MIN) });
   // 3 at 21491 and 1 at 21492: 21491.25, 9 ticks off the extreme 21489 (a first-fill or plain average would differ).
   assert.deepStrictEqual([sum.filled, sum.placedUnfilled, sum.fillToExtremeTicks, AS.states(d.home).get(d.auth.id).filled.fill], [1, 0, 9, 21491.25]);
+  // Past its trigger 21491 (21489 + confirmTicks): 1 tick of slippage.
+  assert.strictEqual(sum.fillToTriggerTicks, 1);
   // In shadow (never sent) a same-side fill is never the plan's.
   const sh = day();
   const shadowClient = { placeArmed: async () => { AS.use(sh.home, sh.auth.id, { at: new Date(T0).toISOString() }); return { success: true, orderId: 41, shadow: true, notSent: true }; } };

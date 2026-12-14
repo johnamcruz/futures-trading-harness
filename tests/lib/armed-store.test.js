@@ -30,7 +30,7 @@ test('armed store: one live authorization per account and family; single use; de
   AS.arm(home, b, { now: new Date(T0 + 4 * MIN) });
   assert.strictEqual(AS.live(home, { account: 7, root: 'MNQ', now: new Date(T0 + 10 * MIN) }), null, 'expired');
   assert.throws(() => AS.use(home, b.id, { at: new Date(T0 + 10 * MIN).toISOString() }), /is not live/);
-  assert.deepStrictEqual(AS.summary(home, { now: new Date(T0 + 30 * MIN) }), { authorized: 2, used: 1, cancelled: 0, expiredUnused: 1, filled: 0, filledPastInvalidation: 0, placedUnfilled: 0, fillToExtremeTicks: null, live: 0 });
+  assert.deepStrictEqual(AS.summary(home, { now: new Date(T0 + 30 * MIN) }), { authorized: 2, used: 1, cancelled: 0, expiredUnused: 1, filled: 0, filledPastInvalidation: 0, placedUnfilled: 0, fillToExtremeTicks: null, fillToTriggerTicks: null, live: 0 });
 });
 
 test('armed store: a cancelled plan is neither live nor an expired confirmation; a bad event is refused', () => {
@@ -39,9 +39,9 @@ test('armed store: a cancelled plan is neither live nor an expired confirmation;
   AS.arm(home, a, { now: new Date(T0) });
   AS.record(home, { kind: 'cancelled', id: a.id, at: new Date(T0 + MIN).toISOString(), why: 'invalidation crossed' });
   assert.strictEqual(AS.live(home, { account: 7, root: 'MNQ', now: new Date(T0 + 2 * MIN) }), null);
-  assert.deepStrictEqual(AS.summary(home, { now: new Date(T0 + 30 * MIN) }), { authorized: 1, used: 0, cancelled: 1, expiredUnused: 0, filled: 0, filledPastInvalidation: 0, placedUnfilled: 0, fillToExtremeTicks: null, live: 0 });
+  assert.deepStrictEqual(AS.summary(home, { now: new Date(T0 + 30 * MIN) }), { authorized: 1, used: 0, cancelled: 1, expiredUnused: 0, filled: 0, filledPastInvalidation: 0, placedUnfilled: 0, fillToExtremeTicks: null, fillToTriggerTicks: null, live: 0 });
   assert.throws(() => AS.record(home, { kind: 'armed', id: 'x', at: new Date(T0).toISOString() }), /not an armed-authorization event/);
-  assert.deepStrictEqual(AS.summary(tmpDir(), { now: new Date(T0) }), { authorized: 0, used: 0, cancelled: 0, expiredUnused: 0, filled: 0, filledPastInvalidation: 0, placedUnfilled: 0, fillToExtremeTicks: null, live: 0 });
+  assert.deepStrictEqual(AS.summary(tmpDir(), { now: new Date(T0) }), { authorized: 0, used: 0, cancelled: 0, expiredUnused: 0, filled: 0, filledPastInvalidation: 0, placedUnfilled: 0, fillToExtremeTicks: null, fillToTriggerTicks: null, live: 0 });
 });
 
 test('armed store: the scorecard\'s armed fills: filled, past invalidation, and the median fill-to-extreme in ticks (the accuracy target)', () => {
@@ -54,6 +54,35 @@ test('armed store: the scorecard\'s armed fills: filled, past invalidation, and 
   }
   const s = AS.summary(home, { now: new Date(T0 + 40 * MIN) });
   assert.deepStrictEqual([s.filled, s.filledPastInvalidation, s.fillToExtremeTicks], [3, 1, 6]);
+});
+
+test('armed store: the summary of a window counts only the plans armed in it (a run\'s own, never another run\'s in the same home)', () => {
+  const home = tmpDir();
+  for (const i of [0, 1, 2]) {
+    const id = `MNQ:1:w${i}`;
+    AS.arm(home, { id, at: new Date(T0 + i * 60 * MIN).toISOString(), account: '1', root: 'MNQ', expiresAt: new Date(T0 + i * 60 * MIN + 10 * MIN).toISOString() }, { now: new Date(T0 + i * 60 * MIN) });
+  }
+  const now = new Date(T0 + 200 * MIN);
+  assert.strictEqual(AS.summary(home, { now }).authorized, 3, 'no window: the whole file');
+  assert.strictEqual(AS.summary(home, { now, from: T0 + 30 * MIN, to: T0 + 150 * MIN }).authorized, 2);
+  // From inclusive, to exclusive.
+  assert.strictEqual(AS.summary(home, { now, from: T0 + 60 * MIN, to: T0 + 120 * MIN }).authorized, 1);
+  assert.strictEqual(AS.summary(home, { now, from: T0 + 300 * MIN }).authorized, 0);
+});
+
+test('armed store: the fill past its trigger (the slippage) beside the fill-to-extreme: placed records the trigger, filled its ticks', () => {
+  const home = tmpDir();
+  for (const [i, trig] of [[1, 0], [2, 2], [3, null]]) {
+    const id = `MNQ:1:t${i}`;
+    AS.arm(home, { id, at: new Date(T0 + i * MIN).toISOString(), account: '1', root: `R${i}`, expiresAt: new Date(T0 + 30 * MIN).toISOString() }, { now: new Date(T0 + i * MIN) });
+    AS.use(home, id, { at: new Date(T0 + i * MIN + 1000).toISOString() });
+    AS.record(home, { kind: 'placed', id, at: new Date(T0 + i * MIN + 1000).toISOString(), orderId: i, trigger: 21491 });
+    AS.record(home, { kind: 'filled', id, at: new Date(T0 + i * MIN + 2000).toISOString(), fill: 1, extremeTicks: 8, ...(trig === null ? {} : { triggerTicks: trig }), pastInvalidation: false });
+  }
+  assert.strictEqual(AS.states(home).get('MNQ:1:t1').placed.trigger, 21491);
+  const s = AS.summary(home, { now: new Date(T0 + 40 * MIN) });
+  // An older store's fill without it is left out (the median of 0 and 2).
+  assert.deepStrictEqual([s.fillToExtremeTicks, s.fillToTriggerTicks], [8, 1]);
 });
 
 test('armed store: single use holds across processes (an exclusive marker per id): a second use, even with the log unchanged, is refused', () => {
