@@ -72,8 +72,8 @@ description: Use before a trade_lifecycle entry - compose the trade as reads wit
    missed the plan's entry, or price past its stop before the order went
    → pass, never late. `[chase]` (armed entries on): over 8 ticks past
    your cited level → arm at the level before price arrives, or pass.
-   To arm: compose_check with `arm` `{kind: "confirm-stop"}` (or
-   `"limit"` and `confirmed: <read>`; optional `invalidation`,
+   To arm: compose_check's `arm`, kind `confirm-stop` (or `limit`
+   with `confirmed: <read>`; optional `invalidation`,
    `expiresInMin`); its order carries the arm: not sent; the runner
    places it at the reaction. One live at a time.
    Exits and protective orders are never held.
