@@ -162,8 +162,11 @@ const ALLOWED = [
     now: "A different size from your plan changes only `size`, and the risk scales with it.",
     reason: "owner decision D1 (fix/skills-composed-process): a composed trade is never halved; its size is the model's under the code's caps, so the size rule is strategy-library's alone, not restated here (trade-plan-edits.js)" },
   { old: "On each: from `trailActivateR` of open profit, move the stop to `trailGivebackR` behind the best price since entry, rounded to the tick, toward the market only; if the bar already traded through that new level, close at market instead; after `maxBars` bars in the trade, close at market (time stop).",
-    now: "On each: from `trailActivateR` of open profit, move the stop to `trailGivebackR` behind the best price since entry, rounded to the tick, toward the market only; if the bar already traded through that new level, stop a tick past the close; after `maxBars` bars in the trade, the same (time stop).",
-    reason: "owner decision (feat/trail-modify-only): trailing and the time stop only modify the resting stop to the nearest level that rests, never a close at market" },
+    now: "On each: from `trailActivateR` of open profit, move the stop to `trailGivebackR` behind the best price since entry, rounded to the tick, toward the market only; if the bar already traded through that new level, the stop to a tick below the close (long) or above it (short), as the runner moves it; the trail never closes at market; after `maxBars` bars, the same (time stop).",
+    reason: "owner decision (feat/trail-modify-only): trailing and the time stop only modify the resting stop to the nearest level that rests (a tick below the close for a long, above it for a short), never a close at market" },
+  { old: "Each stop move and close goes through the trade-executor role, as all management does.",
+    now: "Each stop move and close goes through the trade-executor role.",
+    reason: "feat/trail-modify-only: trimmed to pay for the trailing-exit rule's words in the prompt budget (the clause added nothing the sentence doesn't say)" },
 ];
 
 // Edits made to the homes since the split (skill-split-late.js), each with its reason: the coverage test holds each

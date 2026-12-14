@@ -34,6 +34,7 @@
     "prompt-added/plan": 90
   },
   "approvedGrowth": {
+    "path/managing a position": {"base": 87367, "max": 87421, "why": "the owner's rule for trailing exits, stated unambiguously in manage-position and mtf-entry: the runner moves the stop, a tick below the close for a long and above it for a short, and the trail never closes at market (replacing 'close at market' and 'the runner closes at market'; +54 bytes)"},
     "skill/gex-regime": {"base": 3922, "max": 4567, "why": "the owner's 2026-12-13 rulings: gamma read as liquidity and range with one context vote, vanna and charm as the dealer flow, the intraday IV change unknown without its line, the evidence stated; replaces the recorded-only text; the flow reads say no direction shown, never the side; their direction rests on the assumed dealer side; where to read IV (ceiling 4010 -> 4600)"},
     "head-prompt": {"base": 90190, "max": 90228, "why": "confluence-counting's context row names the code's gamma line (gex-regime) as one of its reads: the owner's 2026-12-13 decision that gamma is part of the read (+38 bytes)"},
     "role-full/risk-manager": {"base": 97043, "max": 97081, "why": "confluence-counting's context row names the code's gamma line (gex-regime) as one of its reads: the owner's 2026-12-13 decision that gamma is part of the read (+38 bytes)"},
@@ -41,7 +42,6 @@
     "head-cycle-load": {"base": 41411, "max": 41449, "why": "confluence-counting's context row names the code's gamma line (gex-regime) as one of its reads: the owner's 2026-12-13 decision that gamma is part of the read (+38 bytes)"},
     "path/full cycle, no candidate": {"base": 93128, "max": 93138, "why": "the gex-regime catalog line: its new description (gamma read as liquidity and range, vanna and charm as dealer flow, never a trigger) is 8 bytes longer"},
     "path/lean cycle": {"base": 81021, "max": 81031, "why": "the gex-regime catalog line: its new description (gamma read as liquidity and range, vanna and charm as dealer flow, never a trigger) is 8 bytes longer"},
-    "path/managing a position": {"base": 87359, "max": 87369, "why": "the gex-regime catalog line: its new description (gamma read as liquidity and range, vanna and charm as dealer flow, never a trigger) is 8 bytes longer"},
     "path/worst entry": {"base": 101917, "max": 101927, "why": "the gex-regime catalog line: its new description (gamma read as liquidity and range, vanna and charm as dealer flow, never a trigger) is 8 bytes longer"}
   },
   "retired": {}
