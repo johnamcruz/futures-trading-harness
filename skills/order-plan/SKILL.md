@@ -66,5 +66,5 @@ order_plan {"bars": "/home/u/.futures-trading-harness/bars/MNQ-3m.json", "symbol
   place_order arguments: {"accountId":7,"contractId":"MNQ","side":"buy","type":"market","size":1,"stopLossBracket":{"ticks":21,"type":"stop"},"takeProfitBracket":{"ticks":42,"type":"limit"},"rationale":"setup:<name> long at market from 21503.25 (the signal bar's close), stop 21498.00 (21 ticks), target 21513.75 (42 ticks), 1 MNQ risks $10.50"}
 arm (made-up values): place_order {..the composed order.., "customTag":"fth-arm:confirm-stop",
   "flowCondition":[{"field":"<a key the Tape words describe>","op":">=","value":1.5}]}
-→ armed, not sent; the runner places the stop-entry at the reaction while the condition holds.
+→ armed, not sent; the runner places the stop-entry at the reaction once the condition holds.
 ```

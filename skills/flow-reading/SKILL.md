@@ -122,14 +122,14 @@ flow read, nothing to confirm):
 3. **Arrival**: the nets and runs into it; a big candle on a small net is a
    move without aggression. One thin candle's net against the move is one
    hint, never a reason to skip a valid setup.
-4. **The reaction** you read at arrival, from the `Tape` line: absorbed or
+4. **The reaction** to read at arrival, from the `Tape` line: absorbed or
    not, size refilling or pulled (quoted size counts once it trades), the
    net fading or turning, each against normal. On bars only: the swings
    line's divergence and the flip. A first touch with no reaction read is
    no reason to fade it (the blind fade measured worst).
 5. **The plan, written before arrival** (`trade-lifecycle`): the side and
    the entry; armed, the reaction it waits for (`order-plan`).
-6. **Arm, or stand aside**: a missing flow read is never a reason to pass a
+6. **Enter (or arm), or stand aside**: a missing flow read is never a reason to pass a
    valid setup; a move missed is not chased.
 
 **The swings line**: compare a running value only between swings of this

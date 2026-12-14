@@ -83,10 +83,10 @@ test('flow-reading: who is aggressive now, and the reading order (a read, never 
     '1. **Context**: the day type and the range room (`day-context`; the gamma line); the running value\'s sign and slope, from the `Session path` (rising when above its value two quarter hours earlier).',
     '2. **Location**: the level that matters today, and why (`levels-and-reactions`).',
     '3. **Arrival**: the nets and runs into it; a big candle on a small net is a move without aggression. One thin candle\'s net against the move is one hint, never a reason to skip a valid setup.',
-    '4. **The reaction** you read at arrival, from the `Tape` line: absorbed or not, size refilling or pulled (quoted size counts once it trades), the net fading or turning, each against normal.',
+    '4. **The reaction** to read at arrival, from the `Tape` line: absorbed or not, size refilling or pulled (quoted size counts once it trades), the net fading or turning, each against normal.',
     'A first touch with no reaction read is no reason to fade it (the blind fade measured worst).',
     '5. **The plan, written before arrival** (`trade-lifecycle`): the side and the entry; armed, the reaction it waits for (`order-plan`).',
-    '6. **Arm, or stand aside**: a missing flow read is never a reason to pass a valid setup; a move missed is not chased.',
+    '6. **Enter (or arm), or stand aside**: a missing flow read is never a reason to pass a valid setup; a move missed is not chased.',
     '**The swings line**: compare a running value only between swings of this session (null or a restart is no read)',
     'A higher high on a lower running value is a move that value does not back, a warning near highs; a lower low on a higher value, the same near lows.',
   ]) has(SKILL, pin);
@@ -135,7 +135,7 @@ test('flow-reading: the delta divergence and the flip, the composed procedure, a
 test('the head trader gets the skill\'s reading order with the no-trigger, no-veto line and the positive-delta rule in the text a cycle embeds', () => {
   const SS = require('../../scripts/lib/situational-skills');
   const section = flat(SS.sectionOf(ROOT, SS.SECTIONS.flow));
-  for (const pin of ['**Reading order** (a read, never a trigger and never a veto, never moves a stop or sizes a trade on its own; positive delta is not automatically bullish, nor negative delta bearish)', '4. **The reaction** you read at arrival, from the `Tape` line', 'a missing flow read is never a reason to pass a valid setup']) has(section, pin);
+  for (const pin of ['**Reading order** (a read, never a trigger and never a veto, never moves a stop or sizes a trade on its own; positive delta is not automatically bullish, nor negative delta bearish)', '4. **The reaction** to read at arrival, from the `Tape` line', 'a missing flow read is never a reason to pass a valid setup']) has(section, pin);
   // One procedure: the old second order is gone, and the Level state words are levels-and-reactions' alone.
   assert.ok(!SKILL.includes('Putting it together') && !SKILL.includes('crossed-back or repeated crossings'));
 });

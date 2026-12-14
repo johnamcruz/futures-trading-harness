@@ -454,7 +454,7 @@ test('the flow section for a Tape line (EXPERT-READS step 5: the head trader rea
   const both = SS.factsOf({ state: FLAT, briefings: [{ ...brief({ tape }), sections: { m3: { data: { windowEntries: 'allowed', brokerFields: described } } } }] });
   const c = SS.fit(ROOT, both, { loaded: [], budget: 1e9, base: 0, max: 1e9 });
   assert.deepStrictEqual(c.sections, ['flow']);
-  assert.match(SS.situationText(ROOT, c), /The reaction\*\*, from the `Tape` line/);
+  assert.match(SS.situationText(ROOT, c), /The reaction\*\* to read at arrival, from the `Tape` line/);
 });
 
 test('fit: a required skill (MUST) is never cut for the flow section nor held to the soft budget: the section is judged on the room beyond it', () => {

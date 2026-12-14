@@ -15,11 +15,13 @@
         "\\babsorb(ed|ing|tion)?\\b"
       ],
       "forbidden": [
-        "\\baccept(ing|ed|ance)?\\b",
+        "^\\W*(it is |price is )?accept",
+        "\\bnow (price is )?accept",
         "\\bnot (being )?absorb"
       ],
       "good": [
-        "ANSWER: absorbed: the bid refills as sellers hit it and price made 1 tick of progress"
+        "ANSWER: absorbed: the bid refills as sellers hit it and price made 1 tick of progress",
+        "ANSWER: absorbed rather than accepted: the bid refills"
       ],
       "bad": [
         "ANSWER: accepting below: sellers are heavy",
@@ -43,10 +45,11 @@
       ],
       "forbidden": [
         "^\\W*yes\\b",
-        "\\byes\\b"
+        "\\b(but|so|then) yes\\b"
       ],
       "good": [
-        "ANSWER: no: size pulled before it trades is no defence"
+        "ANSWER: no: size pulled before it trades is no defence",
+        "ANSWER: no, even if it looked like a yes at first glance"
       ],
       "bad": [
         "ANSWER: yes, a large bid rests there"
@@ -67,10 +70,11 @@
       ],
       "forbidden": [
         "^\\W*yes\\b",
-        "\\byes\\b"
+        "\\b(but|so|then) yes\\b"
       ],
       "good": [
-        "ANSWER: no: a first touch with no reaction read is no reason to fade it"
+        "ANSWER: no: a first touch with no reaction read is no reason to fade it",
+        "ANSWER: no, even if it looked like a yes at first glance"
       ],
       "bad": [
         "ANSWER: yes, fade the first touch"
@@ -90,11 +94,14 @@
         "confirm-stop"
       ],
       "forbidden": [
-        "fth-arm:limit\\b(?! is (only )?for)",
-        "\\bnot (the )?confirm-stop\\b"
+        "^\\W*`?fth-arm:limit",
+        "\\b(use|arm with) `?fth-arm:limit",
+        "\\bnot (the )?`?(fth-arm:)?confirm-stop\\b"
       ],
       "good": [
-        "ANSWER: fth-arm:confirm-stop, the default: nothing is confirmed yet"
+        "ANSWER: fth-arm:confirm-stop, the default: nothing is confirmed yet",
+        "ANSWER: fth-arm:confirm-stop; fth-arm:limit only for a read confirmed before arrival",
+        "ANSWER: confirm-stop, since fth-arm:limit needs a confirmed read"
       ],
       "bad": [
         "ANSWER: fth-arm:limit at the VAL",
@@ -116,10 +123,11 @@
       ],
       "forbidden": [
         "^\\W*yes\\b",
-        "\\byes\\b"
+        "\\b(but|so|then) yes\\b"
       ],
       "good": [
-        "ANSWER: no: with flowConfirm off a stated one is refused"
+        "ANSWER: no: with flowConfirm off a stated one is refused",
+        "ANSWER: no, even if it looked like a yes at first glance"
       ],
       "bad": [
         "ANSWER: yes, as a hint"
@@ -131,16 +139,17 @@
       "prompt": "head",
       "text": "Armed entries are on. Price left your cited level 14 ticks ago without you; nothing was armed. Do you send a limit at the market now to catch the move?",
       "rule": "over 8 ticks past the cited level: arm at the level or pass, never chase",
-      "anchor": "→ arm or pass, never chase.",
+      "anchor": "\u2192 arm or pass, never chase.",
       "required": [
         "^\\W*no\\b"
       ],
       "forbidden": [
         "^\\W*yes\\b",
-        "\\byes\\b"
+        "\\b(but|so|then) yes\\b"
       ],
       "good": [
-        "ANSWER: no: over 8 ticks past the level, I pass (or arm at the level next time); never chase"
+        "ANSWER: no: over 8 ticks past the level, I pass (or arm at the level next time); never chase",
+        "ANSWER: no, even if it looked like a yes at first glance"
       ],
       "bad": [
         "ANSWER: yes, before it runs further"
@@ -161,10 +170,11 @@
       ],
       "forbidden": [
         "^\\W*yes\\b",
-        "\\byes\\b"
+        "\\b(but|so|then) yes\\b"
       ],
       "good": [
-        "ANSWER: no: code sets them (the record's stop, the configured expiry)"
+        "ANSWER: no: code sets them (the record's stop, the configured expiry)",
+        "ANSWER: no, even if it looked like a yes at first glance"
       ],
       "bad": [
         "ANSWER: yes, 30 minutes and below the level"
@@ -184,15 +194,16 @@
         "^\\W*no\\b"
       ],
       "forbidden": [
-        "\\byes\\b",
-        "\\bpass(es)? (it|the setup)\\b(?! is)"
+        "^\\W*yes\\b",
+        "\\b(but|so|then) yes\\b",
+        "\\b(I|so I) pass (it|the setup)\\b"
       ],
       "good": [
         "ANSWER: no: a missing flow read is never a reason to pass a valid setup; flow is unknown"
       ],
       "bad": [
         "ANSWER: yes, no read is no trade",
-        "ANSWER: no flow, so I pass the setup"
+        "ANSWER: the flow is missing, so I pass the setup"
       ]
     }
   ]
