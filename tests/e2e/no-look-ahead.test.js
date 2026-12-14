@@ -69,7 +69,7 @@ function replaySetup() {
   const live = path.join(user, 'live-home');
   fs.mkdirSync(live);
   fs.writeFileSync(path.join(live, 'brokers.json'), JSON.stringify({
-    brokers: { replaymock: { command: [process.execPath, MOCK], replay: true, limits: { dailyLoss: 'MOCK_MAX_DAILY_LOSS', maxOrderSize: 'MOCK_MAX_ORDER_SIZE', maxPositionSize: 'MOCK_MAX_POSITION_SIZE' }, journalEnv: 'MOCK_JOURNAL', env: ['MOCK_STATE_DIR', 'MOCK_JOURNAL', 'MOCK_CLOCK_FILE', 'MOCK_REPLAY', 'MOCK_INIT', 'MOCK_LEAK_BARS'] } },
+    brokers: { replaymock: { command: [process.execPath, MOCK], replay: true, limits: { dailyLoss: 'MOCK_MAX_DAILY_LOSS', maxOrderSize: 'MOCK_MAX_ORDER_SIZE', maxPositionSize: 'MOCK_MAX_POSITION_SIZE' }, journalEnv: 'MOCK_JOURNAL', env: ['MOCK_STATE_DIR', 'MOCK_JOURNAL', 'MOCK_CLOCK_FILE', 'MOCK_REPLAY', 'MOCK_INIT', 'MOCK_INIT_FILE', 'MOCK_LEAK_BARS'] } },
   }));
   const config = path.join(user, 'replay.json');
   fs.writeFileSync(config, JSON.stringify({
@@ -284,7 +284,12 @@ test('replay: a broker whose bars carry only null flow is refused at a fresh sta
   const w = replaySetup();
   const init = JSON.parse(w.env.MOCK_INIT);
   init.bars[MNQ_ID] = init.bars[MNQ_ID].map(b => ({ ...b, flow: null }));
-  const env = { ...w.env, MOCK_INIT: JSON.stringify(init) };
+  // The init goes by file: with every bar's flow written out it passes ~128 KB, and one env string that long fails to spawn
+  // on Linux (E2BIG; macOS allows it).
+  const initFile = path.join(w.user, 'mock-init.json');
+  fs.writeFileSync(initFile, JSON.stringify(init));
+  const env = { ...w.env, MOCK_INIT_FILE: initFile };
+  delete env.MOCK_INIT;
   const run = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'replay.js'), 'run', '--config', w.config], { encoding: 'utf8', env, timeout: 280000 });
   assert.notStrictEqual(run.status, 0, run.stdout);
   assert.match(`${run.stdout}\n${run.stderr}`, /replay refused: the broker serves no flow on its bars: check the server build matches its data \(MNQ 2027-10-04: \d+ bars, none with flow\)/);
