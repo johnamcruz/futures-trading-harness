@@ -707,7 +707,8 @@ function createRunner(deps) {
     const sign = p.type === 1 ? 1 : p.type === 2 ? -1 : 0;
     const opened = Date.parse(p.creationTimestamp);
     const key = positionKey(p);
-    const protective = orders.filter(o => o.contractId === cid && Number(o.type) === 4 && (Number(o.side) === 0 ? 1 : -1) === -sign);
+    // The protective stops as the bracket invariant reads them (bracket-legs.js: the server's role first, else the type).
+    const protective = protectiveStops(orders, cid, sign);
     const stopOrder = protective.length === 1 ? protective[0] : null;
     let t = trails[item.contractId];
     let fresh = false;

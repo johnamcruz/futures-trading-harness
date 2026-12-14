@@ -1142,6 +1142,14 @@ test('trailing, stops over the position: the trail never cuts a stop\'s size (si
   assert.ok(live.events.some(e => e.kind === 'stops_trimmed' && e.kept === 11), JSON.stringify(live.events.map(e => e.kind)));
 });
 
+test('trailing: the protective stops are the bracket invariant\'s (bracket-legs.js protectiveStops: the role first, else the type); a stop-typed order the server marks a target is never moved', async () => {
+  // Position 2 long, the bracket stop 9 of 2, and a type-4 sell the server marks role "target": only 9 moves to 21520
+  // (counted as a stop, 12 would put the stops over the position and the trail would move nothing).
+  const tgt = o => [...o, { id: 12, contractId: 'MNQ', type: 4, side: 1, size: 1, stopPrice: 21490, bracket: { role: 'target' } }];
+  const r = await trailSim({ tape: { 0: [21525, 21521, 21524] }, posSize: 2, stopSize: 2, ordersOver: tgt, until: et(10, 4) });
+  assert.deepStrictEqual([r.modifiedIds, r.resized, r.closedIds], [[[9, 21520]], undefined, []], r.logs.join('\n'));
+});
+
 test('trailing: the nearest level comes from a fresh quote at send time (a long\'s bid, a short\'s ask, else the last), not the last close; a failed quote falls back to the close', async () => {
   // The 10:00 bar closes 21519 through 21520; by the send the bid is 21516.5: the stop to 21516.25 (a tick under the
   // bid), never 21518.75 (through the market by then: refused every bar).
