@@ -56,6 +56,15 @@ test('the conformance checker: a conforming server passes; a missing tool or new
   // search_orders is read (read-only) and its rows' optional fillStamp checked: a replay server's "bar-close" passes, any
   // other value fails.
   assert.ok(used.includes('search_orders'), 'search_orders read');
+  // The fixture's search_orders as the interface says: startTimestamp required; the rows created from it on.
+  const so = fake();
+  try {
+    await assert.rejects(() => so.call('search_orders', { accountId: 7 }), /startTimestamp/);
+    assert.strictEqual((await so.call('search_orders', { accountId: 7, startTimestamp: new Date(Date.now() - 86400000).toISOString() })).length, 1);
+    assert.strictEqual((await so.call('search_orders', { accountId: 7, startTimestamp: new Date(Date.now() + 86400000).toISOString() })).length, 0);
+  } finally {
+    so.close();
+  }
   for (const [stamp, ok] of [['bar-close', true], ['trade', true], ['bar', false]]) {
     const m = fake({ FAKE_FILL_STAMP: stamp });
     try {

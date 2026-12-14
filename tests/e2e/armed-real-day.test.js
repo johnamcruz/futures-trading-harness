@@ -42,12 +42,14 @@ async function runDay(shadow) {
   const bars = dayBars();
   const orders = [];
   const sent = [];
+  let placedAt = null;
   let position = null;
   const decisions = [];
   const client = {
     placeArmed: async (_a, args) => {
       AS.use(home, auth.id, { at: decisions.length ? decisions[decisions.length - 1].at : at });
       sent.push(args);
+      placedAt = decisions.length ? decisions[decisions.length - 1].at : at;
       if (shadow) return { success: true, orderId: null, shadow: true, notSent: true };
       orders.push({ id: 1, customTag: args.customTag, type: 4, side: 0, stopPrice: args.stopPrice });
       return { orderId: 1 };
@@ -56,7 +58,8 @@ async function runDay(shadow) {
     // The order's row (search_orders) as the replay server writes it under the queue fill model when the minute settles
     // by the bar rule: "bar-close". (Under the touch model it writes no stamp, and a fill on a whole minute is taken as
     // bar-close all the same.)
-    ordersSince: async () => (position ? [{ id: 1, customTag: sent[0].customTag, status: 2, type: 4, side: 0, size: 1, fillStamp: 'bar-close' }] : []),
+    // The rows created from its start time on (the order was placed at the arm's push): none without one.
+    ordersSince: async (_a, start) => (position && start instanceof Date && Date.parse(placedAt) >= start.getTime() ? [{ id: 1, creationTimestamp: placedAt, customTag: sent[0].customTag, status: 2, type: 4, side: 0, size: 1, fillStamp: 'bar-close' }] : []),
   };
   for (let i = 0; i < bars.length; i++) {
     const b = bars[i];
@@ -88,7 +91,7 @@ test('armed entries, a real day (2023-01-26): armed, placed once at the push as 
   // its open to the fill price. The bar's low, 15040.5, 5 ticks past the placement's extreme, is inside that bar in an
   // order a bar can't tell (it read 13 when the bar was read whole): never counted as before the fill. 8 ticks
   // (confirmTicks), a lower bound at bar resolution, so reported apart and never in the targets' tick-resolution medians.
-  assert.deepStrictEqual([on.summary.filled, on.summary.filledPastInvalidation, on.summary.barResolution], [1, 0, { n: 1, fillToExtremeTicks: 8 }]);
+  assert.deepStrictEqual([on.summary.filled, on.summary.filledPastInvalidation, on.summary.barResolution], [1, 0, { n: 1, fillToExtremeTicks: 8, filledPastInvalidation: 0 }]);
   assert.deepStrictEqual([on.summary.fillToExtremeTicks.stop, on.summary.fillToTriggerTicks.stop, on.summary.extensionTicks], [null, null, null]);
   const shadow = await runDay(true);
   const placedShadow = shadow.decisions.find(d => d.action === 'shadow');

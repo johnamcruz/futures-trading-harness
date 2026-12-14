@@ -116,7 +116,8 @@ function summary(home, { now, from = -Infinity, to = Infinity }) {
     cancelled: all.filter(s => !s.used && s.cancelled).length,
     expiredUnused: all.filter(s => !s.used && !s.cancelled && Date.parse(s.auth.expiresAt) <= now.getTime()).length,
     filled: all.filter(s => s.filled).length,
-    filledPastInvalidation: all.filter(s => s.filled && s.filled.pastInvalidation).length,
+    // At tick resolution; a bar-resolution fill's is a lower bound, counted in barResolution.
+    filledPastInvalidation: all.filter(s => tickRes(s) && s.filled.pastInvalidation).length,
     // Placed and never filled (settled by the runner: its order cancelled or gone): a miss, as an expired unused plan.
     placedUnfilled: all.filter(s => s.used && s.cancelled && !s.filled).length,
     // The median fill-to-extreme in ticks (the fill from the push's extreme as known by the fill, in the trade's
@@ -137,7 +138,7 @@ function summary(home, { now, from = -Infinity, to = Infinity }) {
     extensionTicks: median(fills('extensionTicks').map(s => s.filled.extensionTicks)),
     // Fills stamped at their bar's close (bar resolution: that bar read from its open to the fill price), never in the
     // medians above: how many, and their fill-to-extreme median, a lower bound.
-    barResolution: { n: barRes.length, fillToExtremeTicks: median(barRes.filter(s => Number.isFinite(s.filled.extremeTicks)).map(s => s.filled.extremeTicks)) },
+    barResolution: { n: barRes.length, fillToExtremeTicks: median(barRes.filter(s => Number.isFinite(s.filled.extremeTicks)).map(s => s.filled.extremeTicks)), filledPastInvalidation: barRes.filter(s => s.filled.pastInvalidation).length },
     // Plans whose arm time can't be read: in no window, so counted here, never dropped silently.
     unreadable: every.filter(s => !Number.isFinite(Date.parse(s.auth.at))).length,
     live: all.filter(s => alive(s, now)).length,

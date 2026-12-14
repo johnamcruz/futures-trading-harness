@@ -30,7 +30,7 @@ test('armed store: one live authorization per account and family; single use; de
   AS.arm(home, b, { now: new Date(T0 + 4 * MIN) });
   assert.strictEqual(AS.live(home, { account: 7, root: 'MNQ', now: new Date(T0 + 10 * MIN) }), null, 'expired');
   assert.throws(() => AS.use(home, b.id, { at: new Date(T0 + 10 * MIN).toISOString() }), /is not live/);
-  assert.deepStrictEqual(AS.summary(home, { now: new Date(T0 + 30 * MIN) }), { authorized: 2, used: 1, cancelled: 0, expiredUnused: 1, filled: 0, filledPastInvalidation: 0, placedUnfilled: 0, fillToExtremeTicks: { stop: null, limit: null }, fillToTriggerTicks: { stop: null, limit: null }, extensionTicks: null, barResolution: { n: 0, fillToExtremeTicks: null }, unreadable: 0, live: 0 });
+  assert.deepStrictEqual(AS.summary(home, { now: new Date(T0 + 30 * MIN) }), { authorized: 2, used: 1, cancelled: 0, expiredUnused: 1, filled: 0, filledPastInvalidation: 0, placedUnfilled: 0, fillToExtremeTicks: { stop: null, limit: null }, fillToTriggerTicks: { stop: null, limit: null }, extensionTicks: null, barResolution: { n: 0, fillToExtremeTicks: null, filledPastInvalidation: 0 }, unreadable: 0, live: 0 });
 });
 
 test('armed store: a cancelled plan is neither live nor an expired confirmation; a bad event is refused', () => {
@@ -39,9 +39,9 @@ test('armed store: a cancelled plan is neither live nor an expired confirmation;
   AS.arm(home, a, { now: new Date(T0) });
   AS.record(home, { kind: 'cancelled', id: a.id, at: new Date(T0 + MIN).toISOString(), why: 'invalidation crossed' });
   assert.strictEqual(AS.live(home, { account: 7, root: 'MNQ', now: new Date(T0 + 2 * MIN) }), null);
-  assert.deepStrictEqual(AS.summary(home, { now: new Date(T0 + 30 * MIN) }), { authorized: 1, used: 0, cancelled: 1, expiredUnused: 0, filled: 0, filledPastInvalidation: 0, placedUnfilled: 0, fillToExtremeTicks: { stop: null, limit: null }, fillToTriggerTicks: { stop: null, limit: null }, extensionTicks: null, barResolution: { n: 0, fillToExtremeTicks: null }, unreadable: 0, live: 0 });
+  assert.deepStrictEqual(AS.summary(home, { now: new Date(T0 + 30 * MIN) }), { authorized: 1, used: 0, cancelled: 1, expiredUnused: 0, filled: 0, filledPastInvalidation: 0, placedUnfilled: 0, fillToExtremeTicks: { stop: null, limit: null }, fillToTriggerTicks: { stop: null, limit: null }, extensionTicks: null, barResolution: { n: 0, fillToExtremeTicks: null, filledPastInvalidation: 0 }, unreadable: 0, live: 0 });
   assert.throws(() => AS.record(home, { kind: 'armed', id: 'x', at: new Date(T0).toISOString() }), /not an armed-authorization event/);
-  assert.deepStrictEqual(AS.summary(tmpDir(), { now: new Date(T0) }), { authorized: 0, used: 0, cancelled: 0, expiredUnused: 0, filled: 0, filledPastInvalidation: 0, placedUnfilled: 0, fillToExtremeTicks: { stop: null, limit: null }, fillToTriggerTicks: { stop: null, limit: null }, extensionTicks: null, barResolution: { n: 0, fillToExtremeTicks: null }, unreadable: 0, live: 0 });
+  assert.deepStrictEqual(AS.summary(tmpDir(), { now: new Date(T0) }), { authorized: 0, used: 0, cancelled: 0, expiredUnused: 0, filled: 0, filledPastInvalidation: 0, placedUnfilled: 0, fillToExtremeTicks: { stop: null, limit: null }, fillToTriggerTicks: { stop: null, limit: null }, extensionTicks: null, barResolution: { n: 0, fillToExtremeTicks: null, filledPastInvalidation: 0 }, unreadable: 0, live: 0 });
 });
 
 test('armed store: the scorecard\'s armed fills: filled, past invalidation, and the median fill-to-extreme in ticks (the accuracy target)', () => {
@@ -95,7 +95,12 @@ test('armed store: the slippage (the fill past its own trigger) by kind, stop-en
     AS.record(one, { kind: 'filled', id, at: new Date(T0 + 2 * MIN).toISOString(), fill: 1, extremeTicks: xt, triggerTicks: 7, extensionTicks: 9, resolution: 'bar', pastInvalidation: false });
   }
   const sb = AS.summary(one, { now: new Date(T0 + 40 * MIN) });
-  assert.deepStrictEqual([sb.barResolution, sb.fillToTriggerTicks, sb.fillToExtremeTicks, sb.extensionTicks, sb.filled], [{ n: 2, fillToExtremeTicks: 4 }, { stop: null, limit: 4 }, { stop: null, limit: null }, null, 3]);
+  assert.deepStrictEqual([sb.barResolution, sb.fillToTriggerTicks, sb.fillToExtremeTicks, sb.extensionTicks, sb.filled], [{ n: 2, fillToExtremeTicks: 4, filledPastInvalidation: 0 }, { stop: null, limit: 4 }, { stop: null, limit: null }, null, 3]);
+  // Past invalidation, by resolution: a bar-resolution fill's is a lower bound, counted apart from the tick fills'.
+  AS.arm(one, { id: 'p', kind: 'confirm-stop', at: new Date(T0 + MIN).toISOString(), account: '1', root: 'MP', expiresAt: new Date(T0 + 30 * MIN).toISOString() }, { now: new Date(T0 + MIN) });
+  AS.record(one, { kind: 'filled', id: 'p', at: new Date(T0 + 2 * MIN).toISOString(), fill: 1, resolution: 'bar', pastInvalidation: true });
+  const sp = AS.summary(one, { now: new Date(T0 + 40 * MIN) });
+  assert.deepStrictEqual([sp.filledPastInvalidation, sp.barResolution.filledPastInvalidation], [0, 1]);
   assert.strictEqual(AS.states(one).get('b').filled.resolution, 'bar');
 });
 
