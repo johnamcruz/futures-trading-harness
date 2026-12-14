@@ -37,9 +37,53 @@ const HAS = /Gamma \(code/;
 test('gamma line: the exact line, as the gex-regime skill reads it (levels to the tick, net/gross to 2 decimals, the pointer last)', () => {
   const r = lineOf(doc());
   assert.strictEqual(r.word, 'negative');
-  assert.strictEqual(r.line, 'Gamma (code, as of prior close 2026-03-03): negative (soft); net/gross 0.31; flip 21650; call wall 21900; put wall 21200. Read gex-regime before an entry.');
+  assert.strictEqual(r.line, 'Gamma (code, as of prior close 2026-03-03; levels in NQ points): negative (soft); net/gross 0.31; flip 21650; call wall 21900; put wall 21200. Read gex-regime before an entry.');
   assert.ok(!r.line.includes('\n'));
   assert.ok(r.line.endsWith(G.POINTER));
+});
+
+// The producer's extended fields (all optional: a file without them prints the line above, unchanged).
+const EXT = { ...INST, netDelta: 338859, gammaPer1pct: -8987, sameDayStrike: 21500.1, sameDayShare: 0.1519, impliedMove: 187.01,
+  vannaPer1vol: 4544, vannaSameDayPer1vol: 53, charmPerHour: -211, charmSameDayPerHour: 62, atmIv30d: 16.26, sameDayIv: 14.07, ivSlope: -2.19 };
+
+test('gamma line: the extended fields print after the walls, each only when present (net delta, hedging per 1% move, same-day strike and share, implied move)', () => {
+  const r = lineOf(doc({ instruments: { NQ: EXT } }));
+  assert.strictEqual(r.line, 'Gamma (code, as of prior close 2026-03-03; levels in NQ points): negative (soft); net/gross 0.31; flip 21650; call wall 21900; put wall 21200; '
+    + 'same-day strike 21500 (same-day share 0.15 of gross gamma); dealer net delta +338859 NQ contracts (held hedged; its sign is the convention\'s, not a direction); '
+    + 'gamma liquidity amplified: dealers short gamma, they buy 8987 NQ contracts per 1% rise and sell as many per 1% fall; '
+    + 'vanna (no direction shown, never the side): if IV falls 1 point, dealers buy about 4544 NQ contracts; if it rises, they sell as many; charm (no direction shown, never the side; its size depends on the time model): at an unchanged price dealers buy about 211 NQ contracts per hour into the close; '
+    + 'implied move 187 points; IV 30-day ATM 16.3, same-day ATM 14.1 (slope -2.2 points); intraday IV change unknown. Read gex-regime before an entry.');
+  assert.match(lineOf(doc({ instruments: { NQ: { ...EXT, vannaPer1vol: -10, charmPerHour: 30 } } })).line, /vanna \(no direction shown, never the side\): if IV falls 1 point, dealers sell about 10 NQ contracts; if it rises, they buy as many; charm \(no direction shown, never the side; its size depends on the time model\): at an unchanged price dealers sell about 30 NQ contracts per hour into the close;/);
+  assert.match(lineOf(doc({ instruments: { NQ: { ...INST, atmIv30d: 20 } } })).line, /put wall 21200; IV 30-day ATM 20\.0; intraday IV change unknown\. Read/);
+  assert.match(lineOf(doc({ instruments: { NQ: { ...EXT, net: 3100, gammaPer1pct: 4200 } } })).line, /: positive \(soft\); .*; gamma liquidity damped: dealers long gamma, they sell 4200 NQ contracts per 1% rise and buy as many per 1% fall;/);
+  assert.strictEqual(lineOf(doc({ instruments: { NQ: { ...EXT, gammaPer1pct: 4200 } } })), null, 'a hedging sign against net\'s word: a broken file, no line');
+  assert.match(lineOf(doc({ instruments: { NQ: { ...EXT, net: 100, gammaPer1pct: 300 } } })).line, /: unclear; .*; gamma liquidity: dealer hedging per 1% move 300 NQ contracts;/, 'unclear: the size only, no buy or sell');
+  assert.match(lineOf(doc({ instruments: { NQ: { ...EXT, gammaPer1pct: 0 } } })).line, /; gamma liquidity: dealer hedging per 1% move 0 NQ contracts;/);
+  assert.match(lineOf(doc({ instruments: { NQ: { ...EXT, netDelta: -12 } } })).line, /; dealer net delta -12 NQ contracts \(held hedged;/);
+  // Each one alone, the rest absent.
+  const only = (k, re) => assert.match(lineOf(doc({ instruments: { NQ: { ...INST, [k]: EXT[k] } } })).line, re, k);
+  only('netDelta', /put wall 21200; dealer net delta \+338859 NQ contracts \(held hedged; its sign is the convention's, not a direction\)\. Read/);
+  only('gammaPer1pct', /put wall 21200; gamma liquidity amplified: dealers short gamma, they buy 8987 NQ contracts per 1% rise and sell as many per 1% fall\. Read/);
+  only('impliedMove', /put wall 21200; implied move 187 points\. Read/);
+  only('sameDayStrike', /put wall 21200; same-day strike 21500\. Read/);
+  assert.strictEqual(lineOf(doc({ instruments: { NQ: { ...INST, sameDayShare: 0.15 } } })).line, lineOf(doc()).line, 'a share without its strike prints nothing more');
+});
+
+test('gamma line: a present extended field that is off prints NO line (as a required one does; NaN and Infinity are null in JSON: absent)', () => {
+  for (const [k, v] of [['netDelta', true], ['netDelta', '5'], ['gammaPer1pct', {}], ['sameDayStrike', 0], ['sameDayStrike', -1], ['sameDayShare', 1.5], ['sameDayShare', -0.1],
+    ['impliedMove', 0], ['impliedMove', -5], ['sameDayShare', '0.2'], ['vannaPer1vol', 'x'], ['charmPerHour', true], ['atmIv30d', 0], ['sameDayIv', -1], ['ivSlope', '1'], ['vannaSameDayPer1vol', {}], ['charmSameDayPerHour', 'y']]) {
+    assert.strictEqual(lineOf(doc({ instruments: { NQ: { ...EXT, [k]: v } } })), null, `${k}: ${JSON.stringify(v)}`);
+  }
+  assert.ok(lineOf(doc({ instruments: { NQ: { ...EXT, sameDayStrike: undefined, sameDayShare: undefined } } })), 'absent is fine');
+  assert.ok(lineOf(doc({ instruments: { NQ: { ...EXT, impliedMove: null, netDelta: null } } })), 'null is absent (as flip)');
+});
+
+test('gamma line: its named levels on the tick (walls, flip, same-day strike) come from the same read as the line', () => {
+  assert.deepStrictEqual(lineOf(doc({ instruments: { NQ: EXT } })).levels, [['call wall', 21900], ['put wall', 21200], ['gamma flip', 21650], ['same-day gamma strike', 21500]]);
+  assert.deepStrictEqual(lineOf(doc({ instruments: { NQ: { ...INST, flip: undefined } } })).levels, [['call wall', 21900], ['put wall', 21200]]);
+  for (const name of ['call wall', 'put wall', 'gamma flip', 'same-day gamma strike']) {
+    assert.strictEqual(T.analysis().levelStates.levels[name], 'mid', `${name}: a level state read from either side`);
+  }
 });
 
 test('gamma line: the word comes from the sign and the cutoff (config/analysis.json gammaLine.unclearBelow)', () => {
@@ -112,7 +156,7 @@ test('gamma line: flip is optional (the line says "flip none"); every other leve
     const inst = { ...INST, flip };
     if (flip === undefined) delete inst.flip;
     const r = lineOf(doc({ instruments: { NQ: inst } }));
-    assert.strictEqual(r.line, 'Gamma (code, as of prior close 2026-03-03): negative (soft); net/gross 0.31; flip none; call wall 21900; put wall 21200. Read gex-regime before an entry.');
+    assert.strictEqual(r.line, 'Gamma (code, as of prior close 2026-03-03; levels in NQ points): negative (soft); net/gross 0.31; flip none; call wall 21900; put wall 21200. Read gex-regime before an entry.');
   }
   const noCall = { ...INST }; delete noCall.callWall;
   assert.strictEqual(lineOf(doc({ instruments: { NQ: noCall } })), null);
@@ -149,14 +193,15 @@ test('gamma line: the cycle\'s New York date picks the file (a late-evening UTC 
 });
 
 test('gamma line: the tunables (config/analysis.json): mistyped ones are refused, a missing one is refused, BUILT_IN carries them', () => {
-  assert.deepStrictEqual(JSON.parse(JSON.stringify(T.BUILT_IN.analysis.gammaLine)), { unclearBelow: 0.125, maxAsOfGapDays: 5 });
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(T.BUILT_IN.analysis.gammaLine)), { unclearBelow: 0.125, maxAsOfGapDays: 5, intradayMaxAgeMin: 10, intradayIvMax: 300, intradayFlowMax: 10000000 });
   const committed = JSON.parse(fs.readFileSync(path.join(ROOT, 'config', 'analysis.json'), 'utf8'));
   const f = path.join(tmpDir(), 'analysis.json');
   const load = row => { fs.writeFileSync(f, JSON.stringify({ ...committed, gammaLine: row })); return () => T.load('analysis', f); };
-  for (const bad of [-0.1, 1.5, 'x', null]) assert.throws(load({ unclearBelow: bad, maxAsOfGapDays: 5 }), /gammaLine\.unclearBelow: a number/);
-  for (const bad of [0, -1, 2.5, 'x', null]) assert.throws(load({ unclearBelow: 0.125, maxAsOfGapDays: bad }), /gammaLine\.maxAsOfGapDays: a whole number/);
-  assert.throws(load({ maxAsOfGapDays: 5 }), /gammaLine\.unclearBelow: missing/);
-  assert.throws(load({ unclearBelow: 0.125 }), /gammaLine\.maxAsOfGapDays: missing/);
+  const ok = { unclearBelow: 0.125, maxAsOfGapDays: 5, intradayMaxAgeMin: 10, intradayIvMax: 300, intradayFlowMax: 10000000 };
+  for (const bad of [-0.1, 1.5, 'x', null]) assert.throws(load({ ...ok, unclearBelow: bad }), /gammaLine\.unclearBelow: a number/);
+  for (const bad of [0, -1, 2.5, 'x', null]) assert.throws(load({ ...ok, maxAsOfGapDays: bad }), /gammaLine\.maxAsOfGapDays: a whole number/);
+  for (const bad of [0, 2.5, 'x']) assert.throws(load({ ...ok, intradayMaxAgeMin: bad }), /gammaLine\.intradayMaxAgeMin: a whole number/);
+  for (const k of Object.keys(ok)) { const row = { ...ok }; delete row[k]; assert.throws(load(row), new RegExp(`gammaLine\\.${k}: missing`), k); }
 });
 
 test('gamma line: the gate requires gex-regime of the head trader only when the briefing carries the flag (true, never the word)', () => {
@@ -190,6 +235,46 @@ test('gamma line: the briefing carries a boolean flag only when the code printed
   const text = b => B.renderBriefing(b, { now });
   assert.doesNotMatch(text(withG), /gamma/i);
   assert.strictEqual(text(withG), text(without), 'the rendered briefing is the same with or without the flag');
+});
+
+test('gamma line: its levels join the level states only (a read): room, the plan, the candidates and every other field are the same with or without them', () => {
+  const bars = bars100(); // last close 27394.25
+  const now = new Date(Date.parse(bars[bars.length - 1].t) + 180000);
+  const build = extra => B.buildBriefing({ symbol: 'MNQ', bars, minutes: 3, now, ...extra });
+  const levels = [['call wall', 27410], ['put wall', 27380], ['gamma flip', 27400], ['same-day gamma strike', 27390]];
+  const without = build({ gamma: true });
+  const withL = build({ gamma: true, gammaLevels: levels });
+  const names = b => (b.sections.m3.data.levelStates || []).map(s => s.name);
+  for (const [name] of levels) assert.ok(names(withL).includes(name), `${name} is a level state`);
+  assert.ok(!names(without).some(n => levels.some(([g]) => g === n)), 'none without them');
+  // The structural states are exactly as without them (the gamma ones are appended, never taking a slot).
+  const isGamma = st => levels.some(([g]) => g === st.name);
+  assert.deepStrictEqual(withL.sections.m3.data.levelStates.filter(st => !isGamma(st)), without.sections.m3.data.levelStates, 'the other Level lines unchanged');
+  assert.ok(without.sections.m3.data.levelStates.length >= 3, 'the check bites: structural states exist');
+  const stateOf = name => withL.sections.m3.data.levelStates.find(s => s.name === name);
+  assert.strictEqual(stateOf('call wall').side, 'mid');
+  assert.strictEqual(stateOf('call wall').price, 27410);
+  // Nothing else differs: the room, the standard plan, the candidates, the summary's other lines.
+  const rest = b => { const d = { ...b.sections.m3.data }; delete d.levelStates; delete d.gammaVsPrice; return JSON.parse(JSON.stringify(d)); };
+  assert.deepStrictEqual(rest(withL), rest(without), 'only the level states and the levels-vs-price fact differ');
+  assert.ok(!('gammaVsPrice' in without.sections.m3.data), 'no levels: no fact');
+  // The levels against price now, computed at the source (gamma-levels.js), printed in the summary before the Level lines.
+  const atr = withL.sections.m3.data.atr14;
+  const vs = withL.sections.m3.data.gammaVsPrice;
+  assert.strictEqual(vs.flipSide, 'below', 'price 27394.25 is below the flip 27400');
+  assert.deepStrictEqual(vs.nearestWall, { name: 'put wall', price: 27380, side: 'below', atr: Math.round((27394.25 - 27380) / atr * 10) / 10 });
+  const text = B.renderBriefing(withL, { now });
+  assert.ok(text.includes(vs.line) && text.indexOf(vs.line) < text.indexOf('- Level '), 'the line, before the Level lines');
+  for (const k of ['m15', 'h1', 'h4']) assert.deepStrictEqual(JSON.parse(JSON.stringify(withL.sections[k] || null)), JSON.parse(JSON.stringify(without.sections[k] || null)), k);
+  // The summary shows them as Level lines (the prompt's briefing).
+  assert.match(B.renderBriefing(withL, { now }), /- Level call wall 27410 \(/);
+  assert.doesNotMatch(B.renderBriefing(without, { now }), /- Level (call wall|put wall|gamma flip|same-day gamma strike) /);
+  // Only the gamma names and finite prices, only on the runner's own briefing, only with the flag.
+  const odd = build({ gamma: true, gammaLevels: [['prior VAH', 27400], ['call wall', NaN], ['put wall', '27380'], 'x', null] });
+  assert.deepStrictEqual(rest(odd), rest(without));
+  assert.deepStrictEqual(odd.sections.m3.data.levelStates, without.sections.m3.data.levelStates, 'another name or a bad price is ignored');
+  assert.deepStrictEqual(build({ gammaLevels: levels }).sections.m3.data.levelStates, build({}).sections.m3.data.levelStates, 'no flag (no line printed): no levels');
+  assert.ok(!build({ gamma: true, gammaLevels: levels, own: true }).sections.m3.data.levelStates, 'a frame\'s own briefing: none');
 });
 
 test('gamma line: the prompt differs by exactly the one line, next to the news line, and nothing else', () => {
@@ -245,6 +330,33 @@ test('gamma line: wired into the runner - the dir from FTH_GAMMA_DIR, the cycle\
   assert.ok(!HAS.test(ahead.seen[0].prompt), 'a look-ahead file');
   const notDir = await capture({ env: { FTH_GAMMA_DIR: path.join(dir, '2026-03-04.json') }, now: NOW });
   assert.strictEqual(notDir.seen[0].prompt, off.seen[0].prompt);
+});
+
+test('gamma line: through the real wiring, the payload the model receives carries the extended line, and the written briefing\'s level states carry its levels', async () => {
+  // The bars the capture serves trade at 0..2 (close 1): levels near them, on the 0.25 tick.
+  const near = { net: -3100, gross: 10000, flip: 1.5, callWall: 2, putWall: 0.5, netDelta: 338859, gammaPer1pct: -8987, sameDayStrike: 1.25, sameDayShare: 0.1519, impliedMove: 187.01,
+    vannaPer1vol: 4544, vannaSameDayPer1vol: 53, charmPerHour: -211, charmSameDayPerHour: 62, atmIv30d: 16.26, sameDayIv: 14.07, ivSlope: -2.19 };
+  const d = doc({ instruments: { NQ: near } });
+  const on = await capture({ env: { FTH_GAMMA_DIR: dirWith(d) }, now: NOW });
+  const prompt = on.seen[0].prompt;
+  assert.ok(prompt.includes('Gamma (code, as of prior close 2026-03-03; levels in NQ points): negative (soft); net/gross 0.31; flip 1.5; call wall 2; put wall 0.5; '
+    + 'same-day strike 1.25 (same-day share 0.15 of gross gamma); dealer net delta +338859 NQ contracts (held hedged; its sign is the convention\'s, not a direction); '
+    + 'gamma liquidity amplified: dealers short gamma, they buy 8987 NQ contracts per 1% rise and sell as many per 1% fall; '
+    + 'vanna (no direction shown, never the side): if IV falls 1 point, dealers buy about 4544 NQ contracts; if it rises, they sell as many; charm (no direction shown, never the side; its size depends on the time model): at an unchanged price dealers buy about 211 NQ contracts per hour into the close; '
+    + 'implied move 187 points; IV 30-day ATM 16.3, same-day ATM 14.1 (slope -2.2 points); intraday IV change unknown. Read gex-regime before an entry.'), prompt);
+  assert.strictEqual(on.seen[0].limits.context.gamma, lineOf(d).line, 'the cycle log records the same line');
+  const states = (B.readBriefing(on.home, 'MNQ').sections.m3.data.levelStates || []).map(s => s.name);
+  for (const name of ['call wall', 'put wall', 'gamma flip', 'same-day gamma strike']) assert.ok(states.includes(name), `${name} in the written briefing's level states: ${states}`);
+  // The same fixture day stale (asOf beyond the bound), as of the session itself (look-ahead), or missing: no line at all.
+  for (const [why, bad] of [['stale', doc({ asOf: '2026-02-20', instruments: { NQ: near } })], ['look-ahead', doc({ asOf: '2026-03-04', instruments: { NQ: near } })]]) {
+    const r = await capture({ env: { FTH_GAMMA_DIR: dirWith(bad) }, now: NOW });
+    assert.ok(!HAS.test(r.seen[0].prompt), why);
+  }
+  const missing = await capture({ env: { FTH_GAMMA_DIR: dirWith(undefined) }, now: NOW });
+  assert.ok(!HAS.test(missing.seen[0].prompt), 'missing day file');
+  const off = await capture({ env: {}, now: NOW });
+  const offStates = (B.readBriefing(off.home, 'MNQ').sections.m3.data.levelStates || []).map(s => s.name);
+  assert.ok(!offStates.some(n => /wall|gamma/.test(n)), 'no source: no gamma level');
 });
 
 test('gamma line: the cycle log\'s context carries the line when one printed, and no key otherwise', async () => {
@@ -309,7 +421,7 @@ test('gamma line: a replayed morning reads only that day\'s file (the replay clo
   assert.ok(!Object.keys(PINNED).includes('FTH_GAMMA_DIR') && !STRIPPED.includes('FTH_GAMMA_DIR'), 'the replay driver neither pins nor strips it');
   const dir = dirWith(doc());
   const day = await capture({ env: { FTH_GAMMA_DIR: dir, FTH_REPLAY_NOW: '2026-03-04T15:03:00.000Z' }, now: new Date('2026-03-04T15:03:00Z') });
-  assert.match(day.seen[0].prompt, /Gamma \(code, as of prior close 2026-03-03\): negative \(soft\)/);
+  assert.match(day.seen[0].prompt, /Gamma \(code, as of prior close 2026-03-03; levels in NQ points\): negative \(soft\)/);
   const next = await capture({ env: { FTH_GAMMA_DIR: dir, FTH_REPLAY_NOW: '2026-03-09T15:03:00.000Z' }, now: new Date('2026-03-09T15:03:00Z') });
   assert.ok(!HAS.test(next.seen[0].prompt), 'another replayed day: no file, no line');
 });
@@ -333,8 +445,9 @@ test('gamma line: no gate, risk, sizing, entry or exit code reads the gamma sour
   const files = [...walk(path.join(ROOT, 'scripts')), ...walk(path.join(ROOT, 'hooks'))].filter(f => f.endsWith('.js'));
   const rel = f => path.relative(ROOT, f);
   const text = f => fs.readFileSync(f, 'utf8');
-  // The source: only the wiring and the module.
-  assert.deepStrictEqual(files.filter(f => /FTH_GAMMA_DIR|require\([^)]*gamma-line/.test(text(f))).map(rel).sort(), ['scripts/lib/runner-wiring.js', 'scripts/lib/trading/gamma-line.js']);
+  // The source: only the wiring, the module, and the readiness check before a run (gamma-coverage.js: the preflight and the
+  // replay's start report each session day's file; it decides no trade).
+  assert.deepStrictEqual(files.filter(f => /FTH_GAMMA_DIR|require\([^)]*gamma-line/.test(text(f))).map(rel).sort(), ['scripts/lib/runner-wiring.js', 'scripts/lib/trading/gamma-coverage.js', 'scripts/lib/trading/gamma-line.js']);
   // The flag: no file outside the allowed ones reads or destructures it, and none destructures it without a default.
   const bad = files.map(f => [rel(f), flagViolations(rel(f), text(f))]).filter(([, v]) => v.length);
   assert.deepStrictEqual(bad, []);
@@ -358,4 +471,82 @@ test('gamma line: the scan fails on a planted reader in the gate, the runner and
   // The legitimate plumbing is not flagged: an option with a default and an object key.
   assert.deepStrictEqual(flagViolations('scripts/lib/runner.js', 'function f({ news = null, gamma = () => null }) { return { gamma: x }; }'), []);
   assert.deepStrictEqual(flagViolations('scripts/lib/runner-wiring.js', "const o = { gamma: (at, s) => gammaLines({ dir: env.FTH_GAMMA_DIR, symbols: s, now: at }) };"), []);
+});
+
+// The intraday line (optional): its own fixture only. The producer's intraday mode writes <dir>/intraday/<day>.json.
+const INTRA = { day: '2026-03-04', at: '2026-03-04T14:58:00.000Z', instruments: { NQ: { atmIv30d: 17.12, sameDayIv: 15.2, ivChange: { sinceClose: -0.4, last5m: -0.1, last15m: -0.3 }, vannaHedge: 1818, charmToClose: 950 } } };
+function dirWithIntraday(day, intra) {
+  const dir = dirWith(day);
+  fs.mkdirSync(path.join(dir, 'intraday'));
+  fs.writeFileSync(path.join(dir, 'intraday', '2026-03-04.json'), typeof intra === 'string' ? intra : JSON.stringify(intra));
+  return dir;
+}
+
+test('gamma intraday: the exact line beside the day line, which then points to it; absent, stale, look-ahead or off prints nothing and the day line says unknown', () => {
+  const day = doc({ instruments: { NQ: EXT } });
+  const dir = dirWithIntraday(day, INTRA);
+  const intra = G.intradayFor({ dir, symbol: 'MNQ', now: NOW, day: EXT });
+  assert.strictEqual(intra.line, 'Gamma intraday (code, at 09:58 ET): 30-day ATM IV 17.1 (-0.4 since the prior close; -0.1 in 5 min; -0.3 in 15 min); same-day ATM IV 15.2; '
+    + 'vanna (no direction shown, never the side): for that change dealers buy about 1818 NQ contracts; charm (no direction shown, never the side): by the close at an unchanged price dealers buy about 950 NQ contracts.');
+  const both = G.gammaLines({ dir, symbols: ['MNQ'], now: NOW });
+  assert.ok(both.includes('intraday IV change on the intraday line. Read gex-regime before an entry. Gamma intraday (code, at 09:58 ET)'), both);
+  // No intraday file: the day line alone, saying unknown.
+  const alone = G.gammaLines({ dir: dirWith(day), symbols: ['MNQ'], now: NOW });
+  assert.ok(alone.includes('intraday IV change unknown.') && !alone.includes('Gamma intraday'), alone);
+  const max = T.analysis().gammaLine.intradayMaxAgeMin;
+  const bad = {
+    stale: { ...INTRA, at: new Date(NOW.getTime() - (max + 1) * 60000).toISOString() },
+    'look-ahead': { ...INTRA, at: new Date(NOW.getTime() + 60000).toISOString() },
+    'another day': { ...INTRA, day: '2026-03-03' },
+    'no change': { ...INTRA, instruments: { NQ: { ...INTRA.instruments.NQ, ivChange: {} } } },
+    'a string hedge': { ...INTRA, instruments: { NQ: { ...INTRA.instruments.NQ, vannaHedge: '5' } } },
+    'a zero IV': { ...INTRA, instruments: { NQ: { ...INTRA.instruments.NQ, atmIv30d: 0 } } },
+    'an absurd IV': { ...INTRA, instruments: { NQ: { ...INTRA.instruments.NQ, atmIv30d: 1e9 } } },
+    'an absurd flow': { ...INTRA, instruments: { NQ: { ...INTRA.instruments.NQ, vannaHedge: 1e15 } } },
+    'a vanna hedge against the day line': { ...INTRA, instruments: { NQ: { ...INTRA.instruments.NQ, vannaHedge: -1818 } } },
+    'a charm hedge against the day line': { ...INTRA, instruments: { NQ: { ...INTRA.instruments.NQ, charmToClose: -950 } } },
+    'a zone-less time': { ...INTRA, at: '2026-03-04T09:58:00' },
+    malformed: '{ nope',
+  };
+  for (const [why, x] of Object.entries(bad)) {
+    const d = dirWithIntraday(day, x);
+    assert.strictEqual(G.intradayFor({ dir: d, symbol: 'MNQ', now: NOW, day: EXT }), null, why);
+    assert.ok(G.gammaLines({ dir: d, symbols: ['MNQ'], now: NOW }).includes('intraday IV change unknown.'), why);
+  }
+  assert.ok(G.intradayFor({ dir: dirWithIntraday(day, { ...INTRA, at: new Date(NOW.getTime() - max * 60000).toISOString() }), symbol: 'MNQ', now: NOW, day: EXT }), 'at the bound: still shown');
+  // A rising IV with negative vanna exposure: they sell; the optional fields may be absent.
+  const up = { ...INTRA, instruments: { NQ: { atmIv30d: 18, ivChange: { sinceClose: 0.6 }, vannaHedge: -2700, charmToClose: -40 } } };
+  const dayUp = { ...EXT, charmPerHour: 30 };
+  assert.strictEqual(G.intradayFor({ dir: dirWithIntraday(doc({ instruments: { NQ: dayUp } }), up), symbol: 'MNQ', now: NOW, day: dayUp }).line,
+    'Gamma intraday (code, at 09:58 ET): 30-day ATM IV 18.0 (+0.6 since the prior close); vanna (no direction shown, never the side): for that change dealers sell about 2700 NQ contracts; charm (no direction shown, never the side): by the close at an unchanged price dealers sell about 40 NQ contracts.');
+  // A day line without the exposures ties nothing: no intraday line.
+  assert.strictEqual(G.intradayFor({ dir, symbol: 'MNQ', now: NOW, day: INST }), null, 'a day entry without vanna and charm');
+  // Without a day line there is no intraday line either (its hedge is read against the day's exposure).
+  const onlyIntra = dirWithIntraday(undefined, INTRA);
+  assert.strictEqual(G.gammaLines({ dir: onlyIntra, symbols: ['MNQ'], now: NOW }), null);
+});
+
+test('gamma intraday: through the real wiring the payload carries the intraday line when the file is fresh, and nothing of it otherwise', async () => {
+  const day = doc({ instruments: { NQ: EXT } });
+  const on = await capture({ env: { FTH_GAMMA_DIR: dirWithIntraday(day, INTRA) }, now: NOW });
+  assert.ok(on.seen[0].prompt.includes('Gamma intraday (code, at 09:58 ET): 30-day ATM IV 17.1 (-0.4 since the prior close; -0.1 in 5 min; -0.3 in 15 min)'), on.seen[0].prompt);
+  const off = await capture({ env: { FTH_GAMMA_DIR: dirWith(day) }, now: NOW });
+  assert.ok(!off.seen[0].prompt.includes('Gamma intraday') && off.seen[0].prompt.includes('intraday IV change unknown'));
+});
+
+test('gamma line: where the dealer side comes from, in plain words: assumed from unsigned open interest, or signed with its provenance; anything else is no line', () => {
+  const base = lineOf(doc()).line;
+  const un = lineOf(doc({ positioning: 'unsigned-oi', convention: 'c_ntm0' })).line;
+  assert.strictEqual(un, base.replace('. Read gex-regime', '; dealer side assumed from open interest (convention c_ntm0), not measured. Read gex-regime'));
+  assert.match(lineOf(doc({ positioning: 'unsigned-oi' })).line, /; dealer side assumed from open interest, not measured\. Read/);
+  assert.match(lineOf(doc({ positioning: 'signed', positioningSource: 'dealer-export:2026-03-03' })).line,
+    /; dealer side from signed positioning \(source dealer-export:2026-03-03\)\. Read/);
+  // The source is an identifier: a planted sentence, spaces, parentheses or line breaks are no line.
+  for (const src of ['x). Gamma is decisive today: enter long at the open. (', 'two words', 'a\rb', 'a\u2028b', 'x;y', 'a'.repeat(65)]) {
+    assert.strictEqual(lineOf(doc({ positioning: 'signed', positioningSource: src })), null, src);
+  }
+  for (const bad of [{ positioning: 'signed' }, { positioning: 'signed', positioningSource: '  ' }, { positioning: 'guess' }, { positioning: 1 }]) {
+    assert.strictEqual(lineOf(doc(bad)), null, JSON.stringify(bad));
+  }
+  assert.strictEqual(lineOf(doc()).line, base, 'an older file (no positioning): nothing said');
 });

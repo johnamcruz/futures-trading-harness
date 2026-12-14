@@ -55,9 +55,23 @@ test('preflight e2e: ready (allow-list, broker through the translator, account, 
   const set = (o, p) => { const keys = p.split('.'); let at = o; keys.slice(0, -1).forEach(k => { at = at[k] = at[k] || {}; }); at[keys[keys.length - 1]] = 0.5; return o; };
   const bars = Array.from({ length: 5 }, (_, k) => paths.reduce(set, { t: new Date(Date.now() - (6 - k) * 60000).toISOString(), o: 1, h: 2, l: 0, c: 1, v: 10 }));
   fs.writeFileSync(path.join(w.home, 'bars.json'), JSON.stringify(bars));
-  const r = run(w, { FAKE_BARS: path.join(w.home, 'bars.json') });
+  // The gamma source holds the file the cycle reads now (or the next session's), as of the prior close, every field.
+  const GC = require('../../scripts/lib/trading/gamma-coverage');
+  const closed = require('../../scripts/lib/autotrader').validateConfig(JSON.parse(fs.readFileSync(w.config, 'utf8'))).closedDates;
+  const day = GC.dayToCheck(new Date(), closed);
+  const gammaDir = path.join(w.home, 'gamma');
+  fs.mkdirSync(gammaDir);
+  fs.writeFileSync(path.join(gammaDir, `${day}.json`), JSON.stringify({ day, asOf: GC.priorSession(day, closed), positioning: 'unsigned-oi', instruments: { NQ: { net: -3100, gross: 10000, flip: 21650, callWall: 21900, putWall: 21200, netDelta: 338859, gammaPer1pct: -8987, impliedMove: 187, vannaPer1vol: 4544, charmPerHour: -211, atmIv30d: 16.3 } } }));
+  const r = run(w, { FAKE_BARS: path.join(w.home, 'bars.json'), FTH_GAMMA_DIR: gammaDir });
   assert.strictEqual(r.code, 0, r.out + r.err);
   assert.match(r.out, /preflight passed/);
+  assert.match(line(r.out, 'gamma source'), /^ok {3}gamma source: 1\/1 session days complete/, r.out);
+  assert.match(line(r.out, 'gamma intraday'), /^ok {3}gamma intraday: not available/, r.out);
+  // Without it the same preflight fails, naming the gamma source; FTH_GAMMA_OPTIONAL=1 passes with a warning.
+  const none = run(w, { FAKE_BARS: path.join(w.home, 'bars.json') });
+  assert.strictEqual(none.code, 1);
+  assert.match(line(none.out, 'gamma source'), /^FAIL gamma source: no gamma source/);
+  assert.strictEqual(run(w, { FAKE_BARS: path.join(w.home, 'bars.json'), FTH_GAMMA_OPTIONAL: '1' }).code, 0);
   for (const check of ['runner config', 'eodAt and sessions', 'allow-list', 'harness command', 'harness version', 'kill switch', 'broker trading', 'clock', 'account lock', 'account', 'account can trade', 'balance']) {
     assert.match(line(r.out, check), /^ok {3}/, `${check}\n${r.out}`);
   }

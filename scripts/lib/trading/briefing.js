@@ -118,6 +118,7 @@ const { sessionPathOf, sessionPathLine } = require('./session-path');
 const { isMoving, movingSeriesOf } = require('./moving-levels');
 // The level states (level-states.js): a read of the session's nearest levels from completed bars; no gate, size or exit reads it.
 const LS = require('./level-states');
+const { vsPrice } = require('./gamma-levels');
 const { fvgFrames, fvgLine, fvgEdgesAt } = require('./fvg-frames');
 const { VOLUME_HIGH, netAtrOf } = require('./composed-reads');
 const { structure5m, structureLine } = require('./m5-structure');
@@ -472,8 +473,12 @@ function candleLevelsAt(bars, minutes, ownLevels = []) {
   ];
 }
 
+// The gamma line's level names (gamma-line.js levels): only these, each with a finite price, are taken from its caller.
+const GAMMA_LEVELS = new Set(['call wall', 'put wall', 'gamma flip', 'same-day gamma strike']);
+const gammaLevelsOf = list => (Array.isArray(list) ? list : []).filter(x => Array.isArray(x) && GAMMA_LEVELS.has(x[0]) && typeof x[1] === 'number' && Number.isFinite(x[1]) && x[1] > 0).map(([n, p]) => [n, p]);
+
 /** Each section's data and expiry, from this bar's snapshot and read. */
-function computeSections({ bars, fine = null, c15, c60, snap, snap15, read, read15, readH1, scan, scanError, minutes, closedAt, blackouts, clock, tick, grid = null, roundStep = null, roundError = null, own = false, keyLevels = null, barFieldDocs = null }) {
+function computeSections({ bars, fine = null, c15, c60, snap, snap15, read, read15, readH1, scan, scanError, minutes, closedAt, blackouts, clock, tick, grid = null, roundStep = null, roundError = null, own = false, keyLevels = null, barFieldDocs = null, gammaLevels = [] }) {
   // A price level as the model reads it, on the contract's tick (grid: contracts.js; two decimals for a root it doesn't
   // list). Display only: room, R and every other decision input are computed from the unrounded levels.
   const level = x => (Number.isFinite(x) ? (grid ? levelOnTick(x, grid) : round2(x)) : null);
@@ -658,7 +663,11 @@ function computeSections({ bars, fine = null, c15, c60, snap, snap15, read, read
     // without values, so an old bar's values never sit beside a standing state as if current.
     const probe = x => (/^(swept|crossed|accepted|tested)/.test(x.state) || x.state === 'held-absorbed' || (x.state === 'held' && isMoving(x.name))) && x.barsAgo <= AN_STATE.levelStates.maxAgeBars;
     const budget = { maxBytes: AN_STATE.levelStates.fieldBytes };
-    return LS.nearestStatesOf(bars, picked, { tick, atr: (snap.volatility || {}).atr14, isMoving }).map(x => {
+    // The gamma line's levels (gamma-line.js: the walls, the flip, the same-day strike) get states of their own, appended after
+    // the others: they never take a structural level's slot, and never enter `levels` (the room, the standard plan and the
+    // candidates never see them: a read, not a decision input).
+    const gammaStates = gammaLevels.length ? LS.nearestStatesOf(bars, LS.statesFor(gammaLevels.map(([name, p]) => [name, level(p)]), { price, all: true }), { tick, atr: (snap.volatility || {}).atr14 }) : [];
+    return [...LS.nearestStatesOf(bars, picked, { tick, atr: (snap.volatility || {}).atr14, isMoving }), ...gammaStates].map(x => {
       const fields = docs && probe(x) ? describedAt(bars, x.index, docs, budget) : null;
       // The entry candle: when the latest closed bar is at or through the level, its values print as well (unless it is the probe bar).
       const nowFields = docs && x.atNow && x.index !== x.nowIndex ? describedAt(bars, x.nowIndex, docs, budget) : null;
@@ -761,6 +770,9 @@ function computeSections({ bars, fine = null, c15, c60, snap, snap15, read, read
         sessionPath,
         // The level states (level-states.js): the summary says them (SUMMARY_FIELDS); a read, never a decision input.
         levelStates,
+        // The gamma line's levels against price now (gamma-levels.js): only when the line printed (its levels were given);
+        // the summary says it (SUMMARY_FIELDS); display only, never a decision input.
+        ...(gammaLevels.length && !own ? (() => { const g = vsPrice(gammaLevels, price, (snap.volatility || {}).atr14, level); return g ? { gammaVsPrice: g } : {}; })() : {}),
         // Per timeframe, the last completed candle's facts and the levels it met; the next swing target each side.
         // Not on a frame's own bars: its candle facts are the runner's (buildFrameBriefing), one value per level.
         // fvgRelations: how each candle met the 5m, 15m and 1h gaps' edges as they stood at its open (fvg-frames.js).
@@ -919,7 +931,7 @@ function htfTrendsOf(raw, minutes) {
  * The briefing for `symbol`'s closed bars on `minutes`-minute bars: each section from `prev` while it is
  * valid (same symbol and bar size, not expired), else recomputed with a new version.
  */
-function buildBriefing({ symbol, contractId = null, bars: raw, minutes, fineBars = null, prev = null, scan = [], scanError = null, blackouts = null, clock = null, roundSteps = null, now = new Date(), own = false, keyLevels = null, mtfMode = null, positionOpen = false, gamma = null, barFieldDocs = null }) {
+function buildBriefing({ symbol, contractId = null, bars: raw, minutes, fineBars = null, prev = null, scan = [], scanError = null, blackouts = null, clock = null, roundSteps = null, now = new Date(), own = false, keyLevels = null, mtfMode = null, positionOpen = false, gamma = null, gammaLevels = null, barFieldDocs = null }) {
   const bars = normalizeBars(raw);
   if (bars.length < 3) throw new Error(`need closed bars, got ${bars.length}`);
   const last = bars[bars.length - 1];
@@ -947,7 +959,8 @@ function buildBriefing({ symbol, contractId = null, bars: raw, minutes, fineBars
   // 1m bars (a 1m lane's) build a timeframe the base bars can't (5m from 3m); only those closed by this bar's close.
   const fine = Array.isArray(fineBars) && fineBars.length ? normalizeBars(fineBars) : null;
   const fresh = computeSections({ bars, fine, c15, c60, snap, snap15, read, read15, readH1, scan, scanError, minutes, closedAt, blackouts, clock, tick, grid,
-    roundStep: roundStepFor(root, roundSteps), roundError: roundStepError(root, roundSteps), own, keyLevels, barFieldDocs });
+    roundStep: roundStepFor(root, roundSteps), roundError: roundStepError(root, roundSteps), own, keyLevels, barFieldDocs,
+    gammaLevels: !own && gamma === true ? gammaLevelsOf(gammaLevels) : [] });
   // The base timeframe's timing against the side the entry rule allows (ltf-timing.js, BG), from these closed bars: the
   // runner's briefing only (a frame's is another timeframe's read).
   // The gamma line's flag when the code printed one (gamma-line.js, a boolean, never the word): only what the gate's situational trigger reads;
@@ -1108,7 +1121,8 @@ function summaryLines(b, et) {
     `- Room below (${roomOf}): ${(room.below || []).map(lvl).join(', ') || 'none found'}.`,
     ...(room.at && room.at.length ? [`- At price: ${room.at.map(x => `${x.name} ${x.price}`).join(', ')}.`] : []),
     ...(room.roundNumbers ? [`- Round numbers: none (${room.roundNumbers}).`] : []),
-    // The level states, one line per level (level-states.js): the runner's briefing only.
+    // The gamma line's levels against price now (gamma-levels.js), then the level states, one line per level (level-states.js): the runner's briefing only.
+    ...(m3.gammaVsPrice && typeof m3.gammaVsPrice.line === 'string' ? [m3.gammaVsPrice.line] : []),
     ...(Array.isArray(m3.levelStates) ? m3.levelStates.map(s => LS.levelStateLine(s, { tf, level: priceOnTick(b.symbol), et, fieldsText: s.fields || null, nowText: s.nowFields || null, nowAt: s.nowAt || null })) : []),
   ];
   const closes = closesLine(m3);
@@ -1221,7 +1235,7 @@ const targets = list => list.reduce((out, x) => {
 
 // The m3 fields the summary says in full (one line each), left out of the detail whole.
 const CHAIN_FRAMES = (C => C.chainOf(C.SHIPPED))(require('./chain'));
-const SUMMARY_FIELDS = ['swingTargets', 'rangeTargets', 'fvgs', 'structure5m', 'compression', 'declared', 'timing', 'pullback', 'layers', 'mtfStructure', 'gamma', 'levelStates', 'swingValues', 'sessionPath'];
+const SUMMARY_FIELDS = ['swingTargets', 'rangeTargets', 'fvgs', 'structure5m', 'compression', 'declared', 'timing', 'pullback', 'layers', 'mtfStructure', 'gamma', 'gammaVsPrice', 'levelStates', 'swingValues', 'sessionPath'];
 // What the summary's "This bar's close" line says in full, left out of the detail (only present when it happened).
 const SUMMARY_ONLY = { vwap: ['crossed'], today: ['openingRangeCrossed', 'soFar', 'rthVolatility'], location: ['closesBeyondValue', 'backInsideValue'] };
 /** A break without its displacement read (and its protected status's): the Break quality line's facts. */

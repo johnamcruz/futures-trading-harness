@@ -521,14 +521,15 @@ mode (`prepareAhead: "shadow"`, `scripts/lib/prepare-shadow.js`): the prepare
 and a shadow confirm run after the cycle, with the head trader's argv and a
 narrower `--allowedTools`, and decide nothing.
 
-### The gamma line (recorded-only context)
+### The gamma line (the day's range context)
 
 The cycle prompt carries, next to the news line, one line the code computes from
 the user's own gamma source (`scripts/lib/trading/gamma-line.js`; the runner's
 injectable `gamma`, wired in `runner-wiring.js` as `news` is). The `gex-regime`
-skill reads that line and nothing else: with no line it does not apply. Nothing
-in the line votes, sizes, gates or exits, and no gate, risk, sizing, entry or exit
-code reads the source or the flag below (a test scans `scripts/` and `hooks/`: the
+skill reads that line and nothing else: with no line it does not apply. The skill
+reads it as the day's range context, one read inside the context vote
+(`confluence-counting`); nothing in the code votes, sizes, gates or exits on it, and no
+gate, risk, sizing, entry or exit code reads the source or the flag below (a test scans `scripts/` and `hooks/`: the
 source only in `runner-wiring.js` and `gamma-line.js`; a `.gamma` property read,
 or a `gamma` destructuring, only in the briefing that sets the flag and the
 trigger that reads it, plus the option plumbing of the runner, the prompt and the
@@ -540,7 +541,8 @@ of per-day files `<YYYY-MM-DD>.json`:
 
 ```json
 { "day": "2026-03-04", "asOf": "2026-03-03",
-  "instruments": { "NQ": { "net": -3100, "gross": 10000, "flip": 21650, "callWall": 21900, "putWall": 21200 } } }
+  "instruments": { "NQ": { "net": -3100, "gross": 10000, "flip": 21650, "callWall": 21900, "putWall": 21200,
+    "sameDayStrike": 21500, "sameDayShare": 0.15, "netDelta": 338859, "gammaPer1pct": -8987, "impliedMove": 187 } } }
 ```
 
 The levels are in the instrument's own points, `net` and `gross` plain numbers,
@@ -556,10 +558,90 @@ look-ahead guard) or is more than `gammaLine.maxAsOfGapDays` days before it; a
 field that is not a finite number, a `gross` that is not above 0, a `|net|` above
 `gross`, a level (`callWall`, `putWall`, a given `flip`) that is not above 0; a
 root with no contract spec. The line, on the contract's tick, ends with the
-pointer to the skill: `Gamma (code, as of prior close 2026-03-03): negative
-(soft); net/gross 0.31; flip 21650; call wall 21900; put wall 21200. Read
-gex-regime before an entry.` With several symbols each line carries its symbol
+pointer to the skill: `Gamma (code, as of prior close 2026-03-03; levels in NQ
+points): negative (soft); net/gross 0.31; flip 21650; call wall 21900; put wall
+21200. Read gex-regime before an entry.` With several symbols each line carries its symbol
 first.
+
+The producer's optional fields print after the walls, each only when present
+(absent or null: not printed; present and off: no line, as a required field):
+`sameDayStrike` (points, above 0; the largest same-day-expiry gamma strike) with
+`sameDayShare` (0 to 1, printed only beside the strike); `netDelta` (the dealers'
+net delta, in contracts of the root); `gammaPer1pct` (the dealers' hedging per 1%
+move, in contracts, with net's sign or 0, else no line: gamma printed as liquidity,
+damped or amplified, never a direction; on an unclear day its size only);
+`vannaPer1vol` (the dealers' delta change per +1 IV point, in contracts: printed as
+what they trade if IV falls or rises); `charmPerHour` (their delta change per RTH
+hour at an unchanged price: printed as what they trade into the close);
+`vannaSameDayPer1vol` and `charmSameDayPerHour` (checked, not printed);
+`impliedMove` (points, above 0); `atmIv30d`, `sameDayIv` (vol points, above 0) and
+`ivSlope` (same-day minus 30-day). With all of them: `...; put wall 21200; same-day
+strike 21500 (same-day share 0.15 of gross gamma); dealer net delta +338859 NQ
+contracts (held hedged; its sign is the convention's, not a direction); gamma
+liquidity amplified: dealers short gamma, they buy 8987 NQ contracts per 1% rise and
+sell as many per 1% fall; vanna (no direction shown, never the side): if IV falls 1 point, dealers buy about 4544 NQ
+contracts; if it rises, they sell as many; charm (no direction shown, never the side; its size depends on the time model): at an unchanged price dealers buy
+about 211 NQ contracts per hour into the close; implied move 187 points; IV 30-day
+ATM 16.3, same-day ATM 14.1 (slope -2.2 points); intraday IV change unknown. Read
+gex-regime before an entry.`
+
+The file may say where the dealer side comes from: `"positioning": "unsigned-oi"`
+(assumed from open interest under its `convention`; the line ends `dealer side
+assumed from open interest (convention c_ntm0), not measured`), or `"positioning":
+"signed"` with `"positioningSource"` (an identifier of its provenance: letters,
+digits and `. : / - _`, at most 64; the line ends `dealer side from signed
+positioning (source <id>)`). It may also leave it out,
+as an older file does, and then nothing is said. Any other value, or `signed` without
+a provenance, prints no line. No signed source exists today; the slot is for one.
+
+The intraday line is optional everywhere (the mock, the replay and any run without
+an intraday feed have none: nothing prints, the day line says `intraday IV change
+unknown`, and the preflight reports `gamma intraday: not available` as one ok row).
+The producer's intraday mode writes `<FTH_GAMMA_DIR>/intraday/<YYYY-MM-DD>.json`:
+
+```json
+{ "day": "2026-03-04", "at": "2026-03-04T14:58:00.000Z",
+  "instruments": { "NQ": { "atmIv30d": 17.12, "sameDayIv": 15.2,
+    "ivChange": { "sinceClose": -0.4, "last5m": -0.1, "last15m": -0.3 },
+    "vannaHedge": 1818, "charmToClose": 950 } } }
+```
+
+IV in vol points; `vannaHedge` the contracts the dealers trade for the change since
+the prior close and `charmToClose` what they trade from `at` to the close at an
+unchanged price (both above 0: buy). It prints only beside a day line, only for the
+cycle's date, with `at` not after the cycle (no look-ahead) and at most
+`gammaLine.intradayMaxAgeMin` minutes old: `Gamma intraday (code, at 09:58 ET): 30-day
+ATM IV 17.1 (-0.4 since the prior close; -0.1 in 5 min; -0.3 in 15 min); same-day ATM
+IV 15.2; vanna (no direction shown, never the side): for that change dealers buy about 1818 NQ contracts; charm: by the
+close at an unchanged price dealers buy about 950 NQ contracts.` The day line then
+says `intraday IV change on the intraday line`.
+
+The walls, the flip and the same-day strike are also named levels (`call wall`,
+`put wall`, `gamma flip`, `same-day gamma strike`; each read from either side,
+`levelStates.levels` in `config/analysis.json`): they join the runner's briefing's
+level states only, so a `Level` line shows price meeting them. They never enter the
+levels the room, the standard plan or the candidates are computed from (a test pins
+the briefing identical but for the level states and the line below). The summary also
+prints them against price now, computed at the source (`trading/gamma-levels.js`):
+`- Gamma levels vs price (code, ATR(14) of these bars): price above the gamma flip 21650
+by 1 ATR; call wall 21900 4 ATR above; put wall 21200 10 ATR below; same-day gamma
+strike 21500 4 ATR below; nearest wall: the call wall.`
+
+The file is the cycle's New York calendar date. An evening cycle (after 18:00 ET)
+therefore still reads that day's file, as of the session before: the next day's
+file needs the next morning's open interest, so nothing newer exists. A Sunday
+evening cycle has no file and prints no line until midnight.
+
+Before a run, `trading/gamma-coverage.js` checks the source for each session day (the
+same `gammaFor` read, at noon ET of the day): the line prints, no session lies
+between `asOf` and the day (by the closed dates and the source's own day files), and
+`netDelta`, `gammaPer1pct`, `impliedMove`, `vannaPer1vol`, `charmPerHour` and
+`atmIv30d` are present (a missing
+flip or same-day strike is counted, not refused: the data has none that day). The
+preflight checks today's session and fails with no source or a missing day; every
+replay checks each of its days before the first step and refuses a missing one when a
+source is set (with none it warns). `FTH_GAMMA_OPTIONAL=1` turns each refusal into a
+warning.
 
 When a line is printed the briefing's `m3` carries a flag, `m3.gamma = true` (a
 boolean, never the word; left out of the detail, and only on the runner's own
@@ -570,7 +652,7 @@ the others, which the gate cannot enforce it on, the line's own pointer is the
 instruction. With no line nothing changes, and unreadable cycle facts add no
 requirement. The head prompt does not list it (the pointer is on the line). The
 flag and the line are two reads of the same file through the same `gammaFor`, at
-the cycle's clock: the flag at the briefing step (`gammaFlag`), the line at the
+the cycle's clock: the flag and the levels at the briefing step (`gammaRead`), the line at the
 prompt build; a test pins that they agree on every case it covers (a file changed
 between the two reads could make them differ). A replay reads the same variable through the driver unchanged, and
 the replay clock's date picks the file, so a replayed morning reads only that
