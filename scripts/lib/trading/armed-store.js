@@ -48,7 +48,7 @@ function states(home) {
     if (!s) continue;
     if (e.kind === 'used' && !s.used) s.used = { at: e.at, orderId: e.orderId ?? null };
     // The runner's placement as the broker answered it: its order id (a fill between passes is matched to it), or shadow.
-    if (e.kind === 'placed' && !s.placed) s.placed = { at: e.at, orderId: Number.isFinite(Number(e.orderId)) && e.orderId !== null ? Number(e.orderId) : null, shadow: e.shadow === true };
+    if (e.kind === 'placed' && (!s.placed || s.placed.orderId === null)) s.placed = { at: e.at, orderId: Number.isFinite(Number(e.orderId)) && e.orderId !== null ? Number(e.orderId) : null, shadow: e.shadow === true };
     if (e.kind === 'cancelled' && !s.cancelled) s.cancelled = { at: e.at, why: e.why || null };
     if (e.kind === 'push' && Number.isFinite(e.extreme)) s.push = { extreme: e.extreme, at: e.at };
     if (e.kind === 'filled' && !s.filled) s.filled = { at: e.at, pastInvalidation: e.pastInvalidation === true, fill: Number.isFinite(e.fill) ? e.fill : null, extremeTicks: Number.isFinite(e.extremeTicks) ? e.extremeTicks : null };

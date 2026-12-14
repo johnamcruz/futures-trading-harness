@@ -286,16 +286,17 @@ test('armed runner: a fill that hit its bracket between passes (no position, its
   // Another order's opening fill on the same side (a role's own entry): never this plan's.
   assert.strictEqual(await run([...fills, { id: 6, contractId: 'MNQ', creationTimestamp: at(2.5), price: 21495, profitAndLoss: null, side: 0, size: 2, voided: false, orderId: 99 }]), null);
   // Its own order filled in two parts: the size-weighted price.
-  const open = [{ id: 5, contractId: 'MNQ', creationTimestamp: at(2.1), price: 21491, profitAndLoss: null, side: 0, size: 1, voided: false, orderId: 41 }, { id: 7, contractId: 'MNQ', creationTimestamp: at(2.1), price: 21491, profitAndLoss: null, side: 0, size: 1, voided: false, orderId: 41 }];
+  const open = [{ id: 5, contractId: 'MNQ', creationTimestamp: at(2.1), price: 21491, profitAndLoss: null, side: 0, size: 3, voided: false, orderId: 41 }, { id: 7, contractId: 'MNQ', creationTimestamp: at(2.1), price: 21492, profitAndLoss: null, side: 0, size: 1, voided: false, orderId: 41 }];
   const r = await run([...fills, ...open]);
   assert.deepStrictEqual([r.action, r.closedBetweenPasses, r.pastInvalidation], ['filled', true, undefined]);
   const sum = AS.summary(d.home, { now: new Date(T0 + 30 * MIN) });
-  assert.deepStrictEqual([sum.filled, sum.placedUnfilled, sum.fillToExtremeTicks], [1, 0, 8]);
+  // 3 at 21491 and 1 at 21492: 21491.25, 9 ticks off the extreme 21489 (a first-fill or plain average would differ).
+  assert.deepStrictEqual([sum.filled, sum.placedUnfilled, sum.fillToExtremeTicks, AS.states(d.home).get(d.auth.id).filled.fill], [1, 0, 9, 21491.25]);
   // In shadow (never sent) a same-side fill is never the plan's.
   const sh = day();
-  const shadowClient = { placeArmed: async () => { AS.use(sh.home, sh.auth.id, { at: new Date(T0).toISOString() }); return { success: true, orderId: null, shadow: true, notSent: true }; } };
+  const shadowClient = { placeArmed: async () => { AS.use(sh.home, sh.auth.id, { at: new Date(T0).toISOString() }); return { success: true, orderId: 41, shadow: true, notSent: true }; } };
   await AR.armedPass({ home: sh.home, client: shadowClient, account: 7, item: { symbol: 'MNQ', contractId: 'MNQ', bars: bars([[21500, 21505], [21489, 21494]]) }, orders: [], positions: [], now: new Date(T0 + 2 * MIN), tick, log: () => {} });
-  const shadowed = await AR.armedPass({ home: sh.home, client: { fillsSince: async () => [{ ...open[0], orderId: null }] }, account: 7, item: { symbol: 'MNQ', contractId: 'MNQ', bars: bars([[21500, 21505]]) }, orders: [], positions: [], now: new Date(T0 + 3 * MIN), tick });
+  const shadowed = await AR.armedPass({ home: sh.home, client: { fillsSince: async () => [open[0]] }, account: 7, item: { symbol: 'MNQ', contractId: 'MNQ', bars: bars([[21500, 21505]]) }, orders: [], positions: [], now: new Date(T0 + 3 * MIN), tick });
   assert.strictEqual(shadowed, null);
   assert.strictEqual(AS.states(sh.home).get(sh.auth.id).filled, null);
   // A fills read that fails: not counted this pass, never settled early.
@@ -304,4 +305,22 @@ test('armed runner: a fill that hit its bracket between passes (no position, its
   const failed = await AR.armedPass({ home: e.home, client: { fillsSince: async () => { throw new Error('HTTP 503'); } }, account: 7, item: { symbol: 'MNQ', contractId: 'MNQ', bars: bars([[21500, 21505]]) }, orders: [], positions: [], now: new Date(T0 + 3 * MIN), tick, log: () => {} });
   assert.strictEqual(failed, null);
   assert.deepStrictEqual([AS.states(e.home).get(e.auth.id).filled, AS.states(e.home).get(e.auth.id).cancelled], [null, null]);
+});
+
+test('armed runner: a placement whose reply was lost (the order went) learns its order id from the working order by its tag; its fill between passes is then counted, never a miss', async () => {
+  const d = day();
+  const client = {
+    placeArmed: async (account, args) => { AS.use(d.home, d.auth.id, { at: new Date(T0).toISOString() }); d.orders.push({ id: 41, customTag: args.customTag, type: 4, side: 0 }); throw new Error('lost reply: no answer'); },
+    cancelOrder: async () => {},
+  };
+  const P = [[21500, 21505], [21489, 21494]];
+  const r = await AR.armedPass({ home: d.home, client, account: 7, item: { symbol: 'MNQ', contractId: 'MNQ', bars: bars(P) }, orders: d.orders, positions: [], now: new Date(T0 + 2 * MIN), tick, log: () => {} });
+  assert.deepStrictEqual([r.action, r.spent], ['refused', true]);
+  assert.strictEqual(AS.states(d.home).get(d.auth.id).placed, undefined, 'no order id from the reply');
+  // The next pass sees it working by its tag: its id is recorded.
+  await AR.armedPass({ home: d.home, client, account: 7, item: { symbol: 'MNQ', contractId: 'MNQ', bars: bars(P) }, orders: d.orders, positions: [], now: new Date(T0 + 3 * MIN), tick });
+  assert.strictEqual(AS.states(d.home).get(d.auth.id).placed.orderId, 41);
+  // Then it fills and closes between passes: counted from its own fill.
+  const f = await AR.armedPass({ home: d.home, client: { fillsSince: async () => [{ id: 1, contractId: 'MNQ', creationTimestamp: new Date(T0 + 3.5 * MIN).toISOString(), price: 21491, profitAndLoss: null, side: 0, size: 2, voided: false, orderId: 41 }] }, account: 7, item: { symbol: 'MNQ', contractId: 'MNQ', bars: bars(P) }, orders: [], positions: [], now: new Date(T0 + 4 * MIN), tick });
+  assert.deepStrictEqual([f.action, f.closedBetweenPasses], ['filled', true]);
 });
