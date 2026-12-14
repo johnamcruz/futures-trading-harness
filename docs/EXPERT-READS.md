@@ -204,13 +204,19 @@ stop-entry trailed by modify_order, a flag on in replay only), this subsection h
   plan's own rule computes from the tape, and only while the market still
   allows it.
 - **What K measures.** For a limit or market entry, K (8 ticks) is the
-  distance from the cited level (the chase refusal, `[chase]`). For a stop-entry
-  the bound is `armed.triggerFromExtremeTicks` from the push extreme. The
-  accuracy target is the median fill-to-extreme of the armed fills, at most
-  that bound (the scorecard's `fillToExtremeTicks`). A stop-entry fills at or
-  beyond extreme + trigger ticks by construction, so the scorecard also
-  reports the median fill past the order's own trigger (`fillToTriggerTicks`,
-  the slippage). R from the extreme is a diagnostic.
+  distance from the cited level (the chase refusal, `[chase]`). For a
+  confirm-stop, the trigger sits `armed.confirmTicks` off the push extreme
+  (and at most `armed.triggerFromExtremeTicks` from it), so it fills at or
+  beyond extreme + confirmTicks by construction. Its accuracy targets
+  (`config/replay.json` `entryAccuracy.armed`, pinned exactly) are these:
+  - the stop-entries' median slippage past their own trigger
+    (`fillToTriggerTicks`), at most 2 ticks, with the limits' printed apart;
+  - the median fill-to-extreme (`fillToExtremeTicks`), against
+    confirmTicks plus 2;
+  - the push's extension past its extreme at the placement
+    (`extensionTicks`), reported with no target.
+
+  R from the extreme is a diagnostic.
 - **Flag, same code everywhere.** `armedEntries` in the runner config: `off`
   (the default), `on`, or `shadow` (every step runs, the gateway sends
   nothing), or `{ "mode", "flowConfirm" }`: arm A off, arm B on with

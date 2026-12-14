@@ -1385,13 +1385,22 @@ counted):
   a push whose extreme reached it before the turn, left to the bracket stop
   and never closed at market; and the plans cancelled.
   The misses are counted too: plans that expired unused (the confirmation
-  never came) and plans placed but never filled.
-- **Armed fills.** The median fill-to-extreme in ticks
-  (`fillToExtremeTicks`), against `armed.triggerFromExtremeTicks`
-  (config/runner.json). A stop-entry fills at or beyond extreme + trigger
-  ticks by construction, so the median fill past the order's own trigger
-  (`fillToTriggerTicks`, the slippage) is printed beside it. A store
-  written before the trigger was recorded shows `-`.
+  never came) and plans placed but never filled. Plans whose arm time can't
+  be read are counted as unreadable, never dropped.
+- **Armed fills.** A confirm-stop fills at or beyond extreme + confirmTicks
+  by construction, so the targets are these
+  (`config/replay.json` `entryAccuracy.armed`, pinned exactly):
+  - **Slippage.** The median fill past the order's own trigger
+    (`fillToTriggerTicks`, in the trade's direction), printed for
+    stop-entries and limits apart. The target is the stop-entries' median,
+    at most `slippageTicks` (2).
+  - **Fill-to-extreme.** The median (`fillToExtremeTicks`), printed against
+    `armed.confirmTicks` (config/runner.json) plus `extremeMarginTicks` (2).
+  - **Extension.** How far the push extended past its extreme at the
+    placement, by the fill (`extensionTicks`). Reported, with no target.
+
+  A store written before these were recorded shows `-`. The lines print
+  even when the run filled no entry.
 
 The bars. Once every step of a replay has run, the driver fetches one-minute
 bars from the broker through the adapter (`scripts/lib/replay/accuracy-bars.js`):
