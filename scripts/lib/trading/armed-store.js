@@ -6,7 +6,7 @@
  * accuracy report counts the confirmations that never came: expired unused).
  *
  *   FILE
- *   record(home, event)                       append { kind: 'authorized' | 'used' | 'cancelled' | 'push' | 'filled', ... }
+ *   record(home, event)                       append { kind: 'authorized' | 'used' | 'placed' | 'cancelled' | 'push' | 'filled', ... }
  *                                             (at, id required; push: the extreme the runner saw; filled: pastInvalidation)
  *   states(home)                              id -> { auth, used: { at, orderId } | null, cancelled: { at, why } | null }
  *   live(home, { account, root, now })       the one authorization of that account and family neither used, cancelled
@@ -27,7 +27,7 @@ const median = xs => { if (!xs.length) return null; const v = [...xs].sort((a, b
 const isObj = x => Boolean(x) && typeof x === 'object' && !Array.isArray(x);
 
 function record(home, event) {
-  if (!isObj(event) || !['authorized', 'used', 'cancelled', 'push', 'filled'].includes(event.kind) || !event.id || !Number.isFinite(Date.parse(event.at))) {
+  if (!isObj(event) || !['authorized', 'used', 'placed', 'cancelled', 'push', 'filled'].includes(event.kind) || !event.id || !Number.isFinite(Date.parse(event.at))) {
     throw new Error(`not an armed-authorization event: ${JSON.stringify(event)}`);
   }
   fs.mkdirSync(home, { recursive: true });
@@ -47,6 +47,8 @@ function states(home) {
     const s = out.get(e.id);
     if (!s) continue;
     if (e.kind === 'used' && !s.used) s.used = { at: e.at, orderId: e.orderId ?? null };
+    // The runner's placement as the broker answered it: its order id (a fill between passes is matched to it), or shadow.
+    if (e.kind === 'placed' && !s.placed) s.placed = { at: e.at, orderId: Number.isFinite(Number(e.orderId)) && e.orderId !== null ? Number(e.orderId) : null, shadow: e.shadow === true };
     if (e.kind === 'cancelled' && !s.cancelled) s.cancelled = { at: e.at, why: e.why || null };
     if (e.kind === 'push' && Number.isFinite(e.extreme)) s.push = { extreme: e.extreme, at: e.at };
     if (e.kind === 'filled' && !s.filled) s.filled = { at: e.at, pastInvalidation: e.pastInvalidation === true, fill: Number.isFinite(e.fill) ? e.fill : null, extremeTicks: Number.isFinite(e.extremeTicks) ? e.extremeTicks : null };

@@ -203,11 +203,21 @@ test('armed runner: a fill that hit its bracket between passes (no position, its
   const run = list => AR.armedPass({ home: d.home, client: { fillsSince: async () => list, cancelOrder: async () => {} }, account: 7, item: { symbol: 'MNQ', contractId: 'MNQ', bars: bars([[21500, 21505], [21489, 21494], [21491, 21511]]) }, orders: [], positions: [], now: new Date(T0 + 3 * MIN), tick });
   assert.strictEqual(await run(fills), null, 'none of those is its opening fill');
   assert.strictEqual(AS.states(d.home).get(d.auth.id).filled, null);
-  const open = { id: 5, contractId: 'MNQ', creationTimestamp: at(2.1), price: 21491, profitAndLoss: null, side: 0, size: 2, voided: false, orderId: 41 };
-  const r = await run([...fills, open]);
+  // Another order's opening fill on the same side (a role's own entry): never this plan's.
+  assert.strictEqual(await run([...fills, { id: 6, contractId: 'MNQ', creationTimestamp: at(2.5), price: 21495, profitAndLoss: null, side: 0, size: 2, voided: false, orderId: 99 }]), null);
+  // Its own order filled in two parts: the size-weighted price.
+  const open = [{ id: 5, contractId: 'MNQ', creationTimestamp: at(2.1), price: 21491, profitAndLoss: null, side: 0, size: 1, voided: false, orderId: 41 }, { id: 7, contractId: 'MNQ', creationTimestamp: at(2.1), price: 21491, profitAndLoss: null, side: 0, size: 1, voided: false, orderId: 41 }];
+  const r = await run([...fills, ...open]);
   assert.deepStrictEqual([r.action, r.closedBetweenPasses, r.pastInvalidation], ['filled', true, undefined]);
   const sum = AS.summary(d.home, { now: new Date(T0 + 30 * MIN) });
   assert.deepStrictEqual([sum.filled, sum.placedUnfilled, sum.fillToExtremeTicks], [1, 0, 8]);
+  // In shadow (never sent) a same-side fill is never the plan's.
+  const sh = day();
+  const shadowClient = { placeArmed: async () => { AS.use(sh.home, sh.auth.id, { at: new Date(T0).toISOString() }); return { success: true, orderId: null, shadow: true, notSent: true }; } };
+  await AR.armedPass({ home: sh.home, client: shadowClient, account: 7, item: { symbol: 'MNQ', contractId: 'MNQ', bars: bars([[21500, 21505], [21489, 21494]]) }, orders: [], positions: [], now: new Date(T0 + 2 * MIN), tick, log: () => {} });
+  const shadowed = await AR.armedPass({ home: sh.home, client: { fillsSince: async () => [{ ...open[0], orderId: null }] }, account: 7, item: { symbol: 'MNQ', contractId: 'MNQ', bars: bars([[21500, 21505]]) }, orders: [], positions: [], now: new Date(T0 + 3 * MIN), tick });
+  assert.strictEqual(shadowed, null);
+  assert.strictEqual(AS.states(sh.home).get(sh.auth.id).filled, null);
   // A fills read that fails: not counted this pass, never settled early.
   const e = day();
   await e.pass([[21500, 21505], [21489, 21494]], 2);

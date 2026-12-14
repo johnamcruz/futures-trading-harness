@@ -319,3 +319,10 @@ test('setup capture: homes from run homes or folders of them, sorted; a folder o
   assert.deepStrictEqual(h.legs.map(l => [l.id, l.aligned]), [[LONG, true], [SHORT, false]]);
   assert.strictEqual(SC.armSummary({ homes: [h] }).totals.aligned.legs, 1);
 });
+
+test('setupOutcome: an armed plan on the setup\'s record is taken (the runner places it at the reaction), never an execution failure', () => {
+  const S = require('../../scripts/lib/analysis/setup-capture');
+  const setup = { read: '15m rejected prior vah up', side: 'long', source: 'listed' };
+  const records = [{ id: 'r1', side: 'long', ok: true, reads: [{ read: '15m rejected prior vah up' }] }];
+  assert.strictEqual(S.setupOutcome(setup, { records, entry: { record: 'r1', outcome: 'armed' } }), 'taken');
+});

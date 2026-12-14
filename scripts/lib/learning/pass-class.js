@@ -39,7 +39,7 @@ function classOfEntry(entry) {
   if (o === 'late') return LATE[entry.late] || null;
   if (o === 'vetoed') return 'vetoed';
   if (o === 'blocked') return 'blocked';
-  if (o === 'executed') return 'unfilled';
+  if (o === 'executed' || o === 'armed') return 'unfilled';
   return RUNNER_SKIPS.has(o) ? 'runner_skip' : null;
 }
 

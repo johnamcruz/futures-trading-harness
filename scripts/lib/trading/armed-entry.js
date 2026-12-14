@@ -352,7 +352,7 @@ function armTermsProblems(arm, { armedEntries = false, flowConfirm = false, para
   if (!KINDS.includes(arm.kind)) out.push(`arm.kind is one of ${KINDS.join(', ')}`);
   if (arm.confirmed !== undefined && arm.confirmed !== null) {
     const c = String(arm.confirmed);
-    if (typeof arm.confirmed !== 'string' || !CONFIRMED_RE.test(c) || /setup:|\brecord\b|\[armed\]/i.test(c)) out.push('arm.confirmed is one plain line (up to 160 letters, digits and . , : ; \' % < > = + - / ( )), naming no setup tag or record');
+    if (typeof arm.confirmed !== 'string' || !CONFIRMED_RE.test(c) || /setup:|\b(record|stop|target)\b|\[armed\]/i.test(c)) out.push('arm.confirmed is one plain line (up to 160 letters, digits and . , : ; \' % < > = + - / ( )), naming no setup tag, record, stop or target');
   }
   if (arm.kind === 'limit' && !(typeof arm.confirmed === 'string' && arm.confirmed.trim())) out.push('a plain limit at the level needs arm.confirmed: the read that confirmed it before price arrives; else arm the confirming stop-entry');
   if (arm.invalidation !== undefined && arm.invalidation !== null && num(arm.invalidation) === null) out.push('arm.invalidation is a price');
@@ -376,7 +376,7 @@ function armTerms(arm) {
  * beyond it voids the plan), an expiry maxExpiryMin away, and the confirmation it states ("confirmed: ..." in the
  * rationale, for a plain limit). { auth } or { problems } (armProblems). Pure but for the record it is given.
  */
-function armFromOrder({ args, record, now, price, tick, account, root, contract = root, params = PARAMS, flowConfirm = false }) {
+function armFromOrder({ args, record, now, price, tick, account, root, contract = root, params = PARAMS, flowConfirm = false, described = new Set() }) {
   const kind = String(args.customTag || '').startsWith(ARM_TAG) ? String(args.customTag).slice(ARM_TAG.length) : null;
   const level = record ? require('./cited-level').citedLevel(record) : null;
   const stop = record && isObj(record.plan) && isObj(record.plan.stop) ? num(record.plan.stop.price) : null;
@@ -401,7 +401,7 @@ function armFromOrder({ args, record, now, price, tick, account, root, contract 
     setup: setup ? setup.toLowerCase() : null, confirmed: from('confirmed', confirmed ? confirmed[1].trim() : null),
     flowCondition: from('flowCondition', terms ? null : args.flowCondition ?? null), flowAgainst: from('flowAgainst', terms ? null : args.flowAgainst ?? null),
   };
-  const problems = [...bound, ...armProblems(plan, { price, tick, now, params, flowConfirm })];
+  const problems = [...bound, ...armProblems(plan, { price, tick, now, params, flowConfirm, described })];
   if (problems.length) return { problems };
   return { auth: authorize(plan, { at: now.toISOString(), account, root, contract, record: record ? record.id : null }) };
 }

@@ -50,6 +50,7 @@ test('classOfEntry: the runner\'s entry record decides first: late by its kind, 
   assert.strictEqual(P.classOfEntry({ outcome: 'vetoed' }), 'vetoed');
   assert.strictEqual(P.classOfEntry({ outcome: 'blocked' }), 'blocked');
   assert.strictEqual(P.classOfEntry({ outcome: 'executed' }), 'unfilled');
+  assert.strictEqual(P.classOfEntry({ outcome: 'armed' }), 'unfilled', 'an armed plan that never filled');
   assert.strictEqual(P.classOfEntry(null), null);
 });
 
