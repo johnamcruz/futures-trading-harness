@@ -377,9 +377,10 @@ for (const [label, bars] of [['plain bars', BARS], ['gapped bars: blows and dail
   let n = 0;
   const statuses = new Set();
   const reasons = new Set();
-  // The one gap the stream's design allows (trade-stream.js: the gate's count rules apply on the stream): an entry the
-  // stream's gate refused after losses this attempt never took is missing from the stream. A start that differs must
-  // differ only so (every engine trade missing from the stream is one an ungated stream has), and such starts stay rare.
+  // The one gap allowed, from the stream applying the gate's count rules on its own trades (trade-stream.js): an entry
+  // the stream's gate refused after losses this attempt never took is missing from the stream (seen once, 1 of 26 plain
+  // starts). A start that differs must differ only so: the same status and sessions, every engine trade missing from the
+  // stream one an ungated stream has, and the profit gap exactly those trades' net; such starts stay rare.
   const inStream = new Set(s.trades.map(t => t.entryTime));
   let ungated = null;
   let gapStarts = 0;
@@ -392,7 +393,9 @@ for (const [label, bars] of [['plain bars', BARS], ['gapped bars: blows and dail
     if (JSON.stringify(got) !== JSON.stringify(want)) {
       ungated = ungated || new Set(tradeStream({ markets: [market(bars)], strategies: [strategy()], prop, engine: { ...engine, gate: false }, from: starts[0], to: null, facts: false }).trades.map(t => t.entryTime));
       const missing = direct.trades.filter(t => !inStream.has(t.entryTime));
-      assert.ok(missing.length && missing.every(t => ungated.has(t.entryTime)), `start ${s.days[i].day}: ${JSON.stringify(got)} vs ${JSON.stringify(want)}, not the stream gate's gap`);
+      const gap = cents(missing.reduce((a, t) => a + t.net, 0));
+      assert.ok(got[0] === want[0] && got[1] === want[1] && missing.length && missing.every(t => ungated.has(t.entryTime)) && cents(got[2] + gap) === want[2],
+        `start ${s.days[i].day}: ${JSON.stringify(got)} vs ${JSON.stringify(want)} (missing ${gap}), not the stream gate's gap`);
       gapStarts += 1;
     }
     statuses.add(direct.status);
