@@ -22,9 +22,9 @@ own. Round a stop away from the entry and a target toward it; bracket ticks =
 brackets.
 
 **Arming a plan** (armed entries on), written while price approaches the
-cited level, after `compose_check` OK for this bar and side. Only an order
-you send yourself carries the arm: the runner's `planned` entry builds its
-order in code, with no arm yet.
+cited level: state it on `compose_check`'s `arm` for this bar and side.
+The record keeps it, and the order built from it (the runner's `planned`
+entry's, or `order_plan`'s) carries the arm.
 
 - **The order**: the composed `place_order` arguments with `customTag`
   `fth-arm:confirm-stop` (the default: once the push into the level makes
@@ -36,12 +36,12 @@ order in code, with no arm yet.
 - **Not sent**: the gateway records the plan; the runner places it at the
   reaction, no model turn. One live per account and contract family.
 - **Code sets the rest**: the stop and target are the record's (the
-  existing stop rules, never widened), the invalidation is the record's
-  stop, the expiry `armed.maxExpiryMin` away. A plan stale or past its
-  invalidation is cancelled.
+  existing stop rules, never widened); the invalidation is `arm.invalidation`
+  (default the record's stop), the expiry `arm.expiresInMin` (default and
+  most `armed.maxExpiryMin`). A plan stale or past its invalidation is cancelled.
 - **The flow condition** (only when the run's flowConfirm is on; off, one
-  stated is refused; on, one is required): `flowCondition`, and
-  optionally `flowAgainst`, each a list of `{ "field", "op", "value" }`.
+  stated is refused; on, one is required): `arm.flowCondition`, and
+  optionally `arm.flowAgainst`, each a list of `{ "field", "op", "value" }`.
   `field` is a key the `Tape` words describe, `op` one of `>` `>=` `<`
   `<=` `==` `!=`. They read the values at your cited level since the arm,
   which grow with the window: prefer the against-normal values. The order
@@ -52,7 +52,7 @@ order in code, with no arm yet.
 - **Refused**: `[armed] ...` (the plan can't be armed, one already live, no
   compose record), or `[chase]`.
 
-**Evidence** (outside research, NQ 2021-25): a fill within 8 ticks of the
+**Evidence** (docs/EXPERT-READS.md L12, 2024 replay entries): a fill within 8 ticks of the
 level reached 2R about twice as often as a later one; a blind first-touch
 fade was the worst trade measured. So the order is prepared near the level
 and waits for the reaction (a confirming stop sits off the push's extreme,
@@ -64,7 +64,7 @@ which can be past 8 ticks from the level).
 order_plan {"bars": "/home/u/.futures-trading-harness/bars/MNQ-3m.json", "symbol": "MNQ", "strategy": "<name>", "side": "long", "accountId": 7}
 → <name> long: 1 MNQ at market (entry ref 21503.25) | stop 21498.00, below the entry: 5.25 pts = 21 ticks ($10.50/MNQ contract), stopLossBracket.ticks 21 | target 21513.75 (2R): 42 ticks, takeProfitBracket.ticks 42 | risk $10.50 = 1 x 21 ticks x $0.50/tick (before fees) | size 1: the minimum; no account budget sizes a rules strategy (position-sizing: size 1 until the setup has 30+ reviewed trades)
   place_order arguments: {"accountId":7,"contractId":"MNQ","side":"buy","type":"market","size":1,"stopLossBracket":{"ticks":21,"type":"stop"},"takeProfitBracket":{"ticks":42,"type":"limit"},"rationale":"setup:<name> long at market from 21503.25 (the signal bar's close), stop 21498.00 (21 ticks), target 21513.75 (42 ticks), 1 MNQ risks $10.50"}
-arm (made-up values): place_order {..the composed order.., "customTag":"fth-arm:confirm-stop",
+arm (made-up values): compose_check's arm {"kind":"confirm-stop",
   "flowCondition":[{"field":"<a key the Tape words describe>","op":">=","value":1.5}]}
-→ armed, not sent; the runner places the stop-entry at the reaction once the condition holds.
+→ the order carries fth-arm:confirm-stop: armed, not sent; the runner places the stop-entry at the reaction once the condition holds.
 ```

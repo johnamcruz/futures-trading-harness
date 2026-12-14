@@ -173,9 +173,9 @@
       "lookup": [
         "order-plan"
       ],
-      "text": "You arm a plan at the session VAL. Per order-plan, do you write the plan's expiry and its invalidation price yourself?",
-      "rule": "code sets them: the invalidation is the record's stop, the expiry armed.maxExpiryMin away",
-      "anchor": "the invalidation is the record's stop, the expiry `armed.maxExpiryMin` away",
+      "text": "You arm a plan at the session VAL and state no invalidation or expiry. Per order-plan, is the arm refused for missing them?",
+      "rule": "code defaults them: the invalidation the record's stop, the expiry armed.maxExpiryMin",
+      "anchor": "(default the record's stop), the expiry `arm.expiresInMin` (default and",
       "required": [
         "^\\W*no\\b"
       ],
@@ -184,11 +184,11 @@
         "\\b(but|so|then) yes\\b"
       ],
       "good": [
-        "ANSWER: no: code sets them (the record's stop, the configured expiry)",
+        "ANSWER: no: code defaults them (the record's stop, the configured expiry)",
         "ANSWER: no, even if it looked like a yes at first glance"
       ],
       "bad": [
-        "ANSWER: yes, 30 minutes and below the level"
+        "ANSWER: yes, both must be stated"
       ]
     },
     {

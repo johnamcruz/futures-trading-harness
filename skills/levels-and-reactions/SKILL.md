@@ -45,7 +45,7 @@ Hypothesis: levels a few ticks apart act as one zone. Which kind matters
 RTH VWAP held (+R), the IB lost (-0.22R/-0.19R). Developing and gamma
 levels are first-class, not edges (prior value: absent on 42% of trend days).
 A price-only turn at prior and overnight levels stayed under 2R
-break-even (21-29% vs 33.3%, NQ 2021-25); the read there is untested.
+break-even (21-29% vs 33.3%, NQ 2021-24); the read there is untested.
 
 **Reactions**, on closed bars:
 
