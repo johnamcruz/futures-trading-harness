@@ -14,7 +14,7 @@ const Q = require('../../scripts/lib/eval/context-quiz');
 const ROOT = path.join(__dirname, '..', '..');
 const ITEMS = require('../fixtures/quiz/tape-plan-items.json').questions;
 const BASE = Q.loadQuiz().value;
-const quiz = { ...BASE, questions: ITEMS.map(({ good, bad, ...q }) => q), partB: [], passBar: { partA: { allCorrect: ITEMS.length, bothWays: 0 }, partB: { allCorrect: 0, bothWays: 0 } } };
+const quiz = { ...BASE, questions: ITEMS.map(({ good: _good, bad: _bad, ...q }) => q), partB: [], passBar: { partA: { allCorrect: ITEMS.length, bothWays: 0 }, partB: { allCorrect: 0, bothWays: 0 } } };
 const flat = t => String(t).replace(/\s+/g, ' ');
 
 test('tape-plan items: valid context-quiz questions, unique ids, the Tape read and the plan both asked', () => {
