@@ -63,12 +63,12 @@ there counts, with the confirmation. Never anticipate the bounce.
 
 ```text
 Take: 1h up; pullback to the RTH VWAP 21520.50, sellers absorbed there (the signal); 15m
-  bullish CISD, strong; the 3m close 21527.25 up: the entry, a limit. Reads: 15m cisd up. -> take.
-Take: range 21480.00-21560.00; at the prior VAL 21480.00 a 15m bullish CISD, strong (top third), closed 21492.25,
+  bullish CISD, strong; the 3m close 21522.25 up (7 ticks past it): the entry, a limit. Reads: 15m cisd up. -> take.
+Take: range 21480.00-21560.00; at the prior VAL 21480.00 a 15m bullish CISD, strong (top third), closed 21481.75,
   the Tape line absorbed: the confirmation and entry, a limit there. Reads: at prior val, 15m cisd up. Filter passed -> take.
 Skip: transition, 15m mixed; 15m bearish CISD at 21640.00.
   Reads: regime transition, 15m cisd down; the priority order (step 3, location) decided skip.
 Loser: 15m bullish CISD after the sweep of the prior RTH low 21402.25;
-  long at 21420.50 (a limit at its close), stop 21399.75 (20.75 pts = 83 ticks, $41.50 on 1 MNQ);
-  a 3m close under the origin 21400.75, stopped: -83 ticks, -$41.50.
+  long at 21403.75 (a limit at its close), stop 21399.75 (4.00 pts = 16 ticks, $8.00 on 1 MNQ);
+  a 3m close under the origin 21400.75, stopped: -16 ticks, -$8.00.
 ```

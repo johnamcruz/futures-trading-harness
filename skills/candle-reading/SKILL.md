@@ -133,14 +133,14 @@ legs. None has a confirmed edge.
 ## Examples
 
 ```text
-Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.50, C 21608.25),
+Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.50, C 21613.25),
   on the 1h close a rejection wick, on the 3m close a bearish engulfing: one close. Stack agrees.
   Reads: 1h rejected prior rth high down, 3m pattern bearish engulfing. Filter passed -> take.
 Skip: at the session POC 21522.00, on the 3m close a doji (body 0.25, range 5.50); 15m forming:
   no setup yet -> pass. The session VAH 0.4R ahead is a read, not the reason.
-Loser: at the prior VAL 21480.00, on the 15m close a hammer (L 21474.50, C 21483.75).
-  long at 21483.75, stop 21474.25 (9.50 pts = 38 ticks, $19.00 on 1 MNQ);
-  closes below the VAL. -38 ticks, -$19.00.
+Loser: at the prior VAL 21480.00, on the 15m close a hammer (L 21474.50, C 21481.50).
+  long at 21481.50, stop 21474.25 (7.25 pts = 29 ticks, $14.50 on 1 MNQ);
+  closes below the VAL. -29 ticks, -$14.50.
 Side, then the trend rule: a 15m long-wick rejection of the prior RTH high (closed back
   below) is the short side: with the 4h and 1h down -> may be taken; with them up -> refused,
   still a short, not a long. Of the prior RTH low (closed back above), the mirror: the long

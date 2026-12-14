@@ -145,11 +145,11 @@ The strong families, 1, 2 and 3, are the scan's; 4, 5 and 6 support or
 caution in the head's read.
 "Against" here means this setup is not confirmed: pass this setup. It
 never moves a stop, never sizes a trade and never refuses another setup
-(`flow-reading`: flow is never a veto of anything else).
+(flow against this setup is no veto of another).
 
 While disabled this strategy is inert: no scan, no briefing line, so its
 use of flow as a required confirmation reaches no agent. `flow-reading`
-today says flow is never a setup or a trigger; activation adds to it, in
+today makes the flow signal at a marked level the entry filter's third step; activation adds to it, in
 the same change (with its prompt-size approvedGrowth), one sentence: a
 cited setup that a level event triggers may require flow to confirm it,
 and flow against it then means that setup is not confirmed, never a veto

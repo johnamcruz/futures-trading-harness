@@ -36,8 +36,8 @@
   "approvedGrowth": {
     "head-prompt": {
       "base": 90643,
-      "max": 91037,
-      "why": "feat/expert-skills (EXPERT-READS step 5, one owner per fact): trade-lifecycle says when an armed plan replaces the limit at the close (owner of entries) and arms through compose_check's arm, confluence-counting's six votes carry their evidence and chasing points to [chase], decision.md points to [chase] and names the late line, rejection's weight column is labelled a hypothesis (+394); the armed sentence trimmed by 31 bytes after the merge with feat/arm-level (\"armed on\", \"price nears\", one sentence for the unsent order) to stay under the 42,240 head-cycle-load ceiling. Measured on main after #403 (arm-level's growth is in the base)"
+      "max": 91048,
+      "why": "feat/expert-skills (EXPERT-READS step 5, one owner per fact): trade-lifecycle says when an armed plan replaces the limit at the close (owner of entries) and arms through compose_check's arm, confluence-counting's six votes carry their evidence and chasing points to [chase], decision.md points to [chase] and names the late line, rejection's weight column is labelled a hypothesis (+394); the armed sentence trimmed by 31 bytes after the merge with feat/arm-level (\"armed on\", \"price nears\", one sentence for the unsent order) to stay under the 42,240 head-cycle-load ceiling. Measured on main after #403 (arm-level's growth is in the base); then feat/flow-first (the owner, 2026-12-14: flow is the read at a marked level, price only confirms it, at its earliest): the entry filter in trader-process, flow-reading's signals and speed rule, the structure skills' one role line (\"Confirmation only: no flow read at a marked level, no trade\"), the analysts' signal word, trade-review's three process-error tags, premarket's three pre-open lines and day-context's hypothesis update rules, each net of the conflicting text it replaced (now 91048)"
     },
     "role-full/risk-manager": {
       "base": 97081,

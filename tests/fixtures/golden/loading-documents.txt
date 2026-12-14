@@ -661,7 +661,7 @@ strategy fx_vwap_reclaim: {
   "version": 1
 }
 strategy level_flow: {
-  "body": "10956 chars sha256:99402fa4b399ee85",
+  "body": "10978 chars sha256:b403b2958c6e7c89",
   "compiledRules": "sha256:8b9856a1066a7715",
   "compiledStop": "sha256:c84e9bcbac02787c",
   "compiledTarget": null,
@@ -894,7 +894,7 @@ strategy prop_portfolio: {
   "version": 3
 }
 strategy trade_lifecycle: {
-  "body": "3816 chars sha256:8a120eba65c7c7b8",
+  "body": "3891 chars sha256:3661fdbae9e2a564",
   "compiledRules": null,
   "compiledStop": null,
   "compiledTarget": null,

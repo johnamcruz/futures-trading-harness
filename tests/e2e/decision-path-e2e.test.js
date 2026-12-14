@@ -660,7 +660,7 @@ test('decision path, trade_lifecycle: a refused false entry read, the hint\'s li
     { harness: 'compose_check', args: ctx => ({ symbol: 'MNQ', side: 'long', reads: lcSwap('entry', listed(ctx) || '3m close bottom'), size: 1 }) });
   const r = await D.pass(w, decisionAt(FIRED_BAR), steps);
   assert.doesNotMatch(first, /the entry has no read pointing/);
-  assert.match(first, /- HINT entry: optional \(the setup is the entry, on the next close\); a read stated there must be true and the trade's way: drop it, or true here: "3m/);
+  assert.match(first, /- HINT entry: optional \(the earliest price evidence is the entry, the next close\); a read stated there must be true and the trade's way: drop it, or true here: "3m/);
   assert.match(first, /\nNOT OK: no entry on this record/);
   assert.match(r.ctx.results.compose_check, /\nOK: every read verified and the plan stands/);
   const recs = TL.readRecords(w.home, 'MNQ');

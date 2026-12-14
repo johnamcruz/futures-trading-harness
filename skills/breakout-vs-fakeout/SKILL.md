@@ -54,10 +54,10 @@ zero; level retests (F9) fired too rarely to say.
 ## Examples
 
 ```text
-Take: prior RTH high 21615.00; closes 21619.25, 21622.50, 21621.75; retest low 21615.75 held.
-  Read: acceptance, 3m broke prior rth high up; aligned, for outweighs against -> take.
+Take: prior RTH high 21615.00; closes 21615.75, 21616.75, 21616.50; retest low 21615.25 held.
+  Read: acceptance, 3m broke prior rth high up; buyers' initiative. Filter passed -> take.
 Skip: m3.sweeps: prior RTH high 21625.00, key, wick 21629.50, back in 1 bar. Long at 21616.50:
   a fakeout against the long, no acceptance read -> pass. The swept high 0.6R ahead is a read.
-Loser: read acceptance (closes 21618.50, 21620.25); long at 21620.25, stop 21615.75
-  (4.50 pts = 18 ticks, $9.00 on 1 MNQ); low 21612.00, now a sweep (bars 3). -18 ticks, -$9.00.
+Loser: read acceptance (closes 21616.25, 21616.50); long at 21616.50, stop 21612.00
+  (4.50 pts = 18 ticks, $9.00 on 1 MNQ); low 21611.75, now a sweep (bars 3). -18 ticks, -$9.00.
 ```

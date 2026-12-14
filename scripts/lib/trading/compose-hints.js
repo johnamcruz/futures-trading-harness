@@ -294,13 +294,13 @@ function hintsFor({ checked, planned = null, briefing, side, tick, plan = null, 
 }
 
 /**
- * The entry step's hint: the entry read is optional (the setup is the entry, timed by the next base close), so a failing
+ * The entry step's hint: the entry read is optional (the earliest price evidence is the entry, the next base close), so a failing
  * one is a stated read that is false or points against the side: drop it, or state one true here.
  */
 function entryHint(checked, cand) {
   const n = LIMITS.perStep;
   const ok = cand.entry.slice(0, n);
-  return `entry: optional (the setup is the entry, on the next close); a read stated there must be true and the trade's way: drop it${ok.length ? `, or true here: ${quote(ok)}` : ''}`;
+  return `entry: optional (the earliest price evidence is the entry, the next close); a read stated there must be true and the trade's way: drop it${ok.length ? `, or true here: ${quote(ok)}` : ''}`;
 }
 
 /** The target step's hint: the named levels on the winning side with their R:R from the stop, those at the minimum first. */

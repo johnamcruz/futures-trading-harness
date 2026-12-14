@@ -249,9 +249,9 @@ Take: m3.vwap.rth 21520.50; lows 21520.75, 21519.50, 21521.00, closes back above
 Skip: short at 21481.25, prior VAL 21480.00 5 ticks below, inTheWay 0.3R.
   No rejection read -> pass.
   That level is a read, not the reason.
-Loser: rejection at prior RTH low 21402.00 (wick 21401.25); long at 21408.50, stop 21399.75
-  (8.75 pts = 35 ticks, $17.50 on 1 MNQ); a close at 21398.00, acceptance below.
-  -35 ticks, -$17.50.
+Loser: rejection at prior RTH low 21402.00 (wick 21401.25); long at 21403.75, stop 21399.75
+  (4.00 pts = 16 ticks, $8.00 on 1 MNQ); a close at 21398.00, acceptance below.
+  -16 ticks, -$8.00.
 ```
 </skill>
 
@@ -319,14 +319,15 @@ zero; level retests (F9) fired too rarely to say.
 ## Examples
 
 ```text
-Take: prior RTH high 21615.00; closes 21619.25, 21622.50, 21621.75; retest low 21615.75 held.
-  Read: acceptance, 3m broke prior rth high up; aligned, for outweighs against -> take.
+Take: prior RTH high 21615.00; closes 21615.75, 21616.75, 21616.50; retest low 21615.25 held.
+  Read: acceptance, 3m broke prior rth high up; buyers' initiative.
+  Filter passed -> take.
 Skip: m3.sweeps: prior RTH high 21625.00, key, wick 21629.50, back in 1 bar.
   Long at 21616.50:
   a fakeout against the long, no acceptance read -> pass.
   The swept high 0.6R ahead is a read.
-Loser: read acceptance (closes 21618.50, 21620.25); long at 21620.25, stop 21615.75
-  (4.50 pts = 18 ticks, $9.00 on 1 MNQ); low 21612.00, now a sweep (bars 3).
+Loser: read acceptance (closes 21616.25, 21616.50); long at 21616.50, stop 21612.00
+  (4.50 pts = 18 ticks, $9.00 on 1 MNQ); low 21611.75, now a sweep (bars 3).
   -18 ticks, -$9.00.
 ```
 </skill>
@@ -633,8 +634,8 @@ Pause: 4h, 1h up; after the 15m break up, 15m transition, inside candles, swing 
 Skip: 15m, then 1h CHoCH down, the 1h ranging; 15m swing low broken; wide down bars, rising V:
   reversal attempt.
   A long: the 1h CHoCH against is decisive (`confluence-counting`) -> pass.
-Loser: long at 21502.25, stop 21493.75 (8.50 pts = 34 ticks, $17.00 on 1 MNQ); a 15m close
-  back below 21500.00, then a 15m CHoCH down: failed, stopped: -34 ticks, -$17.00.
+Loser: long at 21501.75, stop 21493.75 (8.00 pts = 32 ticks, $16.00 on 1 MNQ); a 15m close
+  back below 21500.00, then a 15m CHoCH down: failed, stopped: -32 ticks, -$16.00.
   Wait; no short.
 Down: short (4h, 1h down); 15m pullback to the broken prior RTH low 21400.00; buyers absorbed
   there; 15m turn: CISD down, strong; the 3m close back below it -> enter, a limit there.
@@ -921,15 +922,15 @@ added nothing measured.
 
 ```text
 Take: (no attempt) 1h up; 3m inside box 27413.00-27422.00 on the prior POC;
-  04:39 ET expansion closed 27428.50 (1.13 ATR, 0.54 beyond, volume 2.69x), buyers' initiative: the entry, a limit there.
-  Reads: 3m compression break up, stop 3m box low 27413.00, target trail (2.16R); hit
+  04:39 ET expansion closed 27423.75 (1.13 ATR, 0.15 beyond, volume 2.69x), buyers' initiative: the entry, a limit there.
+  Reads: 3m compression break up, stop 3m box low 27413.00, target trail (3.52R); hit
   the prior RTH high 27462.50 at 05:51.
 Skip: pennant: a 20:09 ET pole up, then 2 candles inside 27102.50-27116.25; expansion 27118.50;
   stop 27102.25, the 15m swing high 27155.75 only 1.35R: no runway -> pass.
 Skip: 4h up; 3m inside box 27475.00-27484.50; expansion down 27446.00: against the bias -> pass.
-Loser: 15m up; 3m inside x3 box 27066.75-27079.75 (prior VAH inside); 03:03 ET expansion 27092.75;
-  long at 27096.25, stop 27066.50 (29.75 pts = 119 ticks, $59.50 on 1 MNQ), 4h swing high 27155.75
-  (2.00R); back into the box, stopped 05:21 ET: -119 ticks, -$59.50.
+Loser: 15m up; 3m inside x3 box 27066.75-27079.75 (prior VAH inside); 03:03 ET expansion 27081.50;
+  long at 27081.50, stop 27066.50 (15.00 pts = 60 ticks, $30.00 on 1 MNQ), 4h swing high 27155.75
+  (4.95R); back into the box, stopped 05:21 ET: -60 ticks, -$30.00.
 ```
 </skill>
 
@@ -1173,7 +1174,7 @@ legs.
 ## Examples
 
 ```text
-Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.50, C 21608.25),
+Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.50, C 21613.25),
   on the 1h close a rejection wick, on the 3m close a bearish engulfing: one close.
   Stack agrees.
   Reads: 1h rejected prior rth high down, 3m pattern bearish engulfing.
@@ -1181,10 +1182,10 @@ Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.
 Skip: at the session POC 21522.00, on the 3m close a doji (body 0.25, range 5.50); 15m forming:
   no setup yet -> pass.
   The session VAH 0.4R ahead is a read, not the reason.
-Loser: at the prior VAL 21480.00, on the 15m close a hammer (L 21474.50, C 21483.75).
-  long at 21483.75, stop 21474.25 (9.50 pts = 38 ticks, $19.00 on 1 MNQ);
+Loser: at the prior VAL 21480.00, on the 15m close a hammer (L 21474.50, C 21481.50).
+  long at 21481.50, stop 21474.25 (7.25 pts = 29 ticks, $14.50 on 1 MNQ);
   closes below the VAL.
-  -38 ticks, -$19.00.
+  -29 ticks, -$14.50.
 Side, then the trend rule: a 15m long-wick rejection of the prior RTH high (closed back
   below) is the short side: with the 4h and 1h down -> may be taken; with them up -> refused,
   still a short, not a long.
@@ -1333,9 +1334,10 @@ NQ, back-adjusted CSV prices:
 ```text
 2022-06-22, trend rule 4h up, long aligned.
   The 15m 12:45 candle rejects the prior
-POC 14942.75 (price confirming at the level: the entry); the head composed on the 13:03 cycle, the limit that bar's close:
-long 14960.00, stop 14938.50 under the 15m low (21.50 pts = 86 ticks, $43.00 per MNQ);
-target trail: the 2R mark 15003.00 armed it; the 15m swing high 15040.25 was reached 14:15.
+POC 14942.75; the head composed on the 13:03 cycle, the limit that bar's close:
+long 14960.00, stop 14938.50 under the 15m low (21.50 pts = 86 ticks, $43.00 per MNQ), 69 ticks
+past the level: past K, missed, pass (`flow-reading` step 7).
+  The 15m swing high 15040.25 was reached 14:15: a move missed, never chased.
 2022-08-12, trend rule 4h up.
   A 15m shooting star at the prior VAH 16809.25: a short is
 against the 4h: no entry (never counter).
@@ -1795,9 +1797,9 @@ Take: m3.vwap.rth 21520.50; lows 21520.75, 21519.50, 21521.00, closes back above
 Skip: short at 21481.25, prior VAL 21480.00 5 ticks below, inTheWay 0.3R.
   No rejection read -> pass.
   That level is a read, not the reason.
-Loser: rejection at prior RTH low 21402.00 (wick 21401.25); long at 21408.50, stop 21399.75
-  (8.75 pts = 35 ticks, $17.50 on 1 MNQ); a close at 21398.00, acceptance below.
-  -35 ticks, -$17.50.
+Loser: rejection at prior RTH low 21402.00 (wick 21401.25); long at 21403.75, stop 21399.75
+  (4.00 pts = 16 ticks, $8.00 on 1 MNQ); a close at 21398.00, acceptance below.
+  -16 ticks, -$8.00.
 ```
 </skill>
 
@@ -1865,14 +1867,15 @@ zero; level retests (F9) fired too rarely to say.
 ## Examples
 
 ```text
-Take: prior RTH high 21615.00; closes 21619.25, 21622.50, 21621.75; retest low 21615.75 held.
-  Read: acceptance, 3m broke prior rth high up; aligned, for outweighs against -> take.
+Take: prior RTH high 21615.00; closes 21615.75, 21616.75, 21616.50; retest low 21615.25 held.
+  Read: acceptance, 3m broke prior rth high up; buyers' initiative.
+  Filter passed -> take.
 Skip: m3.sweeps: prior RTH high 21625.00, key, wick 21629.50, back in 1 bar.
   Long at 21616.50:
   a fakeout against the long, no acceptance read -> pass.
   The swept high 0.6R ahead is a read.
-Loser: read acceptance (closes 21618.50, 21620.25); long at 21620.25, stop 21615.75
-  (4.50 pts = 18 ticks, $9.00 on 1 MNQ); low 21612.00, now a sweep (bars 3).
+Loser: read acceptance (closes 21616.25, 21616.50); long at 21616.50, stop 21612.00
+  (4.50 pts = 18 ticks, $9.00 on 1 MNQ); low 21611.75, now a sweep (bars 3).
   -18 ticks, -$9.00.
 ```
 </skill>
@@ -2179,8 +2182,8 @@ Pause: 4h, 1h up; after the 15m break up, 15m transition, inside candles, swing 
 Skip: 15m, then 1h CHoCH down, the 1h ranging; 15m swing low broken; wide down bars, rising V:
   reversal attempt.
   A long: the 1h CHoCH against is decisive (`confluence-counting`) -> pass.
-Loser: long at 21502.25, stop 21493.75 (8.50 pts = 34 ticks, $17.00 on 1 MNQ); a 15m close
-  back below 21500.00, then a 15m CHoCH down: failed, stopped: -34 ticks, -$17.00.
+Loser: long at 21501.75, stop 21493.75 (8.00 pts = 32 ticks, $16.00 on 1 MNQ); a 15m close
+  back below 21500.00, then a 15m CHoCH down: failed, stopped: -32 ticks, -$16.00.
   Wait; no short.
 Down: short (4h, 1h down); 15m pullback to the broken prior RTH low 21400.00; buyers absorbed
   there; 15m turn: CISD down, strong; the 3m close back below it -> enter, a limit there.
@@ -2467,15 +2470,15 @@ added nothing measured.
 
 ```text
 Take: (no attempt) 1h up; 3m inside box 27413.00-27422.00 on the prior POC;
-  04:39 ET expansion closed 27428.50 (1.13 ATR, 0.54 beyond, volume 2.69x), buyers' initiative: the entry, a limit there.
-  Reads: 3m compression break up, stop 3m box low 27413.00, target trail (2.16R); hit
+  04:39 ET expansion closed 27423.75 (1.13 ATR, 0.15 beyond, volume 2.69x), buyers' initiative: the entry, a limit there.
+  Reads: 3m compression break up, stop 3m box low 27413.00, target trail (3.52R); hit
   the prior RTH high 27462.50 at 05:51.
 Skip: pennant: a 20:09 ET pole up, then 2 candles inside 27102.50-27116.25; expansion 27118.50;
   stop 27102.25, the 15m swing high 27155.75 only 1.35R: no runway -> pass.
 Skip: 4h up; 3m inside box 27475.00-27484.50; expansion down 27446.00: against the bias -> pass.
-Loser: 15m up; 3m inside x3 box 27066.75-27079.75 (prior VAH inside); 03:03 ET expansion 27092.75;
-  long at 27096.25, stop 27066.50 (29.75 pts = 119 ticks, $59.50 on 1 MNQ), 4h swing high 27155.75
-  (2.00R); back into the box, stopped 05:21 ET: -119 ticks, -$59.50.
+Loser: 15m up; 3m inside x3 box 27066.75-27079.75 (prior VAH inside); 03:03 ET expansion 27081.50;
+  long at 27081.50, stop 27066.50 (15.00 pts = 60 ticks, $30.00 on 1 MNQ), 4h swing high 27155.75
+  (4.95R); back into the box, stopped 05:21 ET: -60 ticks, -$30.00.
 ```
 </skill>
 
@@ -2719,7 +2722,7 @@ legs.
 ## Examples
 
 ```text
-Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.50, C 21608.25),
+Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.50, C 21613.25),
   on the 1h close a rejection wick, on the 3m close a bearish engulfing: one close.
   Stack agrees.
   Reads: 1h rejected prior rth high down, 3m pattern bearish engulfing.
@@ -2727,10 +2730,10 @@ Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.
 Skip: at the session POC 21522.00, on the 3m close a doji (body 0.25, range 5.50); 15m forming:
   no setup yet -> pass.
   The session VAH 0.4R ahead is a read, not the reason.
-Loser: at the prior VAL 21480.00, on the 15m close a hammer (L 21474.50, C 21483.75).
-  long at 21483.75, stop 21474.25 (9.50 pts = 38 ticks, $19.00 on 1 MNQ);
+Loser: at the prior VAL 21480.00, on the 15m close a hammer (L 21474.50, C 21481.50).
+  long at 21481.50, stop 21474.25 (7.25 pts = 29 ticks, $14.50 on 1 MNQ);
   closes below the VAL.
-  -38 ticks, -$19.00.
+  -29 ticks, -$14.50.
 Side, then the trend rule: a 15m long-wick rejection of the prior RTH high (closed back
   below) is the short side: with the 4h and 1h down -> may be taken; with them up -> refused,
   still a short, not a long.
@@ -2879,9 +2882,10 @@ NQ, back-adjusted CSV prices:
 ```text
 2022-06-22, trend rule 4h up, long aligned.
   The 15m 12:45 candle rejects the prior
-POC 14942.75 (price confirming at the level: the entry); the head composed on the 13:03 cycle, the limit that bar's close:
-long 14960.00, stop 14938.50 under the 15m low (21.50 pts = 86 ticks, $43.00 per MNQ);
-target trail: the 2R mark 15003.00 armed it; the 15m swing high 15040.25 was reached 14:15.
+POC 14942.75; the head composed on the 13:03 cycle, the limit that bar's close:
+long 14960.00, stop 14938.50 under the 15m low (21.50 pts = 86 ticks, $43.00 per MNQ), 69 ticks
+past the level: past K, missed, pass (`flow-reading` step 7).
+  The 15m swing high 15040.25 was reached 14:15: a move missed, never chased.
 2022-08-12, trend rule 4h up.
   A 15m shooting star at the prior VAH 16809.25: a short is
 against the 4h: no entry (never counter).
@@ -3350,9 +3354,9 @@ Take: m3.vwap.rth 21520.50; lows 21520.75, 21519.50, 21521.00, closes back above
 Skip: short at 21481.25, prior VAL 21480.00 5 ticks below, inTheWay 0.3R.
   No rejection read -> pass.
   That level is a read, not the reason.
-Loser: rejection at prior RTH low 21402.00 (wick 21401.25); long at 21408.50, stop 21399.75
-  (8.75 pts = 35 ticks, $17.50 on 1 MNQ); a close at 21398.00, acceptance below.
-  -35 ticks, -$17.50.
+Loser: rejection at prior RTH low 21402.00 (wick 21401.25); long at 21403.75, stop 21399.75
+  (4.00 pts = 16 ticks, $8.00 on 1 MNQ); a close at 21398.00, acceptance below.
+  -16 ticks, -$8.00.
 ```
 </skill>
 
@@ -3420,14 +3424,15 @@ zero; level retests (F9) fired too rarely to say.
 ## Examples
 
 ```text
-Take: prior RTH high 21615.00; closes 21619.25, 21622.50, 21621.75; retest low 21615.75 held.
-  Read: acceptance, 3m broke prior rth high up; aligned, for outweighs against -> take.
+Take: prior RTH high 21615.00; closes 21615.75, 21616.75, 21616.50; retest low 21615.25 held.
+  Read: acceptance, 3m broke prior rth high up; buyers' initiative.
+  Filter passed -> take.
 Skip: m3.sweeps: prior RTH high 21625.00, key, wick 21629.50, back in 1 bar.
   Long at 21616.50:
   a fakeout against the long, no acceptance read -> pass.
   The swept high 0.6R ahead is a read.
-Loser: read acceptance (closes 21618.50, 21620.25); long at 21620.25, stop 21615.75
-  (4.50 pts = 18 ticks, $9.00 on 1 MNQ); low 21612.00, now a sweep (bars 3).
+Loser: read acceptance (closes 21616.25, 21616.50); long at 21616.50, stop 21612.00
+  (4.50 pts = 18 ticks, $9.00 on 1 MNQ); low 21611.75, now a sweep (bars 3).
   -18 ticks, -$9.00.
 ```
 </skill>
@@ -3734,8 +3739,8 @@ Pause: 4h, 1h up; after the 15m break up, 15m transition, inside candles, swing 
 Skip: 15m, then 1h CHoCH down, the 1h ranging; 15m swing low broken; wide down bars, rising V:
   reversal attempt.
   A long: the 1h CHoCH against is decisive (`confluence-counting`) -> pass.
-Loser: long at 21502.25, stop 21493.75 (8.50 pts = 34 ticks, $17.00 on 1 MNQ); a 15m close
-  back below 21500.00, then a 15m CHoCH down: failed, stopped: -34 ticks, -$17.00.
+Loser: long at 21501.75, stop 21493.75 (8.00 pts = 32 ticks, $16.00 on 1 MNQ); a 15m close
+  back below 21500.00, then a 15m CHoCH down: failed, stopped: -32 ticks, -$16.00.
   Wait; no short.
 Down: short (4h, 1h down); 15m pullback to the broken prior RTH low 21400.00; buyers absorbed
   there; 15m turn: CISD down, strong; the 3m close back below it -> enter, a limit there.
@@ -4022,15 +4027,15 @@ added nothing measured.
 
 ```text
 Take: (no attempt) 1h up; 3m inside box 27413.00-27422.00 on the prior POC;
-  04:39 ET expansion closed 27428.50 (1.13 ATR, 0.54 beyond, volume 2.69x), buyers' initiative: the entry, a limit there.
-  Reads: 3m compression break up, stop 3m box low 27413.00, target trail (2.16R); hit
+  04:39 ET expansion closed 27423.75 (1.13 ATR, 0.15 beyond, volume 2.69x), buyers' initiative: the entry, a limit there.
+  Reads: 3m compression break up, stop 3m box low 27413.00, target trail (3.52R); hit
   the prior RTH high 27462.50 at 05:51.
 Skip: pennant: a 20:09 ET pole up, then 2 candles inside 27102.50-27116.25; expansion 27118.50;
   stop 27102.25, the 15m swing high 27155.75 only 1.35R: no runway -> pass.
 Skip: 4h up; 3m inside box 27475.00-27484.50; expansion down 27446.00: against the bias -> pass.
-Loser: 15m up; 3m inside x3 box 27066.75-27079.75 (prior VAH inside); 03:03 ET expansion 27092.75;
-  long at 27096.25, stop 27066.50 (29.75 pts = 119 ticks, $59.50 on 1 MNQ), 4h swing high 27155.75
-  (2.00R); back into the box, stopped 05:21 ET: -119 ticks, -$59.50.
+Loser: 15m up; 3m inside x3 box 27066.75-27079.75 (prior VAH inside); 03:03 ET expansion 27081.50;
+  long at 27081.50, stop 27066.50 (15.00 pts = 60 ticks, $30.00 on 1 MNQ), 4h swing high 27155.75
+  (4.95R); back into the box, stopped 05:21 ET: -60 ticks, -$30.00.
 ```
 </skill>
 
@@ -4274,7 +4279,7 @@ legs.
 ## Examples
 
 ```text
-Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.50, C 21608.25),
+Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.50, C 21613.25),
   on the 1h close a rejection wick, on the 3m close a bearish engulfing: one close.
   Stack agrees.
   Reads: 1h rejected prior rth high down, 3m pattern bearish engulfing.
@@ -4282,10 +4287,10 @@ Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.
 Skip: at the session POC 21522.00, on the 3m close a doji (body 0.25, range 5.50); 15m forming:
   no setup yet -> pass.
   The session VAH 0.4R ahead is a read, not the reason.
-Loser: at the prior VAL 21480.00, on the 15m close a hammer (L 21474.50, C 21483.75).
-  long at 21483.75, stop 21474.25 (9.50 pts = 38 ticks, $19.00 on 1 MNQ);
+Loser: at the prior VAL 21480.00, on the 15m close a hammer (L 21474.50, C 21481.50).
+  long at 21481.50, stop 21474.25 (7.25 pts = 29 ticks, $14.50 on 1 MNQ);
   closes below the VAL.
-  -38 ticks, -$19.00.
+  -29 ticks, -$14.50.
 Side, then the trend rule: a 15m long-wick rejection of the prior RTH high (closed back
   below) is the short side: with the 4h and 1h down -> may be taken; with them up -> refused,
   still a short, not a long.
@@ -4434,9 +4439,10 @@ NQ, back-adjusted CSV prices:
 ```text
 2022-06-22, trend rule 4h up, long aligned.
   The 15m 12:45 candle rejects the prior
-POC 14942.75 (price confirming at the level: the entry); the head composed on the 13:03 cycle, the limit that bar's close:
-long 14960.00, stop 14938.50 under the 15m low (21.50 pts = 86 ticks, $43.00 per MNQ);
-target trail: the 2R mark 15003.00 armed it; the 15m swing high 15040.25 was reached 14:15.
+POC 14942.75; the head composed on the 13:03 cycle, the limit that bar's close:
+long 14960.00, stop 14938.50 under the 15m low (21.50 pts = 86 ticks, $43.00 per MNQ), 69 ticks
+past the level: past K, missed, pass (`flow-reading` step 7).
+  The 15m swing high 15040.25 was reached 14:15: a move missed, never chased.
 2022-08-12, trend rule 4h up.
   A 15m shooting star at the prior VAH 16809.25: a short is
 against the 4h: no entry (never counter).
@@ -4896,9 +4902,9 @@ Take: m3.vwap.rth 21520.50; lows 21520.75, 21519.50, 21521.00, closes back above
 Skip: short at 21481.25, prior VAL 21480.00 5 ticks below, inTheWay 0.3R.
   No rejection read -> pass.
   That level is a read, not the reason.
-Loser: rejection at prior RTH low 21402.00 (wick 21401.25); long at 21408.50, stop 21399.75
-  (8.75 pts = 35 ticks, $17.50 on 1 MNQ); a close at 21398.00, acceptance below.
-  -35 ticks, -$17.50.
+Loser: rejection at prior RTH low 21402.00 (wick 21401.25); long at 21403.75, stop 21399.75
+  (4.00 pts = 16 ticks, $8.00 on 1 MNQ); a close at 21398.00, acceptance below.
+  -16 ticks, -$8.00.
 ```
 </skill>
 
@@ -4966,14 +4972,15 @@ zero; level retests (F9) fired too rarely to say.
 ## Examples
 
 ```text
-Take: prior RTH high 21615.00; closes 21619.25, 21622.50, 21621.75; retest low 21615.75 held.
-  Read: acceptance, 3m broke prior rth high up; aligned, for outweighs against -> take.
+Take: prior RTH high 21615.00; closes 21615.75, 21616.75, 21616.50; retest low 21615.25 held.
+  Read: acceptance, 3m broke prior rth high up; buyers' initiative.
+  Filter passed -> take.
 Skip: m3.sweeps: prior RTH high 21625.00, key, wick 21629.50, back in 1 bar.
   Long at 21616.50:
   a fakeout against the long, no acceptance read -> pass.
   The swept high 0.6R ahead is a read.
-Loser: read acceptance (closes 21618.50, 21620.25); long at 21620.25, stop 21615.75
-  (4.50 pts = 18 ticks, $9.00 on 1 MNQ); low 21612.00, now a sweep (bars 3).
+Loser: read acceptance (closes 21616.25, 21616.50); long at 21616.50, stop 21612.00
+  (4.50 pts = 18 ticks, $9.00 on 1 MNQ); low 21611.75, now a sweep (bars 3).
   -18 ticks, -$9.00.
 ```
 </skill>
@@ -5280,8 +5287,8 @@ Pause: 4h, 1h up; after the 15m break up, 15m transition, inside candles, swing 
 Skip: 15m, then 1h CHoCH down, the 1h ranging; 15m swing low broken; wide down bars, rising V:
   reversal attempt.
   A long: the 1h CHoCH against is decisive (`confluence-counting`) -> pass.
-Loser: long at 21502.25, stop 21493.75 (8.50 pts = 34 ticks, $17.00 on 1 MNQ); a 15m close
-  back below 21500.00, then a 15m CHoCH down: failed, stopped: -34 ticks, -$17.00.
+Loser: long at 21501.75, stop 21493.75 (8.00 pts = 32 ticks, $16.00 on 1 MNQ); a 15m close
+  back below 21500.00, then a 15m CHoCH down: failed, stopped: -32 ticks, -$16.00.
   Wait; no short.
 Down: short (4h, 1h down); 15m pullback to the broken prior RTH low 21400.00; buyers absorbed
   there; 15m turn: CISD down, strong; the 3m close back below it -> enter, a limit there.
@@ -5568,15 +5575,15 @@ added nothing measured.
 
 ```text
 Take: (no attempt) 1h up; 3m inside box 27413.00-27422.00 on the prior POC;
-  04:39 ET expansion closed 27428.50 (1.13 ATR, 0.54 beyond, volume 2.69x), buyers' initiative: the entry, a limit there.
-  Reads: 3m compression break up, stop 3m box low 27413.00, target trail (2.16R); hit
+  04:39 ET expansion closed 27423.75 (1.13 ATR, 0.15 beyond, volume 2.69x), buyers' initiative: the entry, a limit there.
+  Reads: 3m compression break up, stop 3m box low 27413.00, target trail (3.52R); hit
   the prior RTH high 27462.50 at 05:51.
 Skip: pennant: a 20:09 ET pole up, then 2 candles inside 27102.50-27116.25; expansion 27118.50;
   stop 27102.25, the 15m swing high 27155.75 only 1.35R: no runway -> pass.
 Skip: 4h up; 3m inside box 27475.00-27484.50; expansion down 27446.00: against the bias -> pass.
-Loser: 15m up; 3m inside x3 box 27066.75-27079.75 (prior VAH inside); 03:03 ET expansion 27092.75;
-  long at 27096.25, stop 27066.50 (29.75 pts = 119 ticks, $59.50 on 1 MNQ), 4h swing high 27155.75
-  (2.00R); back into the box, stopped 05:21 ET: -119 ticks, -$59.50.
+Loser: 15m up; 3m inside x3 box 27066.75-27079.75 (prior VAH inside); 03:03 ET expansion 27081.50;
+  long at 27081.50, stop 27066.50 (15.00 pts = 60 ticks, $30.00 on 1 MNQ), 4h swing high 27155.75
+  (4.95R); back into the box, stopped 05:21 ET: -60 ticks, -$30.00.
 ```
 </skill>
 
@@ -5820,7 +5827,7 @@ legs.
 ## Examples
 
 ```text
-Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.50, C 21608.25),
+Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.50, C 21613.25),
   on the 1h close a rejection wick, on the 3m close a bearish engulfing: one close.
   Stack agrees.
   Reads: 1h rejected prior rth high down, 3m pattern bearish engulfing.
@@ -5828,10 +5835,10 @@ Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.
 Skip: at the session POC 21522.00, on the 3m close a doji (body 0.25, range 5.50); 15m forming:
   no setup yet -> pass.
   The session VAH 0.4R ahead is a read, not the reason.
-Loser: at the prior VAL 21480.00, on the 15m close a hammer (L 21474.50, C 21483.75).
-  long at 21483.75, stop 21474.25 (9.50 pts = 38 ticks, $19.00 on 1 MNQ);
+Loser: at the prior VAL 21480.00, on the 15m close a hammer (L 21474.50, C 21481.50).
+  long at 21481.50, stop 21474.25 (7.25 pts = 29 ticks, $14.50 on 1 MNQ);
   closes below the VAL.
-  -38 ticks, -$19.00.
+  -29 ticks, -$14.50.
 Side, then the trend rule: a 15m long-wick rejection of the prior RTH high (closed back
   below) is the short side: with the 4h and 1h down -> may be taken; with them up -> refused,
   still a short, not a long.
@@ -5980,9 +5987,10 @@ NQ, back-adjusted CSV prices:
 ```text
 2022-06-22, trend rule 4h up, long aligned.
   The 15m 12:45 candle rejects the prior
-POC 14942.75 (price confirming at the level: the entry); the head composed on the 13:03 cycle, the limit that bar's close:
-long 14960.00, stop 14938.50 under the 15m low (21.50 pts = 86 ticks, $43.00 per MNQ);
-target trail: the 2R mark 15003.00 armed it; the 15m swing high 15040.25 was reached 14:15.
+POC 14942.75; the head composed on the 13:03 cycle, the limit that bar's close:
+long 14960.00, stop 14938.50 under the 15m low (21.50 pts = 86 ticks, $43.00 per MNQ), 69 ticks
+past the level: past K, missed, pass (`flow-reading` step 7).
+  The 15m swing high 15040.25 was reached 14:15: a move missed, never chased.
 2022-08-12, trend rule 4h up.
   A 15m shooting star at the prior VAH 16809.25: a short is
 against the 4h: no entry (never counter).
@@ -6451,9 +6459,9 @@ Take: m3.vwap.rth 21520.50; lows 21520.75, 21519.50, 21521.00, closes back above
 Skip: short at 21481.25, prior VAL 21480.00 5 ticks below, inTheWay 0.3R.
   No rejection read -> pass.
   That level is a read, not the reason.
-Loser: rejection at prior RTH low 21402.00 (wick 21401.25); long at 21408.50, stop 21399.75
-  (8.75 pts = 35 ticks, $17.50 on 1 MNQ); a close at 21398.00, acceptance below.
-  -35 ticks, -$17.50.
+Loser: rejection at prior RTH low 21402.00 (wick 21401.25); long at 21403.75, stop 21399.75
+  (4.00 pts = 16 ticks, $8.00 on 1 MNQ); a close at 21398.00, acceptance below.
+  -16 ticks, -$8.00.
 ```
 </skill>
 
@@ -6521,14 +6529,15 @@ zero; level retests (F9) fired too rarely to say.
 ## Examples
 
 ```text
-Take: prior RTH high 21615.00; closes 21619.25, 21622.50, 21621.75; retest low 21615.75 held.
-  Read: acceptance, 3m broke prior rth high up; aligned, for outweighs against -> take.
+Take: prior RTH high 21615.00; closes 21615.75, 21616.75, 21616.50; retest low 21615.25 held.
+  Read: acceptance, 3m broke prior rth high up; buyers' initiative.
+  Filter passed -> take.
 Skip: m3.sweeps: prior RTH high 21625.00, key, wick 21629.50, back in 1 bar.
   Long at 21616.50:
   a fakeout against the long, no acceptance read -> pass.
   The swept high 0.6R ahead is a read.
-Loser: read acceptance (closes 21618.50, 21620.25); long at 21620.25, stop 21615.75
-  (4.50 pts = 18 ticks, $9.00 on 1 MNQ); low 21612.00, now a sweep (bars 3).
+Loser: read acceptance (closes 21616.25, 21616.50); long at 21616.50, stop 21612.00
+  (4.50 pts = 18 ticks, $9.00 on 1 MNQ); low 21611.75, now a sweep (bars 3).
   -18 ticks, -$9.00.
 ```
 </skill>
@@ -6835,8 +6844,8 @@ Pause: 4h, 1h up; after the 15m break up, 15m transition, inside candles, swing 
 Skip: 15m, then 1h CHoCH down, the 1h ranging; 15m swing low broken; wide down bars, rising V:
   reversal attempt.
   A long: the 1h CHoCH against is decisive (`confluence-counting`) -> pass.
-Loser: long at 21502.25, stop 21493.75 (8.50 pts = 34 ticks, $17.00 on 1 MNQ); a 15m close
-  back below 21500.00, then a 15m CHoCH down: failed, stopped: -34 ticks, -$17.00.
+Loser: long at 21501.75, stop 21493.75 (8.00 pts = 32 ticks, $16.00 on 1 MNQ); a 15m close
+  back below 21500.00, then a 15m CHoCH down: failed, stopped: -32 ticks, -$16.00.
   Wait; no short.
 Down: short (4h, 1h down); 15m pullback to the broken prior RTH low 21400.00; buyers absorbed
   there; 15m turn: CISD down, strong; the 3m close back below it -> enter, a limit there.
@@ -7123,15 +7132,15 @@ added nothing measured.
 
 ```text
 Take: (no attempt) 1h up; 3m inside box 27413.00-27422.00 on the prior POC;
-  04:39 ET expansion closed 27428.50 (1.13 ATR, 0.54 beyond, volume 2.69x), buyers' initiative: the entry, a limit there.
-  Reads: 3m compression break up, stop 3m box low 27413.00, target trail (2.16R); hit
+  04:39 ET expansion closed 27423.75 (1.13 ATR, 0.15 beyond, volume 2.69x), buyers' initiative: the entry, a limit there.
+  Reads: 3m compression break up, stop 3m box low 27413.00, target trail (3.52R); hit
   the prior RTH high 27462.50 at 05:51.
 Skip: pennant: a 20:09 ET pole up, then 2 candles inside 27102.50-27116.25; expansion 27118.50;
   stop 27102.25, the 15m swing high 27155.75 only 1.35R: no runway -> pass.
 Skip: 4h up; 3m inside box 27475.00-27484.50; expansion down 27446.00: against the bias -> pass.
-Loser: 15m up; 3m inside x3 box 27066.75-27079.75 (prior VAH inside); 03:03 ET expansion 27092.75;
-  long at 27096.25, stop 27066.50 (29.75 pts = 119 ticks, $59.50 on 1 MNQ), 4h swing high 27155.75
-  (2.00R); back into the box, stopped 05:21 ET: -119 ticks, -$59.50.
+Loser: 15m up; 3m inside x3 box 27066.75-27079.75 (prior VAH inside); 03:03 ET expansion 27081.50;
+  long at 27081.50, stop 27066.50 (15.00 pts = 60 ticks, $30.00 on 1 MNQ), 4h swing high 27155.75
+  (4.95R); back into the box, stopped 05:21 ET: -60 ticks, -$30.00.
 ```
 </skill>
 
@@ -7375,7 +7384,7 @@ legs.
 ## Examples
 
 ```text
-Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.50, C 21608.25),
+Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.50, C 21613.25),
   on the 1h close a rejection wick, on the 3m close a bearish engulfing: one close.
   Stack agrees.
   Reads: 1h rejected prior rth high down, 3m pattern bearish engulfing.
@@ -7383,10 +7392,10 @@ Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.
 Skip: at the session POC 21522.00, on the 3m close a doji (body 0.25, range 5.50); 15m forming:
   no setup yet -> pass.
   The session VAH 0.4R ahead is a read, not the reason.
-Loser: at the prior VAL 21480.00, on the 15m close a hammer (L 21474.50, C 21483.75).
-  long at 21483.75, stop 21474.25 (9.50 pts = 38 ticks, $19.00 on 1 MNQ);
+Loser: at the prior VAL 21480.00, on the 15m close a hammer (L 21474.50, C 21481.50).
+  long at 21481.50, stop 21474.25 (7.25 pts = 29 ticks, $14.50 on 1 MNQ);
   closes below the VAL.
-  -38 ticks, -$19.00.
+  -29 ticks, -$14.50.
 Side, then the trend rule: a 15m long-wick rejection of the prior RTH high (closed back
   below) is the short side: with the 4h and 1h down -> may be taken; with them up -> refused,
   still a short, not a long.
@@ -7535,9 +7544,10 @@ NQ, back-adjusted CSV prices:
 ```text
 2022-06-22, trend rule 4h up, long aligned.
   The 15m 12:45 candle rejects the prior
-POC 14942.75 (price confirming at the level: the entry); the head composed on the 13:03 cycle, the limit that bar's close:
-long 14960.00, stop 14938.50 under the 15m low (21.50 pts = 86 ticks, $43.00 per MNQ);
-target trail: the 2R mark 15003.00 armed it; the 15m swing high 15040.25 was reached 14:15.
+POC 14942.75; the head composed on the 13:03 cycle, the limit that bar's close:
+long 14960.00, stop 14938.50 under the 15m low (21.50 pts = 86 ticks, $43.00 per MNQ), 69 ticks
+past the level: past K, missed, pass (`flow-reading` step 7).
+  The 15m swing high 15040.25 was reached 14:15: a move missed, never chased.
 2022-08-12, trend rule 4h up.
   A 15m shooting star at the prior VAH 16809.25: a short is
 against the 4h: no entry (never counter).
@@ -7997,9 +8007,9 @@ Take: m3.vwap.rth 21520.50; lows 21520.75, 21519.50, 21521.00, closes back above
 Skip: short at 21481.25, prior VAL 21480.00 5 ticks below, inTheWay 0.3R.
   No rejection read -> pass.
   That level is a read, not the reason.
-Loser: rejection at prior RTH low 21402.00 (wick 21401.25); long at 21408.50, stop 21399.75
-  (8.75 pts = 35 ticks, $17.50 on 1 MNQ); a close at 21398.00, acceptance below.
-  -35 ticks, -$17.50.
+Loser: rejection at prior RTH low 21402.00 (wick 21401.25); long at 21403.75, stop 21399.75
+  (4.00 pts = 16 ticks, $8.00 on 1 MNQ); a close at 21398.00, acceptance below.
+  -16 ticks, -$8.00.
 ```
 </skill>
 
@@ -8067,14 +8077,15 @@ zero; level retests (F9) fired too rarely to say.
 ## Examples
 
 ```text
-Take: prior RTH high 21615.00; closes 21619.25, 21622.50, 21621.75; retest low 21615.75 held.
-  Read: acceptance, 3m broke prior rth high up; aligned, for outweighs against -> take.
+Take: prior RTH high 21615.00; closes 21615.75, 21616.75, 21616.50; retest low 21615.25 held.
+  Read: acceptance, 3m broke prior rth high up; buyers' initiative.
+  Filter passed -> take.
 Skip: m3.sweeps: prior RTH high 21625.00, key, wick 21629.50, back in 1 bar.
   Long at 21616.50:
   a fakeout against the long, no acceptance read -> pass.
   The swept high 0.6R ahead is a read.
-Loser: read acceptance (closes 21618.50, 21620.25); long at 21620.25, stop 21615.75
-  (4.50 pts = 18 ticks, $9.00 on 1 MNQ); low 21612.00, now a sweep (bars 3).
+Loser: read acceptance (closes 21616.25, 21616.50); long at 21616.50, stop 21612.00
+  (4.50 pts = 18 ticks, $9.00 on 1 MNQ); low 21611.75, now a sweep (bars 3).
   -18 ticks, -$9.00.
 ```
 </skill>
@@ -8381,8 +8392,8 @@ Pause: 4h, 1h up; after the 15m break up, 15m transition, inside candles, swing 
 Skip: 15m, then 1h CHoCH down, the 1h ranging; 15m swing low broken; wide down bars, rising V:
   reversal attempt.
   A long: the 1h CHoCH against is decisive (`confluence-counting`) -> pass.
-Loser: long at 21502.25, stop 21493.75 (8.50 pts = 34 ticks, $17.00 on 1 MNQ); a 15m close
-  back below 21500.00, then a 15m CHoCH down: failed, stopped: -34 ticks, -$17.00.
+Loser: long at 21501.75, stop 21493.75 (8.00 pts = 32 ticks, $16.00 on 1 MNQ); a 15m close
+  back below 21500.00, then a 15m CHoCH down: failed, stopped: -32 ticks, -$16.00.
   Wait; no short.
 Down: short (4h, 1h down); 15m pullback to the broken prior RTH low 21400.00; buyers absorbed
   there; 15m turn: CISD down, strong; the 3m close back below it -> enter, a limit there.
@@ -8669,15 +8680,15 @@ added nothing measured.
 
 ```text
 Take: (no attempt) 1h up; 3m inside box 27413.00-27422.00 on the prior POC;
-  04:39 ET expansion closed 27428.50 (1.13 ATR, 0.54 beyond, volume 2.69x), buyers' initiative: the entry, a limit there.
-  Reads: 3m compression break up, stop 3m box low 27413.00, target trail (2.16R); hit
+  04:39 ET expansion closed 27423.75 (1.13 ATR, 0.15 beyond, volume 2.69x), buyers' initiative: the entry, a limit there.
+  Reads: 3m compression break up, stop 3m box low 27413.00, target trail (3.52R); hit
   the prior RTH high 27462.50 at 05:51.
 Skip: pennant: a 20:09 ET pole up, then 2 candles inside 27102.50-27116.25; expansion 27118.50;
   stop 27102.25, the 15m swing high 27155.75 only 1.35R: no runway -> pass.
 Skip: 4h up; 3m inside box 27475.00-27484.50; expansion down 27446.00: against the bias -> pass.
-Loser: 15m up; 3m inside x3 box 27066.75-27079.75 (prior VAH inside); 03:03 ET expansion 27092.75;
-  long at 27096.25, stop 27066.50 (29.75 pts = 119 ticks, $59.50 on 1 MNQ), 4h swing high 27155.75
-  (2.00R); back into the box, stopped 05:21 ET: -119 ticks, -$59.50.
+Loser: 15m up; 3m inside x3 box 27066.75-27079.75 (prior VAH inside); 03:03 ET expansion 27081.50;
+  long at 27081.50, stop 27066.50 (15.00 pts = 60 ticks, $30.00 on 1 MNQ), 4h swing high 27155.75
+  (4.95R); back into the box, stopped 05:21 ET: -60 ticks, -$30.00.
 ```
 </skill>
 
@@ -8921,7 +8932,7 @@ legs.
 ## Examples
 
 ```text
-Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.50, C 21608.25),
+Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.50, C 21613.25),
   on the 1h close a rejection wick, on the 3m close a bearish engulfing: one close.
   Stack agrees.
   Reads: 1h rejected prior rth high down, 3m pattern bearish engulfing.
@@ -8929,10 +8940,10 @@ Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.
 Skip: at the session POC 21522.00, on the 3m close a doji (body 0.25, range 5.50); 15m forming:
   no setup yet -> pass.
   The session VAH 0.4R ahead is a read, not the reason.
-Loser: at the prior VAL 21480.00, on the 15m close a hammer (L 21474.50, C 21483.75).
-  long at 21483.75, stop 21474.25 (9.50 pts = 38 ticks, $19.00 on 1 MNQ);
+Loser: at the prior VAL 21480.00, on the 15m close a hammer (L 21474.50, C 21481.50).
+  long at 21481.50, stop 21474.25 (7.25 pts = 29 ticks, $14.50 on 1 MNQ);
   closes below the VAL.
-  -38 ticks, -$19.00.
+  -29 ticks, -$14.50.
 Side, then the trend rule: a 15m long-wick rejection of the prior RTH high (closed back
   below) is the short side: with the 4h and 1h down -> may be taken; with them up -> refused,
   still a short, not a long.
@@ -9081,9 +9092,10 @@ NQ, back-adjusted CSV prices:
 ```text
 2022-06-22, trend rule 4h up, long aligned.
   The 15m 12:45 candle rejects the prior
-POC 14942.75 (price confirming at the level: the entry); the head composed on the 13:03 cycle, the limit that bar's close:
-long 14960.00, stop 14938.50 under the 15m low (21.50 pts = 86 ticks, $43.00 per MNQ);
-target trail: the 2R mark 15003.00 armed it; the 15m swing high 15040.25 was reached 14:15.
+POC 14942.75; the head composed on the 13:03 cycle, the limit that bar's close:
+long 14960.00, stop 14938.50 under the 15m low (21.50 pts = 86 ticks, $43.00 per MNQ), 69 ticks
+past the level: past K, missed, pass (`flow-reading` step 7).
+  The 15m swing high 15040.25 was reached 14:15: a move missed, never chased.
 2022-08-12, trend rule 4h up.
   A 15m shooting star at the prior VAH 16809.25: a short is
 against the 4h: no entry (never counter).
@@ -9543,9 +9555,9 @@ Take: m3.vwap.rth 21520.50; lows 21520.75, 21519.50, 21521.00, closes back above
 Skip: short at 21481.25, prior VAL 21480.00 5 ticks below, inTheWay 0.3R.
   No rejection read -> pass.
   That level is a read, not the reason.
-Loser: rejection at prior RTH low 21402.00 (wick 21401.25); long at 21408.50, stop 21399.75
-  (8.75 pts = 35 ticks, $17.50 on 1 MNQ); a close at 21398.00, acceptance below.
-  -35 ticks, -$17.50.
+Loser: rejection at prior RTH low 21402.00 (wick 21401.25); long at 21403.75, stop 21399.75
+  (4.00 pts = 16 ticks, $8.00 on 1 MNQ); a close at 21398.00, acceptance below.
+  -16 ticks, -$8.00.
 ```
 </skill>
 
@@ -9613,14 +9625,15 @@ zero; level retests (F9) fired too rarely to say.
 ## Examples
 
 ```text
-Take: prior RTH high 21615.00; closes 21619.25, 21622.50, 21621.75; retest low 21615.75 held.
-  Read: acceptance, 3m broke prior rth high up; aligned, for outweighs against -> take.
+Take: prior RTH high 21615.00; closes 21615.75, 21616.75, 21616.50; retest low 21615.25 held.
+  Read: acceptance, 3m broke prior rth high up; buyers' initiative.
+  Filter passed -> take.
 Skip: m3.sweeps: prior RTH high 21625.00, key, wick 21629.50, back in 1 bar.
   Long at 21616.50:
   a fakeout against the long, no acceptance read -> pass.
   The swept high 0.6R ahead is a read.
-Loser: read acceptance (closes 21618.50, 21620.25); long at 21620.25, stop 21615.75
-  (4.50 pts = 18 ticks, $9.00 on 1 MNQ); low 21612.00, now a sweep (bars 3).
+Loser: read acceptance (closes 21616.25, 21616.50); long at 21616.50, stop 21612.00
+  (4.50 pts = 18 ticks, $9.00 on 1 MNQ); low 21611.75, now a sweep (bars 3).
   -18 ticks, -$9.00.
 ```
 </skill>
@@ -9927,8 +9940,8 @@ Pause: 4h, 1h up; after the 15m break up, 15m transition, inside candles, swing 
 Skip: 15m, then 1h CHoCH down, the 1h ranging; 15m swing low broken; wide down bars, rising V:
   reversal attempt.
   A long: the 1h CHoCH against is decisive (`confluence-counting`) -> pass.
-Loser: long at 21502.25, stop 21493.75 (8.50 pts = 34 ticks, $17.00 on 1 MNQ); a 15m close
-  back below 21500.00, then a 15m CHoCH down: failed, stopped: -34 ticks, -$17.00.
+Loser: long at 21501.75, stop 21493.75 (8.00 pts = 32 ticks, $16.00 on 1 MNQ); a 15m close
+  back below 21500.00, then a 15m CHoCH down: failed, stopped: -32 ticks, -$16.00.
   Wait; no short.
 Down: short (4h, 1h down); 15m pullback to the broken prior RTH low 21400.00; buyers absorbed
   there; 15m turn: CISD down, strong; the 3m close back below it -> enter, a limit there.
@@ -10215,15 +10228,15 @@ added nothing measured.
 
 ```text
 Take: (no attempt) 1h up; 3m inside box 27413.00-27422.00 on the prior POC;
-  04:39 ET expansion closed 27428.50 (1.13 ATR, 0.54 beyond, volume 2.69x), buyers' initiative: the entry, a limit there.
-  Reads: 3m compression break up, stop 3m box low 27413.00, target trail (2.16R); hit
+  04:39 ET expansion closed 27423.75 (1.13 ATR, 0.15 beyond, volume 2.69x), buyers' initiative: the entry, a limit there.
+  Reads: 3m compression break up, stop 3m box low 27413.00, target trail (3.52R); hit
   the prior RTH high 27462.50 at 05:51.
 Skip: pennant: a 20:09 ET pole up, then 2 candles inside 27102.50-27116.25; expansion 27118.50;
   stop 27102.25, the 15m swing high 27155.75 only 1.35R: no runway -> pass.
 Skip: 4h up; 3m inside box 27475.00-27484.50; expansion down 27446.00: against the bias -> pass.
-Loser: 15m up; 3m inside x3 box 27066.75-27079.75 (prior VAH inside); 03:03 ET expansion 27092.75;
-  long at 27096.25, stop 27066.50 (29.75 pts = 119 ticks, $59.50 on 1 MNQ), 4h swing high 27155.75
-  (2.00R); back into the box, stopped 05:21 ET: -119 ticks, -$59.50.
+Loser: 15m up; 3m inside x3 box 27066.75-27079.75 (prior VAH inside); 03:03 ET expansion 27081.50;
+  long at 27081.50, stop 27066.50 (15.00 pts = 60 ticks, $30.00 on 1 MNQ), 4h swing high 27155.75
+  (4.95R); back into the box, stopped 05:21 ET: -60 ticks, -$30.00.
 ```
 </skill>
 
@@ -10467,7 +10480,7 @@ legs.
 ## Examples
 
 ```text
-Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.50, C 21608.25),
+Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.50, C 21613.25),
   on the 1h close a rejection wick, on the 3m close a bearish engulfing: one close.
   Stack agrees.
   Reads: 1h rejected prior rth high down, 3m pattern bearish engulfing.
@@ -10475,10 +10488,10 @@ Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.
 Skip: at the session POC 21522.00, on the 3m close a doji (body 0.25, range 5.50); 15m forming:
   no setup yet -> pass.
   The session VAH 0.4R ahead is a read, not the reason.
-Loser: at the prior VAL 21480.00, on the 15m close a hammer (L 21474.50, C 21483.75).
-  long at 21483.75, stop 21474.25 (9.50 pts = 38 ticks, $19.00 on 1 MNQ);
+Loser: at the prior VAL 21480.00, on the 15m close a hammer (L 21474.50, C 21481.50).
+  long at 21481.50, stop 21474.25 (7.25 pts = 29 ticks, $14.50 on 1 MNQ);
   closes below the VAL.
-  -38 ticks, -$19.00.
+  -29 ticks, -$14.50.
 Side, then the trend rule: a 15m long-wick rejection of the prior RTH high (closed back
   below) is the short side: with the 4h and 1h down -> may be taken; with them up -> refused,
   still a short, not a long.
@@ -10627,9 +10640,10 @@ NQ, back-adjusted CSV prices:
 ```text
 2022-06-22, trend rule 4h up, long aligned.
   The 15m 12:45 candle rejects the prior
-POC 14942.75 (price confirming at the level: the entry); the head composed on the 13:03 cycle, the limit that bar's close:
-long 14960.00, stop 14938.50 under the 15m low (21.50 pts = 86 ticks, $43.00 per MNQ);
-target trail: the 2R mark 15003.00 armed it; the 15m swing high 15040.25 was reached 14:15.
+POC 14942.75; the head composed on the 13:03 cycle, the limit that bar's close:
+long 14960.00, stop 14938.50 under the 15m low (21.50 pts = 86 ticks, $43.00 per MNQ), 69 ticks
+past the level: past K, missed, pass (`flow-reading` step 7).
+  The 15m swing high 15040.25 was reached 14:15: a move missed, never chased.
 2022-08-12, trend rule 4h up.
   A 15m shooting star at the prior VAH 16809.25: a short is
 against the 4h: no entry (never counter).
@@ -11098,9 +11112,9 @@ Take: m3.vwap.rth 21520.50; lows 21520.75, 21519.50, 21521.00, closes back above
 Skip: short at 21481.25, prior VAL 21480.00 5 ticks below, inTheWay 0.3R.
   No rejection read -> pass.
   That level is a read, not the reason.
-Loser: rejection at prior RTH low 21402.00 (wick 21401.25); long at 21408.50, stop 21399.75
-  (8.75 pts = 35 ticks, $17.50 on 1 MNQ); a close at 21398.00, acceptance below.
-  -35 ticks, -$17.50.
+Loser: rejection at prior RTH low 21402.00 (wick 21401.25); long at 21403.75, stop 21399.75
+  (4.00 pts = 16 ticks, $8.00 on 1 MNQ); a close at 21398.00, acceptance below.
+  -16 ticks, -$8.00.
 ```
 </skill>
 
@@ -11168,14 +11182,15 @@ zero; level retests (F9) fired too rarely to say.
 ## Examples
 
 ```text
-Take: prior RTH high 21615.00; closes 21619.25, 21622.50, 21621.75; retest low 21615.75 held.
-  Read: acceptance, 3m broke prior rth high up; aligned, for outweighs against -> take.
+Take: prior RTH high 21615.00; closes 21615.75, 21616.75, 21616.50; retest low 21615.25 held.
+  Read: acceptance, 3m broke prior rth high up; buyers' initiative.
+  Filter passed -> take.
 Skip: m3.sweeps: prior RTH high 21625.00, key, wick 21629.50, back in 1 bar.
   Long at 21616.50:
   a fakeout against the long, no acceptance read -> pass.
   The swept high 0.6R ahead is a read.
-Loser: read acceptance (closes 21618.50, 21620.25); long at 21620.25, stop 21615.75
-  (4.50 pts = 18 ticks, $9.00 on 1 MNQ); low 21612.00, now a sweep (bars 3).
+Loser: read acceptance (closes 21616.25, 21616.50); long at 21616.50, stop 21612.00
+  (4.50 pts = 18 ticks, $9.00 on 1 MNQ); low 21611.75, now a sweep (bars 3).
   -18 ticks, -$9.00.
 ```
 </skill>
@@ -11482,8 +11497,8 @@ Pause: 4h, 1h up; after the 15m break up, 15m transition, inside candles, swing 
 Skip: 15m, then 1h CHoCH down, the 1h ranging; 15m swing low broken; wide down bars, rising V:
   reversal attempt.
   A long: the 1h CHoCH against is decisive (`confluence-counting`) -> pass.
-Loser: long at 21502.25, stop 21493.75 (8.50 pts = 34 ticks, $17.00 on 1 MNQ); a 15m close
-  back below 21500.00, then a 15m CHoCH down: failed, stopped: -34 ticks, -$17.00.
+Loser: long at 21501.75, stop 21493.75 (8.00 pts = 32 ticks, $16.00 on 1 MNQ); a 15m close
+  back below 21500.00, then a 15m CHoCH down: failed, stopped: -32 ticks, -$16.00.
   Wait; no short.
 Down: short (4h, 1h down); 15m pullback to the broken prior RTH low 21400.00; buyers absorbed
   there; 15m turn: CISD down, strong; the 3m close back below it -> enter, a limit there.
@@ -11770,15 +11785,15 @@ added nothing measured.
 
 ```text
 Take: (no attempt) 1h up; 3m inside box 27413.00-27422.00 on the prior POC;
-  04:39 ET expansion closed 27428.50 (1.13 ATR, 0.54 beyond, volume 2.69x), buyers' initiative: the entry, a limit there.
-  Reads: 3m compression break up, stop 3m box low 27413.00, target trail (2.16R); hit
+  04:39 ET expansion closed 27423.75 (1.13 ATR, 0.15 beyond, volume 2.69x), buyers' initiative: the entry, a limit there.
+  Reads: 3m compression break up, stop 3m box low 27413.00, target trail (3.52R); hit
   the prior RTH high 27462.50 at 05:51.
 Skip: pennant: a 20:09 ET pole up, then 2 candles inside 27102.50-27116.25; expansion 27118.50;
   stop 27102.25, the 15m swing high 27155.75 only 1.35R: no runway -> pass.
 Skip: 4h up; 3m inside box 27475.00-27484.50; expansion down 27446.00: against the bias -> pass.
-Loser: 15m up; 3m inside x3 box 27066.75-27079.75 (prior VAH inside); 03:03 ET expansion 27092.75;
-  long at 27096.25, stop 27066.50 (29.75 pts = 119 ticks, $59.50 on 1 MNQ), 4h swing high 27155.75
-  (2.00R); back into the box, stopped 05:21 ET: -119 ticks, -$59.50.
+Loser: 15m up; 3m inside x3 box 27066.75-27079.75 (prior VAH inside); 03:03 ET expansion 27081.50;
+  long at 27081.50, stop 27066.50 (15.00 pts = 60 ticks, $30.00 on 1 MNQ), 4h swing high 27155.75
+  (4.95R); back into the box, stopped 05:21 ET: -60 ticks, -$30.00.
 ```
 </skill>
 
@@ -11933,18 +11948,18 @@ there counts, with the confirmation.
 
 ```text
 Take: 1h up; pullback to the RTH VWAP 21520.50, sellers absorbed there (the signal); 15m
-  bullish CISD, strong; the 3m close 21527.25 up: the entry, a limit.
+  bullish CISD, strong; the 3m close 21522.25 up (7 ticks past it): the entry, a limit.
   Reads: 15m cisd up.
   -> take.
-Take: range 21480.00-21560.00; at the prior VAL 21480.00 a 15m bullish CISD, strong (top third), closed 21492.25,
+Take: range 21480.00-21560.00; at the prior VAL 21480.00 a 15m bullish CISD, strong (top third), closed 21481.75,
   the Tape line absorbed: the confirmation and entry, a limit there.
   Reads: at prior val, 15m cisd up.
   Filter passed -> take.
 Skip: transition, 15m mixed; 15m bearish CISD at 21640.00.
   Reads: regime transition, 15m cisd down; the priority order (step 3, location) decided skip.
 Loser: 15m bullish CISD after the sweep of the prior RTH low 21402.25;
-  long at 21420.50 (a limit at its close), stop 21399.75 (20.75 pts = 83 ticks, $41.50 on 1 MNQ);
-  a 3m close under the origin 21400.75, stopped: -83 ticks, -$41.50.
+  long at 21403.75 (a limit at its close), stop 21399.75 (4.00 pts = 16 ticks, $8.00 on 1 MNQ);
+  a 3m close under the origin 21400.75, stopped: -16 ticks, -$8.00.
 ```
 </skill>
 
@@ -12110,7 +12125,7 @@ legs.
 ## Examples
 
 ```text
-Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.50, C 21608.25),
+Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.50, C 21613.25),
   on the 1h close a rejection wick, on the 3m close a bearish engulfing: one close.
   Stack agrees.
   Reads: 1h rejected prior rth high down, 3m pattern bearish engulfing.
@@ -12118,10 +12133,10 @@ Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.
 Skip: at the session POC 21522.00, on the 3m close a doji (body 0.25, range 5.50); 15m forming:
   no setup yet -> pass.
   The session VAH 0.4R ahead is a read, not the reason.
-Loser: at the prior VAL 21480.00, on the 15m close a hammer (L 21474.50, C 21483.75).
-  long at 21483.75, stop 21474.25 (9.50 pts = 38 ticks, $19.00 on 1 MNQ);
+Loser: at the prior VAL 21480.00, on the 15m close a hammer (L 21474.50, C 21481.50).
+  long at 21481.50, stop 21474.25 (7.25 pts = 29 ticks, $14.50 on 1 MNQ);
   closes below the VAL.
-  -38 ticks, -$19.00.
+  -29 ticks, -$14.50.
 Side, then the trend rule: a 15m long-wick rejection of the prior RTH high (closed back
   below) is the short side: with the 4h and 1h down -> may be taken; with them up -> refused,
   still a short, not a long.
@@ -12270,9 +12285,10 @@ NQ, back-adjusted CSV prices:
 ```text
 2022-06-22, trend rule 4h up, long aligned.
   The 15m 12:45 candle rejects the prior
-POC 14942.75 (price confirming at the level: the entry); the head composed on the 13:03 cycle, the limit that bar's close:
-long 14960.00, stop 14938.50 under the 15m low (21.50 pts = 86 ticks, $43.00 per MNQ);
-target trail: the 2R mark 15003.00 armed it; the 15m swing high 15040.25 was reached 14:15.
+POC 14942.75; the head composed on the 13:03 cycle, the limit that bar's close:
+long 14960.00, stop 14938.50 under the 15m low (21.50 pts = 86 ticks, $43.00 per MNQ), 69 ticks
+past the level: past K, missed, pass (`flow-reading` step 7).
+  The 15m swing high 15040.25 was reached 14:15: a move missed, never chased.
 2022-08-12, trend rule 4h up.
   A 15m shooting star at the prior VAH 16809.25: a short is
 against the 4h: no entry (never counter).
@@ -12738,9 +12754,9 @@ Take: m3.vwap.rth 21520.50; lows 21520.75, 21519.50, 21521.00, closes back above
 Skip: short at 21481.25, prior VAL 21480.00 5 ticks below, inTheWay 0.3R.
   No rejection read -> pass.
   That level is a read, not the reason.
-Loser: rejection at prior RTH low 21402.00 (wick 21401.25); long at 21408.50, stop 21399.75
-  (8.75 pts = 35 ticks, $17.50 on 1 MNQ); a close at 21398.00, acceptance below.
-  -35 ticks, -$17.50.
+Loser: rejection at prior RTH low 21402.00 (wick 21401.25); long at 21403.75, stop 21399.75
+  (4.00 pts = 16 ticks, $8.00 on 1 MNQ); a close at 21398.00, acceptance below.
+  -16 ticks, -$8.00.
 ```
 </skill>
 
@@ -12808,14 +12824,15 @@ zero; level retests (F9) fired too rarely to say.
 ## Examples
 
 ```text
-Take: prior RTH high 21615.00; closes 21619.25, 21622.50, 21621.75; retest low 21615.75 held.
-  Read: acceptance, 3m broke prior rth high up; aligned, for outweighs against -> take.
+Take: prior RTH high 21615.00; closes 21615.75, 21616.75, 21616.50; retest low 21615.25 held.
+  Read: acceptance, 3m broke prior rth high up; buyers' initiative.
+  Filter passed -> take.
 Skip: m3.sweeps: prior RTH high 21625.00, key, wick 21629.50, back in 1 bar.
   Long at 21616.50:
   a fakeout against the long, no acceptance read -> pass.
   The swept high 0.6R ahead is a read.
-Loser: read acceptance (closes 21618.50, 21620.25); long at 21620.25, stop 21615.75
-  (4.50 pts = 18 ticks, $9.00 on 1 MNQ); low 21612.00, now a sweep (bars 3).
+Loser: read acceptance (closes 21616.25, 21616.50); long at 21616.50, stop 21612.00
+  (4.50 pts = 18 ticks, $9.00 on 1 MNQ); low 21611.75, now a sweep (bars 3).
   -18 ticks, -$9.00.
 ```
 </skill>
@@ -13122,8 +13139,8 @@ Pause: 4h, 1h up; after the 15m break up, 15m transition, inside candles, swing 
 Skip: 15m, then 1h CHoCH down, the 1h ranging; 15m swing low broken; wide down bars, rising V:
   reversal attempt.
   A long: the 1h CHoCH against is decisive (`confluence-counting`) -> pass.
-Loser: long at 21502.25, stop 21493.75 (8.50 pts = 34 ticks, $17.00 on 1 MNQ); a 15m close
-  back below 21500.00, then a 15m CHoCH down: failed, stopped: -34 ticks, -$17.00.
+Loser: long at 21501.75, stop 21493.75 (8.00 pts = 32 ticks, $16.00 on 1 MNQ); a 15m close
+  back below 21500.00, then a 15m CHoCH down: failed, stopped: -32 ticks, -$16.00.
   Wait; no short.
 Down: short (4h, 1h down); 15m pullback to the broken prior RTH low 21400.00; buyers absorbed
   there; 15m turn: CISD down, strong; the 3m close back below it -> enter, a limit there.
@@ -13410,15 +13427,15 @@ added nothing measured.
 
 ```text
 Take: (no attempt) 1h up; 3m inside box 27413.00-27422.00 on the prior POC;
-  04:39 ET expansion closed 27428.50 (1.13 ATR, 0.54 beyond, volume 2.69x), buyers' initiative: the entry, a limit there.
-  Reads: 3m compression break up, stop 3m box low 27413.00, target trail (2.16R); hit
+  04:39 ET expansion closed 27423.75 (1.13 ATR, 0.15 beyond, volume 2.69x), buyers' initiative: the entry, a limit there.
+  Reads: 3m compression break up, stop 3m box low 27413.00, target trail (3.52R); hit
   the prior RTH high 27462.50 at 05:51.
 Skip: pennant: a 20:09 ET pole up, then 2 candles inside 27102.50-27116.25; expansion 27118.50;
   stop 27102.25, the 15m swing high 27155.75 only 1.35R: no runway -> pass.
 Skip: 4h up; 3m inside box 27475.00-27484.50; expansion down 27446.00: against the bias -> pass.
-Loser: 15m up; 3m inside x3 box 27066.75-27079.75 (prior VAH inside); 03:03 ET expansion 27092.75;
-  long at 27096.25, stop 27066.50 (29.75 pts = 119 ticks, $59.50 on 1 MNQ), 4h swing high 27155.75
-  (2.00R); back into the box, stopped 05:21 ET: -119 ticks, -$59.50.
+Loser: 15m up; 3m inside x3 box 27066.75-27079.75 (prior VAH inside); 03:03 ET expansion 27081.50;
+  long at 27081.50, stop 27066.50 (15.00 pts = 60 ticks, $30.00 on 1 MNQ), 4h swing high 27155.75
+  (4.95R); back into the box, stopped 05:21 ET: -60 ticks, -$30.00.
 ```
 </skill>
 
@@ -13573,18 +13590,18 @@ there counts, with the confirmation.
 
 ```text
 Take: 1h up; pullback to the RTH VWAP 21520.50, sellers absorbed there (the signal); 15m
-  bullish CISD, strong; the 3m close 21527.25 up: the entry, a limit.
+  bullish CISD, strong; the 3m close 21522.25 up (7 ticks past it): the entry, a limit.
   Reads: 15m cisd up.
   -> take.
-Take: range 21480.00-21560.00; at the prior VAL 21480.00 a 15m bullish CISD, strong (top third), closed 21492.25,
+Take: range 21480.00-21560.00; at the prior VAL 21480.00 a 15m bullish CISD, strong (top third), closed 21481.75,
   the Tape line absorbed: the confirmation and entry, a limit there.
   Reads: at prior val, 15m cisd up.
   Filter passed -> take.
 Skip: transition, 15m mixed; 15m bearish CISD at 21640.00.
   Reads: regime transition, 15m cisd down; the priority order (step 3, location) decided skip.
 Loser: 15m bullish CISD after the sweep of the prior RTH low 21402.25;
-  long at 21420.50 (a limit at its close), stop 21399.75 (20.75 pts = 83 ticks, $41.50 on 1 MNQ);
-  a 3m close under the origin 21400.75, stopped: -83 ticks, -$41.50.
+  long at 21403.75 (a limit at its close), stop 21399.75 (4.00 pts = 16 ticks, $8.00 on 1 MNQ);
+  a 3m close under the origin 21400.75, stopped: -16 ticks, -$8.00.
 ```
 </skill>
 
@@ -13750,7 +13767,7 @@ legs.
 ## Examples
 
 ```text
-Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.50, C 21608.25),
+Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.50, C 21613.25),
   on the 1h close a rejection wick, on the 3m close a bearish engulfing: one close.
   Stack agrees.
   Reads: 1h rejected prior rth high down, 3m pattern bearish engulfing.
@@ -13758,10 +13775,10 @@ Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.
 Skip: at the session POC 21522.00, on the 3m close a doji (body 0.25, range 5.50); 15m forming:
   no setup yet -> pass.
   The session VAH 0.4R ahead is a read, not the reason.
-Loser: at the prior VAL 21480.00, on the 15m close a hammer (L 21474.50, C 21483.75).
-  long at 21483.75, stop 21474.25 (9.50 pts = 38 ticks, $19.00 on 1 MNQ);
+Loser: at the prior VAL 21480.00, on the 15m close a hammer (L 21474.50, C 21481.50).
+  long at 21481.50, stop 21474.25 (7.25 pts = 29 ticks, $14.50 on 1 MNQ);
   closes below the VAL.
-  -38 ticks, -$19.00.
+  -29 ticks, -$14.50.
 Side, then the trend rule: a 15m long-wick rejection of the prior RTH high (closed back
   below) is the short side: with the 4h and 1h down -> may be taken; with them up -> refused,
   still a short, not a long.
@@ -13910,9 +13927,10 @@ NQ, back-adjusted CSV prices:
 ```text
 2022-06-22, trend rule 4h up, long aligned.
   The 15m 12:45 candle rejects the prior
-POC 14942.75 (price confirming at the level: the entry); the head composed on the 13:03 cycle, the limit that bar's close:
-long 14960.00, stop 14938.50 under the 15m low (21.50 pts = 86 ticks, $43.00 per MNQ);
-target trail: the 2R mark 15003.00 armed it; the 15m swing high 15040.25 was reached 14:15.
+POC 14942.75; the head composed on the 13:03 cycle, the limit that bar's close:
+long 14960.00, stop 14938.50 under the 15m low (21.50 pts = 86 ticks, $43.00 per MNQ), 69 ticks
+past the level: past K, missed, pass (`flow-reading` step 7).
+  The 15m swing high 15040.25 was reached 14:15: a move missed, never chased.
 2022-08-12, trend rule 4h up.
   A 15m shooting star at the prior VAH 16809.25: a short is
 against the 4h: no entry (never counter).
@@ -14372,9 +14390,9 @@ Take: m3.vwap.rth 21520.50; lows 21520.75, 21519.50, 21521.00, closes back above
 Skip: short at 21481.25, prior VAL 21480.00 5 ticks below, inTheWay 0.3R.
   No rejection read -> pass.
   That level is a read, not the reason.
-Loser: rejection at prior RTH low 21402.00 (wick 21401.25); long at 21408.50, stop 21399.75
-  (8.75 pts = 35 ticks, $17.50 on 1 MNQ); a close at 21398.00, acceptance below.
-  -35 ticks, -$17.50.
+Loser: rejection at prior RTH low 21402.00 (wick 21401.25); long at 21403.75, stop 21399.75
+  (4.00 pts = 16 ticks, $8.00 on 1 MNQ); a close at 21398.00, acceptance below.
+  -16 ticks, -$8.00.
 ```
 </skill>
 
@@ -14442,14 +14460,15 @@ zero; level retests (F9) fired too rarely to say.
 ## Examples
 
 ```text
-Take: prior RTH high 21615.00; closes 21619.25, 21622.50, 21621.75; retest low 21615.75 held.
-  Read: acceptance, 3m broke prior rth high up; aligned, for outweighs against -> take.
+Take: prior RTH high 21615.00; closes 21615.75, 21616.75, 21616.50; retest low 21615.25 held.
+  Read: acceptance, 3m broke prior rth high up; buyers' initiative.
+  Filter passed -> take.
 Skip: m3.sweeps: prior RTH high 21625.00, key, wick 21629.50, back in 1 bar.
   Long at 21616.50:
   a fakeout against the long, no acceptance read -> pass.
   The swept high 0.6R ahead is a read.
-Loser: read acceptance (closes 21618.50, 21620.25); long at 21620.25, stop 21615.75
-  (4.50 pts = 18 ticks, $9.00 on 1 MNQ); low 21612.00, now a sweep (bars 3).
+Loser: read acceptance (closes 21616.25, 21616.50); long at 21616.50, stop 21612.00
+  (4.50 pts = 18 ticks, $9.00 on 1 MNQ); low 21611.75, now a sweep (bars 3).
   -18 ticks, -$9.00.
 ```
 </skill>
@@ -14756,8 +14775,8 @@ Pause: 4h, 1h up; after the 15m break up, 15m transition, inside candles, swing 
 Skip: 15m, then 1h CHoCH down, the 1h ranging; 15m swing low broken; wide down bars, rising V:
   reversal attempt.
   A long: the 1h CHoCH against is decisive (`confluence-counting`) -> pass.
-Loser: long at 21502.25, stop 21493.75 (8.50 pts = 34 ticks, $17.00 on 1 MNQ); a 15m close
-  back below 21500.00, then a 15m CHoCH down: failed, stopped: -34 ticks, -$17.00.
+Loser: long at 21501.75, stop 21493.75 (8.00 pts = 32 ticks, $16.00 on 1 MNQ); a 15m close
+  back below 21500.00, then a 15m CHoCH down: failed, stopped: -32 ticks, -$16.00.
   Wait; no short.
 Down: short (4h, 1h down); 15m pullback to the broken prior RTH low 21400.00; buyers absorbed
   there; 15m turn: CISD down, strong; the 3m close back below it -> enter, a limit there.
@@ -15044,15 +15063,15 @@ added nothing measured.
 
 ```text
 Take: (no attempt) 1h up; 3m inside box 27413.00-27422.00 on the prior POC;
-  04:39 ET expansion closed 27428.50 (1.13 ATR, 0.54 beyond, volume 2.69x), buyers' initiative: the entry, a limit there.
-  Reads: 3m compression break up, stop 3m box low 27413.00, target trail (2.16R); hit
+  04:39 ET expansion closed 27423.75 (1.13 ATR, 0.15 beyond, volume 2.69x), buyers' initiative: the entry, a limit there.
+  Reads: 3m compression break up, stop 3m box low 27413.00, target trail (3.52R); hit
   the prior RTH high 27462.50 at 05:51.
 Skip: pennant: a 20:09 ET pole up, then 2 candles inside 27102.50-27116.25; expansion 27118.50;
   stop 27102.25, the 15m swing high 27155.75 only 1.35R: no runway -> pass.
 Skip: 4h up; 3m inside box 27475.00-27484.50; expansion down 27446.00: against the bias -> pass.
-Loser: 15m up; 3m inside x3 box 27066.75-27079.75 (prior VAH inside); 03:03 ET expansion 27092.75;
-  long at 27096.25, stop 27066.50 (29.75 pts = 119 ticks, $59.50 on 1 MNQ), 4h swing high 27155.75
-  (2.00R); back into the box, stopped 05:21 ET: -119 ticks, -$59.50.
+Loser: 15m up; 3m inside x3 box 27066.75-27079.75 (prior VAH inside); 03:03 ET expansion 27081.50;
+  long at 27081.50, stop 27066.50 (15.00 pts = 60 ticks, $30.00 on 1 MNQ), 4h swing high 27155.75
+  (4.95R); back into the box, stopped 05:21 ET: -60 ticks, -$30.00.
 ```
 </skill>
 
@@ -15207,18 +15226,18 @@ there counts, with the confirmation.
 
 ```text
 Take: 1h up; pullback to the RTH VWAP 21520.50, sellers absorbed there (the signal); 15m
-  bullish CISD, strong; the 3m close 21527.25 up: the entry, a limit.
+  bullish CISD, strong; the 3m close 21522.25 up (7 ticks past it): the entry, a limit.
   Reads: 15m cisd up.
   -> take.
-Take: range 21480.00-21560.00; at the prior VAL 21480.00 a 15m bullish CISD, strong (top third), closed 21492.25,
+Take: range 21480.00-21560.00; at the prior VAL 21480.00 a 15m bullish CISD, strong (top third), closed 21481.75,
   the Tape line absorbed: the confirmation and entry, a limit there.
   Reads: at prior val, 15m cisd up.
   Filter passed -> take.
 Skip: transition, 15m mixed; 15m bearish CISD at 21640.00.
   Reads: regime transition, 15m cisd down; the priority order (step 3, location) decided skip.
 Loser: 15m bullish CISD after the sweep of the prior RTH low 21402.25;
-  long at 21420.50 (a limit at its close), stop 21399.75 (20.75 pts = 83 ticks, $41.50 on 1 MNQ);
-  a 3m close under the origin 21400.75, stopped: -83 ticks, -$41.50.
+  long at 21403.75 (a limit at its close), stop 21399.75 (4.00 pts = 16 ticks, $8.00 on 1 MNQ);
+  a 3m close under the origin 21400.75, stopped: -16 ticks, -$8.00.
 ```
 </skill>
 
@@ -15384,7 +15403,7 @@ legs.
 ## Examples
 
 ```text
-Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.50, C 21608.25),
+Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.50, C 21613.25),
   on the 1h close a rejection wick, on the 3m close a bearish engulfing: one close.
   Stack agrees.
   Reads: 1h rejected prior rth high down, 3m pattern bearish engulfing.
@@ -15392,10 +15411,10 @@ Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.
 Skip: at the session POC 21522.00, on the 3m close a doji (body 0.25, range 5.50); 15m forming:
   no setup yet -> pass.
   The session VAH 0.4R ahead is a read, not the reason.
-Loser: at the prior VAL 21480.00, on the 15m close a hammer (L 21474.50, C 21483.75).
-  long at 21483.75, stop 21474.25 (9.50 pts = 38 ticks, $19.00 on 1 MNQ);
+Loser: at the prior VAL 21480.00, on the 15m close a hammer (L 21474.50, C 21481.50).
+  long at 21481.50, stop 21474.25 (7.25 pts = 29 ticks, $14.50 on 1 MNQ);
   closes below the VAL.
-  -38 ticks, -$19.00.
+  -29 ticks, -$14.50.
 Side, then the trend rule: a 15m long-wick rejection of the prior RTH high (closed back
   below) is the short side: with the 4h and 1h down -> may be taken; with them up -> refused,
   still a short, not a long.
@@ -15544,9 +15563,10 @@ NQ, back-adjusted CSV prices:
 ```text
 2022-06-22, trend rule 4h up, long aligned.
   The 15m 12:45 candle rejects the prior
-POC 14942.75 (price confirming at the level: the entry); the head composed on the 13:03 cycle, the limit that bar's close:
-long 14960.00, stop 14938.50 under the 15m low (21.50 pts = 86 ticks, $43.00 per MNQ);
-target trail: the 2R mark 15003.00 armed it; the 15m swing high 15040.25 was reached 14:15.
+POC 14942.75; the head composed on the 13:03 cycle, the limit that bar's close:
+long 14960.00, stop 14938.50 under the 15m low (21.50 pts = 86 ticks, $43.00 per MNQ), 69 ticks
+past the level: past K, missed, pass (`flow-reading` step 7).
+  The 15m swing high 15040.25 was reached 14:15: a move missed, never chased.
 2022-08-12, trend rule 4h up.
   A 15m shooting star at the prior VAH 16809.25: a short is
 against the 4h: no entry (never counter).
@@ -16015,9 +16035,9 @@ Take: m3.vwap.rth 21520.50; lows 21520.75, 21519.50, 21521.00, closes back above
 Skip: short at 21481.25, prior VAL 21480.00 5 ticks below, inTheWay 0.3R.
   No rejection read -> pass.
   That level is a read, not the reason.
-Loser: rejection at prior RTH low 21402.00 (wick 21401.25); long at 21408.50, stop 21399.75
-  (8.75 pts = 35 ticks, $17.50 on 1 MNQ); a close at 21398.00, acceptance below.
-  -35 ticks, -$17.50.
+Loser: rejection at prior RTH low 21402.00 (wick 21401.25); long at 21403.75, stop 21399.75
+  (4.00 pts = 16 ticks, $8.00 on 1 MNQ); a close at 21398.00, acceptance below.
+  -16 ticks, -$8.00.
 ```
 </skill>
 
@@ -16085,14 +16105,15 @@ zero; level retests (F9) fired too rarely to say.
 ## Examples
 
 ```text
-Take: prior RTH high 21615.00; closes 21619.25, 21622.50, 21621.75; retest low 21615.75 held.
-  Read: acceptance, 3m broke prior rth high up; aligned, for outweighs against -> take.
+Take: prior RTH high 21615.00; closes 21615.75, 21616.75, 21616.50; retest low 21615.25 held.
+  Read: acceptance, 3m broke prior rth high up; buyers' initiative.
+  Filter passed -> take.
 Skip: m3.sweeps: prior RTH high 21625.00, key, wick 21629.50, back in 1 bar.
   Long at 21616.50:
   a fakeout against the long, no acceptance read -> pass.
   The swept high 0.6R ahead is a read.
-Loser: read acceptance (closes 21618.50, 21620.25); long at 21620.25, stop 21615.75
-  (4.50 pts = 18 ticks, $9.00 on 1 MNQ); low 21612.00, now a sweep (bars 3).
+Loser: read acceptance (closes 21616.25, 21616.50); long at 21616.50, stop 21612.00
+  (4.50 pts = 18 ticks, $9.00 on 1 MNQ); low 21611.75, now a sweep (bars 3).
   -18 ticks, -$9.00.
 ```
 </skill>
@@ -16399,8 +16420,8 @@ Pause: 4h, 1h up; after the 15m break up, 15m transition, inside candles, swing 
 Skip: 15m, then 1h CHoCH down, the 1h ranging; 15m swing low broken; wide down bars, rising V:
   reversal attempt.
   A long: the 1h CHoCH against is decisive (`confluence-counting`) -> pass.
-Loser: long at 21502.25, stop 21493.75 (8.50 pts = 34 ticks, $17.00 on 1 MNQ); a 15m close
-  back below 21500.00, then a 15m CHoCH down: failed, stopped: -34 ticks, -$17.00.
+Loser: long at 21501.75, stop 21493.75 (8.00 pts = 32 ticks, $16.00 on 1 MNQ); a 15m close
+  back below 21500.00, then a 15m CHoCH down: failed, stopped: -32 ticks, -$16.00.
   Wait; no short.
 Down: short (4h, 1h down); 15m pullback to the broken prior RTH low 21400.00; buyers absorbed
   there; 15m turn: CISD down, strong; the 3m close back below it -> enter, a limit there.
@@ -16768,18 +16789,18 @@ there counts, with the confirmation.
 
 ```text
 Take: 1h up; pullback to the RTH VWAP 21520.50, sellers absorbed there (the signal); 15m
-  bullish CISD, strong; the 3m close 21527.25 up: the entry, a limit.
+  bullish CISD, strong; the 3m close 21522.25 up (7 ticks past it): the entry, a limit.
   Reads: 15m cisd up.
   -> take.
-Take: range 21480.00-21560.00; at the prior VAL 21480.00 a 15m bullish CISD, strong (top third), closed 21492.25,
+Take: range 21480.00-21560.00; at the prior VAL 21480.00 a 15m bullish CISD, strong (top third), closed 21481.75,
   the Tape line absorbed: the confirmation and entry, a limit there.
   Reads: at prior val, 15m cisd up.
   Filter passed -> take.
 Skip: transition, 15m mixed; 15m bearish CISD at 21640.00.
   Reads: regime transition, 15m cisd down; the priority order (step 3, location) decided skip.
 Loser: 15m bullish CISD after the sweep of the prior RTH low 21402.25;
-  long at 21420.50 (a limit at its close), stop 21399.75 (20.75 pts = 83 ticks, $41.50 on 1 MNQ);
-  a 3m close under the origin 21400.75, stopped: -83 ticks, -$41.50.
+  long at 21403.75 (a limit at its close), stop 21399.75 (4.00 pts = 16 ticks, $8.00 on 1 MNQ);
+  a 3m close under the origin 21400.75, stopped: -16 ticks, -$8.00.
 ```
 </skill>
 
@@ -16945,7 +16966,7 @@ legs.
 ## Examples
 
 ```text
-Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.50, C 21608.25),
+Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.50, C 21613.25),
   on the 1h close a rejection wick, on the 3m close a bearish engulfing: one close.
   Stack agrees.
   Reads: 1h rejected prior rth high down, 3m pattern bearish engulfing.
@@ -16953,10 +16974,10 @@ Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.
 Skip: at the session POC 21522.00, on the 3m close a doji (body 0.25, range 5.50); 15m forming:
   no setup yet -> pass.
   The session VAH 0.4R ahead is a read, not the reason.
-Loser: at the prior VAL 21480.00, on the 15m close a hammer (L 21474.50, C 21483.75).
-  long at 21483.75, stop 21474.25 (9.50 pts = 38 ticks, $19.00 on 1 MNQ);
+Loser: at the prior VAL 21480.00, on the 15m close a hammer (L 21474.50, C 21481.50).
+  long at 21481.50, stop 21474.25 (7.25 pts = 29 ticks, $14.50 on 1 MNQ);
   closes below the VAL.
-  -38 ticks, -$19.00.
+  -29 ticks, -$14.50.
 Side, then the trend rule: a 15m long-wick rejection of the prior RTH high (closed back
   below) is the short side: with the 4h and 1h down -> may be taken; with them up -> refused,
   still a short, not a long.
@@ -17105,9 +17126,10 @@ NQ, back-adjusted CSV prices:
 ```text
 2022-06-22, trend rule 4h up, long aligned.
   The 15m 12:45 candle rejects the prior
-POC 14942.75 (price confirming at the level: the entry); the head composed on the 13:03 cycle, the limit that bar's close:
-long 14960.00, stop 14938.50 under the 15m low (21.50 pts = 86 ticks, $43.00 per MNQ);
-target trail: the 2R mark 15003.00 armed it; the 15m swing high 15040.25 was reached 14:15.
+POC 14942.75; the head composed on the 13:03 cycle, the limit that bar's close:
+long 14960.00, stop 14938.50 under the 15m low (21.50 pts = 86 ticks, $43.00 per MNQ), 69 ticks
+past the level: past K, missed, pass (`flow-reading` step 7).
+  The 15m swing high 15040.25 was reached 14:15: a move missed, never chased.
 2022-08-12, trend rule 4h up.
   A 15m shooting star at the prior VAH 16809.25: a short is
 against the 4h: no entry (never counter).
@@ -17576,9 +17598,9 @@ Take: m3.vwap.rth 21520.50; lows 21520.75, 21519.50, 21521.00, closes back above
 Skip: short at 21481.25, prior VAL 21480.00 5 ticks below, inTheWay 0.3R.
   No rejection read -> pass.
   That level is a read, not the reason.
-Loser: rejection at prior RTH low 21402.00 (wick 21401.25); long at 21408.50, stop 21399.75
-  (8.75 pts = 35 ticks, $17.50 on 1 MNQ); a close at 21398.00, acceptance below.
-  -35 ticks, -$17.50.
+Loser: rejection at prior RTH low 21402.00 (wick 21401.25); long at 21403.75, stop 21399.75
+  (4.00 pts = 16 ticks, $8.00 on 1 MNQ); a close at 21398.00, acceptance below.
+  -16 ticks, -$8.00.
 ```
 </skill>
 
@@ -17646,14 +17668,15 @@ zero; level retests (F9) fired too rarely to say.
 ## Examples
 
 ```text
-Take: prior RTH high 21615.00; closes 21619.25, 21622.50, 21621.75; retest low 21615.75 held.
-  Read: acceptance, 3m broke prior rth high up; aligned, for outweighs against -> take.
+Take: prior RTH high 21615.00; closes 21615.75, 21616.75, 21616.50; retest low 21615.25 held.
+  Read: acceptance, 3m broke prior rth high up; buyers' initiative.
+  Filter passed -> take.
 Skip: m3.sweeps: prior RTH high 21625.00, key, wick 21629.50, back in 1 bar.
   Long at 21616.50:
   a fakeout against the long, no acceptance read -> pass.
   The swept high 0.6R ahead is a read.
-Loser: read acceptance (closes 21618.50, 21620.25); long at 21620.25, stop 21615.75
-  (4.50 pts = 18 ticks, $9.00 on 1 MNQ); low 21612.00, now a sweep (bars 3).
+Loser: read acceptance (closes 21616.25, 21616.50); long at 21616.50, stop 21612.00
+  (4.50 pts = 18 ticks, $9.00 on 1 MNQ); low 21611.75, now a sweep (bars 3).
   -18 ticks, -$9.00.
 ```
 </skill>
@@ -17960,8 +17983,8 @@ Pause: 4h, 1h up; after the 15m break up, 15m transition, inside candles, swing 
 Skip: 15m, then 1h CHoCH down, the 1h ranging; 15m swing low broken; wide down bars, rising V:
   reversal attempt.
   A long: the 1h CHoCH against is decisive (`confluence-counting`) -> pass.
-Loser: long at 21502.25, stop 21493.75 (8.50 pts = 34 ticks, $17.00 on 1 MNQ); a 15m close
-  back below 21500.00, then a 15m CHoCH down: failed, stopped: -34 ticks, -$17.00.
+Loser: long at 21501.75, stop 21493.75 (8.00 pts = 32 ticks, $16.00 on 1 MNQ); a 15m close
+  back below 21500.00, then a 15m CHoCH down: failed, stopped: -32 ticks, -$16.00.
   Wait; no short.
 Down: short (4h, 1h down); 15m pullback to the broken prior RTH low 21400.00; buyers absorbed
   there; 15m turn: CISD down, strong; the 3m close back below it -> enter, a limit there.
@@ -18248,15 +18271,15 @@ added nothing measured.
 
 ```text
 Take: (no attempt) 1h up; 3m inside box 27413.00-27422.00 on the prior POC;
-  04:39 ET expansion closed 27428.50 (1.13 ATR, 0.54 beyond, volume 2.69x), buyers' initiative: the entry, a limit there.
-  Reads: 3m compression break up, stop 3m box low 27413.00, target trail (2.16R); hit
+  04:39 ET expansion closed 27423.75 (1.13 ATR, 0.15 beyond, volume 2.69x), buyers' initiative: the entry, a limit there.
+  Reads: 3m compression break up, stop 3m box low 27413.00, target trail (3.52R); hit
   the prior RTH high 27462.50 at 05:51.
 Skip: pennant: a 20:09 ET pole up, then 2 candles inside 27102.50-27116.25; expansion 27118.50;
   stop 27102.25, the 15m swing high 27155.75 only 1.35R: no runway -> pass.
 Skip: 4h up; 3m inside box 27475.00-27484.50; expansion down 27446.00: against the bias -> pass.
-Loser: 15m up; 3m inside x3 box 27066.75-27079.75 (prior VAH inside); 03:03 ET expansion 27092.75;
-  long at 27096.25, stop 27066.50 (29.75 pts = 119 ticks, $59.50 on 1 MNQ), 4h swing high 27155.75
-  (2.00R); back into the box, stopped 05:21 ET: -119 ticks, -$59.50.
+Loser: 15m up; 3m inside x3 box 27066.75-27079.75 (prior VAH inside); 03:03 ET expansion 27081.50;
+  long at 27081.50, stop 27066.50 (15.00 pts = 60 ticks, $30.00 on 1 MNQ), 4h swing high 27155.75
+  (4.95R); back into the box, stopped 05:21 ET: -60 ticks, -$30.00.
 ```
 </skill>
 
@@ -18411,18 +18434,18 @@ there counts, with the confirmation.
 
 ```text
 Take: 1h up; pullback to the RTH VWAP 21520.50, sellers absorbed there (the signal); 15m
-  bullish CISD, strong; the 3m close 21527.25 up: the entry, a limit.
+  bullish CISD, strong; the 3m close 21522.25 up (7 ticks past it): the entry, a limit.
   Reads: 15m cisd up.
   -> take.
-Take: range 21480.00-21560.00; at the prior VAL 21480.00 a 15m bullish CISD, strong (top third), closed 21492.25,
+Take: range 21480.00-21560.00; at the prior VAL 21480.00 a 15m bullish CISD, strong (top third), closed 21481.75,
   the Tape line absorbed: the confirmation and entry, a limit there.
   Reads: at prior val, 15m cisd up.
   Filter passed -> take.
 Skip: transition, 15m mixed; 15m bearish CISD at 21640.00.
   Reads: regime transition, 15m cisd down; the priority order (step 3, location) decided skip.
 Loser: 15m bullish CISD after the sweep of the prior RTH low 21402.25;
-  long at 21420.50 (a limit at its close), stop 21399.75 (20.75 pts = 83 ticks, $41.50 on 1 MNQ);
-  a 3m close under the origin 21400.75, stopped: -83 ticks, -$41.50.
+  long at 21403.75 (a limit at its close), stop 21399.75 (4.00 pts = 16 ticks, $8.00 on 1 MNQ);
+  a 3m close under the origin 21400.75, stopped: -16 ticks, -$8.00.
 ```
 </skill>
 
@@ -18588,7 +18611,7 @@ legs.
 ## Examples
 
 ```text
-Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.50, C 21608.25),
+Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.50, C 21613.25),
   on the 1h close a rejection wick, on the 3m close a bearish engulfing: one close.
   Stack agrees.
   Reads: 1h rejected prior rth high down, 3m pattern bearish engulfing.
@@ -18596,10 +18619,10 @@ Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.
 Skip: at the session POC 21522.00, on the 3m close a doji (body 0.25, range 5.50); 15m forming:
   no setup yet -> pass.
   The session VAH 0.4R ahead is a read, not the reason.
-Loser: at the prior VAL 21480.00, on the 15m close a hammer (L 21474.50, C 21483.75).
-  long at 21483.75, stop 21474.25 (9.50 pts = 38 ticks, $19.00 on 1 MNQ);
+Loser: at the prior VAL 21480.00, on the 15m close a hammer (L 21474.50, C 21481.50).
+  long at 21481.50, stop 21474.25 (7.25 pts = 29 ticks, $14.50 on 1 MNQ);
   closes below the VAL.
-  -38 ticks, -$19.00.
+  -29 ticks, -$14.50.
 Side, then the trend rule: a 15m long-wick rejection of the prior RTH high (closed back
   below) is the short side: with the 4h and 1h down -> may be taken; with them up -> refused,
   still a short, not a long.
@@ -18748,9 +18771,10 @@ NQ, back-adjusted CSV prices:
 ```text
 2022-06-22, trend rule 4h up, long aligned.
   The 15m 12:45 candle rejects the prior
-POC 14942.75 (price confirming at the level: the entry); the head composed on the 13:03 cycle, the limit that bar's close:
-long 14960.00, stop 14938.50 under the 15m low (21.50 pts = 86 ticks, $43.00 per MNQ);
-target trail: the 2R mark 15003.00 armed it; the 15m swing high 15040.25 was reached 14:15.
+POC 14942.75; the head composed on the 13:03 cycle, the limit that bar's close:
+long 14960.00, stop 14938.50 under the 15m low (21.50 pts = 86 ticks, $43.00 per MNQ), 69 ticks
+past the level: past K, missed, pass (`flow-reading` step 7).
+  The 15m swing high 15040.25 was reached 14:15: a move missed, never chased.
 2022-08-12, trend rule 4h up.
   A 15m shooting star at the prior VAH 16809.25: a short is
 against the 4h: no entry (never counter).
@@ -19210,9 +19234,9 @@ Take: m3.vwap.rth 21520.50; lows 21520.75, 21519.50, 21521.00, closes back above
 Skip: short at 21481.25, prior VAL 21480.00 5 ticks below, inTheWay 0.3R.
   No rejection read -> pass.
   That level is a read, not the reason.
-Loser: rejection at prior RTH low 21402.00 (wick 21401.25); long at 21408.50, stop 21399.75
-  (8.75 pts = 35 ticks, $17.50 on 1 MNQ); a close at 21398.00, acceptance below.
-  -35 ticks, -$17.50.
+Loser: rejection at prior RTH low 21402.00 (wick 21401.25); long at 21403.75, stop 21399.75
+  (4.00 pts = 16 ticks, $8.00 on 1 MNQ); a close at 21398.00, acceptance below.
+  -16 ticks, -$8.00.
 ```
 </skill>
 
@@ -19280,14 +19304,15 @@ zero; level retests (F9) fired too rarely to say.
 ## Examples
 
 ```text
-Take: prior RTH high 21615.00; closes 21619.25, 21622.50, 21621.75; retest low 21615.75 held.
-  Read: acceptance, 3m broke prior rth high up; aligned, for outweighs against -> take.
+Take: prior RTH high 21615.00; closes 21615.75, 21616.75, 21616.50; retest low 21615.25 held.
+  Read: acceptance, 3m broke prior rth high up; buyers' initiative.
+  Filter passed -> take.
 Skip: m3.sweeps: prior RTH high 21625.00, key, wick 21629.50, back in 1 bar.
   Long at 21616.50:
   a fakeout against the long, no acceptance read -> pass.
   The swept high 0.6R ahead is a read.
-Loser: read acceptance (closes 21618.50, 21620.25); long at 21620.25, stop 21615.75
-  (4.50 pts = 18 ticks, $9.00 on 1 MNQ); low 21612.00, now a sweep (bars 3).
+Loser: read acceptance (closes 21616.25, 21616.50); long at 21616.50, stop 21612.00
+  (4.50 pts = 18 ticks, $9.00 on 1 MNQ); low 21611.75, now a sweep (bars 3).
   -18 ticks, -$9.00.
 ```
 </skill>
@@ -19594,8 +19619,8 @@ Pause: 4h, 1h up; after the 15m break up, 15m transition, inside candles, swing 
 Skip: 15m, then 1h CHoCH down, the 1h ranging; 15m swing low broken; wide down bars, rising V:
   reversal attempt.
   A long: the 1h CHoCH against is decisive (`confluence-counting`) -> pass.
-Loser: long at 21502.25, stop 21493.75 (8.50 pts = 34 ticks, $17.00 on 1 MNQ); a 15m close
-  back below 21500.00, then a 15m CHoCH down: failed, stopped: -34 ticks, -$17.00.
+Loser: long at 21501.75, stop 21493.75 (8.00 pts = 32 ticks, $16.00 on 1 MNQ); a 15m close
+  back below 21500.00, then a 15m CHoCH down: failed, stopped: -32 ticks, -$16.00.
   Wait; no short.
 Down: short (4h, 1h down); 15m pullback to the broken prior RTH low 21400.00; buyers absorbed
   there; 15m turn: CISD down, strong; the 3m close back below it -> enter, a limit there.
@@ -19882,15 +19907,15 @@ added nothing measured.
 
 ```text
 Take: (no attempt) 1h up; 3m inside box 27413.00-27422.00 on the prior POC;
-  04:39 ET expansion closed 27428.50 (1.13 ATR, 0.54 beyond, volume 2.69x), buyers' initiative: the entry, a limit there.
-  Reads: 3m compression break up, stop 3m box low 27413.00, target trail (2.16R); hit
+  04:39 ET expansion closed 27423.75 (1.13 ATR, 0.15 beyond, volume 2.69x), buyers' initiative: the entry, a limit there.
+  Reads: 3m compression break up, stop 3m box low 27413.00, target trail (3.52R); hit
   the prior RTH high 27462.50 at 05:51.
 Skip: pennant: a 20:09 ET pole up, then 2 candles inside 27102.50-27116.25; expansion 27118.50;
   stop 27102.25, the 15m swing high 27155.75 only 1.35R: no runway -> pass.
 Skip: 4h up; 3m inside box 27475.00-27484.50; expansion down 27446.00: against the bias -> pass.
-Loser: 15m up; 3m inside x3 box 27066.75-27079.75 (prior VAH inside); 03:03 ET expansion 27092.75;
-  long at 27096.25, stop 27066.50 (29.75 pts = 119 ticks, $59.50 on 1 MNQ), 4h swing high 27155.75
-  (2.00R); back into the box, stopped 05:21 ET: -119 ticks, -$59.50.
+Loser: 15m up; 3m inside x3 box 27066.75-27079.75 (prior VAH inside); 03:03 ET expansion 27081.50;
+  long at 27081.50, stop 27066.50 (15.00 pts = 60 ticks, $30.00 on 1 MNQ), 4h swing high 27155.75
+  (4.95R); back into the box, stopped 05:21 ET: -60 ticks, -$30.00.
 ```
 </skill>
 
@@ -20045,18 +20070,18 @@ there counts, with the confirmation.
 
 ```text
 Take: 1h up; pullback to the RTH VWAP 21520.50, sellers absorbed there (the signal); 15m
-  bullish CISD, strong; the 3m close 21527.25 up: the entry, a limit.
+  bullish CISD, strong; the 3m close 21522.25 up (7 ticks past it): the entry, a limit.
   Reads: 15m cisd up.
   -> take.
-Take: range 21480.00-21560.00; at the prior VAL 21480.00 a 15m bullish CISD, strong (top third), closed 21492.25,
+Take: range 21480.00-21560.00; at the prior VAL 21480.00 a 15m bullish CISD, strong (top third), closed 21481.75,
   the Tape line absorbed: the confirmation and entry, a limit there.
   Reads: at prior val, 15m cisd up.
   Filter passed -> take.
 Skip: transition, 15m mixed; 15m bearish CISD at 21640.00.
   Reads: regime transition, 15m cisd down; the priority order (step 3, location) decided skip.
 Loser: 15m bullish CISD after the sweep of the prior RTH low 21402.25;
-  long at 21420.50 (a limit at its close), stop 21399.75 (20.75 pts = 83 ticks, $41.50 on 1 MNQ);
-  a 3m close under the origin 21400.75, stopped: -83 ticks, -$41.50.
+  long at 21403.75 (a limit at its close), stop 21399.75 (4.00 pts = 16 ticks, $8.00 on 1 MNQ);
+  a 3m close under the origin 21400.75, stopped: -16 ticks, -$8.00.
 ```
 </skill>
 
@@ -20222,7 +20247,7 @@ legs.
 ## Examples
 
 ```text
-Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.50, C 21608.25),
+Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.50, C 21613.25),
   on the 1h close a rejection wick, on the 3m close a bearish engulfing: one close.
   Stack agrees.
   Reads: 1h rejected prior rth high down, 3m pattern bearish engulfing.
@@ -20230,10 +20255,10 @@ Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.
 Skip: at the session POC 21522.00, on the 3m close a doji (body 0.25, range 5.50); 15m forming:
   no setup yet -> pass.
   The session VAH 0.4R ahead is a read, not the reason.
-Loser: at the prior VAL 21480.00, on the 15m close a hammer (L 21474.50, C 21483.75).
-  long at 21483.75, stop 21474.25 (9.50 pts = 38 ticks, $19.00 on 1 MNQ);
+Loser: at the prior VAL 21480.00, on the 15m close a hammer (L 21474.50, C 21481.50).
+  long at 21481.50, stop 21474.25 (7.25 pts = 29 ticks, $14.50 on 1 MNQ);
   closes below the VAL.
-  -38 ticks, -$19.00.
+  -29 ticks, -$14.50.
 Side, then the trend rule: a 15m long-wick rejection of the prior RTH high (closed back
   below) is the short side: with the 4h and 1h down -> may be taken; with them up -> refused,
   still a short, not a long.
@@ -20382,9 +20407,10 @@ NQ, back-adjusted CSV prices:
 ```text
 2022-06-22, trend rule 4h up, long aligned.
   The 15m 12:45 candle rejects the prior
-POC 14942.75 (price confirming at the level: the entry); the head composed on the 13:03 cycle, the limit that bar's close:
-long 14960.00, stop 14938.50 under the 15m low (21.50 pts = 86 ticks, $43.00 per MNQ);
-target trail: the 2R mark 15003.00 armed it; the 15m swing high 15040.25 was reached 14:15.
+POC 14942.75; the head composed on the 13:03 cycle, the limit that bar's close:
+long 14960.00, stop 14938.50 under the 15m low (21.50 pts = 86 ticks, $43.00 per MNQ), 69 ticks
+past the level: past K, missed, pass (`flow-reading` step 7).
+  The 15m swing high 15040.25 was reached 14:15: a move missed, never chased.
 2022-08-12, trend rule 4h up.
   A 15m shooting star at the prior VAH 16809.25: a short is
 against the 4h: no entry (never counter).
@@ -20844,9 +20870,9 @@ Take: m3.vwap.rth 21520.50; lows 21520.75, 21519.50, 21521.00, closes back above
 Skip: short at 21481.25, prior VAL 21480.00 5 ticks below, inTheWay 0.3R.
   No rejection read -> pass.
   That level is a read, not the reason.
-Loser: rejection at prior RTH low 21402.00 (wick 21401.25); long at 21408.50, stop 21399.75
-  (8.75 pts = 35 ticks, $17.50 on 1 MNQ); a close at 21398.00, acceptance below.
-  -35 ticks, -$17.50.
+Loser: rejection at prior RTH low 21402.00 (wick 21401.25); long at 21403.75, stop 21399.75
+  (4.00 pts = 16 ticks, $8.00 on 1 MNQ); a close at 21398.00, acceptance below.
+  -16 ticks, -$8.00.
 ```
 </skill>
 
@@ -20914,14 +20940,15 @@ zero; level retests (F9) fired too rarely to say.
 ## Examples
 
 ```text
-Take: prior RTH high 21615.00; closes 21619.25, 21622.50, 21621.75; retest low 21615.75 held.
-  Read: acceptance, 3m broke prior rth high up; aligned, for outweighs against -> take.
+Take: prior RTH high 21615.00; closes 21615.75, 21616.75, 21616.50; retest low 21615.25 held.
+  Read: acceptance, 3m broke prior rth high up; buyers' initiative.
+  Filter passed -> take.
 Skip: m3.sweeps: prior RTH high 21625.00, key, wick 21629.50, back in 1 bar.
   Long at 21616.50:
   a fakeout against the long, no acceptance read -> pass.
   The swept high 0.6R ahead is a read.
-Loser: read acceptance (closes 21618.50, 21620.25); long at 21620.25, stop 21615.75
-  (4.50 pts = 18 ticks, $9.00 on 1 MNQ); low 21612.00, now a sweep (bars 3).
+Loser: read acceptance (closes 21616.25, 21616.50); long at 21616.50, stop 21612.00
+  (4.50 pts = 18 ticks, $9.00 on 1 MNQ); low 21611.75, now a sweep (bars 3).
   -18 ticks, -$9.00.
 ```
 </skill>
@@ -21228,8 +21255,8 @@ Pause: 4h, 1h up; after the 15m break up, 15m transition, inside candles, swing 
 Skip: 15m, then 1h CHoCH down, the 1h ranging; 15m swing low broken; wide down bars, rising V:
   reversal attempt.
   A long: the 1h CHoCH against is decisive (`confluence-counting`) -> pass.
-Loser: long at 21502.25, stop 21493.75 (8.50 pts = 34 ticks, $17.00 on 1 MNQ); a 15m close
-  back below 21500.00, then a 15m CHoCH down: failed, stopped: -34 ticks, -$17.00.
+Loser: long at 21501.75, stop 21493.75 (8.00 pts = 32 ticks, $16.00 on 1 MNQ); a 15m close
+  back below 21500.00, then a 15m CHoCH down: failed, stopped: -32 ticks, -$16.00.
   Wait; no short.
 Down: short (4h, 1h down); 15m pullback to the broken prior RTH low 21400.00; buyers absorbed
   there; 15m turn: CISD down, strong; the 3m close back below it -> enter, a limit there.
@@ -21516,15 +21543,15 @@ added nothing measured.
 
 ```text
 Take: (no attempt) 1h up; 3m inside box 27413.00-27422.00 on the prior POC;
-  04:39 ET expansion closed 27428.50 (1.13 ATR, 0.54 beyond, volume 2.69x), buyers' initiative: the entry, a limit there.
-  Reads: 3m compression break up, stop 3m box low 27413.00, target trail (2.16R); hit
+  04:39 ET expansion closed 27423.75 (1.13 ATR, 0.15 beyond, volume 2.69x), buyers' initiative: the entry, a limit there.
+  Reads: 3m compression break up, stop 3m box low 27413.00, target trail (3.52R); hit
   the prior RTH high 27462.50 at 05:51.
 Skip: pennant: a 20:09 ET pole up, then 2 candles inside 27102.50-27116.25; expansion 27118.50;
   stop 27102.25, the 15m swing high 27155.75 only 1.35R: no runway -> pass.
 Skip: 4h up; 3m inside box 27475.00-27484.50; expansion down 27446.00: against the bias -> pass.
-Loser: 15m up; 3m inside x3 box 27066.75-27079.75 (prior VAH inside); 03:03 ET expansion 27092.75;
-  long at 27096.25, stop 27066.50 (29.75 pts = 119 ticks, $59.50 on 1 MNQ), 4h swing high 27155.75
-  (2.00R); back into the box, stopped 05:21 ET: -119 ticks, -$59.50.
+Loser: 15m up; 3m inside x3 box 27066.75-27079.75 (prior VAH inside); 03:03 ET expansion 27081.50;
+  long at 27081.50, stop 27066.50 (15.00 pts = 60 ticks, $30.00 on 1 MNQ), 4h swing high 27155.75
+  (4.95R); back into the box, stopped 05:21 ET: -60 ticks, -$30.00.
 ```
 </skill>
 
@@ -21679,18 +21706,18 @@ there counts, with the confirmation.
 
 ```text
 Take: 1h up; pullback to the RTH VWAP 21520.50, sellers absorbed there (the signal); 15m
-  bullish CISD, strong; the 3m close 21527.25 up: the entry, a limit.
+  bullish CISD, strong; the 3m close 21522.25 up (7 ticks past it): the entry, a limit.
   Reads: 15m cisd up.
   -> take.
-Take: range 21480.00-21560.00; at the prior VAL 21480.00 a 15m bullish CISD, strong (top third), closed 21492.25,
+Take: range 21480.00-21560.00; at the prior VAL 21480.00 a 15m bullish CISD, strong (top third), closed 21481.75,
   the Tape line absorbed: the confirmation and entry, a limit there.
   Reads: at prior val, 15m cisd up.
   Filter passed -> take.
 Skip: transition, 15m mixed; 15m bearish CISD at 21640.00.
   Reads: regime transition, 15m cisd down; the priority order (step 3, location) decided skip.
 Loser: 15m bullish CISD after the sweep of the prior RTH low 21402.25;
-  long at 21420.50 (a limit at its close), stop 21399.75 (20.75 pts = 83 ticks, $41.50 on 1 MNQ);
-  a 3m close under the origin 21400.75, stopped: -83 ticks, -$41.50.
+  long at 21403.75 (a limit at its close), stop 21399.75 (4.00 pts = 16 ticks, $8.00 on 1 MNQ);
+  a 3m close under the origin 21400.75, stopped: -16 ticks, -$8.00.
 ```
 </skill>
 
@@ -21856,7 +21883,7 @@ legs.
 ## Examples
 
 ```text
-Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.50, C 21608.25),
+Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.50, C 21613.25),
   on the 1h close a rejection wick, on the 3m close a bearish engulfing: one close.
   Stack agrees.
   Reads: 1h rejected prior rth high down, 3m pattern bearish engulfing.
@@ -21864,10 +21891,10 @@ Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.
 Skip: at the session POC 21522.00, on the 3m close a doji (body 0.25, range 5.50); 15m forming:
   no setup yet -> pass.
   The session VAH 0.4R ahead is a read, not the reason.
-Loser: at the prior VAL 21480.00, on the 15m close a hammer (L 21474.50, C 21483.75).
-  long at 21483.75, stop 21474.25 (9.50 pts = 38 ticks, $19.00 on 1 MNQ);
+Loser: at the prior VAL 21480.00, on the 15m close a hammer (L 21474.50, C 21481.50).
+  long at 21481.50, stop 21474.25 (7.25 pts = 29 ticks, $14.50 on 1 MNQ);
   closes below the VAL.
-  -38 ticks, -$19.00.
+  -29 ticks, -$14.50.
 Side, then the trend rule: a 15m long-wick rejection of the prior RTH high (closed back
   below) is the short side: with the 4h and 1h down -> may be taken; with them up -> refused,
   still a short, not a long.
@@ -22016,9 +22043,10 @@ NQ, back-adjusted CSV prices:
 ```text
 2022-06-22, trend rule 4h up, long aligned.
   The 15m 12:45 candle rejects the prior
-POC 14942.75 (price confirming at the level: the entry); the head composed on the 13:03 cycle, the limit that bar's close:
-long 14960.00, stop 14938.50 under the 15m low (21.50 pts = 86 ticks, $43.00 per MNQ);
-target trail: the 2R mark 15003.00 armed it; the 15m swing high 15040.25 was reached 14:15.
+POC 14942.75; the head composed on the 13:03 cycle, the limit that bar's close:
+long 14960.00, stop 14938.50 under the 15m low (21.50 pts = 86 ticks, $43.00 per MNQ), 69 ticks
+past the level: past K, missed, pass (`flow-reading` step 7).
+  The 15m swing high 15040.25 was reached 14:15: a move missed, never chased.
 2022-08-12, trend rule 4h up.
   A 15m shooting star at the prior VAH 16809.25: a short is
 against the 4h: no entry (never counter).
@@ -22487,9 +22515,9 @@ Take: m3.vwap.rth 21520.50; lows 21520.75, 21519.50, 21521.00, closes back above
 Skip: short at 21481.25, prior VAL 21480.00 5 ticks below, inTheWay 0.3R.
   No rejection read -> pass.
   That level is a read, not the reason.
-Loser: rejection at prior RTH low 21402.00 (wick 21401.25); long at 21408.50, stop 21399.75
-  (8.75 pts = 35 ticks, $17.50 on 1 MNQ); a close at 21398.00, acceptance below.
-  -35 ticks, -$17.50.
+Loser: rejection at prior RTH low 21402.00 (wick 21401.25); long at 21403.75, stop 21399.75
+  (4.00 pts = 16 ticks, $8.00 on 1 MNQ); a close at 21398.00, acceptance below.
+  -16 ticks, -$8.00.
 ```
 </skill>
 
@@ -22795,8 +22823,8 @@ Pause: 4h, 1h up; after the 15m break up, 15m transition, inside candles, swing 
 Skip: 15m, then 1h CHoCH down, the 1h ranging; 15m swing low broken; wide down bars, rising V:
   reversal attempt.
   A long: the 1h CHoCH against is decisive (`confluence-counting`) -> pass.
-Loser: long at 21502.25, stop 21493.75 (8.50 pts = 34 ticks, $17.00 on 1 MNQ); a 15m close
-  back below 21500.00, then a 15m CHoCH down: failed, stopped: -34 ticks, -$17.00.
+Loser: long at 21501.75, stop 21493.75 (8.00 pts = 32 ticks, $16.00 on 1 MNQ); a 15m close
+  back below 21500.00, then a 15m CHoCH down: failed, stopped: -32 ticks, -$16.00.
   Wait; no short.
 Down: short (4h, 1h down); 15m pullback to the broken prior RTH low 21400.00; buyers absorbed
   there; 15m turn: CISD down, strong; the 3m close back below it -> enter, a limit there.
@@ -23083,15 +23111,15 @@ added nothing measured.
 
 ```text
 Take: (no attempt) 1h up; 3m inside box 27413.00-27422.00 on the prior POC;
-  04:39 ET expansion closed 27428.50 (1.13 ATR, 0.54 beyond, volume 2.69x), buyers' initiative: the entry, a limit there.
-  Reads: 3m compression break up, stop 3m box low 27413.00, target trail (2.16R); hit
+  04:39 ET expansion closed 27423.75 (1.13 ATR, 0.15 beyond, volume 2.69x), buyers' initiative: the entry, a limit there.
+  Reads: 3m compression break up, stop 3m box low 27413.00, target trail (3.52R); hit
   the prior RTH high 27462.50 at 05:51.
 Skip: pennant: a 20:09 ET pole up, then 2 candles inside 27102.50-27116.25; expansion 27118.50;
   stop 27102.25, the 15m swing high 27155.75 only 1.35R: no runway -> pass.
 Skip: 4h up; 3m inside box 27475.00-27484.50; expansion down 27446.00: against the bias -> pass.
-Loser: 15m up; 3m inside x3 box 27066.75-27079.75 (prior VAH inside); 03:03 ET expansion 27092.75;
-  long at 27096.25, stop 27066.50 (29.75 pts = 119 ticks, $59.50 on 1 MNQ), 4h swing high 27155.75
-  (2.00R); back into the box, stopped 05:21 ET: -119 ticks, -$59.50.
+Loser: 15m up; 3m inside x3 box 27066.75-27079.75 (prior VAH inside); 03:03 ET expansion 27081.50;
+  long at 27081.50, stop 27066.50 (15.00 pts = 60 ticks, $30.00 on 1 MNQ), 4h swing high 27155.75
+  (4.95R); back into the box, stopped 05:21 ET: -60 ticks, -$30.00.
 ```
 </skill>
 
@@ -23246,18 +23274,18 @@ there counts, with the confirmation.
 
 ```text
 Take: 1h up; pullback to the RTH VWAP 21520.50, sellers absorbed there (the signal); 15m
-  bullish CISD, strong; the 3m close 21527.25 up: the entry, a limit.
+  bullish CISD, strong; the 3m close 21522.25 up (7 ticks past it): the entry, a limit.
   Reads: 15m cisd up.
   -> take.
-Take: range 21480.00-21560.00; at the prior VAL 21480.00 a 15m bullish CISD, strong (top third), closed 21492.25,
+Take: range 21480.00-21560.00; at the prior VAL 21480.00 a 15m bullish CISD, strong (top third), closed 21481.75,
   the Tape line absorbed: the confirmation and entry, a limit there.
   Reads: at prior val, 15m cisd up.
   Filter passed -> take.
 Skip: transition, 15m mixed; 15m bearish CISD at 21640.00.
   Reads: regime transition, 15m cisd down; the priority order (step 3, location) decided skip.
 Loser: 15m bullish CISD after the sweep of the prior RTH low 21402.25;
-  long at 21420.50 (a limit at its close), stop 21399.75 (20.75 pts = 83 ticks, $41.50 on 1 MNQ);
-  a 3m close under the origin 21400.75, stopped: -83 ticks, -$41.50.
+  long at 21403.75 (a limit at its close), stop 21399.75 (4.00 pts = 16 ticks, $8.00 on 1 MNQ);
+  a 3m close under the origin 21400.75, stopped: -16 ticks, -$8.00.
 ```
 </skill>
 
@@ -23423,7 +23451,7 @@ legs.
 ## Examples
 
 ```text
-Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.50, C 21608.25),
+Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.50, C 21613.25),
   on the 1h close a rejection wick, on the 3m close a bearish engulfing: one close.
   Stack agrees.
   Reads: 1h rejected prior rth high down, 3m pattern bearish engulfing.
@@ -23431,10 +23459,10 @@ Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.
 Skip: at the session POC 21522.00, on the 3m close a doji (body 0.25, range 5.50); 15m forming:
   no setup yet -> pass.
   The session VAH 0.4R ahead is a read, not the reason.
-Loser: at the prior VAL 21480.00, on the 15m close a hammer (L 21474.50, C 21483.75).
-  long at 21483.75, stop 21474.25 (9.50 pts = 38 ticks, $19.00 on 1 MNQ);
+Loser: at the prior VAL 21480.00, on the 15m close a hammer (L 21474.50, C 21481.50).
+  long at 21481.50, stop 21474.25 (7.25 pts = 29 ticks, $14.50 on 1 MNQ);
   closes below the VAL.
-  -38 ticks, -$19.00.
+  -29 ticks, -$14.50.
 Side, then the trend rule: a 15m long-wick rejection of the prior RTH high (closed back
   below) is the short side: with the 4h and 1h down -> may be taken; with them up -> refused,
   still a short, not a long.
@@ -23583,9 +23611,10 @@ NQ, back-adjusted CSV prices:
 ```text
 2022-06-22, trend rule 4h up, long aligned.
   The 15m 12:45 candle rejects the prior
-POC 14942.75 (price confirming at the level: the entry); the head composed on the 13:03 cycle, the limit that bar's close:
-long 14960.00, stop 14938.50 under the 15m low (21.50 pts = 86 ticks, $43.00 per MNQ);
-target trail: the 2R mark 15003.00 armed it; the 15m swing high 15040.25 was reached 14:15.
+POC 14942.75; the head composed on the 13:03 cycle, the limit that bar's close:
+long 14960.00, stop 14938.50 under the 15m low (21.50 pts = 86 ticks, $43.00 per MNQ), 69 ticks
+past the level: past K, missed, pass (`flow-reading` step 7).
+  The 15m swing high 15040.25 was reached 14:15: a move missed, never chased.
 2022-08-12, trend rule 4h up.
   A 15m shooting star at the prior VAH 16809.25: a short is
 against the 4h: no entry (never counter).
@@ -24045,9 +24074,9 @@ Take: m3.vwap.rth 21520.50; lows 21520.75, 21519.50, 21521.00, closes back above
 Skip: short at 21481.25, prior VAL 21480.00 5 ticks below, inTheWay 0.3R.
   No rejection read -> pass.
   That level is a read, not the reason.
-Loser: rejection at prior RTH low 21402.00 (wick 21401.25); long at 21408.50, stop 21399.75
-  (8.75 pts = 35 ticks, $17.50 on 1 MNQ); a close at 21398.00, acceptance below.
-  -35 ticks, -$17.50.
+Loser: rejection at prior RTH low 21402.00 (wick 21401.25); long at 21403.75, stop 21399.75
+  (4.00 pts = 16 ticks, $8.00 on 1 MNQ); a close at 21398.00, acceptance below.
+  -16 ticks, -$8.00.
 ```
 </skill>
 
@@ -24353,8 +24382,8 @@ Pause: 4h, 1h up; after the 15m break up, 15m transition, inside candles, swing 
 Skip: 15m, then 1h CHoCH down, the 1h ranging; 15m swing low broken; wide down bars, rising V:
   reversal attempt.
   A long: the 1h CHoCH against is decisive (`confluence-counting`) -> pass.
-Loser: long at 21502.25, stop 21493.75 (8.50 pts = 34 ticks, $17.00 on 1 MNQ); a 15m close
-  back below 21500.00, then a 15m CHoCH down: failed, stopped: -34 ticks, -$17.00.
+Loser: long at 21501.75, stop 21493.75 (8.00 pts = 32 ticks, $16.00 on 1 MNQ); a 15m close
+  back below 21500.00, then a 15m CHoCH down: failed, stopped: -32 ticks, -$16.00.
   Wait; no short.
 Down: short (4h, 1h down); 15m pullback to the broken prior RTH low 21400.00; buyers absorbed
   there; 15m turn: CISD down, strong; the 3m close back below it -> enter, a limit there.
@@ -24641,15 +24670,15 @@ added nothing measured.
 
 ```text
 Take: (no attempt) 1h up; 3m inside box 27413.00-27422.00 on the prior POC;
-  04:39 ET expansion closed 27428.50 (1.13 ATR, 0.54 beyond, volume 2.69x), buyers' initiative: the entry, a limit there.
-  Reads: 3m compression break up, stop 3m box low 27413.00, target trail (2.16R); hit
+  04:39 ET expansion closed 27423.75 (1.13 ATR, 0.15 beyond, volume 2.69x), buyers' initiative: the entry, a limit there.
+  Reads: 3m compression break up, stop 3m box low 27413.00, target trail (3.52R); hit
   the prior RTH high 27462.50 at 05:51.
 Skip: pennant: a 20:09 ET pole up, then 2 candles inside 27102.50-27116.25; expansion 27118.50;
   stop 27102.25, the 15m swing high 27155.75 only 1.35R: no runway -> pass.
 Skip: 4h up; 3m inside box 27475.00-27484.50; expansion down 27446.00: against the bias -> pass.
-Loser: 15m up; 3m inside x3 box 27066.75-27079.75 (prior VAH inside); 03:03 ET expansion 27092.75;
-  long at 27096.25, stop 27066.50 (29.75 pts = 119 ticks, $59.50 on 1 MNQ), 4h swing high 27155.75
-  (2.00R); back into the box, stopped 05:21 ET: -119 ticks, -$59.50.
+Loser: 15m up; 3m inside x3 box 27066.75-27079.75 (prior VAH inside); 03:03 ET expansion 27081.50;
+  long at 27081.50, stop 27066.50 (15.00 pts = 60 ticks, $30.00 on 1 MNQ), 4h swing high 27155.75
+  (4.95R); back into the box, stopped 05:21 ET: -60 ticks, -$30.00.
 ```
 </skill>
 
@@ -24804,18 +24833,18 @@ there counts, with the confirmation.
 
 ```text
 Take: 1h up; pullback to the RTH VWAP 21520.50, sellers absorbed there (the signal); 15m
-  bullish CISD, strong; the 3m close 21527.25 up: the entry, a limit.
+  bullish CISD, strong; the 3m close 21522.25 up (7 ticks past it): the entry, a limit.
   Reads: 15m cisd up.
   -> take.
-Take: range 21480.00-21560.00; at the prior VAL 21480.00 a 15m bullish CISD, strong (top third), closed 21492.25,
+Take: range 21480.00-21560.00; at the prior VAL 21480.00 a 15m bullish CISD, strong (top third), closed 21481.75,
   the Tape line absorbed: the confirmation and entry, a limit there.
   Reads: at prior val, 15m cisd up.
   Filter passed -> take.
 Skip: transition, 15m mixed; 15m bearish CISD at 21640.00.
   Reads: regime transition, 15m cisd down; the priority order (step 3, location) decided skip.
 Loser: 15m bullish CISD after the sweep of the prior RTH low 21402.25;
-  long at 21420.50 (a limit at its close), stop 21399.75 (20.75 pts = 83 ticks, $41.50 on 1 MNQ);
-  a 3m close under the origin 21400.75, stopped: -83 ticks, -$41.50.
+  long at 21403.75 (a limit at its close), stop 21399.75 (4.00 pts = 16 ticks, $8.00 on 1 MNQ);
+  a 3m close under the origin 21400.75, stopped: -16 ticks, -$8.00.
 ```
 </skill>
 
@@ -24981,7 +25010,7 @@ legs.
 ## Examples
 
 ```text
-Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.50, C 21608.25),
+Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.50, C 21613.25),
   on the 1h close a rejection wick, on the 3m close a bearish engulfing: one close.
   Stack agrees.
   Reads: 1h rejected prior rth high down, 3m pattern bearish engulfing.
@@ -24989,10 +25018,10 @@ Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.
 Skip: at the session POC 21522.00, on the 3m close a doji (body 0.25, range 5.50); 15m forming:
   no setup yet -> pass.
   The session VAH 0.4R ahead is a read, not the reason.
-Loser: at the prior VAL 21480.00, on the 15m close a hammer (L 21474.50, C 21483.75).
-  long at 21483.75, stop 21474.25 (9.50 pts = 38 ticks, $19.00 on 1 MNQ);
+Loser: at the prior VAL 21480.00, on the 15m close a hammer (L 21474.50, C 21481.50).
+  long at 21481.50, stop 21474.25 (7.25 pts = 29 ticks, $14.50 on 1 MNQ);
   closes below the VAL.
-  -38 ticks, -$19.00.
+  -29 ticks, -$14.50.
 Side, then the trend rule: a 15m long-wick rejection of the prior RTH high (closed back
   below) is the short side: with the 4h and 1h down -> may be taken; with them up -> refused,
   still a short, not a long.
@@ -25141,9 +25170,10 @@ NQ, back-adjusted CSV prices:
 ```text
 2022-06-22, trend rule 4h up, long aligned.
   The 15m 12:45 candle rejects the prior
-POC 14942.75 (price confirming at the level: the entry); the head composed on the 13:03 cycle, the limit that bar's close:
-long 14960.00, stop 14938.50 under the 15m low (21.50 pts = 86 ticks, $43.00 per MNQ);
-target trail: the 2R mark 15003.00 armed it; the 15m swing high 15040.25 was reached 14:15.
+POC 14942.75; the head composed on the 13:03 cycle, the limit that bar's close:
+long 14960.00, stop 14938.50 under the 15m low (21.50 pts = 86 ticks, $43.00 per MNQ), 69 ticks
+past the level: past K, missed, pass (`flow-reading` step 7).
+  The 15m swing high 15040.25 was reached 14:15: a move missed, never chased.
 2022-08-12, trend rule 4h up.
   A 15m shooting star at the prior VAH 16809.25: a short is
 against the 4h: no entry (never counter).
@@ -25608,9 +25638,9 @@ Take: m3.vwap.rth 21520.50; lows 21520.75, 21519.50, 21521.00, closes back above
 Skip: short at 21481.25, prior VAL 21480.00 5 ticks below, inTheWay 0.3R.
   No rejection read -> pass.
   That level is a read, not the reason.
-Loser: rejection at prior RTH low 21402.00 (wick 21401.25); long at 21408.50, stop 21399.75
-  (8.75 pts = 35 ticks, $17.50 on 1 MNQ); a close at 21398.00, acceptance below.
-  -35 ticks, -$17.50.
+Loser: rejection at prior RTH low 21402.00 (wick 21401.25); long at 21403.75, stop 21399.75
+  (4.00 pts = 16 ticks, $8.00 on 1 MNQ); a close at 21398.00, acceptance below.
+  -16 ticks, -$8.00.
 ```
 </skill>
 
@@ -25678,14 +25708,15 @@ zero; level retests (F9) fired too rarely to say.
 ## Examples
 
 ```text
-Take: prior RTH high 21615.00; closes 21619.25, 21622.50, 21621.75; retest low 21615.75 held.
-  Read: acceptance, 3m broke prior rth high up; aligned, for outweighs against -> take.
+Take: prior RTH high 21615.00; closes 21615.75, 21616.75, 21616.50; retest low 21615.25 held.
+  Read: acceptance, 3m broke prior rth high up; buyers' initiative.
+  Filter passed -> take.
 Skip: m3.sweeps: prior RTH high 21625.00, key, wick 21629.50, back in 1 bar.
   Long at 21616.50:
   a fakeout against the long, no acceptance read -> pass.
   The swept high 0.6R ahead is a read.
-Loser: read acceptance (closes 21618.50, 21620.25); long at 21620.25, stop 21615.75
-  (4.50 pts = 18 ticks, $9.00 on 1 MNQ); low 21612.00, now a sweep (bars 3).
+Loser: read acceptance (closes 21616.25, 21616.50); long at 21616.50, stop 21612.00
+  (4.50 pts = 18 ticks, $9.00 on 1 MNQ); low 21611.75, now a sweep (bars 3).
   -18 ticks, -$9.00.
 ```
 </skill>
@@ -25992,8 +26023,8 @@ Pause: 4h, 1h up; after the 15m break up, 15m transition, inside candles, swing 
 Skip: 15m, then 1h CHoCH down, the 1h ranging; 15m swing low broken; wide down bars, rising V:
   reversal attempt.
   A long: the 1h CHoCH against is decisive (`confluence-counting`) -> pass.
-Loser: long at 21502.25, stop 21493.75 (8.50 pts = 34 ticks, $17.00 on 1 MNQ); a 15m close
-  back below 21500.00, then a 15m CHoCH down: failed, stopped: -34 ticks, -$17.00.
+Loser: long at 21501.75, stop 21493.75 (8.00 pts = 32 ticks, $16.00 on 1 MNQ); a 15m close
+  back below 21500.00, then a 15m CHoCH down: failed, stopped: -32 ticks, -$16.00.
   Wait; no short.
 Down: short (4h, 1h down); 15m pullback to the broken prior RTH low 21400.00; buyers absorbed
   there; 15m turn: CISD down, strong; the 3m close back below it -> enter, a limit there.
@@ -26450,7 +26481,7 @@ legs.
 ## Examples
 
 ```text
-Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.50, C 21608.25),
+Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.50, C 21613.25),
   on the 1h close a rejection wick, on the 3m close a bearish engulfing: one close.
   Stack agrees.
   Reads: 1h rejected prior rth high down, 3m pattern bearish engulfing.
@@ -26458,10 +26489,10 @@ Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.
 Skip: at the session POC 21522.00, on the 3m close a doji (body 0.25, range 5.50); 15m forming:
   no setup yet -> pass.
   The session VAH 0.4R ahead is a read, not the reason.
-Loser: at the prior VAL 21480.00, on the 15m close a hammer (L 21474.50, C 21483.75).
-  long at 21483.75, stop 21474.25 (9.50 pts = 38 ticks, $19.00 on 1 MNQ);
+Loser: at the prior VAL 21480.00, on the 15m close a hammer (L 21474.50, C 21481.50).
+  long at 21481.50, stop 21474.25 (7.25 pts = 29 ticks, $14.50 on 1 MNQ);
   closes below the VAL.
-  -38 ticks, -$19.00.
+  -29 ticks, -$14.50.
 Side, then the trend rule: a 15m long-wick rejection of the prior RTH high (closed back
   below) is the short side: with the 4h and 1h down -> may be taken; with them up -> refused,
   still a short, not a long.
@@ -26610,9 +26641,10 @@ NQ, back-adjusted CSV prices:
 ```text
 2022-06-22, trend rule 4h up, long aligned.
   The 15m 12:45 candle rejects the prior
-POC 14942.75 (price confirming at the level: the entry); the head composed on the 13:03 cycle, the limit that bar's close:
-long 14960.00, stop 14938.50 under the 15m low (21.50 pts = 86 ticks, $43.00 per MNQ);
-target trail: the 2R mark 15003.00 armed it; the 15m swing high 15040.25 was reached 14:15.
+POC 14942.75; the head composed on the 13:03 cycle, the limit that bar's close:
+long 14960.00, stop 14938.50 under the 15m low (21.50 pts = 86 ticks, $43.00 per MNQ), 69 ticks
+past the level: past K, missed, pass (`flow-reading` step 7).
+  The 15m swing high 15040.25 was reached 14:15: a move missed, never chased.
 2022-08-12, trend rule 4h up.
   A 15m shooting star at the prior VAH 16809.25: a short is
 against the 4h: no entry (never counter).

@@ -62,13 +62,13 @@ added nothing measured. A census.
 
 ```text
 Take: (no attempt) 1h up; 3m inside box 27413.00-27422.00 on the prior POC;
-  04:39 ET expansion closed 27428.50 (1.13 ATR, 0.54 beyond, volume 2.69x), buyers' initiative: the entry, a limit there.
-  Reads: 3m compression break up, stop 3m box low 27413.00, target trail (2.16R); hit
+  04:39 ET expansion closed 27423.75 (1.13 ATR, 0.15 beyond, volume 2.69x), buyers' initiative: the entry, a limit there.
+  Reads: 3m compression break up, stop 3m box low 27413.00, target trail (3.52R); hit
   the prior RTH high 27462.50 at 05:51.
 Skip: pennant: a 20:09 ET pole up, then 2 candles inside 27102.50-27116.25; expansion 27118.50;
   stop 27102.25, the 15m swing high 27155.75 only 1.35R: no runway -> pass.
 Skip: 4h up; 3m inside box 27475.00-27484.50; expansion down 27446.00: against the bias -> pass.
-Loser: 15m up; 3m inside x3 box 27066.75-27079.75 (prior VAH inside); 03:03 ET expansion 27092.75;
-  long at 27096.25, stop 27066.50 (29.75 pts = 119 ticks, $59.50 on 1 MNQ), 4h swing high 27155.75
-  (2.00R); back into the box, stopped 05:21 ET: -119 ticks, -$59.50.
+Loser: 15m up; 3m inside x3 box 27066.75-27079.75 (prior VAH inside); 03:03 ET expansion 27081.50;
+  long at 27081.50, stop 27066.50 (15.00 pts = 60 ticks, $30.00 on 1 MNQ), 4h swing high 27155.75
+  (4.95R); back into the box, stopped 05:21 ET: -60 ticks, -$30.00.
 ```
