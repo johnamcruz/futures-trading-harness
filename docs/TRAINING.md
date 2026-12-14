@@ -1085,9 +1085,11 @@ whose probes pass nothing never pay for them. Probes
 run one after another by default (`parallel: 1`). `parallel` above 1 is
 refused unless `probe.replay` sets `latency: false`: a replay that
 charges each cycle's real time would charge probes queued at the model
-server more than the champion's probe run, which runs alone. Raise it only
-when your local model server serves that many prompts at once (its own
-concurrency setting, in your local config).
+server more than the champion's probe run, which runs alone. Today that
+combination is blocked too: a probe run is a learning run the loop
+preflights, and the preflight's latency check refuses a learning run with
+latency off (except a pinned resume). So parallel probes can't run until
+that conflict is resolved (a separate issue); keep `parallel: 1`.
 
 ### The trend curriculum
 
@@ -1311,12 +1313,21 @@ carries `accuracy`; `totals.accuracy` sums them for the run.
 
 - **Distance from the level.** The fill's distance from the level its
   plan cited, from structured fields only, of the reads whose check is
-  true (a failed read is skipped, never cited): the compose record's location
-  `at` read's accepted price (its check's `matched`, the one price inside
-  the bar or near and met; never `value`, the first price listed, which
-  the gate reads), else a setup level read whose level name ends in its
-  price. An `at` read with no single accepted price cites none. A number in free text ("200 EMA", a why) is never one, and
-  a name with two prices cites none. A plan that cites no priced level has
+  true (a failed read is skipped, never cited). The sources, in order:
+  1. the compose record's location `at` read: its accepted price (its
+     check's `matched`, the one price inside the bar or near and met;
+     never `value`, the first price listed, which the gate reads), else
+     the one price its level name ends in;
+  2. a setup level read (a relation, absorption, box, sweep or `at`)
+     whose level name ends in its price ("15m swing low 21480");
+  3. a location level read of those kinds, the same way;
+  4. in either step, a candle relation on a gap's edge ("15m fvg low")
+     cites the one price after the edge's name at the end of its check's
+     fact.
+
+  An `at` read with no single accepted price cites none and ends the
+  search. A number in free text ("200 EMA", a why) is never one, and a
+  name with two prices cites none. A plan that cites no priced level has
   none.
 - **Distance from the extreme.** The fill's distance from the reaction's
   extreme. Distances are in ticks and in R; positive means past the
@@ -1327,11 +1338,11 @@ carries `accuracy`; `totals.accuracy` sums them for the run.
   touches do not count as one old touch. The seconds from the session's
   first touch and from the latest touch are kept as diagnostics. Each is
   timed from the touch bar's close, so it is a lower bound, short by at
-  most one bar: a bar's width never makes an entry LATE. The touch, the
-  episode, these lags and LATE are always read on the run's base bars:
-  an episode's boundaries depend on the bars' resolution (a two-minute
-  excursion away from the level can sit inside a 3m bar that stays near
-  it), so the LATE share is one yardstick per run.
+  most one bar. These lags are diagnostics, never part of LATE. The
+  touch, the episode and these lags are always read on the run's base
+  bars: an episode's boundaries depend on the bars' resolution (a
+  two-minute excursion away from the level can sit inside a 3m bar that
+  stays near it), so they are one yardstick per run.
 - **What the fill had seen.** The bars that closed by the fill. A fill
   inside a bar counts that bar only as far as is knowable by the fill:
   its open and the fill's own price, never its high or low, which may have
@@ -1343,8 +1354,11 @@ carries `accuracy`; `totals.accuracy` sums them for the run.
   inside it; for a boundary stamp, the bar ending at it), it is 0. The
   record doesn't say which kind of fill a boundary stamp is, so a market
   fill at a bar's open is judged on the bar before it too.
-- **LATE.** The fill is more than `late.ticks` past the level, or more
-  than `late.seconds` after the episode's start.
+- **LATE.** The fill is more than `late.ticks` past the level: distance
+  only. The time since the touch was dropped from it: on the base 3m
+  episodes of 134 entries of 2024 replays, entries more than 600 s after
+  the episode's start reached 2R before the stop as often as those
+  sooner (35% against 29%), so time did not separate the outcomes.
 - **CROWDED.** A separate flag, never part of LATE: under
   `crowded.roomR` of room to the plan's first level in the way, as known
   at entry.
@@ -1352,7 +1366,7 @@ carries `accuracy`; `totals.accuracy` sums them for the run.
 The flags' thresholds and the touch tolerance (`touchTicks`) are pinned
 exactly in `config/replay.json` `entryAccuracy`. The replay report prints an "Entry accuracy" block with
 the medians, the share within `withinTicks` of the level, the share with
-2R left, LATE by reason, CROWDED by the level in the way, and the entries
+2R left, LATE (past the level), CROWDED by the level in the way, and the entries
 per resolution of the diagnostics' bars. Like the ride, this is analysis after the run: no
 screen, keep rule or prompt reads it.
 
@@ -1363,9 +1377,10 @@ start to its end. The fetch runs outside any charged clock and is the same
 code a live session's report would use; only the client differs (no live
 report builds a trend capture today). The bars go to `accuracy-bars.json` in
 the run's folder, never to the bars archive, which holds what the model was
-served. A fetch that fails for a window (or returns no bars) never replaces
-that window's bars from an earlier fetch: they are kept, and the window
-records the failure. The one-minute bars refine an entry's diagnostics only:
+served. A fetch that fails for a window, returns no bars, or returns a
+shorter span than an earlier fetch got (starting later or ending sooner)
+never replaces that window's earlier bars: they are kept, and the window
+records why. The one-minute bars refine an entry's diagnostics only:
 the reaction's extreme and its distance, the room to the stop, and
 `secondsFromEpisodeFine` (from the first minute holding the level within
 the base episode). They serve an entry only when they hold every minute it
@@ -1377,7 +1392,7 @@ can return the later front month's history, shifted by the spread: the
 agreement check sends such an entry to its base bars. Otherwise, or when
 the fetch failed, it reads the run's base bars. Each entry records its
 `resolutionSeconds` (60 or the run's timeframe), the resolution of its
-diagnostics; its LATE is the base bars' either way. A run without the file
+diagnostics; its touch lag is the base bars' either way. A run without the file
 (finished before it existed) reads the base bars; running `replay.js run`
 again on a finished run fetches it. `replay.js report` reads the file and
 never fetches.
@@ -1386,8 +1401,8 @@ The fill stamps. A resting fill on the bar rule is stamped at its minute's
 close; on the trade tape (the queue fill model) at the print that filled it;
 a market fill under `marketFill` "now" at the replay moment it arrived,
 inside its minute or on a bar's open; under "next-bar" at the next bar's
-open. The touch lag LATE reads is short of the true lag by at most one base
-bar; `secondsFromEpisodeFine` by at most 60 s.
+open. The touch lag (`secondsFromEpisode`) is short of the true lag by at
+most one base bar; `secondsFromEpisodeFine` by at most 60 s.
 
 The twelve legs of `tests/fixtures/trend-moves` are a regression and
 diagnosis set, never a tuning target. The follow-up for the training loop's
@@ -2238,6 +2253,29 @@ preflight's `data-gaps` check warns listing them. A day with bars but no order
 flow (`bars: true, flow: false`) is traded normally, its flow facts absent as on
 any minute without flow; the check notes it. A server without the field skips
 nothing.
+
+At the same fresh start the driver checks that the server serves flow on its
+bars (`scripts/lib/replay/flow-served.js`). It walks the window's trading days
+in order, once (skipping the `dataGaps` days without bars or without flow), and
+reads every run symbol on each day before the next, so the scratch server's
+clock only moves forward; a symbol is done on its first day with bars. When a
+symbol's bars carry a `flow` field and every one is null or incomplete, the
+run is refused before its first step: "the broker serves no flow on its bars:
+check the server build matches its data". It fails closed: a symbol the server
+serves from a series without flow (a CSV) is refused too. A deliberate run
+without flow sets `flowCheck: "off"` in its replay config: it is in the run's
+config hash, the training preflight shows it (`flow-check`, WARN), and the
+driver logs that it skipped the check. Bars without a `flow` field (flow off)
+are not judged; a symbol with no bars in the window is logged ("flow not
+checked: no bars in the window"); a read that fails or times out refuses with
+its reason. Each of the check's own calls has its own timeout
+(`flowCheck.timeoutMs` in config/replay.json, 60 s, pinned: a cold `get_bars`
+can be slow). The contract translator in front of the server keeps its own
+cap on its contract lookups (20 s: the gate's call timeout plus
+`gate.lookupExtraMs`), which the 60 s does not raise. Every refusal names the
+opt-out. The check never waits on the scratch server: it stops it and
+removes its folder as best it can; a folder the server writes to after that is
+left behind, and the next check removes any such folder older than a day. A resume never checks again.
 
 Each attempt's entries are sized as live: the policy's verdict from the
 account's rulebook, never under its floor (`sizing.min_contracts`, in
