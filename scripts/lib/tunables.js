@@ -375,6 +375,7 @@ const PINS = deepFreeze({
     'runner.killGraceMs': 10000, 'runner.exitKillGraceMs': 2000, 'session.gateSlackMs': 2000, 'runner.keptAlertBars': 3,
     'monteCarlo.max': 20000,
     'armed.chaseTicks': 8, 'armed.zoneTicks': 8, 'armed.maxDistanceTicks': 80, 'armed.maxExpiryMin': 30, 'armed.triggerFromExtremeTicks': 8, 'armed.limitReachTicks': 8,
+    'armed.confirmTicks': 8,
   },
   // The MTF structure read's side mode (feat/mtf-structure, owner-approved 2026-11-17): the 4h+1h entry rule's side; a
   // switch to the 1h-only mode is its own reviewed change (exact).
@@ -436,7 +437,7 @@ const BUILT_IN = deepFreeze({
     desk: { concurrency: 4, harnessConcurrency: { opencode: 2 }, timeoutMinutes: 8, managedBudgetShare: 0.5 },
     entry: { timeoutMinutes: 6, phase2RestateRetries: 1, overlapPhase2: true, overlapPollMs: 250 },
     prepare: { marginMs: 20000, maxMs: 100000, confirmMs: 90000, confirmTailChars: 4000, effort: null },
-    armed: { chaseTicks: 8, zoneTicks: 8, maxDistanceTicks: 80, maxExpiryMin: 30, confirmTicks: 4, limitReachTicks: 8, triggerFromExtremeTicks: 8 },
+    armed: { chaseTicks: 8, zoneTicks: 8, maxDistanceTicks: 80, maxExpiryMin: 30, confirmTicks: 8, limitReachTicks: 8, triggerFromExtremeTicks: 8 },
     reviews: { scratchR: 0.2 },
   },
   analysis: {
@@ -562,6 +563,10 @@ const SPECS = Object.freeze({
     'monteCarlo.max': 'down',
     // Armed entries' bounds only tighten: a smaller chase, zone, reach, expiry or trigger bound refuses more.
     'armed.chaseTicks': 'down', 'armed.zoneTicks': 'down', 'armed.maxDistanceTicks': 'down', 'armed.maxExpiryMin': 'down', 'armed.triggerFromExtremeTicks': 'down', 'armed.limitReachTicks': 'down',
+    // The confirming stop-entry's offset from the push extreme: 8, exact (the owner's ruling 2026-12-13). Its provenance:
+    // 2021-2024 NQ 1m, prior RTH and overnight highs and lows, 3993 plans; filled 2R-first share by N: 2 20.9%, 4 23.5%,
+    // 6 26.8%, 8 29.1%, 12 28.9%, 16 28.8% (flat above 8, no N at the 33.3% break-even); docs/EXPERT-READS.md lessons.
+    'armed.confirmTicks': 'exact',
   }),
   analysis: spec('analysis', ANALYSIS, { 'mtfStructure.sideMode': 'exact' }),
 });
