@@ -1126,6 +1126,12 @@ test('trailing, several stops over the position (anti-flip): each is cut so they
   // No restore (the bracket invariant does not run): position 2, stops of 1 and 2: the second cut to 1, nothing moved.
   const over = await trailSim({ tape: { 0: [21525, 21521, 21524] }, posSize: 2, ordersOver: o => [...o, { id: 11, contractId: 'MNQ', type: 4, side: 1, size: 2, stopPrice: 21490 }], until: et(10, 4) });
   assert.deepStrictEqual([over.resized, over.modified, over.closedIds], [[[11, 1]], [], []], over.logs.join('\n'));
+  // Live (restore on: the bracket invariant runs first): over-coverage is the invariant's, not the trail's. Stops of 1 and
+  // 2 on a position of 2, neither of its size alone with the rest: it keeps one stop of the position's size and cancels
+  // the rest (or closes); the trail's clamp never acts, and the stop left (11, the position's size) is trailed after.
+  const live = await trailSim({ tape: { 0: [21525, 21521, 21524] }, posSize: 2, restore: true, ordersOver: o => [...o, { id: 11, contractId: 'MNQ', type: 4, side: 1, size: 2, stopPrice: 21490 }], until: et(10, 4) });
+  assert.deepStrictEqual([live.resized, live.cancelled, live.modifiedIds, live.closedIds], [undefined, [9], [[11, 21520]], []], live.logs.join('\n'));
+  assert.ok(live.events.some(e => e.kind === 'stops_trimmed' && e.kept === 11), JSON.stringify(live.events.map(e => e.kind)));
 });
 
 test('trailing: the nearest level comes from a fresh quote at send time (a long\'s bid, a short\'s ask, else the last), not the last close; a failed quote falls back to the close', async () => {
