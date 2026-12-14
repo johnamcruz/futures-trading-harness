@@ -1228,6 +1228,20 @@ test('the bracket invariant (the review\'s round-5 L4): one stop listed twice wi
   assert.ok(t.events.some(e => e.kind === 'stop_move_deferred' && e.why === 'unreadable'), t.logs.join('\n'));
 });
 
+test('trailing, a stop size that can\'t be read (round 5, mutation-checked): nothing looser than the trail\'s level is nothing to defer; a deferred bar keeps the count of refused moves', async () => {
+  // Stops at 21515 (one of no size), the trail's level 21515: nothing to move, nothing deferred or alerted.
+  const at = await trailSim({ tape: { 0: [21520, 21516, 21518], 3: [21520, 21516, 21518], 6: [21520, 21516, 21518], 9: [21520, 21516, 21518] }, stopAt: 21515, posSize: 1, ordersOver: o => [...o, { id: 11, contractId: 'MNQ', type: 4, side: 1, size: undefined, stopPrice: 21515 }], until: et(10, 14) });
+  assert.deepStrictEqual([at.modifiedIds, at.closedIds], [undefined, []], at.logs.join('\n'));
+  assert.ok(!at.events.some(e => e.kind === 'stop_move_deferred' || e.kind === 'stop_deferral_alert'), JSON.stringify(at.events.filter(e => /stop/.test(e.kind))));
+  // One refusal (stop 11) while the position lists 2; then the listed size can't be read and a new best wants a move:
+  // deferred as unreadable, and the refusal count stays 1 (never cleared by a bar that moved nothing).
+  const tape = { 0: [21525, 21521, 21524], 3: [21530, 21526, 21529], 6: [21540, 21536, 21539] };
+  const r = await trailSim({ tape, posSize: t => (t >= et(10, 6) ? 'x' : 2), ordersOver: o => [...o, { id: 11, contractId: 'MNQ', type: 4, side: 1, size: 1, stopPrice: 21490 }], modifyFailIds: { 11: 9 }, until: et(10, 11) });
+  assert.ok(r.events.some(e => e.kind === 'stop_refused' && e.refusals === 1), r.logs.join('\n'));
+  assert.ok(r.events.some(e => e.kind === 'stop_move_deferred' && e.why === 'unreadable'), r.logs.join('\n'));
+  assert.strictEqual(r.saved.trails.MNQ.refusals, 1, r.logs.join('\n'));
+});
+
 test('trailing, the listed part of an over-covered position is trailed (the stall case): stops of 1 and 1 on a listed 1 that the fills show as 2: the first stop is trailed bar after bar, the other never moves; long and short', async () => {
   const fills = short => [{ contractId: 'MNQ', side: short ? 1 : 0, size: 2, orderId: 5 }];
   const extra = short => o => [...o, { id: 11, contractId: 'MNQ', type: 4, side: short ? 0 : 1, size: 1, stopPrice: short ? 21510 : 21490 }];
