@@ -72,7 +72,8 @@ test('the runner\'s tape step: the exact Tape lines for a fixture moment; no wor
   const client = reply => ({ levelDocs: words, levelFlow: async (id, args) => { asks.push([id, args]); if (reply instanceof Error) throw reply; return reply; } });
   const item = { symbol: 'MNQ', contractId: 'MNQ', tickSize: 0.25, lane: 0, bar: { t: '2026-10-07T13:57:00.000Z' } };
   brief(21531);
-  const tape = await tapeRecorder({ home, client: client(result()) })(item);
+  const clock = () => new Date('2026-10-07T14:00:01Z');
+  const tape = await tapeRecorder({ home, client: client(result()), now: clock })(item);
   assert.deepStrictEqual(asks[0], ['MNQ', { prices: [21530], since: '2026-10-07T13:57:00.000Z' }]);
   assert.deepStrictEqual(tape.values, { a: 7, b: 'above', z: 1 });
   const lines = renderBriefing(readBriefing(home, 'MNQ'), { now: new Date('2026-10-07T14:00:00Z') }).split('\n').filter(l => l.startsWith('- Tape'));
@@ -80,9 +81,10 @@ test('the runner\'s tape step: the exact Tape lines for a fixture moment; no wor
     '- Tape at opening range low 21530 (the broker\'s values, 09:57-10:00 ET): a 7; b above.',
     '- Tape words (the broker\'s): a: a count at the price | b: where price came from',
   ]);
-  for (const [c, price] of [[client(result({ complete: false })), 21531], [client(new Error('lost')), 21531], [client(result()), 21600], [{ levelDocs: null, levelFlow: async () => result() }, 21531]]) {
+  // A reply for another window (a server ignoring since), or one ending after the clock: no tape.
+  for (const [c, price] of [[client(result({ since: '2026-10-07T13:30:00.000Z' })), 21531], [client(result({ asOf: '2026-10-07T14:00:02.000Z' })), 21531], [client(result({ complete: false })), 21531], [client(new Error('lost')), 21531], [client(result()), 21600], [{ levelDocs: null, levelFlow: async () => result() }, 21531]]) {
     brief(price);
-    await tapeRecorder({ home, client: c })(item);
+    await tapeRecorder({ home, client: c, now: clock })(item);
     const b = readBriefing(home, 'MNQ');
     assert.ok(!b.tape, JSON.stringify(b.tape));
     assert.ok(!renderBriefing(b).includes('Tape at'));

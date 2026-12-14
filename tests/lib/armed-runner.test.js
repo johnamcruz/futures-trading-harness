@@ -250,6 +250,9 @@ test('armed runner, arm C: a working entry is cancelled once flowAgainst holds; 
   const before = onlyCond.reads.length;
   await onlyCond.pass(PUSH, 3);
   assert.strictEqual(onlyCond.reads.length, before);
+  // A reply ending after the runner's clock is not read.
+  const ahead = flowDay({ condition: [{ field: 'a', op: '>=', value: 5 }], reply: { ...levelReply({ a: 9 }), asOf: new Date(T0 + 10 * MIN).toISOString() } });
+  assert.strictEqual(await ahead.pass(PUSH, 2), null);
   // A reply for another window is not read.
   const other = flowDay({ condition: [{ field: 'a', op: '>=', value: 5 }], reply: { ...levelReply({ a: 9 }), since: '2020-01-01T00:00:00.000Z' } });
   assert.strictEqual(await other.pass(PUSH, 2), null);

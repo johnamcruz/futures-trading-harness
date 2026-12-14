@@ -10,7 +10,7 @@
  *                                           entry rules; a meaning over prompt.brokerFieldChars is left out), docs null
  *                                           when it gives none
  *   describedOf(docs)                       the Set of described keys (what a plan's flow condition may name)
- *   valuesOf(result, price, tick, { since })   { complete, values, note }: the described-or-not values of the entry for
+ *   valuesOf(result, price, tick, { since, now })   { complete, values, note }: the described-or-not values of the entry for
  *                                           `price` (its levelPrice within half a tick) from a COMPLETE result; values {}
  *                                           otherwise (an incomplete, malformed or missing result: nothing is read)
  *   tapeLevel(briefing, { tick, maxTicks }) the level price is at or approaching: the nearest of the briefing's levels at
@@ -36,13 +36,15 @@ function levelDocsOf(config) {
 
 const describedOf = docs => new Set(isObj(docs) ? Object.keys(docs) : []);
 
-function valuesOf(result, price, tick, { since = null } = {}) {
+function valuesOf(result, price, tick, { since = null, now = null } = {}) {
   const none = note => ({ complete: false, values: {}, note });
   if (!isObj(result) || !Array.isArray(result.levels)) return none('no result');
   if (result.complete !== true) return none(typeof result.note === 'string' ? result.note : 'incomplete');
   // The window asked for: a reply for another start, or one ending before it starts, is not this answer.
   const from = Date.parse(result.since);
   if (!(Date.parse(result.asOf) >= from) || (since !== null && from !== Date.parse(since))) return none(`a reply for another window (${result.since} to ${result.asOf})`);
+  // A window ending after the harness's clock (a replay leaking past its clock, a server's clock ahead) is never read.
+  if (now !== null && !(Date.parse(result.asOf) <= now.getTime())) return none(`a reply ending after the clock (${result.asOf})`);
   if (!finite(price) || !(tick > 0)) return none('no price or tick');
   const entry = result.levels.find(e => isObj(e) && finite(e.levelPrice) && Math.abs(e.levelPrice - price) < tick / 2);
   if (!entry) return none(`no entry for ${price}`);

@@ -113,7 +113,7 @@ async function levelDocsFrom(client, config, log) {
  * levels within the armed entries' reach (config/runner.json armed.maxDistanceTicks), asked of the broker since the bar
  * opened, kept on the briefing (`tape`) for its Tape line. No words, no level, a failed or incomplete read: no tape.
  */
-function tapeRecorder({ home, client, log = () => {} }) {
+function tapeRecorder({ home, client, log = () => {}, now = () => new Date() }) {
   return async item => {
     const docs = client && client.levelDocs;
     if (!docs || typeof client.levelFlow !== 'function' || !item || item.lane > 0) return null;
@@ -126,7 +126,7 @@ function tapeRecorder({ home, client, log = () => {} }) {
       try {
         const since = item.bar && item.bar.t ? item.bar.t : b.asOf;
         const r = await client.levelFlow(item.contractId, { prices: [level.price], since });
-        const v = LT.valuesOf(r, level.price, tick, { since });
+        const v = LT.valuesOf(r, level.price, tick, { since, now: now() });
         if (v.complete) tape = { level, since: r.since, asOf: r.asOf, complete: true, values: v.values, words: docs };
         else log(`${item.symbol}: no tape at ${level.name} ${level.price} (${v.note})`);
       } catch (err) {
@@ -840,7 +840,7 @@ function wireRunner({ cfg, root, home, env = process.env, client, prop = null, d
   const critical = exitsOnly(env, log, configCritical); // configCritical: the error (tests); undefined: tunables.js critical()
   const record = barRecorder({ cfg, home, env, now, log, onBarClosed });
   const recorder = briefingRecorder(home, cfg, now, env, { frames, dataDir, log, barFieldDocs: (client && client.barFieldDocs) || null });
-  const recordTape = tapeRecorder({ home, client, log });
+  const recordTape = tapeRecorder({ home, client, log, now });
   return createRunner({
     cfg,
     prop,
