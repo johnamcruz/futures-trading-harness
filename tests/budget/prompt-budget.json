@@ -52,7 +52,7 @@
     "head-cycle-load": {
       "base": 41449,
       "max": 42263,
-      "why": "feat/arm-level (+415, its own entry on that branch): trade-lifecycle teaches the [chase] refusal and how to arm through compose_check (arm: kind, confirmed, invalidation, expiresInMin), and names the chase K by its config key (`config/runner.json` `armed.chaseTicks`); feat/expert-skills (EXPERT-READS step 5, one owner per fact): trade-lifecycle says when an armed plan replaces the limit at the close (owner of entries) and arms through compose_check's arm, confluence-counting's six votes carry their evidence and chasing points to [chase], decision.md points to [chase] and names the late line (+399). Measured on main after #402 (its gamma text is in the base) (ceiling 42240 -> 42300: the merged stack measures 42263, 23 over)"
+      "why": "feat/arm-level (+415, its own entry on that branch): trade-lifecycle teaches the [chase] refusal and how to arm through compose_check (arm: kind, confirmed, invalidation, expiresInMin), and names the chase K by its config key (`config/runner.json` `armed.chaseTicks`); feat/expert-skills (EXPERT-READS step 5, one owner per fact): trade-lifecycle says when an armed plan replaces the limit at the close (owner of entries) and arms through compose_check's arm, confluence-counting's six votes carry their evidence and chasing points to [chase] (+399). Measured on main after #402 (its gamma text is in the base) (ceiling 42240 -> 42300: the merged stack measures 42263, 23 over)"
     },
     "path/full cycle, no candidate": {
       "base": 93136,
