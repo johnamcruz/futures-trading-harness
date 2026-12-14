@@ -249,6 +249,18 @@ test('armed runner: a placement whose reply was lost (the order went) learns its
   assert.deepStrictEqual([f.action, f.closedBetweenPasses], ['filled', true]);
 });
 
+test('armed runner: a placement learned from its working order takes the order\'s own price as its trigger (a null stop price is no price, never 0)', async () => {
+  const d = day();
+  const client = {
+    placeArmed: async (account, args) => { AS.use(d.home, d.auth.id, { at: new Date(T0).toISOString() }); d.orders.push({ id: 41, customTag: args.customTag, type: 1, side: 0, stopPrice: null, limitPrice: 21490.5 }); throw new Error('lost reply: no answer'); },
+    cancelOrder: async () => {},
+  };
+  const P = [[21500, 21505], [21489, 21494]];
+  await AR.armedPass({ home: d.home, client, account: 7, item: { symbol: 'MNQ', contractId: 'MNQ', bars: bars(P) }, orders: d.orders, positions: [], now: new Date(T0 + 2 * MIN), tick, log: () => {} });
+  await AR.armedPass({ home: d.home, client, account: 7, item: { symbol: 'MNQ', contractId: 'MNQ', bars: bars(P) }, orders: d.orders, positions: [], now: new Date(T0 + 3 * MIN), tick });
+  assert.deepStrictEqual([AS.states(d.home).get(d.auth.id).placed.orderId, AS.states(d.home).get(d.auth.id).placed.trigger], [41, 21490.5]);
+});
+
 test('armed runner: a reply with no order id records an id-less placement; the order found working by its tag gives the id for good (stored), so its fill between passes is counted; a shadow placement never adopts one', async () => {
   const d = day();
   const P = [[21500, 21505], [21489, 21494]];

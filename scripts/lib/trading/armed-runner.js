@@ -79,7 +79,7 @@ async function armedPass({ home, client, account, item, orders = [], positions =
     // Its order id learned from the working order (its tag) when the placement's reply never said it (a lost or errored
     // reply after the send, or a store from before 'placed'): a fill between passes is then still matched to it.
     if (w && w.id !== undefined && w.id !== null && !(s.placed && (s.placed.orderId !== null || s.placed.shadow))) {
-      const wTrig = [w.stopPrice, w.limitPrice].map(Number).find(Number.isFinite);
+      const wTrig = [w.stopPrice, w.limitPrice].filter(x => x !== null && x !== undefined && x !== '').map(Number).find(Number.isFinite);
       const trigger = s.placed && Number.isFinite(s.placed.trigger) ? s.placed.trigger : wTrig ?? null;
       AS.record(home, { kind: 'placed', id: s.auth.id, at: now.toISOString(), orderId: w.id, shadow: false, trigger });
       s.placed = { at: now.toISOString(), orderId: Number(w.id), shadow: false, trigger };

@@ -489,10 +489,16 @@ test('trend capture: the armed plans are the run\'s own: another run\'s in the s
   arm(t - 86400000, 'before');
   arm(Date.parse(x.bars[x.bars.length - 1].t) + 3600000, 'after');
   assert.strictEqual(tc.captureReport({ runDir: x.runDir, days: x.days }).totals.accuracy.armed.authorized, 1);
+  // The served bars reach back past the run's start (a session's first poll archives its whole lookback window): the
+  // manifest's window bounds the plans, so one armed on a lookback bar before the start is another run's.
+  arm(Date.parse(x.bars[0].t), 'lookback');
+  assert.strictEqual(tc.captureReport({ runDir: x.runDir, days: x.days }).totals.accuracy.armed.authorized, 2, 'no manifest: the served span');
+  const own = tc.captureReport({ runDir: x.runDir, days: x.days, manifest: { start: x.bars[2].t, end: new Date(Date.parse(x.bars[x.bars.length - 1].t) + MIN3).toISOString() } }).totals.accuracy.armed;
+  assert.deepStrictEqual([own.authorized, own.expiredUnused], [1, 1]);
   // A run with no served bars: the manifest's window (never the clock), and without one nothing.
   const r2 = path.join(x.home, 'replay', 'r2');
   fs.mkdirSync(r2, { recursive: true });
-  const day = { start: new Date(t - 3600000).toISOString(), end: new Date(t + 3600000).toISOString() };
+  const day = { start: new Date(t).toISOString(), end: new Date(t + 3600000).toISOString() };
   const doc = tc.captureReport({ runDir: r2, days: {}, manifest: day });
   assert.deepStrictEqual([doc.totals.accuracy.armed.authorized, doc.totals.accuracy.armed.expiredUnused], [1, 1]);
   assert.strictEqual(tc.captureReport({ runDir: r2, days: {} }).totals.accuracy.armed, undefined);
