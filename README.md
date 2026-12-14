@@ -179,8 +179,9 @@ the order gate checks it whole. It is a switch in the runner config,
 sent). With it on, an entry citing a level that is priced more than 8 ticks
 past it is refused (`[chase]`): arm at the level or pass. Three arms compare on the
 same days: A off, B on with price confirming alone, and C on with order flow
-at the level confirming (`flowConfirm`); C needs the broker's at-level tape
-and book read, which is not on main yet, so C cannot run today.
+at the level confirming (`flowConfirm`); C arms only when the broker
+serves its optional at-level read (`get_level_flow`: the trades and the book
+at given prices, shown as a `Tape at <level>` line), and the comparison has not run yet.
 
 Every replay records how far each entry that cites a priced level filled
 from it, and flags it LATE past 8 ticks.
@@ -287,7 +288,7 @@ Honestly:
   doesn't. That is measured in replays and not assumed.
 - **Order flow's part is a test, not a given.** Whether flow at the level
   makes entries better is what arm C against arm B measures on the same days;
-  arm C needs the at-level tape read, not on main yet, so it has not run.
+  it has not run yet.
 - **Replay only.** No live account is involved. Live trading needs the
   consistent-replay-pass requirement and the runbook in
   [docs/LIVE-DRY-RUN.md](docs/LIVE-DRY-RUN.md), and the owner's decision.
