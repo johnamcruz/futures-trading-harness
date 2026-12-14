@@ -81,8 +81,8 @@
     },
     "role-full/market-structure-analyst": {
       "base": 125210,
-      "max": 125229,
-      "why": "feat/expert-skills (EXPERT-READS step 5, one owner per fact): the catalog lines of order-plan and flow-reading (their descriptions now name arming a plan and the Tape line)"
+      "max": 125238,
+      "why": "feat/expert-skills (EXPERT-READS step 5, one owner per fact): the catalog lines of order-plan and flow-reading (their descriptions now name arming a plan and the Tape line); review round 3: fib-retracement's example labels its bar-volume read as no evidence (+9)"
     },
     "role-full/strategy-researcher": {
       "base": 25726,
