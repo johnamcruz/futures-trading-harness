@@ -1327,11 +1327,11 @@ carries `accuracy`; `totals.accuracy` sums them for the run.
   touches do not count as one old touch. The seconds from the session's
   first touch and from the latest touch are kept as diagnostics. Each is
   timed from the touch bar's close, so it is a lower bound, short by at
-  most one bar: a bar's width never makes an entry LATE. The touch, the
-  episode, these lags and LATE are always read on the run's base bars:
-  an episode's boundaries depend on the bars' resolution (a two-minute
-  excursion away from the level can sit inside a 3m bar that stays near
-  it), so the LATE share is one yardstick per run.
+  most one bar. These lags are diagnostics, never part of LATE. The
+  touch, the episode and these lags are always read on the run's base
+  bars: an episode's boundaries depend on the bars' resolution (a
+  two-minute excursion away from the level can sit inside a 3m bar that
+  stays near it), so they are one yardstick per run.
 - **What the fill had seen.** The bars that closed by the fill. A fill
   inside a bar counts that bar only as far as is knowable by the fill:
   its open and the fill's own price, never its high or low, which may have
@@ -1343,8 +1343,11 @@ carries `accuracy`; `totals.accuracy` sums them for the run.
   inside it; for a boundary stamp, the bar ending at it), it is 0. The
   record doesn't say which kind of fill a boundary stamp is, so a market
   fill at a bar's open is judged on the bar before it too.
-- **LATE.** The fill is more than `late.ticks` past the level, or more
-  than `late.seconds` after the episode's start.
+- **LATE.** The fill is more than `late.ticks` past the level: distance
+  only. The time since the touch was dropped from it: on the base 3m
+  episodes of 134 entries of 2024 replays, entries more than 600 s after
+  the episode's start reached 2R before the stop as often as those
+  sooner (35% against 29%), so time did not separate the outcomes.
 - **CROWDED.** A separate flag, never part of LATE: under
   `crowded.roomR` of room to the plan's first level in the way, as known
   at entry.
@@ -1377,7 +1380,7 @@ can return the later front month's history, shifted by the spread: the
 agreement check sends such an entry to its base bars. Otherwise, or when
 the fetch failed, it reads the run's base bars. Each entry records its
 `resolutionSeconds` (60 or the run's timeframe), the resolution of its
-diagnostics; its LATE is the base bars' either way. A run without the file
+diagnostics; its touch lag is the base bars' either way. A run without the file
 (finished before it existed) reads the base bars; running `replay.js run`
 again on a finished run fetches it. `replay.js report` reads the file and
 never fetches.
@@ -1386,8 +1389,8 @@ The fill stamps. A resting fill on the bar rule is stamped at its minute's
 close; on the trade tape (the queue fill model) at the print that filled it;
 a market fill under `marketFill` "now" at the replay moment it arrived,
 inside its minute or on a bar's open; under "next-bar" at the next bar's
-open. The touch lag LATE reads is short of the true lag by at most one base
-bar; `secondsFromEpisodeFine` by at most 60 s.
+open. The touch lag (`secondsFromEpisode`) is short of the true lag by at
+most one base bar; `secondsFromEpisodeFine` by at most 60 s.
 
 The twelve legs of `tests/fixtures/trend-moves` are a regression and
 diagnosis set, never a tuning target. The follow-up for the training loop's
