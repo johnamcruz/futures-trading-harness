@@ -54,11 +54,11 @@ test('trade-review: the filter is graded and a well-structured loss is no mistak
 });
 
 test('the structure skills are confirmation: none presents a CISD, BOS or CHoCH as the setup, the entry or a wait', () => {
-  for (const s of ['cisd', 'bos-vs-choch', 'candle-reading', 'rejection', 'breakout', 'compression', 'fair-value-gaps', 'fib-retracement', 'momentum-and-volume', 'pullback-vs-reversal', 'breakout-vs-fakeout', 'absorption']) {
+  for (const s of ['cisd', 'bos-vs-choch', 'candle-reading', 'rejection', 'breakout', 'compression', 'fair-value-gaps', 'fib-retracement', 'momentum-and-volume', 'pullback-vs-reversal', 'breakout-vs-fakeout']) {
     const t = read(s);
     assert.ok(t.includes('Confirmation only: no flow read at a marked level, no trade (`trader-process`)'), s);
     assert.doesNotMatch(t, /the setup and the entry|is the setup read;|Priority order(?::[^.]*)? -> take|The count for -> take|For outweighs against -> take/, s);
   }
   // A take in an example names the filter passed (the signal at the level), never the count or the priority order alone.
-  for (const s of ['rejection', 'levels-and-reactions', 'bos-vs-choch', 'candle-reading', 'fair-value-gaps', 'fib-retracement', 'absorption']) assert.match(read(s), /Filter passed -> take\./, s);
+  for (const s of ['rejection', 'levels-and-reactions', 'bos-vs-choch', 'candle-reading', 'fair-value-gaps', 'fib-retracement', 'absorption', 'exhaustion']) assert.match(read(s), /Filter passed -> take\./, s);
 });

@@ -30,7 +30,7 @@ test('(2) a sweep-and-reclaim with the break\'s flow still printing: no signal t
   assert.doesNotMatch(FLOW, /price outweighs flow, it stays failed|never a veto, and is not genuine/, 'the Conflict line says it once');
   assert.doesNotMatch(FLOW, /the aggression with the break fades or flips, and price closes back inside/, 'the old definition made fading flow part of a failed breakout');
   // Initiative's own read moved to its owner, momentum-and-volume (the owner, 2026-12-14: one skill per flow concept).
-  has(flat(read('skills/momentum-and-volume/SKILL.md')), 'price progressing (closes beyond the level, else the prior bar\'s high)');
+  has(flat(read('skills/momentum-and-volume/SKILL.md')), 'price progressing (closes beyond the level, else the prior bar\'s high; the mirror short)');
   assert.doesNotMatch(FLOW, /closes beyond the level or the prior bar's high/);
 });
 

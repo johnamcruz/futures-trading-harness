@@ -1179,7 +1179,7 @@ closes mid-range.
 
 **Initiative** (effort with result): aggression that moves the candle: one
 side aggressive, price progressing (closes beyond the level, else the prior
-bar's high), structure holding (`bos-vs-choch`).
+bar's high; the mirror short), structure holding (`bos-vs-choch`).
   A close through a level on
 runs the move's way, with the next bar holding beyond and no net turning, is
 a level not defended: no rejection read there (a hypothesis).

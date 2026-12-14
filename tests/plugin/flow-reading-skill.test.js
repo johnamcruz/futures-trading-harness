@@ -81,10 +81,10 @@ test('flow-reading: who is aggressive now, and the reading order (level first; t
     'state the side, not which; the reaction decides which.',
     '**Reading order** (the entry filter\'s flow step; never moves a stop or sizes a trade on its own; positive delta is not automatically bullish, nor negative delta bearish), prepared while price approaches a marked level, never mid-range',
     'observe, no signal, nothing to confirm',
-    '1. **Location**: the marked level, and why (`levels-and-reactions`). A signal off a marked level → no trade (a level to watch).',
+    '1. **Location**: the marked level, and why (`levels-and-reactions`). A signal off a marked level → no trade (a level to watch; never one found after).',
     '2. **Context**: the day type and the range room (`day-context`; the gamma line); the running value\'s sign and slope (`Session path`: rising when above its value two quarter hours earlier). Context never upgrades a weak signal.',
     '3. **Arrival**: the nets and runs into it; a big candle on a small net → a move without aggression.',
-    '4. **The reaction** to read at arrival, from the `Tape` line, each value against normal.',
+    '4. **The reaction** to read at arrival, from the `Tape` line: absorbed or not, size refilling or pulled, the net fading or turning; on bars only, `exhaustion`\'s swings read.',
     'A first touch with no reaction read → no fade (the blind fade measured worst).',
     '5. **The signal**, or none: did price move for the volume traded?',
     '- aggression with progress → initiative (`momentum-and-volume`);',
@@ -102,7 +102,7 @@ test('flow-reading: who is aggressive now, and the reading order (level first; t
 
 test('flow-reading: the reads that stay in the hub (pullback, failed breakout); each concept is linked, never restated', () => {
   for (const pin of [
-    '**Failed breakout**: price trades through a level and closes back inside (`breakout-vs-fakeout`); the break\'s aggression fading or flipping confirms it; still printing at the close: no signal to fade, no trade.',
+    '**Failed breakout**: price trades through a level and closes back inside (`breakout-vs-fakeout`); the break\'s aggression fading or flipping confirms it; still printing at the close: no signal to fade, no trade. A failed breakdown is the mirror.',
     'a big net on a small move → `absorption`.', 'With price: a new extreme it does not make → `exhaustion`.',
     'at a level that does not move, `absorption`.',
   ]) has(SKILL, pin);
@@ -204,11 +204,17 @@ test('SRP: each flow concept has one owner skill, in neutral words, pointing to 
   // exhaustion owns exhaustion and the other side stepping in.
   has(ABSORB, '**Absorption** (effort without result): much traded into the level, little progress past it, the passive side (or a hidden order) taking it.');
   has(ABSORB, '`Tape` line: traded, size refilled, no progress → absorbed; size pulled before it trades → no defence.');
-  has(ABSORB, 'Bars only → a guess at who traded, never a measurement: volume about 1.5 times its neighbours with little progress');
+  has(ABSORB, 'Bars only → a guess at who traded, never a measurement. Effort is volume');
+  has(ABSORB, 'Volume about 1.5 times its neighbours with little progress, or bars pushing in on rising volume with no close beyond → absorption.');
+  // One home for "price against the signal": the hub's rule (absorption does not restate it).
+  assert.doesNotMatch(ABSORB, /close through the level/);
+  has(MAV, '(closes beyond the level, else the prior bar\'s high; the mirror short)');
   has(ABSORB, 'At support → `up`; at resistance → `down`: `<tf> absorption at <level> up|down`');
   has(MAV, '**Initiative** (effort with result): aggression that moves the candle:');
   has(EXHAUST, '**Exhaustion**: aggression spikes then fades at an extension → a new extreme the running value or the bar\'s net does not back');
-  has(EXHAUST, 'Bars only, a climax: a very wide bar on very high volume after an extended move');
+  has(EXHAUST, 'Bars only, a climax: a very wide bar (`m3.bar.rangeAtr`) on very high volume (`m3.participation`) after an extended move');
+  // The concept skills are the signal, never "confirmation only" (the hub: price confirms what flow reads).
+  for (const t of [ABSORB, EXHAUST]) { has(t, 'The flow signal at a marked level (`flow-reading` step 5); price confirms it (step 7)'); assert.doesNotMatch(t, /Confirmation only/); }
   has(EXHAUST, '**The other side steps in**: the net turns against the push at the level.');
   for (const [name, t] of [['absorption', ABSORB], ['exhaustion', EXHAUST], ['momentum-and-volume', MAV]]) {
     has(t, 'The values\' meaning is `flow-reading`\'s');
@@ -241,7 +247,7 @@ test('one owner per flow concept (the owner, 2026-12-14): its defining words are
   const OWNERS = {
     'effort without result': 'skills/absorption/SKILL.md',
     'effort with result': 'skills/momentum-and-volume/SKILL.md',
-    'very wide bar on very high volume': 'skills/exhaustion/SKILL.md',
+    'a very wide bar': 'skills/exhaustion/SKILL.md',
     'The other side steps in': 'skills/exhaustion/SKILL.md',
     'delta divergence': 'skills/exhaustion/SKILL.md',
     'a guess at who traded': 'skills/absorption/SKILL.md',
@@ -252,18 +258,27 @@ test('one owner per flow concept (the owner, 2026-12-14): its defining words are
     ...fs.readdirSync(path.join(ROOT, 'rules', 'trading')).filter(f => f.endsWith('.md')).map(f => `rules/trading/${f}`),
   ];
   assert.ok(files.length > 100, `${files.length} files`);
-  const bad = [];
-  for (const [words, owner] of Object.entries(OWNERS)) {
-    const homes = files.filter(f => flat(read(f)).toLowerCase().includes(words.toLowerCase()));
-    if (homes.length !== 1 || homes[0] !== owner) bad.push(`${words}: in ${homes.join(', ') || 'no file'}, owner ${owner}`);
-  }
+  const textOf = file => flat(read(file));
+  /** Each concept's defining words found anywhere but in its one owner. */
+  const homesProblems = texts => {
+    const out = [];
+    for (const [words, owner] of Object.entries(OWNERS)) {
+      const homes = Object.keys(texts).filter(x => texts[x].toLowerCase().includes(words.toLowerCase()));
+      if (homes.length !== 1 || homes[0] !== owner) out.push(`${words}: in ${homes.join(', ') || 'no file'}, owner ${owner}`);
+    }
+    return out;
+  };
+  const texts = Object.fromEntries(files.map(x => [x, textOf(x)]));
+  const bad = homesProblems(texts);
   // The old restatements elsewhere stay gone (each a sentence that taught a concept outside its owner).
   const OLD = /High volume with little range: `absorption`|`absorption` there counts|absorption against it|volume or absorption at the level|held-absorbed = effort/;
-  for (const f of files) if (OLD.test(flat(read(f)))) bad.push(`${f}: restates a flow concept (${flat(read(f)).match(OLD)[0]})`);
+  for (const x of files) if (OLD.test(texts[x])) bad.push(`${x}: restates a flow concept (${texts[x].match(OLD)[0]})`);
   assert.deepStrictEqual(bad, []);
   // The hub links every concept skill.
   for (const s of ['absorption', 'momentum-and-volume', 'exhaustion']) has(SKILL, `(\`${s}\`)`);
-  // The guard sees what it is for: a concept restated in a second skill fails.
-  const restated = flat(read('skills/rejection/SKILL.md')) + ' effort without result';
-  assert.ok(restated.toLowerCase().includes('effort without result'));
+  // The guard sees what it is for: a concept restated in a second skill, or cut from its owner, fails.
+  const twice = { ...texts, 'skills/rejection/SKILL.md': `${texts['skills/rejection/SKILL.md']} Much traded, effort without result.` };
+  assert.ok(homesProblems(twice).some(p => /^effort without result: in .*rejection/.test(p)), 'a second home is caught');
+  const cut = { ...texts, 'skills/exhaustion/SKILL.md': texts['skills/exhaustion/SKILL.md'].replace('delta divergence', '') };
+  assert.ok(homesProblems(cut).some(p => /^delta divergence: in no file/.test(p)), 'a concept cut from its owner is caught');
 });

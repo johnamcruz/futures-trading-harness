@@ -2,8 +2,9 @@
 
 // The trading-basics skills: small skills that teach a read each (trend vs range, pullback vs reversal, breakout vs
 // fakeout, levels and reactions, momentum and volume, invalidation, confluence counting, candle reading, BOS vs
-// CHoCH, CISD, fib retracement), and the two setups on any timeframe (rejection, breakout). absorption left them on
-// 2026-12-14: it is one of the flow concepts flow-reading links to (flow-reading-skill.test.js pins them).
+// CHoCH, CISD, fib retracement), and the two setups on any timeframe (rejection, breakout); and the flow concepts
+// flow-reading links to (feat/flow-first, the owner 2026-12-14): absorption and exhaustion (initiative is
+// momentum-and-volume's), each the flow signal at a marked level, held to the same structure, fields and examples.
 // Each is a read, never a veto: the priority order (strategy-library) decides. These tests pin their structure, that
 // every briefing field they name resolves on a real briefing built by briefing.js, their take, skip and losing
 // examples (tick-correct), the absence of veto language, their key sentences (a mutation fails), and the roles that
@@ -33,7 +34,7 @@ const read = rel => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 const flat = t => t.replace(/\s+/g, ' ');
 
 const SKILLS = ['trend-vs-range', 'pullback-vs-reversal', 'breakout-vs-fakeout', 'levels-and-reactions', 'momentum-and-volume',
-  'invalidation', 'confluence-counting', 'candle-reading', 'rejection', 'breakout', 'bos-vs-choch', 'cisd', 'fib-retracement', 'fair-value-gaps', 'compression'];
+  'absorption', 'exhaustion', 'invalidation', 'confluence-counting', 'candle-reading', 'rejection', 'breakout', 'bos-vs-choch', 'cisd', 'fib-retracement', 'fair-value-gaps', 'compression'];
 const SETUPS = [...SETUP_SKILLS];
 const file = s => `skills/${s}/SKILL.md`;
 
@@ -42,7 +43,7 @@ const file = s => `skills/${s}/SKILL.md`;
 const ROLES = {
   'market-structure-analyst': ['trend-vs-range', 'bos-vs-choch', 'pullback-vs-reversal', 'breakout-vs-fakeout', 'levels-and-reactions', 'fair-value-gaps', 'candle-reading', 'rejection', 'breakout', 'cisd', 'fib-retracement', 'compression'],
   'trend-momentum-analyst': ['trend-vs-range', 'bos-vs-choch', 'momentum-and-volume', 'pullback-vs-reversal'],
-  'volume-liquidity-analyst': ['levels-and-reactions', 'fair-value-gaps', 'momentum-and-volume'],
+  'volume-liquidity-analyst': ['levels-and-reactions', 'fair-value-gaps', 'momentum-and-volume', 'absorption', 'exhaustion'],
   'risk-manager': ['confluence-counting', 'invalidation'],
   'trade-executor': [],
   'news-calendar-analyst': [],
@@ -55,6 +56,9 @@ const ROLE_LINE = {
   'levels-and-reactions': 'The map, never the read (`trader-process`).',
   'trend-vs-range': 'Narrative, never the trade: the entry filter decides (`trader-process`).',
   invalidation: 'A read, never a veto: for an entry, the entry filter decides (`trader-process`).',
+  // The flow concepts are the signal the filter's flow step names; price confirms them (flow-reading step 7).
+  absorption: 'The flow signal at a marked level (`flow-reading` step 5); price confirms it (step 7); off a marked level, a level to watch.',
+  exhaustion: 'The flow signal at a marked level (`flow-reading` step 5); price confirms it (step 7); off a marked level, a level to watch.',
 };
 
 // Key sentences, by skill: each must be present; a test below shows a changed one fails.
@@ -135,6 +139,18 @@ const PINS = {
     'all with its side FOR, all against AGAINST, mixed neutral',
     'ADX has no side',
     'The code\'s note (under 1.0 thin, 1.5 or more strong) is a hypothesis.',
+  ],
+  absorption: [
+    '**Absorption** (effort without result): much traded into the level, little progress past it',
+    'Effort is volume (the last 10 bars\' `V`, `m3.participation`); result is progress (`(c-o)`, `m3.bar.rangeAtr`, past the level).',
+    'Bars only → a guess at who traded, never a measurement.',
+    'Alone it is not an entry.',
+  ],
+  exhaustion: [
+    'a new extreme the running value or the bar\'s net does not back',
+    '**The other side steps in**: the net turns against the push at the level.',
+    'That is the delta divergence.',
+    'Alone it is not an entry.',
   ],
   invalidation: [
     'This skill never moves, widens or replaces it.',

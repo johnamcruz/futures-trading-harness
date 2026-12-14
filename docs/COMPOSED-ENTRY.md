@@ -233,9 +233,9 @@ and one comparison.
 | entry | `<tf> close top\|middle\|bottom` | `m3.candles.<tf>.closeLocation` | Field exists; form new |
 | entry | `<tf> momentum up\|down` | a shared momentum read | Missing (definition: owner decision D4) |
 | entry | `<tf> pattern hammer\|shooting star\|bullish engulfing\|bearish engulfing` | the confirming candle: `m3.candles.<tf>.pattern(s)`; a hammer or bullish engulfing points long, a shooting star or bearish engulfing short (in the setup too). Other patterns are setup reads only; the same pattern read in setup and entry counts once | Exists |
-| entry | `<tf> volume high` | `m3.candles.<tf>.volRatio` at least 1.5 (the snapshot's own scale: under 1.0 thin, 1.5+ strong; flow-reading's "about 1.5 times" (its bar read of absorption); momentum asks only for the average). No direction | Exists |
+| entry | `<tf> volume high` | `m3.candles.<tf>.volRatio` at least 1.5 (the snapshot's own scale: under 1.0 thin, 1.5+ strong; the absorption skill's "about 1.5 times"; momentum asks only for the average). No direction | Exists |
 | entry | `participation high` | `m3.participation.relVolLast3VsPrior20` at least 1.5: the last 3 base bars against the 20 before. No direction | Exists |
-| entry | `<tf> absorption at <level name> up\|down` | flow-reading's bar read of absorption (its form: the `absorption` skill), on a completed candle: it met the level without closing beyond (rejected the read's way, or touched with its open and close on the read's side), volume at least 1.5x its average, and net move \|close - open\| at most 0.5 ATR(14) (range / `rangeAtr`). A gap edge reads `fvgRelations`. Up long (a push down held at support), down short | Exists |
+| entry | `<tf> absorption at <level name> up\|down` | the absorption skill's read on a completed candle: it met the level without closing beyond (rejected the read's way, or touched with its open and close on the read's side), volume at least 1.5x its average, and net move \|close - open\| at most 0.5 ATR(14) (range / `rangeAtr`). A gap edge reads `fvgRelations`. Up long (a push down held at support), down short | Exists |
 | stop | `stop <source> <price>` | the source's price (section 3.4) | Fields exist; form new |
 | target | `target <source> <price>` | the source's price (section 3.4) | Fields exist; form new |
 

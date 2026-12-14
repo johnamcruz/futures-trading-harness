@@ -35,15 +35,17 @@ never mid-range (between levels or in the day's balance: observe, no
 signal, nothing to confirm):
 
 1. **Location**: the marked level, and why (`levels-and-reactions`). A
-   signal off a marked level → no trade (a level to watch).
+   signal off a marked level → no trade (a level to watch; never one found
+   after).
 2. **Context**: the day type and the range room (`day-context`; the gamma
    line); the running value's sign and slope (`Session path`: rising when
    above its value two quarter hours earlier). Context never upgrades a
    weak signal.
 3. **Arrival**: the nets and runs into it; a big candle on a small net → a
    move without aggression.
-4. **The reaction** to read at arrival, from the `Tape` line, each value
-   against normal. A first touch with no reaction read → no fade (the
+4. **The reaction** to read at arrival, from the `Tape` line: absorbed or
+   not, size refilling or pulled, the net fading or turning; on bars only,
+   `exhaustion`'s swings read. A first touch with no reaction read → no fade (the
    blind fade measured worst).
 5. **The signal**, or none: did price move for the volume traded?
    - aggression with progress → initiative (`momentum-and-volume`);
@@ -75,6 +77,7 @@ confirms nothing: the signal failed, no trade.
 - **Failed breakout**: price trades through a level and closes back inside
   (`breakout-vs-fakeout`); the break's aggression fading or flipping
   confirms it; still printing at the close: no signal to fade, no trade.
+  A failed breakdown is the mirror.
 
 **Where the values are** (each field's meaning: the broker's words, printed
 once): `Broker bar fields`, the last 3 bars, oldest first; a `Level` line,
