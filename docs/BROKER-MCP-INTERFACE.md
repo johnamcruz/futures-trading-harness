@@ -412,6 +412,14 @@ when present and never requires it. Absent, it never reads the order as
 unfilled: the stop that order may protect is kept (an entry cancelled with no
 filled size reported may have filled in part).
 
+A replay server may also put `fillStamp` on a filled order's row (in
+`search_orders`): `"trade"` when the fill is stamped at the print that filled
+it, `"bar-close"` when it is stamped at its bar's close (the bar rule). It is
+optional and replay-only; a live server omits it. Any other value is malformed,
+and the conformance check flags it. The harness reads it for an armed fill's
+measures: absent, it takes a fill stamped on a bar boundary or on any whole
+minute as `"bar-close"`.
+
 A bracket leg may also carry `bracket: { role: "stop" | "target", entry }`,
 in `list_open_orders`, `search_orders` and the snapshot's `openOrders` alike.
 `role` (required in `bracket`) is `stop` for the leg a `stopLossBracket`

@@ -70,8 +70,8 @@ description: Use before a trade_lifecycle entry - compose the trade as reads wit
    (drop it or pass), or no setup read your way; the plan, ticks, limit or size not the record's. The
    stop is never widened: name a farther level or pass. `[late-entry]`:
    missed the plan's entry, or price past its stop before the order went
-   → pass, never late. `[chase]` (armed entries on): over 8 ticks past
-   your cited level → arm at the level before price arrives, or pass.
+   → pass, never late. `[chase]` (armed entries on): over K ticks
+   (`config/runner.json` `armed.chaseTicks`) past your cited level → arm at the level before price arrives, or pass.
    To arm: compose_check's `arm`, kind `"confirm-stop"` (or `"limit"`
    with `confirmed: <read>`; optional `invalidation`,
    `expiresInMin`); its order carries the arm: not sent; the runner

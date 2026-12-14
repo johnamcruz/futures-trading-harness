@@ -572,6 +572,13 @@ function runSettings(run, base = process.env) {
 const MTF_ENTRY = require('../tunables').runner().mtfEntry;
 
 // `mtfEntry`: the run's MTF entry arm (config/runner.json, the default); a parameter so a test can hold both directions.
+function gammaPart(run, base) {
+  const { runDays, sourceDigest } = require('../trading/gamma-coverage');
+  const closed = (run.cfg && run.cfg.closedDates) || [];
+  const digest = sourceDigest({ env: base, days: runDays(run.start, run.end, closed) });
+  return digest ? { gamma: digest } : {};
+}
+
 function configHash(run, base = process.env, mtfEntry = MTF_ENTRY) {
   const { gate, brokerEntry, brokerSettings } = runSettings(run, base);
   const body = {
@@ -598,6 +605,8 @@ function configHash(run, base = process.env, mtfEntry = MTF_ENTRY) {
     ...combinePart(run),
     ...dayPart(run),
     ...adapterPart(run),
+    // The gamma day files the run reads (trading/gamma-coverage.js): named only when a source is set, by their bytes.
+    ...gammaPart(run, base),
   };
   return crypto.createHash('sha256').update(JSON.stringify(body)).digest('hex');
 }

@@ -165,12 +165,19 @@ The runner, the gate and the simulator all read them from there.
 
 ## Context the model may read: gamma
 
-The `gex-regime` skill records the day's options gamma word from a line the
-code computes, as context only. The
-book is never a forecast: the word is never a reason to enter, pass, size,
-stop or exit, and it casts no vote in the count. A harness version that
-prints a code-computed gamma line from your own gamma data is proposed in a
-separate pull request. Until then the skill is inert.
+The `gex-regime` skill reads a line the code computes from your own gamma
+data (`FTH_GAMMA_DIR`, one file per day, as of the prior close): the dealers'
+gamma (read as liquidity and range), net delta, vanna and charm (the dealer
+flow for an IV change and into the close), the call and put walls, flip, the
+largest same-day-expiry strike, the IV level and the implied move; and, when a
+producer writes one, an optional intraday IV line. Gamma's range read is one
+read inside the context vote; vanna, charm and the walls do not vote. It never picks the
+side, sizes, stops or exits, and the walls and flip are places to read (they
+appear as levels in the briefing), never triggers. Its evidence, measured
+outside this harness: dealer gamma went with the day's range, not its
+direction. The preflight fails without the day's gamma file (and a replay with
+a source set refuses a missing day) unless `FTH_GAMMA_OPTIONAL=1`; with no line
+in a cycle, the skill does not apply.
 
 ## Where it stands
 

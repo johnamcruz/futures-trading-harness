@@ -96,6 +96,8 @@ async function checkConformance(mcp, { accountId = null, symbol = 'MNQ', now: wa
     await probe('get_account_snapshot', 'get_account_snapshot', { accountId: acct });
     await probe('list_open_positions', 'list_open_positions', { accountId: acct });
     await probe('list_open_orders', 'list_open_orders', { accountId: acct });
+    // Read-only: the trading day's orders, each row's optional fillStamp (a replay server's) checked where present.
+    await probe('search_orders (the trading day)', 'search_orders', { accountId: acct, startTimestamp: tradingDayStart(now).toISOString() });
     const day = await probe('search_trades (the trading day)', 'search_trades', { accountId: acct });
     // A catch-up end of day reads the fills since a past day ended: startTimestamp must reach back, not be cut to today.
     const since = tradingDayStart(new Date(now.getTime() - 7 * 86400000)).toISOString();

@@ -680,6 +680,42 @@ bad size, early close, excessive abstention, wrong stated reason, risk-rule
 rejection). See the `replay` and `replay-scorecard` skills and
 [docs/REASONING-TRADER-DESIGN.md](REASONING-TRADER-DESIGN.md).
 
+### Armed entries
+
+`armedEntries` in the runner config (docs/EXPERT-READS.md step 3) turns on
+the armed entries: a plan the head trader arms in a normal cycle, at a
+cited level, that the runner places as a resting order (a stop-entry off
+the push's extreme, or a limit) when price reacts there, with no model turn
+in between.
+
+| Value | What runs |
+|---|---|
+| absent or `"off"` | nothing new (the default): no plan is armed, and no chase refusal |
+| `"on"` | arming and the runner's placement, the gate's checks on both, and the chase refusal (a limit or market entry more than `armed.chaseTicks` past its cited level is refused) |
+| `"shadow"` | every step as `"on"`, but the gateway sends no armed order |
+| `{ "mode": ..., "flowConfirm": "off" \| "on" }` | the mode as above; `flowConfirm` `"on"` makes the plan's flow condition hold too, so nothing arms until the broker describes at-level values (absent: `"off"`, price confirms alone) |
+
+The same code runs live and in a replay. It is off unless the runner config
+says otherwise, and turning it on for a live account is the owner's choice,
+made in that config. Preflight states the mode for every run, and leads with
+a warning when it is `"on"` against a broker that is not a replay one. Its
+numbers are `armed` in `config/runner.json`.
+
+The replay's fill model is the replay broker's own setting,
+`BACKTESTER_FILL_MODEL` (passed through by its `mcp-configs/brokers.json`
+entry). `touch`, the server's default when unset, fills a resting limit
+when a bar reaches its price. `queue` fills it on a trade through the price,
+or once the size ahead of it at that price has traded, using the store's
+trade tape. Judged replays set `queue`. The setting is part of a run's data:
+the entry's settings are hashed by value into a run's config hash and its
+pairing data (and `fingerprintEnv` records it in each decision's version
+fingerprints), so a touch-fill run never pairs with a queue-fill run. An unset value and an explicit `touch` are recorded differently, so
+keep one spelling across runs you mean to pair. Adding the setting to the
+entry moved the config hash and data digest of every replay run, even with
+it unset. A run recorded before the change can't be resumed (start it again
+under a new `runId`) and doesn't pair with a run recorded after it; the code
+and documents changed in the same change refuse both anyway.
+
 ### Backtesting
 
 `scripts/backtest.js` replays historical bars from Parquet, Excel, CSV, or
@@ -800,7 +836,8 @@ publishes any. See
 | `FTH_MAX_ENTRIES_PER_DAY` | 6 | Entries per trading day (0 = off) |
 | `FTH_ENTRY_HOURS` | empty (the whole session) | New entries only inside these windows (`ny`, `london`, `asia`, or `HH:MM-HH:MM@Zone`); the 18:00-16:00 ET session is a hard limit either way |
 | `FTH_NO_ENTRY_WINDOWS` | `09:30-09:35@America/New_York,15:45-16:00@America/New_York` | No new entries (the New York opening print, and into the close) |
-| `FTH_GAMMA_DIR` | (none) | A directory of per-day gamma files (`<YYYY-MM-DD>.json`, format in docs/TOOL-CALLS-AND-ORCHESTRATION.md, "The gamma line"); the cycle prompt prints one line from the day's file for the `gex-regime` skill. Unset, missing or off: no line. Your own config, never committed; a replay passes it through |
+| `FTH_GAMMA_DIR` | (none) | A directory of per-day gamma files (`<YYYY-MM-DD>.json`, format in docs/TOOL-CALLS-AND-ORCHESTRATION.md, "The gamma line"); the cycle prompt prints one line from the day's file for the `gex-regime` skill, and its walls, flip and same-day strike join the briefing's level states. Unset, missing or off: no line. Your own config, never committed; a replay passes it through. Checked before a run: the preflight (today's session) and every replay (each session day) report a missing or incomplete day; see `FTH_GAMMA_OPTIONAL` |
+| `FTH_GAMMA_OPTIONAL` | (none) | `1`: run without gamma on purpose. Otherwise the preflight fails with no gamma source or a missing day, and a replay with a source set refuses a missing day (a replay with no source only warns, loudly) |
 | `FTH_BLACKOUTS_FILE` | `~/.futures-trading-harness/blackouts/blackouts.json` | News blackouts (append-only via `scripts/blackouts.js`) |
 | `FTH_PAPER` | (unset) | `1` refuses every entry (the runner sets it for `"paper": true`) |
 | `FTH_SYMBOLS` | (unset; the runner sets it to its `symbols`) | The selected contracts, one per index (e.g. `NQ,MES`). A rules strategy trades only the selected leg of a micro/mini family it lists (listing MNQ covers a selected NQ; selecting NQ refuses MNQ). Unset: each strategy trades exactly its `instruments`, and a rules strategy listing both legs of a family trades neither. Invalid (two legs of one index), or unset in an autonomous run (`FTH_AUTONOMOUS=1`): every entry is refused |

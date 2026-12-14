@@ -69,6 +69,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { gammaCheck, runDays } = require('../trading/gamma-coverage');
 const { readJson, writeJsonAtomic, runHarness, entryOrders, TRUSTED_WORKSPACE_FILES } = require('../harness-run');
 const { loadBrokers } = require('../broker/config');
 const { loadRoundSteps, seedFile, FILE_NAME: ROUND_NUMBERS_FILE } = require('../trading/round-numbers');
@@ -359,6 +360,12 @@ async function runReplay(opts) {
     const pid = liveRunner({ FTH_HOME: home });
     if (pid) throw new Error(`replay refused: the live runner is running (pid ${pid}, ${home}); replay when it is stopped.`);
   }
+  // The gamma source for every session day of the run (trading/gamma-coverage.js), said loudly before the first step: a source
+  // set with a day missing refuses the run unless FTH_GAMMA_OPTIONAL=1; no source at all warns (tests, the goal regression).
+  const closed = (run.cfg && run.cfg.closedDates) || [];
+  const gamma = gammaCheck({ env: baseEnv, days: runDays(run.start, run.end, closed), symbols: (run.cfg && run.cfg.symbols) || [], closed, requireSource: false });
+  (opts.log || (() => {}))(`gamma source: ${gamma.status}: ${gamma.detail}`);
+  if (gamma.status === 'fail') throw new Error(`replay refused: ${gamma.detail}`);
   const release = lockRun(run.paths);
   try {
     return await replayLoop(opts);
