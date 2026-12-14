@@ -165,6 +165,9 @@ function defaultDeps(run, root) {
     },
     // The replay server's days without source data in the run's window (replay/data-gaps.js), read at a fresh start.
     dataGaps: base => dataGaps.readGaps(run, root, base),
+    // One trading day's bars inside the window, at a fresh start: an order flow the server serves all null is refused
+    // (replay/flow-served.js: an old server build against a rebuilt store).
+    flowServed: base => require('./flow-served').readFlowDay(run, root, base),
     // Whether the account holds a position or a working order (a curated run manages what is open after a window).
     async open(env, account) {
       return accountOpen(await withAdapter({ root, env }, a => a.accountState(account)));
@@ -372,7 +375,10 @@ async function replayLoop({ run, baseEnv = process.env, root, deps = defaultDeps
   const problems = brokerErrors(startEnv, run);
   if (problems.length) throw new Error(`replay refused:\n- ${problems.join('\n- ')}`);
   // The server's days without source data: read once at a fresh start, else the ones the run was started with (pinned).
+  const fresh = dataGaps.pinnedGaps(paths.manifest) === null;
   await dataGaps.gapsForRun(run, { manifestFile: paths.manifest, read: deps.dataGaps ? () => deps.dataGaps(baseEnv) : null, root: root || run.root, env: baseEnv, log });
+  // At a fresh start: the broker serves order flow when its bars carry it (replay/flow-served.js); refused before any step.
+  if (fresh && deps.flowServed) await require('./flow-served').flowServedForRun({ read: () => deps.flowServed(baseEnv), log });
   const hash = configHash(run, baseEnv);
   const manifest = store.openRun(paths, {
     runId: run.runId, hash,
