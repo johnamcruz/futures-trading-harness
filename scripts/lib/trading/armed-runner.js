@@ -91,6 +91,12 @@ async function armedPass({ home, client, account, item, orders = [], positions =
   // A placed plan: its order working, filled, or gone.
   for (const s of placed(home, { account, root })) {
     const w = working(s.auth.id);
+    // Its order id learned from the working order (its tag) when the placement's reply never said it (a lost or errored
+    // reply after the send, or a store from before 'placed'): a fill between passes is then still matched to it.
+    if (w && w.id !== undefined && w.id !== null && !(s.placed && s.placed.orderId !== null)) {
+      AS.record(home, { kind: 'placed', id: s.auth.id, at: now.toISOString(), orderId: w.id, shadow: false });
+      s.placed = { at: now.toISOString(), orderId: Number(w.id), shadow: false };
+    }
     if (w) {
       // The price, expiry and no-cycle cancels first, with no broker read; the tape is read only for a flowAgainst.
       let step = noCycles ? { action: 'cancel', why: 'no cycle may run (the kill switch, or outside the sessions)' } : AE.watchStep({ auth: s.auth, working: w, bars, price, now, tick });
