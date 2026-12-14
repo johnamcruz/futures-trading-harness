@@ -56,7 +56,7 @@ test('flow served (R5-A1): fail closed: a symbol served silently from a series w
   const ok = [bar(T, { complete: true })];
   const csv = [bar(T, { delta: null, complete: false }), bar(T, { delta: null, complete: false })];
   await assert.rejects(FS.flowServedForRun({ read: async () => ({ results: [{ symbol: 'MNQ', day: '2022-03-01', bars: ok }, { symbol: 'MES', day: '2022-03-01', bars: csv }] }) }),
-    /^Error: replay refused: the broker serves no flow on its bars: check the server build matches its data \(MES 2022-03-01: 2 bars, none with flow\)$/);
+    /^Error: replay refused: the broker serves no flow on its bars: check the server build matches its data \(MES 2022-03-01: 2 bars, none with flow\); set flowCheck: "off" in the replay config for a run without flow$/);
   assert.deepStrictEqual(await FS.flowServedForRun({ read: async () => ({ results: [{ symbol: 'MNQ', day: '2022-03-01', bars: ok }] }) }), ['MNQ 2022-03-01']);
   // Flow off (bars carry no flow field): never judged.
   assert.deepStrictEqual(await FS.flowServedForRun({ read: async () => ({ results: [{ symbol: 'MNQ', day: '2022-03-01', bars: [bar(T)] }] }) }), ['MNQ 2022-03-01']);
@@ -68,13 +68,13 @@ test('flow served (R5-A1): fail closed: a symbol served silently from a series w
 
 test('flow served: a read that times out or fails refuses with a clear message, never a raw error', async () => {
   await assert.rejects(FS.flowServedForRun({ read: async () => { throw new Error('tools/call get_bars: no answer in 60 s'); } }),
-    /^Error: replay refused: the flow check got no answer from the broker in time \(tools\/call get_bars: no answer in 60 s\): check the server is running and serves its data$/);
-  await assert.rejects(FS.flowServedForRun({ read: async () => { throw new Error('boom'); } }), /^Error: replay refused: the flow check could not read the broker \(boom\)$/);
+    /^Error: replay refused: the flow check got no answer from the broker in time \(tools\/call get_bars: no answer in 60 s\): check the server is running and serves its data; set flowCheck: "off" in the replay config for a run without flow$/);
+  await assert.rejects(FS.flowServedForRun({ read: async () => { throw new Error('boom'); } }), /^Error: replay refused: the flow check could not read the broker \(boom\); set flowCheck: "off" in the replay config for a run without flow$/);
 });
 
 // Integration: readFlowDay against the MCP mock exchange as a replay broker (the e2e's), through the adapter and the
 // contract translator: its clock file moves day by day and its get_bars serves the test's bars up to the clock.
-function mockWorld(flow) {
+function mockWorld(flow, { dayBars = null, gaps = null, extraEnv = {}, end = '2027-10-07T00:00:00Z' } = {}) {
   const ROOT = path.join(__dirname, '..', '..');
   const MOCK = path.join(ROOT, 'tests', 'fixtures', 'mock-exchange-server.js');
   const user = tmpDir();
@@ -84,11 +84,11 @@ function mockWorld(flow) {
   fs.writeFileSync(brokersFile, JSON.stringify({ brokers: { replaymock: { command: [process.execPath, MOCK], replay: true, journalEnv: 'MOCK_JOURNAL', env: ['MOCK_STATE_DIR', 'MOCK_JOURNAL', 'MOCK_CLOCK_FILE', 'MOCK_REPLAY', 'MOCK_INIT'] } } }));
   // 3m bars of Tue 2027-10-05 only (Monday has none): the scan moves on to Tuesday.
   const day = Date.parse('2027-10-05T13:30:00Z');
-  const bars = Array.from({ length: 20 }, (_, i) => ({ t: new Date(day + i * 180000).toISOString(), o: 1, h: 2, l: 0, c: 1, v: 5, flow }));
+  const bars = dayBars || Array.from({ length: 20 }, (_, i) => ({ t: new Date(day + i * 180000).toISOString(), o: 1, h: 2, l: 0, c: 1, v: 5, flow }));
   const init = { nowMs: Date.parse('2027-10-04T00:00:00Z'), prices: { 'fake:MNQ:Z26': 1 }, bars: { 'fake:MNQ:Z26': bars } };
-  const env = { PATH: process.env.PATH, HOME: user, FTH_HOME: live, FTH_BROKERS_FILE: brokersFile, MOCK_REPLAY: '1', MOCK_INIT: JSON.stringify(init) };
-  const run = { runId: 'flow', broker: 'replaymock', cfg: { closedDates: [], symbols: ['MNQ'], timeframe: 3 }, start: new Date('2027-10-04T00:00:00Z'), end: new Date('2027-10-07T00:00:00Z'), brokerEnv: { clockFile: 'MOCK_CLOCK_FILE', stateDir: 'MOCK_STATE_DIR', runId: null, start: null, end: null }, dataGaps: [] };
-  return { ROOT, env, run };
+  const env = { PATH: process.env.PATH, HOME: user, FTH_HOME: live, FTH_BROKERS_FILE: brokersFile, MOCK_REPLAY: '1', MOCK_INIT: JSON.stringify(init), ...(gaps ? { MOCK_DATA_GAPS: JSON.stringify(gaps) } : {}), ...extraEnv };
+  const run = { runId: 'flow', broker: 'replaymock', cfg: { closedDates: [], symbols: ['MNQ'], timeframe: 3 }, start: new Date('2027-10-04T00:00:00Z'), end: new Date(end), brokerEnv: { clockFile: 'MOCK_CLOCK_FILE', stateDir: 'MOCK_STATE_DIR', runId: null, start: null, end: null }, dataGaps: [] };
+  return { ROOT, env, run, user };
 }
 
 test('flow served (R5 integration): readFlowDay through the adapter against an MCP replay broker: null flow is refused, complete flow passes', { timeout: 120000 }, async () => {
@@ -112,4 +112,33 @@ test('flow served (R5 integration, local): readFlowDay against the real replay s
   const got = await FS.readFlowDay(run, ROOT, env);
   assert.strictEqual(got.results[0].day, '2024-01-02', 'the holiday skipped, the first day with bars read');
   assert.deepStrictEqual(await FS.flowServedForRun({ read: async () => got }), ['MNQ 2024-01-02']);
+});
+
+test('flow served (R6): the check has its own call timeout, a pinned tunable (config/replay.json flowCheck.timeoutMs, 60 s)', () => {
+  const T = require('../../scripts/lib/tunables');
+  assert.strictEqual(T.replay().flowCheck.timeoutMs, 60000);
+  assert.strictEqual(T.PINS.replay['flowCheck.timeoutMs'], 60000);
+  assert.strictEqual(FS.TIMEOUT_MS, 60000);
+});
+
+test('flow served (R6): a read that times out refuses, and the scratch folder is gone once the server has exited (even one that writes late)', { timeout: 120000 }, async () => {
+  const w = mockWorld(null, { extraEnv: { MOCK_HANG_BARS: '1', MOCK_LATE_WRITE_MS: '400' } });
+  const tmpRoot = tmpDir();
+  await assert.rejects(FS.flowServedForRun({ read: () => FS.readFlowDay(w.run, w.ROOT, w.env, { timeoutMs: 1500, tmpRoot }) }),
+    /replay refused: the flow check got no answer from the broker in time \(.*no answer in 1\.5 s\).*set flowCheck: "off"/);
+  await new Promise(r => setTimeout(r, 800)); // past the server's late write
+  assert.deepStrictEqual(fs.readdirSync(tmpRoot), [], 'no scratch folder left');
+});
+
+test('flow served (R6, mock dataGaps): a gap day and a flow-less day are never read, and the bars before the day read are never judged', { timeout: 120000 }, async () => {
+  const at = (iso, n, flow) => Array.from({ length: n }, (_, i) => ({ t: new Date(Date.parse(iso) + i * 180000).toISOString(), o: 1, h: 2, l: 0, c: 1, v: 5, flow }));
+  // Mon 10-04: listed without bars (served anyway, complete); Tue 10-05: listed with bars but no flow (served complete);
+  // Wed 10-06: null flow. Only Wednesday is read: refused. Its read span starts at Tuesday 18:00 ET, so Tuesday's
+  // complete bars before it never count.
+  const dayBars = [...at('2027-10-04T13:30:00Z', 10, { complete: true }), ...at('2027-10-05T13:30:00Z', 10, { complete: true }), ...at('2027-10-06T13:30:00Z', 10, null)];
+  const gaps = { MNQ: [{ day: '2027-10-04', bars: false, flow: false }, { day: '2027-10-05', bars: true, flow: false }] };
+  const w = mockWorld(null, { dayBars, gaps });
+  const got = await FS.readFlowDay(w.run, w.ROOT, w.env);
+  assert.deepStrictEqual(got.results.map(r => [r.symbol, r.day, r.bars.length]), [['MNQ', '2027-10-06', 10]]);
+  await assert.rejects(FS.flowServedForRun({ read: async () => got }), /\(MNQ 2027-10-06: 10 bars, none with flow\)/);
 });

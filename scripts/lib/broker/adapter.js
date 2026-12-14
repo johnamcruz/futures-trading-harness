@@ -341,10 +341,8 @@ function createAdapter({ mcp, writeMcp = mcp }) {
     /** The server's own config: whether it trades at all, and its guardrails (get_server_config). */
     serverConfig: () => call('get_server_config', {}),
 
-    close: () => {
-      mcp.close();
-      if (writeMcp !== mcp) writeMcp.close();
-    },
+    // The promise settles once the servers have exited (withAdapter doesn't wait; replay/flow-served.js does).
+    close: () => Promise.all([mcp.close(), writeMcp !== mcp ? writeMcp.close() : undefined]),
   };
 }
 
@@ -364,7 +362,7 @@ function openAdapter({ root, env = process.env, timeoutMs } = {}) {
   const gateway = () => writes || (writes = createMcpClient({ command: process.execPath, args: [path.join(root, 'scripts', 'mcp-gateway.js')], env: { ...env, FTH_RUNNER_GATEWAY: '1' }, cwd: root, timeoutMs, clientName: name }));
   return createAdapter({
     mcp: createMcpClient({ command, args, env, cwd: root, timeoutMs, clientName: `${name}-reads` }),
-    writeMcp: { call: (tool, a) => gateway().call(tool, a), close: () => { if (writes) writes.close(); } },
+    writeMcp: { call: (tool, a) => gateway().call(tool, a), close: () => (writes ? writes.close() : undefined) },
   });
 }
 

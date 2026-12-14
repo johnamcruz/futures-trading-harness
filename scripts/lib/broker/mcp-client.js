@@ -139,15 +139,19 @@ function createMcpClient({ command, args = [], env = process.env, cwd = undefine
       const only = content.length === 1 && content[0] && content[0].type === 'text' && typeof content[0].text === 'string' ? content[0].text : null;
       return { text: only, isError: Boolean(!res || res.isError) };
     },
+    /** Stop the server; the promise settles once its process has exited (callers that don't wait may ignore it). */
     close() {
+      let exited = Promise.resolve();
       if (child) {
         const c = child;
         child = null;
         ready = null;
+        exited = c.exitCode !== null || c.signalCode !== null ? Promise.resolve() : new Promise(resolve => c.once('close', () => resolve()));
         c.stdin.end();
         c.kill();
       }
       failAll('MCP client closed');
+      return exited;
     },
   };
 }

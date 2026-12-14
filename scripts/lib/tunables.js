@@ -173,6 +173,9 @@ const REPLAY = {
   // Entry accuracy (replay/entry-accuracy.js, docs/EXPERT-READS.md step 1): the report's "within N ticks of the level"
   // and "R left" marks, the touch tolerance, the roll guard's tolerance (agreeTicks: finer bars within it of the run's), and the LATE and CROWDED flags' thresholds (pinned exactly: the yardstick every later
   // entry change is judged on, so a looser one can't be shopped for).
+  // The replay's flow check (replay/flow-served.js): its own call timeout on the scratch server (a cold get_bars can take
+  // longer than the adapter's default), pinned exactly.
+  flowCheck: { timeoutMs: int(1) },
   entryAccuracy: { withinTicks: int(0), leftR: pos(), touchTicks: int(0), agreeTicks: int(0), late: { ticks: int(0), awayTicks: int(0) }, crowded: { roomR: nonneg() } },
 };
 
@@ -351,7 +354,7 @@ const PINS = deepFreeze({
     'goalRegression.synth': {'seed': 1, 'symbol': 'MNQ', 'minutes': 3, 'startPrice': 15000, 'breakMin': 1020, 'macroDrift': 0.6, 'noise': 0.4, 'sigma': {'overnight': 6, 'rth': 14}, 'wick': {'with': 0.15, 'against': 0.6}, 'volume': {'overnight': 900, 'rth': 900, 'decay': 0.002}, 'fakeout': {'day': '2024-01-08', 'startBar': 4, 'impulseBars': 2, 'reversalBars': 6, 'impulseDrift': 1.8, 'reversalDrift': 1.8, 'volume': 2.5}, 'quiet': {'day': '2024-02-05'}, 'compress': {'vwapDay': '2024-04-08', 'limitDay': '2024-05-06', 'boxBars': 10, 'quietNoise': 0.12, 'expandBars': 5, 'expandDrift': 1, 'confirmDrift': 0.4, 'confirmDip': 0.9, 'trendDrift': 0.8, 'runBars': 25, 'gapTicks': 6, 'wick': {'with': 0.05, 'against': 0.15}}, 'bleed': {'from': '2024-03-04', 'sessions': 10, 'gapTicks': 105}, 'floor': {'ticksDay': '2024-06-03', 'atrDay': '2024-06-10', 'quietBars': 0, 'approachBars': 10, 'reactionBars': 5, 'ticks': {'depthTicks': 0, 'belowTicks': 2, 'crossTicks': 3, 'wickTicks': 3, 'confirmTicks': 1, 'openUnderTicks': 2, 'approachBars': 0}, 'atr': {'depthTicks': 1000, 'belowTicks': 3, 'crossTicks': 4, 'wickTicks': 6, 'confirmTicks': 3, 'openUnderTicks': 0}}},
   },
   replay: {
-    'entryAccuracy.touchTicks': 0, 'entryAccuracy.agreeTicks': 1, 'entryAccuracy.late.ticks': 8, 'entryAccuracy.late.awayTicks': 16, 'entryAccuracy.crowded.roomR': 2,
+    'flowCheck.timeoutMs': 60000, 'entryAccuracy.touchTicks': 0, 'entryAccuracy.agreeTicks': 1, 'entryAccuracy.late.ticks': 8, 'entryAccuracy.late.awayTicks': 16, 'entryAccuracy.crowded.roomR': 2,
     stages: {
       1: { name: 'learn to trade', defaults: { latency: true, libraryDisplay: false, riskRecordDisplay: false }, refused: { learning: false, latency: false, libraryDisplay: true, riskRecordDisplay: true, prop: 'set', accountStates: 'set' }, comparisonOnly: [] },
       2: { name: 'pass prop', defaults: { latency: true, libraryDisplay: false, riskRecordDisplay: false }, refused: { learning: false, latency: false, libraryDisplay: true }, comparisonOnly: ['riskRecordDisplay'] },
@@ -522,7 +525,7 @@ const SPECS = Object.freeze({
   replay: spec('replay', REPLAY, {
     stages: 'exact',
     // The LATE and CROWDED flags' yardstick and the touch tolerance they read through (replay/entry-accuracy.js): pinned exactly.
-    'entryAccuracy.touchTicks': 'exact', 'entryAccuracy.agreeTicks': 'exact', 'entryAccuracy.late.ticks': 'exact', 'entryAccuracy.late.awayTicks': 'exact', 'entryAccuracy.crowded.roomR': 'exact',
+    'flowCheck.timeoutMs': 'exact', 'entryAccuracy.touchTicks': 'exact', 'entryAccuracy.agreeTicks': 'exact', 'entryAccuracy.late.ticks': 'exact', 'entryAccuracy.late.awayTicks': 'exact', 'entryAccuracy.crowded.roomR': 'exact',
   }),
   runner: spec('runner', RUNNER, {
     // The gate's timing: pinned, each user's stricter direction differs (trading/gate-timing.js).

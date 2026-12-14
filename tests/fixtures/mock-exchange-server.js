@@ -30,6 +30,18 @@ const tools = Object.keys(TOOLS).map(name => ({
   inputSchema: { type: 'object', properties: Object.fromEntries(Object.keys(TOOLS[name].input).map(k => [k, {}])) },
 }));
 
+// MOCK_LATE_WRITE_MS: a server slow to shut down that still writes into its state folder (MOCK_STATE_DIR) that long
+// after its stdin closes or it is told to stop, then exits.
+if (process.env.MOCK_LATE_WRITE_MS) {
+  const late = () => setTimeout(() => {
+    fs.mkdirSync(process.env.MOCK_STATE_DIR, { recursive: true });
+    fs.writeFileSync(path.join(process.env.MOCK_STATE_DIR, 'late.txt'), 'late');
+    process.exit(0);
+  }, Number(process.env.MOCK_LATE_WRITE_MS));
+  process.stdin.on('end', late);
+  process.on('SIGTERM', late);
+}
+
 let buffer = '';
 process.stdin.setEncoding('utf8');
 process.stdin.on('data', chunk => {
@@ -46,6 +58,7 @@ process.stdin.on('data', chunk => {
     if (msg.method === 'initialize') result = { protocolVersion: msg.params.protocolVersion, capabilities: { tools: {} }, serverInfo: { name: 'mock-exchange', version: '1' } };
     else if (msg.method === 'tools/list') result = { tools };
     else if (msg.method === 'tools/call') {
+      if (process.env.MOCK_HANG_BARS === '1' && msg.params.name === 'get_bars') continue; // never answered
       try {
         const data = exchange.handle(file, msg.params.name, msg.params.arguments || {});
         if (data && data.noReply) continue; // the reply is lost

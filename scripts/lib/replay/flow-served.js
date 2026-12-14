@@ -22,7 +22,9 @@
  *                                          run's window; the clock at its end (pure)
  *   scanFlow({ symbols, days, readBars, setClock })   [{ symbol, day, bars }]: the days in order once, setClock(d) then
  *                                          readBars(symbol, d) for each symbol not done yet (day null: no bars)
- *   readFlowDay(run, root, env)            { results } from a scratch server
+ *   readFlowDay(run, root, env, { timeoutMs, tmpRoot })   { results } from a scratch server, each call timed out at
+ *                                          TIMEOUT_MS (config/replay.json flowCheck.timeoutMs, pinned); the scratch folder
+ *                                          removed once the server has exited
  *   flowServedForRun({ read, log })        ['<symbol> <day>'] checked; throws "replay refused: ..." on a symbol
  *                                          without flow, or a read that fails
  */
@@ -35,6 +37,8 @@ const { MINUTE } = require('../backtest/data'); // ms in a minute
 const { DAY } = require('../learning/splits'); // and in a day
 
 const MESSAGE = 'the broker serves no flow on its bars: check the server build matches its data';
+const OPT_OUT = 'set flowCheck: "off" in the replay config for a run without flow';
+const TIMEOUT_MS = require('../tunables').replay().flowCheck.timeoutMs; // config/replay.json flowCheck.timeoutMs (pinned)
 const isObj = x => Boolean(x) && typeof x === 'object' && !Array.isArray(x);
 
 function flowProblem(bars) {
@@ -71,8 +75,9 @@ async function scanFlow({ symbols, days, readBars, setClock }) {
   return symbols.map(sym => found.get(sym) || { symbol: sym, day: null, bars: [] });
 }
 
-async function readFlowDay(run, root, env) {
-  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'fth-flow-served-'));
+async function readFlowDay(run, root, env, { timeoutMs = TIMEOUT_MS, tmpRoot = os.tmpdir() } = {}) {
+  const scratch = fs.mkdtempSync(path.join(tmpRoot, 'fth-flow-served-'));
+  let adapter = null;
   try {
     fs.mkdirSync(path.join(scratch, 'broker'));
     const paths = { clockFile: path.join(scratch, 'clock.json'), brokerDir: path.join(scratch, 'broker'), journal: path.join(scratch, 'broker', 'journal.jsonl') };
@@ -82,8 +87,10 @@ async function readFlowDay(run, root, env) {
     const at = clock => fs.writeFileSync(paths.clockFile, JSON.stringify({ now: clock }));
     at(run.start.toISOString());
     const driven = require('./config').serverEnv({ ...env, FTH_HOME: scratch, FTH_BROKERS_FILE: brokersFile }, run, paths);
-    const { withAdapter } = require('../broker/adapter');
-    return await withAdapter({ root, env: driven }, async a => {
+    // Its own call timeout (a cold get_bars can be slow); closed and awaited below before the scratch folder goes.
+    adapter = require('../broker/adapter').openAdapter({ root, env: driven, timeoutMs });
+    const a = adapter;
+    return await (async () => {
       const g = require('./data-gaps').gapsOf(await a.serverConfig(), run);
       const days = candidateDays(run, { dataGaps: [...(run.dataGaps || []), ...(g.days || [])], flowOnly: g.flowOnly || [] });
       const minutes = run.cfg.timeframe || 1;
@@ -102,8 +109,10 @@ async function readFlowDay(run, root, env) {
         },
       });
       return { results };
-    });
+    })();
   } finally {
+    // The server writes its state in the scratch folder: it goes only once the server has exited.
+    if (adapter) await adapter.close();
     fs.rmSync(scratch, { recursive: true, force: true });
   }
 }
@@ -114,17 +123,17 @@ async function flowServedForRun({ read, log = () => {} }) {
     got = await read();
   } catch (err) {
     const why = String((err && err.message) || err).split('\n')[0];
-    if (/no answer in|timed? ?out/i.test(why)) throw new Error(`replay refused: the flow check got no answer from the broker in time (${why}): check the server is running and serves its data`, { cause: err });
-    throw new Error(`replay refused: the flow check could not read the broker (${why})`, { cause: err });
+    if (/no answer in|timed? ?out/i.test(why)) throw new Error(`replay refused: the flow check got no answer from the broker in time (${why}): check the server is running and serves its data; ${OPT_OUT}`, { cause: err });
+    throw new Error(`replay refused: the flow check could not read the broker (${why}); ${OPT_OUT}`, { cause: err });
   }
   const results = got && Array.isArray(got.results) ? got.results : [];
   const checked = [];
   for (const r of results) {
     if (!r.day) { log(`${r.symbol}: flow not checked: no bars in the window`); continue; }
-    if (flowProblem(r.bars)) throw new Error(`replay refused: ${MESSAGE} (${r.symbol} ${r.day}: ${(r.bars || []).length} bars, none with flow)`);
+    if (flowProblem(r.bars)) throw new Error(`replay refused: ${MESSAGE} (${r.symbol} ${r.day}: ${(r.bars || []).length} bars, none with flow); ${OPT_OUT}`);
     checked.push(`${r.symbol} ${r.day}`);
   }
   return checked;
 }
 
-module.exports = { MESSAGE, flowProblem, candidateDays, readSpan, scanFlow, readFlowDay, flowServedForRun };
+module.exports = { MESSAGE, TIMEOUT_MS, flowProblem, candidateDays, readSpan, scanFlow, readFlowDay, flowServedForRun };

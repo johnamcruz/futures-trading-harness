@@ -183,3 +183,15 @@ test('accuracy bars (R5-A3): covering means as many bars inside the earlier span
   await AB.fetchForRun({ runDir, home, days, client: { history: at([0, 1, 2, 3, 4, 5, 6, 7, 8]) } });
   assert.strictEqual(AB.readAccuracyBars(runDir).bars.MNQ.length, 18);
 });
+
+test('accuracy bars (R6): an answer that starts later or ends sooner is short, however many bars it holds and however small its gaps', async () => {
+  const at = mins => async (c, o) => mins.map(m => ({ ...bar(o.from.getTime() + m * MIN), h: 7 }));
+  for (const [mins, from, to] of [[[1, 2, 3, 4, 5, 6, 7, 8], '13:31', '13:38'], [[0, 1, 2, 3, 4, 5, 6, 7], '13:30', '13:37']]) {
+    const { home, runDir, days } = runHome();
+    await AB.fetchForRun({ runDir, home, days, client: { history: at([0, 2, 4, 6, 8]) } });
+    await AB.fetchForRun({ runDir, home, days, client: { history: at(mins) } });
+    const doc = AB.readAccuracyBars(runDir);
+    assert.strictEqual(doc.bars.MNQ.length, 10, mins.join(','));
+    assert.match(doc.windows[0].error, new RegExp(`^short answer: 8 bars from 2026-04-23T${from}:00\\.000Z to 2026-04-23T${to}:00\\.000Z`));
+  }
+});

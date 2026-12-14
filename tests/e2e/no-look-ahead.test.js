@@ -276,3 +276,17 @@ test('check-broker-mcp: against a replay server the dates it sends are the repla
   assert.doesNotMatch(live.stdout, /replay clock/);
   assert.ok(Math.abs(Date.parse(live.since[0]) - (Date.now() - 7 * 864e5)) < 2 * 864e5, live.since[0]);
 });
+
+// The replay driver's flow check wired in production (replay/driver.js defaultDeps flowServed): the same replay, its
+// broker's bars carrying flow that is all null, is refused at its fresh start before any step (the opt-out is tested in
+// tests/lib/replay-data-gaps.test.js).
+test('replay: a broker whose bars carry only null flow is refused at a fresh start, before any step (the production wiring)', { timeout: 300000 }, () => {
+  const w = replaySetup();
+  const init = JSON.parse(w.env.MOCK_INIT);
+  init.bars[MNQ_ID] = init.bars[MNQ_ID].map(b => ({ ...b, flow: null }));
+  const env = { ...w.env, MOCK_INIT: JSON.stringify(init) };
+  const run = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'replay.js'), 'run', '--config', w.config], { encoding: 'utf8', env, timeout: 280000 });
+  assert.notStrictEqual(run.status, 0, run.stdout);
+  assert.match(`${run.stdout}\n${run.stderr}`, /replay refused: the broker serves no flow on its bars: check the server build matches its data \(MNQ 2027-10-04: \d+ bars, none with flow\)/);
+  assert.ok(!fs.existsSync(path.join(w.runDir, '2027-10-04.jsonl')), 'no step ran');
+});
