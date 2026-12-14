@@ -1,6 +1,6 @@
 ---
 name: level_flow
-description: Level break or rejection on the 15m confirmed by the broker's order flow - a 15m candle rejects or breaks a printed level on the entry rule's side and a strong flow family (trade imbalance, CVD, stacked runs) backs it, 09:36-15:30 ET, RTH within the gate's entry hours; disabled until the owner activates it; trade_lifecycle cites it then, at market, its stop beyond the candle, 2R.
+description: Level break or rejection on the 15m confirmed by the broker's order flow - a 15m candle rejects or breaks a printed level on the entry rule's side and a strong flow family (trade imbalance, CVD, stacked runs) backs it, 09:36-15:42 ET, RTH within the gate's entry hours; disabled until the owner activates it; trade_lifecycle cites it then, at market, its stop beyond the candle, 2R.
 version: 1
 status: disabled              # inert (no scan, no prompt) until the owner activates it: one change, list it in prop_portfolio and set it active together (the training preflight refuses a listed component that is not an active cited setup)
 instruments: [MNQ]            # MNQ covers a selected NQ, as any rules strategy; the broker's MNQ bars carry NQ's flow (its words)
