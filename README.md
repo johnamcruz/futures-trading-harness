@@ -44,7 +44,8 @@ is being built toward:
    pass, never a late entry.
 
 **Where the code is today.** The pieces are in place: the levels, the
-broker's order flow on every bar and on each level's line, the gamma read,
+broker's order flow on its bars and on the nearest levels' lines (when the
+server describes its fields), the gamma read,
 and armed entries. The skills don't yet read in that order. Today the side
 comes first (the 4h and 1h), then the market state and a structural setup;
 order flow is one vote and the confirmation at a level, never decisive on its
@@ -175,12 +176,14 @@ places a plain stop-entry a few ticks (`armed.confirmTicks`) beyond the
 reaction's extreme, or a limit at the level for a read already confirmed, and
 the order gate checks it whole. It is a switch in the runner config,
 `armedEntries`: off (the default), on, or shadow (every step runs, nothing is
-sent). With it on, an entry citing a level that fills more than 8 ticks past
-it is refused (`[chase]`): arm at the level or pass. Three arms compare on the
+sent). With it on, an entry citing a level that is priced more than 8 ticks
+past it is refused (`[chase]`): arm at the level or pass. Three arms compare on the
 same days: A off, B on with price confirming alone, and C on with order flow
 at the level confirming (`flowConfirm`); C needs the broker's at-level tape
-and book read, which is not on main yet, so C cannot run today. Every replay records how far each entry
-filled from its level, and flags an entry LATE past 8 ticks.
+and book read, which is not on main yet, so C cannot run today.
+
+Every replay records how far each entry that cites a priced level filled
+from it, and flags it LATE past 8 ticks.
 
 Whether the reading earns is what the replays measure.
 
