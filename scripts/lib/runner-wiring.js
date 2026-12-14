@@ -50,6 +50,7 @@ const { dayContextSeries, describeDay, describeOvernight } = require('./trading/
 const { premarketPlan, newsLine, unreviewedLine } = require('./trading/session-context');
 const { gammaFor, gammaLines } = require('./trading/gamma-line');
 const { barFieldDocsOf } = require('./trading/broker-fields');
+const LT = require('./trading/level-tape');
 const { readBlackouts } = require('./trading/check-order');
 const { readRecord, liveRecord, describeRecord, excursionNote } = require('./trading/track-record');
 const { loadStrategies, scan, retiredCopies, composedExit, citingPolicies } = require('./trading/strategies');
@@ -96,6 +97,47 @@ async function barFieldDocsFrom(client, config, log) {
   }
 }
 
+/** The server's level words (get_server_config levelFields): from the config read, else asked once; null when none (quiet). */
+async function levelDocsFrom(client, config, log) {
+  try {
+    const { docs, dropped } = LT.levelDocsOf(config || (typeof client.serverConfig === 'function' ? await client.serverConfig() : null));
+    for (const d of dropped) log(`broker level words: ${d}; not read`, 'error');
+    return docs;
+  } catch (_err) {
+    return null;
+  }
+}
+
+/**
+ * The tape at the level price is at or approaching (trading/level-tape.js), after the item's briefing: the nearest of its
+ * levels within the armed entries' reach (config/runner.json armed.maxDistanceTicks), asked of the broker since the bar
+ * opened, kept on the briefing (`tape`) for its Tape line. No words, no level, a failed or incomplete read: no tape.
+ */
+function tapeRecorder({ home, client, log = () => {}, now = () => new Date() }) {
+  return async item => {
+    const docs = client && client.levelDocs;
+    if (!docs || typeof client.levelFlow !== 'function' || !item || item.lane > 0) return null;
+    const b = readBriefing(home, item.symbol);
+    if (!b || b.contractId !== (item.contractId || null)) return null;
+    const tick = Number(item.tickSize);
+    const level = LT.tapeLevel(b, { tick, maxTicks: require('./tunables').runner().armed.maxDistanceTicks });
+    let tape = null;
+    if (level) {
+      try {
+        const since = item.bar && item.bar.t ? item.bar.t : b.asOf;
+        const r = await client.levelFlow(item.contractId, { prices: [level.price], since });
+        const v = LT.valuesOf(r, level.price, tick, { since, now: now() });
+        if (v.complete) tape = { level, since: r.since, asOf: r.asOf, complete: true, values: v.values, words: docs };
+        else log(`${item.symbol}: no tape at ${level.name} ${level.price} (${v.note})`);
+      } catch (err) {
+        log(`${item.symbol}: the tape at ${level.name} ${level.price} could not be read (${err.message}); no Tape line`, 'error');
+      }
+    }
+    writeBriefing(home, { ...b, tape });
+    return tape;
+  };
+}
+
 async function openRunnerBroker({ cfg, root, env = process.env, open = openAdapter, broker = null, log = () => {} }) {
   const b = cfg.paper ? null : broker || activeBroker(env);
   if (b && b.replay !== true && normId(cfg.account) !== null) checkAccountLock({ env, broker: b, servers: serverIdentities({ broker: b, env }), accountId: cfg.account });
@@ -108,6 +150,11 @@ async function openRunnerBroker({ cfg, root, env = process.env, open = openAdapt
     // The server's own words for its bar fields (get_server_config barFields), read once: the briefing prints them (broker-fields.js).
     // A paper run reads them too (a real server with trading off: its judged edge is read with the same words).
     client.barFieldDocs = await barFieldDocsFrom(client, config, log);
+    // The server's words for the tape at a level (get_level_flow's levelFields, optional), read once: the briefing's Tape
+    // line prints them, an armed plan's flow condition may name only these keys, and the gateway reads them from the home.
+    client.levelDocs = await levelDocsFrom(client, config, log);
+    // None: any earlier copy is removed (quietly), so the gateway never reads another server's words.
+    LT.keepLevelDocs(loadConfig(env).home, client.levelDocs, log);
     const why = cfg.paper ? null : liveRunBlocked({ broker: b, config, env, accountId: cfg.account });
     if (why) throw new Error(why);
     // A live run on an account the user marks as a prop account starts only with its profile's attempt running: the
@@ -129,6 +176,32 @@ async function openRunnerBroker({ cfg, root, env = process.env, open = openAdapt
 }
 
 const LOCK_UNKNOWN = 'ALERT: the account lock can\'t be confirmed as this runner\'s (unreadable, another host\'s, or a holder that can\'t be positively identified): no new entries (this kill switch); full risk management of the account continues (trailing, protection, exits, end-of-day flatten). Find out which runner should trade the account, stop any other, then remove this file to resume.';
+
+/**
+ * Armed entries' runner side (trading/armed-runner.js): the runner config's armedEntries, "on" or "shadow" (the gateway
+ * then sends nothing), live or replay alike; null when off. `armedPass` for a test only.
+ *   busy()                                 any plan live or placed and unsettled in the local store (no broker read)
+ *   pass(client, item, account, { noCycles, noPlace })   one armed pass on the closed 1m bars; a failed or empty read
+ *                                          places nothing (cancels and fill checks still run on the item's own bars)
+ */
+function armedFor({ cfg, home, now, log, event, armedPass = require('./trading/armed-runner').armedPass }) {
+  if (cfg.armedEntries !== 'on' && cfg.armedEntries !== 'shadow') return null;
+  const { MINUTE } = require('./backtest/data');
+  return {
+    // An unplaced plan counts only while unexpired (one that expired unplaced is never settled by an event).
+    busy: () => [...require('./trading/armed-store').states(home).values()].some(s => !s.cancelled && !s.filled && (s.used || Date.parse(s.auth.expiresAt) > now().getTime())),
+    pass: async (c, item, account, { noCycles = false, noPlace = false } = {}) => {
+      let bars = null;
+      try { bars = await c.closedBars(item.contractId, { minutes: 1, limit: require('./tunables').runner().armed.maxExpiryMin, now: now() }); } catch (err) { log(`${item.symbol}: armed entry: the 1m bars could not be read (${err.message}); nothing placed this pass`, 'error'); }
+      const ok = Array.isArray(bars) && Boolean(bars.length);
+      return armedPass({
+        home, client: c, account: cfg.account, item: { ...item, bars: ok ? bars : item.bars }, orders: (account && account.orders) || [], positions: (account && account.positions) || [], now: now(),
+        // The bars' length: the 1m read's, or on its fallback the item's own (its lane's minutes); unknown: their spacing.
+        barMs: ok ? MINUTE : Number(item.minutes) > 0 ? Number(item.minutes) * MINUTE : null, noCycles, noPlace: noPlace || !ok, tick: item.tickSize, log, emit: event,
+      });
+    },
+  };
+}
 
 /** Append `reason` to the kill switch unless it already says it (re-armed after the user removed it). */
 function armKillSwitch(killSwitchFile, reason) {
@@ -798,6 +871,7 @@ function wireRunner({ cfg, root, home, env = process.env, client, prop = null, d
   const critical = exitsOnly(env, log, configCritical); // configCritical: the error (tests); undefined: tunables.js critical()
   const record = barRecorder({ cfg, home, env, now, log, onBarClosed });
   const recorder = briefingRecorder(home, cfg, now, env, { frames, dataDir, log, barFieldDocs: (client && client.barFieldDocs) || null });
+  const recordTape = tapeRecorder({ home, client, log, now });
   return createRunner({
     cfg,
     prop,
@@ -858,6 +932,7 @@ function wireRunner({ cfg, root, home, env = process.env, client, prop = null, d
     tradeHistory: t => excursionNote(readRecord(home, t.setup), t),
     // The bar briefing, each part kept from the last one until it expires or is invalidated (trading/briefing.js).
     recordBriefing: recorder,
+    recordTape,
     // This bar's briefing as recorded (current: its m3 still valid), for the situational skills (situational-skills.js).
     briefingFor: symbol => { const b = readBriefing(home, symbol); return b && require('./trading/briefing').current(b, now()) ? b : null; },
     // A 1m lane's closed bars, noted before the pass's briefings: the runner's briefing builds 5m candles from them.
@@ -892,6 +967,8 @@ function wireRunner({ cfg, root, home, env = process.env, client, prop = null, d
     event,
     entryOrders: () => entryOrders(home),
     // The trade lifecycle's composed limits: stamped with their record's expiry after a cycle, cancelled at it.
+    // Armed entries: the runner config's armedEntries, "on" or "shadow" (the gateway then sends nothing), live or replay alike.
+    armed: armedFor({ cfg, home, now, log, event }),
     composed: {
       due: (orders, at) => LR.dueComposed({ entries: entryOrders(home), orders, composed: LR.composedSetups(strategies()), now: at }),
       // A composed entry on these roots that may still be working: its expiry not passed when the cycle began, or no
@@ -924,4 +1001,4 @@ function wireRunner({ cfg, root, home, env = process.env, client, prop = null, d
   });
 }
 
-module.exports = { exitTextOf, prepareShadowFor, sectionInputsFor, deskFor, deskConcurrencyOf, managedDeskNote, entryFor, lookupsKeyOf, exitsOnly, laneSignals, lookupRoles, lookupNeeds, openRunnerBroker, manualRunBroker, holdAccountLock, wireRunner, barFieldDocsFrom, dayLine, passHold, practiceSelector, barRecorder, briefingRecorder, reportCacheFor, runnerScan, replayUnattested, closedBarsOnly };
+module.exports = { armedFor, tapeRecorder, levelDocsFrom, exitTextOf, prepareShadowFor, sectionInputsFor, deskFor, deskConcurrencyOf, managedDeskNote, entryFor, lookupsKeyOf, exitsOnly, laneSignals, lookupRoles, lookupNeeds, openRunnerBroker, manualRunBroker, holdAccountLock, wireRunner, barFieldDocsFrom, dayLine, passHold, practiceSelector, barRecorder, briefingRecorder, reportCacheFor, runnerScan, replayUnattested, closedBarsOnly };

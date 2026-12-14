@@ -16,6 +16,10 @@
  * replay server (or with a replay clock configured), get_bars must return no bar that closes after that
  * clock (no look-ahead).
  *
+ * get_level_flow is optional: a server that lists it must describe its level keys (get_server_config.levelFields, the
+ * barFields entry rules) and answer one window ending at its clock (no asOf after a replay clock); a level key it
+ * doesn't describe is a warning (the harness never reads it).
+ *
  *   checkConformance(mcp, { accountId, symbol, now, replayAt }) -> { ok, results: [{ check, ok, problems }] }
  */
 
@@ -86,12 +90,15 @@ async function checkConformance(mcp, { accountId = null, symbol = 'MNQ', now: wa
       record(`get_bars: no bar closes after the replay clock (${now.toISOString()})`, after.length ? [`${after.length} of ${list.length} bar(s) close after it (the first opened ${after[0].t}): look-ahead`] : []);
     }
     await probe('get_quote', 'get_quote', { contractId: active.id }, { optional: true });
+    if (tools.some(t => t.name === 'get_level_flow')) await checkLevelTool({ probe, record, results, config, contractId: active.id, price: list.length ? list[list.length - 1].c : null, now, replay });
   }
   if (acct === null) record('an account to read', ['no account: pass --account <id>']);
   else {
     await probe('get_account_snapshot', 'get_account_snapshot', { accountId: acct });
     await probe('list_open_positions', 'list_open_positions', { accountId: acct });
     await probe('list_open_orders', 'list_open_orders', { accountId: acct });
+    // Read-only: the trading day's orders, each row's optional fillStamp (a replay server's) checked where present.
+    await probe('search_orders (the trading day)', 'search_orders', { accountId: acct, startTimestamp: tradingDayStart(now).toISOString() });
     const day = await probe('search_trades (the trading day)', 'search_trades', { accountId: acct });
     // A catch-up end of day reads the fills since a past day ended: startTimestamp must reach back, not be cut to today.
     const since = tradingDayStart(new Date(now.getTime() - 7 * 86400000)).toISOString();
@@ -105,6 +112,26 @@ async function checkConformance(mcp, { accountId = null, symbol = 'MNQ', now: wa
   }
   await probe('journal_read', 'journal_read', { limit: 1 });
   return { ok: results.every(r => r.ok), results };
+}
+
+/** The optional at-level tool: its words, one window ending at the clock, and its shape. */
+async function checkLevelTool({ probe, record, results, config, contractId, price, now, replay }) {
+  const words = config && config.levelFields;
+  record('get_server_config.levelFields: a server with get_level_flow describes its level keys (each a one-line meaning)', words === undefined ? ['no levelFields: its values would be unknown to the harness'] : barFieldProblems(words));
+  if (!(typeof price === 'number' && Number.isFinite(price))) return record('get_level_flow: a price to ask about', ['no closed bar gave a price']);
+  const since = new Date(now.getTime() - 5 * 60000).toISOString();
+  const r = await probe('get_level_flow (the last close, the last 5 minutes)', 'get_level_flow', { contractId, prices: [price], since });
+  if (!r) return undefined;
+  const problems = [];
+  const asOf = Date.parse(r.asOf);
+  if (!Array.isArray(r.levels) || r.levels.length !== 1) problems.push(`${Array.isArray(r.levels) ? r.levels.length : 'no'} level entries for 1 price`);
+  if (!(asOf >= Date.parse(since))) problems.push(`asOf ${r.asOf} is before since ${since}`);
+  if (replay && asOf > now.getTime()) problems.push(`asOf ${r.asOf} is after the replay clock (${now.toISOString()}): look-ahead`);
+  record('get_level_flow: one entry per price, a window from since to asOf (never after the clock)', problems);
+  const described = new Set(words && typeof words === 'object' ? Object.keys(words) : []);
+  const unknown = Array.isArray(r.levels) ? [...new Set(r.levels.flatMap(e => Object.keys(e || {})).filter(k => k !== 'price' && k !== 'levelPrice' && !described.has(k)))] : [];
+  if (unknown.length) results.push({ check: 'get_level_flow (warning: level keys without words are never read)', ok: true, problems: unknown });
+  return undefined;
 }
 
 /**

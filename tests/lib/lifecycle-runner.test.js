@@ -170,3 +170,17 @@ test('P1: entryStamp keeps a verified MTF entry\'s stamp (the exit option\'s tar
   assert.strictEqual('mtf' in LR.entryStamp({}, {}, { record: 'r', expiresAt: 'x', entry: 1, stop: 2, target: 3, side: 'long' }), false);
   assert.strictEqual('mtf' in LR.entryStamp({}, {}, { record: 'r', expiresAt: 'x', mtf: 'forged' }), false);
 });
+
+test('fillGuard, an armed entry (the gate\'s stamp names it): never a market order; past the plan\'s stop the bracket protects it; a fill off the trigger is re-anchored to the plan\'s stop', () => {
+  const tick = 0.25;
+  const s = LR.entryStamp({}, {}, { record: 'r1', expiresAt: '2021-08-18T17:42:00.000Z', entry: 14990, stop: 14985, target: 15010, side: 'long', armed: 'MNQ:7:1' });
+  assert.strictEqual(s.armed, 'MNQ:7:1');
+  const entry = { setup: 'trade_lifecycle', side: 'buy', stopPrice: 14985, composed: s };
+  const long = (fill, price = null) => ({ position: { contractId: 'MNQ', type: 1, size: 1, averagePrice: fill }, entry, tick, price, orders: [{ id: 9, contractId: 'MNQ', type: 4, side: 1, size: 1, stopPrice: fill - 6 }] });
+  assert.match(LR.fillGuard(long(14984.75)).why, /^armed: filled at 14984.75, beyond the plan's stop 14985: its bracket stop protects it \(no market order\)/);
+  assert.strictEqual(LR.fillGuard(long(14984.75)).action, 'none');
+  assert.strictEqual(LR.fillGuard(long(14990.5, 14984)).action, 'none', 'the price beyond the stop: none, not flatten');
+  assert.deepStrictEqual(LR.fillGuard(long(14990.5)).action, 'reanchor');
+  // Without the armed stamp the same fill is flattened, as before (the composed limit's rule is unchanged).
+  assert.strictEqual(LR.fillGuard({ ...long(14984.75), entry: { ...entry, composed: { ...s, armed: undefined } } }).action, 'flatten');
+});

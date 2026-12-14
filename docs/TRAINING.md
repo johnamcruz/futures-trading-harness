@@ -1370,6 +1370,69 @@ the medians, the share within `withinTicks` of the level, the share with
 per resolution of the diagnostics' bars. Like the ride, this is analysis after the run: no
 screen, keep rule or prompt reads it.
 
+The extreme line also prints the confirmation lag: the median
+`secondsFromExtreme`, the fill time minus the open of the bar that made the
+reaction's extreme (an upper bound, to the bars' resolution). A run with
+armed entries (`armedEntries` on or shadow; docs/OPERATING.md, "Armed
+entries") adds two lines from its own plans in the store
+(`trading/armed-store.js` `summary`: only the plans armed in the run's
+window, the manifest's start to end, else its served bars' span, as of its
+last served bar's close; another run's plans in the same home are never
+counted):
+
+- **Armed plans.** How many were armed, placed and filled;
+  `filledPastInvalidation`, the tick-resolution fills at or beyond the plan's stop, or after
+  a push whose extreme reached it before the turn, left to the bracket stop
+  and never closed at market; and the plans cancelled.
+  The misses are counted too: plans that expired unused (the confirmation
+  never came) and plans placed but never filled. Plans whose arm time can't
+  be read are counted as unreadable, never dropped.
+- **Armed fills.** A confirm-stop fills at or beyond extreme + confirmTicks
+  by construction, so the targets are these
+  (`config/replay.json` `entryAccuracy.armed`, pinned exactly):
+  - **Slippage.** The median fill past the order's own trigger
+    (`fillToTriggerTicks`, in the trade's direction), printed for
+    stop-entries and limits apart. The target is the stop-entries' median,
+    at most `slippageTicks` (2).
+  - **Fill-to-extreme.** The stop-entries' median (`fillToExtremeTicks`),
+    printed against `armed.confirmTicks` (config/runner.json) plus
+    `extremeMarginTicks` (2). The limits' median is printed apart.
+  - **Extension.** How far the push extended past its extreme at the
+    placement, by the fill (`extensionTicks`). Reported, with no target.
+
+  The extreme is read by the fill. A bar that closed before the fill's time
+  counts whole. The bar holding the fill counts only from its open to the fill
+  price. A bar after the fill is never read, for the measures or for
+  `filledPastInvalidation`'s extreme. A fill with no time has no extreme, so
+  those measures are `-` for it. The bars' length is the pass's own: the 1m
+  read's, or on its fallback the item's own (its lane's minutes).
+
+  A fill's stamp comes from its order's row (`search_orders` `fillStamp`, a
+  replay server's: docs/BROKER-MCP-INTERFACE.md):
+  - **`bar-close`.** The bar rule stamped the fill at its bar's close, and what
+    that bar did after the trigger is unknown. The bar ending at the stamp is
+    read from its open to the fill price, never whole. The fill is at bar
+    resolution: its measures are lower bounds.
+  - **`trade`.** The fill is stamped at its print, so it is at tick resolution.
+    A print exactly on a boundary comes after the bar ending there closed, so
+    that bar is read whole.
+  - **Absent.** A live server omits it, a touch-model replay writes none, the
+    row read failed, no row is in the start window, or the stamp is malformed.
+    A stamp on a bar boundary or on any whole minute is taken as `bar-close`,
+    and any other stamp as tick resolution.
+
+  Bar-resolution fills never count toward the targets: slippage and
+  fill-to-extreme are judged on tick-resolution fills only. They are reported
+  apart, with their count, their fill-to-extreme median and their count past
+  invalidation, each labelled a lower bound. `filledPastInvalidation` in the
+  plans line counts tick-resolution fills only. Judged runs are configured
+  with the queue fill model and the trade tape (the run's fingerprint records
+  it), so almost every fill there is at tick resolution. A store written
+  before these were recorded also shows `-`. The lines print
+  even when the run filled no entry, and never for a run whose every runner
+  config in its folder (`autotrader*.json`) has armed entries off. With no
+  runner config readable, they print when the run's window holds plans. Unreadable plans are reported only beside the run's own plans.
+
 The bars. Once every step of a replay has run, the driver fetches one-minute
 bars from the broker through the adapter (`scripts/lib/replay/accuracy-bars.js`):
 for each contract and session holding an entry's fill, from the session's

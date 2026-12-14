@@ -118,6 +118,7 @@ const { sessionPathOf, sessionPathLine } = require('./session-path');
 const { isMoving, movingSeriesOf } = require('./moving-levels');
 // The level states (level-states.js): a read of the session's nearest levels from completed bars; no gate, size or exit reads it.
 const LS = require('./level-states');
+const { tapeLines } = require('./level-tape');
 const { vsPrice } = require('./gamma-levels');
 const { fvgFrames, fvgLine, fvgEdgesAt } = require('./fvg-frames');
 const { VOLUME_HIGH, netAtrOf } = require('./composed-reads');
@@ -1124,6 +1125,8 @@ function summaryLines(b, et) {
     // The gamma line's levels against price now (gamma-levels.js), then the level states, one line per level (level-states.js): the runner's briefing only.
     ...(m3.gammaVsPrice && typeof m3.gammaVsPrice.line === 'string' ? [m3.gammaVsPrice.line] : []),
     ...(Array.isArray(m3.levelStates) ? m3.levelStates.map(s => LS.levelStateLine(s, { tf, level: priceOnTick(b.symbol), et, fieldsText: s.fields || null, nowText: s.nowFields || null, nowAt: s.nowAt || null })) : []),
+    // The tape at the level price is at or approaching, the broker's values and words (level-tape.js): only a complete one.
+    ...tapeLines(b.tape, { et }),
   ];
   const closes = closesLine(m3);
   if (closes) out.push(closes);

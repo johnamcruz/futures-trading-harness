@@ -177,3 +177,33 @@ test('an MTF record in a prop ATTEMPT plans through the POLICY under its arm\'s 
   const fresh = P.propHome({ size: 3, b: MF.briefing(), reads: MF.READS, mtfMode: MF.MODE('A') });
   assert.throws(() => order(fresh.home, { strategy: P.LC_DOC, strategies }), /\[composed-reads\].*not in this entry mode \(arm D, today\)/);
 });
+
+test('order_plan, composed, armed record (record.arm): the same order tagged fth-arm:<kind>, its flow lists, a limit\'s confirmation ending the rationale', () => {
+  const home = trendHome();
+  LC.writeScenario(home, { arm: { kind: 'confirm-stop', invalidation: 21512.75, expiresInMin: 20 } });
+  const r = order(home);
+  const plain = trendHome();
+  LC.writeScenario(plain);
+  const base = order(plain);
+  // Every term of the order is the plain one's (the gate's composed-reads takes it as any), plus the tag.
+  const { customTag, rationale, ...rest } = r.args;
+  const { rationale: baseWhy, ...baseRest } = base.args;
+  assert.deepStrictEqual(rest, baseRest);
+  assert.strictEqual(customTag, 'fth-arm:confirm-stop');
+  assert.strictEqual(rationale, baseWhy.replace(base.plan.record, r.plan.record));
+  assert.strictEqual(r.plan.arm, 'confirm-stop');
+  assert.match(r.line, /armed confirm-stop at the cited level: recorded at the order, not sent/);
+  assert.ok(!('customTag' in base.args) && !('arm' in base.plan), 'a record without an arm: the order as before');
+  // A plain limit: its confirmation last in the rationale (armFromOrder reads it there for an order sent by hand).
+  const lim = trendHome();
+  LC.writeScenario(lim, { arm: { kind: 'limit', confirmed: '15m rejected prior VAH up' } });
+  const l = order(lim);
+  assert.strictEqual(l.args.customTag, 'fth-arm:limit');
+  assert.match(l.args.rationale, /, record [0-9a-f]{16}; confirmed: 15m rejected prior VAH up$/);
+  // Flow lists ride on the order (the gateway reads them; never sent).
+  const fl = trendHome();
+  const flow = [{ field: 'k', op: '>=', value: 1 }];
+  LC.writeScenario(fl, { arm: { kind: 'confirm-stop', flowCondition: flow, flowAgainst: [{ field: 'k', op: '<', value: 0 }] } });
+  const f = order(fl);
+  assert.deepStrictEqual([f.args.flowCondition, f.args.flowAgainst], [flow, [{ field: 'k', op: '<', value: 0 }]]);
+});

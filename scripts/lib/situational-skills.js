@@ -15,7 +15,7 @@
  *               "Declared yet?" part only, SECTIONS: read from the skill file at run time, never a load, so never credited)
  *   location    price at a key level (a reaction, a compression box at one): levels-and-reactions; a liquidity sweep
  *               (breakout-vs-fakeout); VWAP and value (vwap-volume-profile)
- *   flow        the briefing's described broker bar fields: flow-reading's Reading order (a section)
+ *   flow        the briefing's described broker bar fields, or its Tape line at a level: flow-reading's Reading order (a section)
  *   structure   price against the prevailing side (the Pullback line: pullback-vs-reversal, flat only), the last
  *               structure break (bos-vs-choch)
  *   account     a prop attempt with a setup listed: prop-challenge-pacing (the head's own judgement near the floor)
@@ -89,6 +89,8 @@ const anyFvgRetest = m3 => Object.values(isObj(m3.fvgs) ? m3.fvgs : {}).some(lis
 const STAGES = Object.freeze(['management', 'bias', 'location', 'flow', 'structure', 'account', 'setup', 'entry', 'risk']);
 // The briefing carries described broker bar fields (the server's own words: brokerFields.shown, broker-fields.js): generic, no field named.
 const flowDescribed = b => { const f = (m3Of(b) || {}).brokerFields; return isObj(f) && nonEmpty(f.shown); };
+// The briefing prints a Tape line (the broker's values and words at a level, level-tape.js tapeLines: the same rule that prints it).
+const tapeShown = b => isObj(b) && require('./trading/level-tape').tapeLines(b.tape).length > 0;
 const listed = b => nonEmpty(reactionsOf(b)) || nonEmpty(checksOf(b)) || nonEmpty(m3Of(b).candidates);
 /**
  * The table: each fact (`when`, on { open, state, briefings, flat }), the briefing fields it reads (`facts`: m3 keys, or
@@ -128,10 +130,13 @@ const TABLE = Object.freeze([
   // flat with entries allowed, an entry cycle. Embedded, never required.
   { id: 'flow-open', stage: 'flow', facts: ['brokerFields'], section: 'flow', why: 'the briefing carries described broker bar fields (a position is open)', when: c => c.open && c.briefings.some(flowDescribed) },
   { id: 'flow', stage: 'flow', facts: ['brokerFields'], section: 'flow', why: 'the briefing carries described broker bar fields', when: c => c.flat.some(flowDescribed) },
+  // The Tape line at a level: the same reading order (its reaction step reads that line), with or without described bar fields.
+  { id: 'tape-open', stage: 'flow', facts: ['tape'], section: 'flow', why: 'the briefing prints a Tape line at a level (a position is open)', when: c => c.open && c.briefings.some(tapeShown) },
+  { id: 'tape', stage: 'flow', facts: ['tape'], section: 'flow', why: 'the briefing prints a Tape line at a level', when: c => c.flat.some(tapeShown) },
 ].map(e => Object.freeze({ ...e, facts: Object.freeze(e.facts), ...(e.skills ? { skills: Object.freeze(e.skills) } : {}) })));
 const SECTIONS = Object.freeze({
   declared: Object.freeze({ skill: S.bias.regime, heading: '**Declared yet?**', intro: 'For the Trend declared? line, from your `trend-vs-range` skill' }),
-  flow: Object.freeze({ skill: 'flow-reading', heading: '**Reading order**', intro: 'For the broker bar field lines of the briefing, the reading order from your `flow-reading` skill' }),
+  flow: Object.freeze({ skill: 'flow-reading', heading: '**Reading order**', intro: 'For the broker bar field lines and the Tape line of the briefing, the reading order from your `flow-reading` skill' }),
 });
 const SKILLS = Object.freeze([...new Set(TABLE.flatMap(e => e.skills || []))]);
 const CA = require('./cycle-skills-attest');

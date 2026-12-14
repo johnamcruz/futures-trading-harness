@@ -23,7 +23,9 @@
  * reply on a READ FIRST line (reaction-lookup.js): read them, then compose again. Informational only: nothing more is
  * refused, and OK or NOT OK is unchanged.
  *
- *   compose_check { symbol, side, reads: [{ step, skill, read, why }], size }
+ *   compose_check { symbol, side, reads: [{ step, skill, read, why }], size, arm? }
+ *       arm (armed entries on): the plan's arm terms (armed-entry.js armTermsProblems: kind, confirmed, invalidation,
+ *       expiresInMin, flowCondition, flowAgainst), kept on the record (record.arm): the runner's `planned` entry arms them
  */
 
 const { harnessHome } = require('../paths');
@@ -54,10 +56,10 @@ const inAttempt = (home, doc, strategies, root) => { try { return Boolean(attemp
  */
 const entryRuleHere = (home, doc, strategies, root) => { try { const p = attemptPolicy(home, doc, strategies, root); return p ? entryRuleOf(p.entry) : null; } catch (_err) { return null; } };
 
-const USAGE = 'usage: compose-check.js --symbol MNQ --side long|short --size <contracts> --reads <JSON array of { step, skill, read, why }>';
+const USAGE = 'usage: compose-check.js --symbol MNQ --side long|short --size <contracts> --reads <JSON array of { step, skill, read, why }> [--arm <JSON { kind, ... }>]';
 const ROOT = /^[A-Z0-9]{1,8}$/;
 
-function composeCheck({ symbol = null, side = null, reads = null, size = null } = {}, ctx) {
+function composeCheck({ symbol = null, side = null, reads = null, size = null, arm = null } = {}, ctx) {
   const c = context(ctx);
   // Messages name the tool's arguments to a tool caller, the script's flags on the command line.
   const arg = name => say(c, `--${name}`, name);
@@ -98,7 +100,11 @@ function composeCheck({ symbol = null, side = null, reads = null, size = null } 
   const fits = noSizeFitsHere({ c, home, doc, all, symbol, planned, spec, specOf });
   // an MTF entry's plan stop is the candidate's structural stop, as the gate checks it ([mtf-stop]).
   const mtfOff = planned && planned.plan ? require('../trading/mtf-entry').mtfPlanProblems(checked, planned.plan) : [];
-  const record = buildRecord({ at, root: symbol, symbol, side, briefing: got.briefing, checked, planned, problems: [...(fits ? [fits.problem] : []), ...mtfOff], cycleId: cycleId(c.env), validBars: doc.valid_bars });
+  // An armed plan's terms (armed entries on): their shape here, the plan itself at the arm (the gateway, armProblems).
+  const cfg = require('../trading/config').loadConfig(c.env);
+  const AE = require('../trading/armed-entry');
+  const armOff = AE.armTermsProblems(arm, { armedEntries: cfg.armedEntries, flowConfirm: cfg.armedFlowConfirm });
+  const record = buildRecord({ at, root: symbol, symbol, side, briefing: got.briefing, checked, planned, problems: [...(fits ? [fits.problem] : []), ...mtfOff, ...armOff], cycleId: cycleId(c.env), validBars: doc.valid_bars, arm: AE.armTerms(arm) });
   appendRecord(home, record);
   // A record that is not OK is an answer, not a failure: the text says what stands, then what is TRUE on this bar
   // (compose-hints.js: never a verdict; a hint that can't be worked out is left out, the record unchanged).
@@ -140,7 +146,7 @@ function hintsOf({ checked, planned, briefing, side, tick, plan, spec, entryRule
   }
 }
 
-/** argv to { symbol, side, reads, size }. */
+/** argv to { symbol, side, reads, size, arm }. */
 function parseArgv(argv) {
   const o = { symbol: null, side: null, reads: null, size: null };
   for (let i = 0; i < argv.length; i += 1) {
@@ -153,8 +159,9 @@ function parseArgv(argv) {
     if (flag === '--symbol') o.symbol = val();
     else if (flag === '--side') o.side = val();
     else if (flag === '--size') o.size = Number(val());
-    else if (flag === '--reads') {
-      try { o.reads = JSON.parse(val()); } catch (err) { throw new Error(`${flag}: JSON (${err.message})`, { cause: err }); }
+    else if (flag === '--reads' || flag === '--arm') {
+      const key = flag.replace(/^--/, '');
+      try { o[key] = JSON.parse(val()); } catch (err) { throw new Error(`${flag}: JSON (${err.message})`, { cause: err }); }
     } else throw new Error(`unknown argument: ${argv[i]} (${USAGE})`);
   }
   return o;

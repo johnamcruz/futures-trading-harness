@@ -1,6 +1,6 @@
 ---
 name: absorption
-description: Use when price pushes into a level on rising volume without progress, or a climax bar ends an extended move. A read for the confluence count, never a veto.
+description: Use when bar volume pushes into a level without progress, or a climax bar ends a move (the bar read compose_check verifies). A read, never a veto.
 ---
 
 # Absorption
@@ -8,7 +8,8 @@ description: Use when price pushes into a level on rising volume without progres
 ## When to Use
 
 - Price pushes into a level on rising volume and stops progressing, or a
-  very large bar ends an extended move.
+  very large bar ends an extended move: the bar read `compose_check`
+  verifies. At the level itself the read is the tape's (`flow-reading`).
 
 ## How It Works
 
@@ -29,9 +30,12 @@ progress (`(c-o)`, `m3.bar.rangeAtr`, whether price got past the level).
   volume with little progress (no interest).
 
 Who traded, and how aggressive, is `flow-reading`; from bars alone absorption
-is a guess at who traded, never a measurement.
+is a guess at who traded, never a measurement. Absorption read at the level
+from the tape is `flow-reading`'s.
 
-**Evidence**: as a mechanical confirmer, not shown to work.
+**Evidence**: as a mechanical confirmer, not shown to work. Outside research
+(NQ 2021-25): absorption flagged from minute bars was rare and
+uninformative: this bar read is no evidence and never confirms alone.
 
 ## Examples
 

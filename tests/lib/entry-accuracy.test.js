@@ -90,6 +90,8 @@ test('entry accuracy: the extreme is the reaction\'s by the fill, never the trad
   const rec = record([at('location', 'at', { value: 21490, matched: 21490 })]);
   const a = EA.entryAccuracy({ side: 'long', fill: 21492, fillMs: T0 + 2 * MIN + 5000, riskPts: 10, tick: 0.25, record: rec, bars: b, stepMs: MIN, sessionStartMs: T0, mfeR: 0.8, maeR: 0.8, params: PARAMS });
   assert.deepStrictEqual([a.extreme, a.extremeWhen, a.extremeTicks, a.extremeR, a.adverseR], [21488, 'before', 16, 0.4, 0.8]);
+  // The confirmation lag: from the extreme's bar (09:31) to the fill (09:32:05).
+  assert.strictEqual(a.secondsFromExtreme, 65);
   // Stamped at 09:33:00 (the 09:32 bar's close): the 09:33 dip to 21484 opens at the fill, after it: never the extreme.
   const e = EA.entryAccuracy({ side: 'long', fill: 21492, fillMs: T0 + 3 * MIN, riskPts: 10, tick: 0.25, record: rec, bars: b, stepMs: MIN, sessionStartMs: T0, mfeR: 0.8, maeR: 0.8, params: PARAMS });
   assert.deepStrictEqual([e.extreme, e.extremeWhen, e.extremeTicks], [21488, 'before', 16]);
@@ -512,4 +514,20 @@ test('entry accuracy (R3-6): citedLevel cites only reads whose check is true; a 
   const { check: _c, ...noCheck } = rel;
   assert.strictEqual(EA.citedLevel(record([noCheck])), null);
   assert.strictEqual(EA.citedLevel(record([{ ...rel, check: 'true' }])), null);
+});
+
+test('entry accuracy: the armed lines print with no filled entry (every plan a miss), and their targets are the config\'s: the slippage mark, confirmTicks plus its margin, never the chase K or the trigger bound', () => {
+  const armed = { authorized: 2, used: 1, cancelled: 0, expiredUnused: 1, filled: 1, filledPastInvalidation: 0, placedUnfilled: 0, fillToExtremeTicks: { stop: 9, limit: 4 }, fillToTriggerTicks: { stop: 1, limit: -2 }, extensionTicks: 3, unreadable: 1, live: 0 };
+  // Every value apart, so a target read from the wrong key shows.
+  const lines = EA.reportLines({ entries: 0, armed }, { armed: { chaseTicks: 8, triggerFromExtremeTicks: 9, confirmTicks: 4 }, targets: { slippageTicks: 1, extremeMarginTicks: 3 } });
+  assert.deepStrictEqual(lines, [
+    '  armed plans: 2 armed, 1 placed, 1 filled (0 past invalidation at tick resolution, left to the bracket), 0 cancelled, 1 expired unused and 0 placed unfilled (the confirmation never came, a miss); 1 unreadable (its arm time can\'t be read)',
+    '  armed fills: slippage past the order\'s own trigger: stop-entries median 1 ticks (the target: <= 1), limits median -2 ticks; fill to the push extreme by the fill: stop-entries median 9 ticks (against confirmTicks + 3 = 7: a confirm-stop fills at or beyond extreme + confirmTicks by construction), limits median 4 ticks; the push\'s extension past the placement\'s extreme by the fill median 3 ticks (reported, no target)',
+  ]);
+  // Fills stamped at their bar's close are said.
+  assert.match(EA.reportLines({ entries: 0, armed: { ...armed, barResolution: { n: 2, fillToExtremeTicks: 6, filledPastInvalidation: 1 } } })[1], /\(reported, no target\); the targets on tick-resolution fills only: 2 at bar resolution apart \(stamped at the bar's close\), fill to the push extreme median 6 ticks, a lower bound \(bar resolution\), 1 past invalidation, a lower bound$/);
+  // The plans line counts past invalidation at tick resolution only.
+  assert.match(EA.reportLines({ entries: 0, armed: { ...armed, filledPastInvalidation: 3 } })[0], /1 filled \(3 past invalidation at tick resolution, left to the bracket\)/);
+  // The defaults: config/runner.json armed and config/replay.json entryAccuracy.armed.
+  assert.match(EA.reportLines({ entries: 0, armed })[1], /\(the target: <= 2\).*against confirmTicks \+ 2 = 10:/);
 });

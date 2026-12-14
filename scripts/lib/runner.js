@@ -156,6 +156,8 @@ function createRunner(deps) {
     recordSignals = () => {},
     // The bar briefing (trading/briefing.js): the analysis by timeframe, reused until each part expires.
     recordBriefing = () => {},
+    // The tape at the level price is at or approaching, kept on the item's briefing (runner-wiring.js tapeRecorder).
+    recordTape = async () => null,
     // A symbol's current bar briefing as recorded (the situational skills read it: situational-skills.js), or null.
     briefingFor = () => null,
     // The cycle prompt's size limit in bytes (one argv string): config/runner.json prompt.maxPromptBytes unless given.
@@ -215,6 +217,10 @@ function createRunner(deps) {
     // contractId) the working entry limits the gateway never recorded, forItem(item) the compose records on an item's
     // bar, byOrder() order id -> its record id. null: none.
     composed = null,
+    // Armed entries (trading/armed-runner.js; the runner config's armedEntries, live or replay alike): pass(client, item,
+    // account, { noCycles }) places a live plan's stop-entry (or limit) at the push, cancels a dying one, counts a fill.
+    // null: off.
+    armed = null,
     // How often a running cycle's composed limits are checked for expiry (watchComposed).
     composedWatchMs = RUN.composedWatchMs,
     // Setup-focused practice (learning/setup-moments.js selectBar, wired only on a practice replay): (item, open) ->
@@ -510,16 +516,21 @@ function createRunner(deps) {
    * `composedWatchMs` the newest closed 1m bar of each of the run's symbols is read through the adapter at the harness
    * clock and recorded (recordPrice: trading/late-entry.js, never backwards), so the gate's [late-entry] judges the
    * order on a price at most a poll and a 1m bar old, not the briefing's close alone. One read per symbol a poll, none
-   * outside trade cycles; a failed read is logged and the gate fails closed on what it has. Returns the stop.
+   * outside trade cycles; a failed read is logged and the gate fails closed on what it has. With armed entries the
+   * same poll runs the armed watcher's cancels and fill checks, in a manage-only cycle too ({ price: false }: no 1m
+   * reads for the gate then). Returns the stop.
    */
-  function watchPrice(items) {
-    if (!recordPrice || typeof client.closedBars !== 'function' || !(composedWatchMs > 0)) return () => {};
+  function watchPrice(items, { price = true } = {}) {
+    // price false (a manage-only cycle): no 1m reads for the gate, only the armed watcher's cancels and fill checks.
+    if (!(composedWatchMs > 0)) return () => {};
+    if (price && (!recordPrice || typeof client.closedBars !== 'function')) return () => {};
+    if (!price && !armed) return () => {};
     let busy = false;
     const timer = setInterval(async () => {
       if (busy) return;
       busy = true;
       try {
-        for (const item of items) {
+        for (const item of price ? items : []) {
           try {
             const now = clock.now();
             const bars = await client.closedBars(item.contractId, { minutes: 1, limit: SIGNAL_BARS, now });
@@ -530,6 +541,18 @@ function createRunner(deps) {
             }
           } catch (err) {
             log(`${item.symbol}: the latest 1m bar for the gate could not be read or recorded (${err.message})`, 'error');
+          }
+        }
+        // Armed entries: the watcher runs during a cycle too, on the same poll (a push and its cancels never wait for
+        // the cycle to end). One account read per poll.
+        if (armed && armed.busy()) {
+          try {
+            const account = await client.accountState(cfg.account);
+            // Cancels and fill checks only: no entry from the runner while a cycle that may enter runs (the role's
+            // gateway and the runner's each check the account alone; both could go). Placement waits for housekeeping.
+            for (const item of items) await armed.pass(client, item, account, { noCycles: false, noPlace: true });
+          } catch (err) {
+            log(`armed entry (in-cycle watch): ${err.message}`, 'error');
           }
         }
       } finally {
@@ -1279,7 +1302,9 @@ function createRunner(deps) {
           log(`${item.symbol}: the latest 1m bar can't be read before moving the composed fill's stop (${err.message})`, 'error');
         }
         const checked = now1m === null ? null : LR.fillGuard({ position: p, entry: rec, orders, tick, price: now1m });
-        if (!checked) g = { action: 'flatten', why: `the price now is unknown, so the stop can't be moved to the plan's ${g.to} safely (filled at ${Number(p.averagePrice)})` };
+        // An armed entry: never a market order from its path; its bracket stop stays where it is until the price is known.
+        if (!checked && rec.composed && rec.composed.armed) g = { action: 'none', why: `armed: the price now is unknown; the bracket stop stays (filled at ${Number(p.averagePrice)})` };
+        else if (!checked) g = { action: 'flatten', why: `the price now is unknown, so the stop can't be moved to the plan's ${g.to} safely (filled at ${Number(p.averagePrice)})` };
         else g = checked;
       }
       if (g.action === 'flatten') {
@@ -1505,6 +1530,10 @@ function createRunner(deps) {
     if (!cfg.account || cfg.paper || typeof client.accountState !== 'function') return;
     try {
       const account = await client.accountState(cfg.account);
+      // The armed pass first: a plan dying at its expiry is cancelled and recorded by it, before the composed expiry sweep.
+      if (armed) {
+        try { await armed.pass(client, item, account, { noCycles }); } catch (err) { log(`${item.symbol}: armed entry: ${err.message}`, 'error'); }
+      }
       await expireComposed(item, account, { unrecorded: true });
       await cleanupFlat(item, account, { noCycles });
       // The kill switch on: no cycle will come, so a position whose stops don't cover it exactly is closed, as before.
@@ -2316,6 +2345,7 @@ function createRunner(deps) {
           decided.set(item, await wanted(item, manageOnly));
           // A bar not scanned (manage only, or no cycle) still gets its briefing: the file is always this bar's.
           briefItem(item, null, 'not scanned this bar');
+          try { await recordTape(item); } catch (err) { log(`${item.symbol}: no tape this bar (${err.message})`, 'error'); }
         }
         for (const item of due) {
           const w = decided.get(item);
@@ -2608,7 +2638,9 @@ function createRunner(deps) {
           if (acct) emit('account', accountEvent(acct));
           const stopWatch = watchComposed(run);
           // A cycle that may enter: the latest price kept fresh for the gate's [late-entry] on every harness (watchPrice).
-          const stopPrices = again.action === 'trade' && !manageOnly ? watchPrice(run) : () => {};
+          // A manage-only cycle: no price reads for the gate (no entry), but a working armed entry is still cancelled in
+          // the cycle when its plan dies, and its fill counted (the same cancels-only watcher, owner 2026-12-13).
+          const stopPrices = again.action === 'trade' && !manageOnly ? watchPrice(run) : watchPrice(run, { price: false });
           // The runner's entry after the head trader's run (cycle-run.js runs it inside the cycle's time, before the cycle
           // log): phase 2 and the trade-executor on the decision's compose record (runner-entry.js).
           const entryCycleOf = ({ env: headEnv, startedWall, budgetMs }) => ({

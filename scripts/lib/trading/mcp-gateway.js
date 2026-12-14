@@ -83,6 +83,12 @@ async function handleClientLine(line, check, log = () => {}) {
     // A modify_order names only its order: its id, the stop it asks for, and its contract as the gateway read it.
     const extra = Object.fromEntries([['orderId', args.orderId], ['stopPrice', args.stopPrice]].filter(([, v]) => v !== undefined && v !== null));
     log({ source: 'gateway', tool, decision: result.allowed ? 'allowed' : 'blocked', violations: result.violations || [], contractId: args.contractId ?? result.contractId, side: args.side, size: args.size, type: args.type, rationale: args.rationale, ...extra });
+    // Armed entries (armed-gateway.js): an arm is recorded, never sent; a placement spends its authorization first.
+    if (result.allowed && (result.armed || String(args.customTag || '').startsWith('fth-arm:'))) {
+      const a = require('./armed-gateway').armedAfterGate({ tool, args, result, now: result.now instanceof Date ? result.now : new Date() }); // the gate's clock (a replay's)
+      if (a.reply) return { blocked: item.id === undefined ? null : { jsonrpc: '2.0', id: item.id, result: { content: [{ type: 'text', text: JSON.stringify(a.reply) }] } } };
+      if (a.blocked) return { blocked: item.id === undefined ? null : blockedResponse(item.id, a.blocked) };
+    }
     if (result.allowed) return { item };
     // A notification (no id) can't receive a response; drop it.
     return { blocked: item.id === undefined ? null : blockedResponse(item.id, result.message) };

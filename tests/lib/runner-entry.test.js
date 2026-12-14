@@ -97,6 +97,15 @@ test('verdictLine and entryOutcome: the line as written; executed on the account
   assert.deepStrictEqual([none.outcome, none.result], ['no-trade', 'CYCLE RESULT: no-trade - the runner\'s entry: the trade-executor invalid (no order call and no refusal reported): no order']);
 });
 
+test('entryOutcome, armed: the gateway recorded this record\'s arm (not sent): armed, never the broker\'s refusal; a fill or working entry still wins', () => {
+  const label = 'trade_lifecycle long 1 MNQ';
+  const armed = { id: 'MNQ:7:1', kind: 'confirm-stop', level: 21530.13, expiresAt: '2026-10-07T14:30:02.000Z' };
+  const o = E.entryOutcome({ entered: false, sent: true, allowed: true, report: 'EXECUTED armed, not sent', armed, label });
+  assert.deepStrictEqual([o.outcome, o.result], ['armed', 'CYCLE RESULT: executed - trade_lifecycle long 1 MNQ: armed confirm-stop at 21530.13, not sent (authorization MNQ:7:1, until 2026-10-07T14:30:02.000Z); the runner places it at the reaction']);
+  assert.strictEqual(E.entryOutcome({ entered: false, sent: true, allowed: true, label }).outcome, 'blocked', 'no arm recorded: as before');
+  assert.strictEqual(E.entryOutcome({ entered: true, filled: true, armed, label }).outcome, 'executed');
+});
+
 test('gateRefusal: the gate log\'s last blocked place_order of this cycle, since the order went; another cycle\'s, an allowed one or an older one is none', () => {
   const home = tmpDir();
   const env = { FTH_GATE_LOG: path.join(home, 'gate.jsonl') };

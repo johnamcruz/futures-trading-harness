@@ -80,7 +80,10 @@ function replaySetup() {
   }));
   // The account is flat, the market is the shifted parity bars, and the server leaks every bar after its clock.
   const init = { nowMs: Date.parse('2027-10-04T13:00:00Z'), prices: { [MNQ_ID]: BARS.at(-1).c, 'fake:MNQ:H27': BARS.at(-1).c, 'fake:MES:Z26': 5800 }, bars: { [MNQ_ID]: BARS.slice(-1400) } };
-  const env = { PATH: process.env.PATH, HOME: user, FTH_HOME: live, MOCK_REPLAY: '1', MOCK_INIT: JSON.stringify(init), MOCK_LEAK_BARS: '1', FAKE_HARNESS_LOOKAHEAD: '1', FTH_STRATEGIES_DIRS: FX_GOLDEN };
+  // The state goes by file: about 125 KB of bars, and one env string past ~128 KB fails to spawn on Linux (E2BIG).
+  const initFile = path.join(user, 'init.json');
+  fs.writeFileSync(initFile, JSON.stringify(init));
+  const env = { PATH: process.env.PATH, HOME: user, FTH_HOME: live, MOCK_REPLAY: '1', MOCK_INIT_FILE: initFile, MOCK_LEAK_BARS: '1', FAKE_HARNESS_LOOKAHEAD: '1', FTH_STRATEGIES_DIRS: FX_GOLDEN };
   return { user, live, config, env, runHome: path.join(user, 'replays', 'nla'), runDir: path.join(user, 'replays', 'nla', 'replay', 'nla') };
 }
 
@@ -282,14 +285,13 @@ test('check-broker-mcp: against a replay server the dates it sends are the repla
 // tests/lib/replay-data-gaps.test.js).
 test('replay: a broker whose bars carry only null flow is refused at a fresh start, before any step (the production wiring)', { timeout: 300000 }, () => {
   const w = replaySetup();
-  const init = JSON.parse(w.env.MOCK_INIT);
+  const init = JSON.parse(fs.readFileSync(w.env.MOCK_INIT_FILE, 'utf8'));
   init.bars[MNQ_ID] = init.bars[MNQ_ID].map(b => ({ ...b, flow: null }));
   // The init goes by file: with every bar's flow written out it passes ~128 KB, and one env string that long fails to spawn
   // on Linux (E2BIG; macOS allows it).
   const initFile = path.join(w.user, 'mock-init.json');
   fs.writeFileSync(initFile, JSON.stringify(init));
   const env = { ...w.env, MOCK_INIT_FILE: initFile };
-  delete env.MOCK_INIT;
   const run = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'replay.js'), 'run', '--config', w.config], { encoding: 'utf8', env, timeout: 280000 });
   assert.notStrictEqual(run.status, 0, run.stdout);
   assert.match(`${run.stdout}\n${run.stderr}`, /replay refused: the broker serves no flow on its bars: check the server build matches its data \(MNQ 2027-10-04: \d+ bars, none with flow\)/);

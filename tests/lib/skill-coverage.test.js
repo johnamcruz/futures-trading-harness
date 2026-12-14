@@ -36,7 +36,7 @@ test('the situational table names only fields a built briefing produces, and the
   const B = require('../../scripts/lib/trading/briefing');
   const bars = readBarsArg(path.join(__dirname, '..', 'fixtures', 'parity', 'NQ-3m.csv'));
   const m3 = B.buildBriefing({ symbol: 'MNQ', contractId: 'MNQ', bars: bars.slice(0, 400), minutes: 3 }).sections.m3.data;
-  for (const e of SS.TABLE) for (const f of e.facts) assert.ok(f === 'account' || f in m3, `${e.id}: ${f}`);
+  for (const e of SS.TABLE) for (const f of e.facts) assert.ok(f === 'account' || f === 'tape' || f in m3, `${e.id}: ${f}`);
   const text = C.tableText(rows);
   const c = C.counts(rows);
   assert.match(text, new RegExp(`^skills: ${rows.length}; a every-cycle load ${c.a}, b situational embed ${c.b}, c desk role only ${c.c}, d workflow / non-trading ${c.d}, e embedded elsewhere ${c.e}\\n`));

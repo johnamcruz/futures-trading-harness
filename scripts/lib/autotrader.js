@@ -454,6 +454,25 @@ function validateConfig(raw) {
     // the prepare's skill loads, so without it every confirm's entry is refused at the executor ([skills-loaded]).
     else if (cfg.prepareAhead === 'on' && cfg.headSkillsInPrompt !== true) errors.push(require('./prepare-ahead').ON_NEEDS);
   }
+  // armedEntries (trading/armed-entry.js, docs/EXPERT-READS.md step 3): "on" turns on the chase refusal and armed plans;
+  // "shadow" runs every step of them (arm, the placement decision, the gate's check) and the gateway sends nothing; "off"
+  // or absent: as before (no key kept, so a run's config and hashes are one without it). The same code live and in a
+  // replay: turning it on for a live account is the owner's choice, in config; preflight states it.
+  // The object form { mode, flowConfirm } carries the flow switch (docs/EXPERT-READS.md, "A switch, not a fixture"):
+  // flowConfirm "off" (arm B: price confirms alone) or "on" (arm C: the plan's flow condition must hold too; nothing arms
+  // until the broker describes at-level values). Both are in the run's config, so in its fingerprint. Normalized here to
+  // armedEntries (the mode) and armedFlowConfirm ("on" only; absent when off, so an arm B run hashes as before).
+  if (cfg.armedEntries && typeof cfg.armedEntries === 'object' && !Array.isArray(cfg.armedEntries)) {
+    const { mode, flowConfirm, ...rest } = cfg.armedEntries;
+    if (Object.keys(rest).length) errors.push(`armedEntries: unknown key(s) ${Object.keys(rest).join(', ')} (mode, flowConfirm)`);
+    if (flowConfirm !== undefined && flowConfirm !== 'off' && flowConfirm !== 'on') errors.push('armedEntries.flowConfirm: "off" or "on" (absent: off)');
+    cfg.armedEntries = mode === undefined ? 'off' : mode;
+    if (flowConfirm === 'on') cfg.armedFlowConfirm = 'on';
+  }
+  if (cfg.armedFlowConfirm !== undefined && cfg.armedFlowConfirm !== 'on') errors.push('armedFlowConfirm: set through armedEntries.flowConfirm ("off" or "on")');
+  if (cfg.armedEntries === 'off') { delete cfg.armedEntries; delete cfg.armedFlowConfirm; }
+  else if (cfg.armedEntries !== undefined && cfg.armedEntries !== 'on' && cfg.armedEntries !== 'shadow') errors.push('armedEntries: "on", "shadow" or "off", or { mode, flowConfirm } (absent: off)');
+  if (cfg.armedEntries === undefined) delete cfg.armedFlowConfirm;
   if (cfg.harness === 'opencode') {
     // opencode names a model provider/model (the provider is the user's own opencode config).
     if (cfg.model && !/^[^/\s]+\/\S+$/.test(String(cfg.model))) errors.push('model: for harness "opencode", "<provider>/<model>" from your opencode config, or "" for its default');
@@ -949,6 +968,12 @@ function childEnv(cfg, root, base = process.env, context = null) {
   const env = { ...base, FTH_ROOT: root, FTH_AUTONOMOUS: '1', FTH_CLOSED_DATES: cfg.closedDates.join(','), FTH_EARLY_CLOSE_DATES: cfg.earlyCloseDates.join(',') };
   // The selected contracts (its symbols, one per index): the gate, order_plan and the scan trade only these legs.
   env.FTH_SYMBOLS = cfg.symbols.join(',');
+  // Armed entries: only the runner's config turns them on for its runs, live or replay alike; never inherited.
+  if (cfg.armedEntries === 'on') env.FTH_ARMED_ENTRIES = '1';
+  else if (cfg.armedEntries === 'shadow') env.FTH_ARMED_ENTRIES = 'shadow';
+  else delete env.FTH_ARMED_ENTRIES;
+  if (env.FTH_ARMED_ENTRIES && cfg.armedFlowConfirm === 'on') env.FTH_ARMED_FLOW_CONFIRM = '1';
+  else delete env.FTH_ARMED_FLOW_CONFIRM;
   // The runner's own gateway is the runner's alone (broker/adapter.js sets it on that process): a run never carries it, so no
   // setting of the user's (the environment, a .env) turns the journal view off (journal-view.js).
   delete env.FTH_RUNNER_GATEWAY;
