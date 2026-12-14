@@ -266,7 +266,7 @@ function readLine(rest) {
   return { totals, votes, grouping, reasons, why, listed: listed.slice(0, CATEGORIES.length * 2), voted: CATEGORIES.filter(c => votes[c] !== UNKNOWN).length };
 }
 
-// The PLAN's step 4 line, its numbered label only: `4 Setup: <side, the setup reads | none>`. The side is its first
+// The PLAN's step 4 line, its numbered label only: `4 Setup: <side, flow signal; setup reads | none>`. The side is its first
 // word before a delimiter (a space, comma, semicolon or the line's end); prose starting `Setup:` gives none.
 const SETUP = /^[\s>#*_`|+\-\u2022]*4[.)]?[\s>#*_`|]*Setup[*_`]*\s*:(.*)$/i;
 const SIDE = /^(long|short)(?:[ ,;]|$)/;

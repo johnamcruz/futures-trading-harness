@@ -153,11 +153,18 @@ test('trader-process: the PLAN is reasoning, not a claim list, and its fields ar
   assert.ok(PRIMARY.includes(regime), regime);
   const win = /window ([a-z ]+?),/.exec(example[1])[1];
   assert.ok(briefing.includes(`'${win}'`), win);
-  // The example's setup and entry lines are reads in compose_check's closed forms (composed-reads.js), each of its
-  // step's kind, agreeing with the side: a retired strategy's name, or a read of another step, fails.
+  // The entry audit (2026-12-14): a price-only PLAN is no setup. Line 4 states the flow signal at the marked level first
+  // (filter 3: who traded there), then compose_check's setup reads, which only confirm it; a line without the signal fails.
+  const FLOW_SIGNAL = /absorbed|initiative|exhaust|stepp(?:ed|ing) in/;
+  const setupLine = /^4 Setup: (long|short), ([^;]+); (.+)$/.exec(example[3]);
+  assert.ok(setupLine && FLOW_SIGNAL.test(setupLine[2]), `line 4 names the flow signal first: ${example[3]}`);
+  assert.ok(!/^4 Setup: (long|short), ([^;]+); (.+)$/.test('4 Setup: long, 15m rejected prior vah up'), 'a price-only setup line fails');
+  assert.ok(flat(read('skills/trader-process/SKILL.md')).includes('4 Setup: <side, flow signal; setup reads | none>'));
+  // The example's setup and entry reads are in compose_check's closed forms (composed-reads.js), each of its step's
+  // kind, agreeing with the side: a retired strategy's name, or a read of another step, fails.
   const { parseRead } = require('../../scripts/lib/trading/composed-reads');
   const KIND = { 3: ['relation', 'pattern', 'cisd', 'ote', 'swept'], 5: ['close', 'momentum'] };
-  const [, side, setupReads] = /^4 Setup: (long|short), (.+)$/.exec(example[3]);
+  const [, side, , setupReads] = setupLine;
   const entryReads = /^6 Entry: (.+)$/.exec(example[5])[1];
   for (const [i, list] of [[3, setupReads], [5, entryReads]]) {
     for (const r of list.split(', ')) {

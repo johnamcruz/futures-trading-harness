@@ -108,7 +108,7 @@ hypotheses):
 ```text
 Chop: the line prints `chop: the down leg's last break failed, LH 21440.25 broken by a close, closed back below (a failed protected break, a failed break)` -> sit out.
   It prints `trend up: HL 21380.5 holds, BOS up 6 min ago (displaced)` -> trend-up.
-Take: 4h, 1h, 15m up; m3 trend-up (adx 24.10); overnight broke out its way. Read: trend, declared.
+Take: 4h, 1h, 15m up; m3 trend-up (adx 24.10); overnight broke out its way. Read: trend, declared; at the IB high buyers' initiative.
   Reads: 1h up, 15m bos up. Filter passed -> take.
 Skip: m3 transition (adx 19.20); CHoCH down, previous CHoCH up; 15m up. Read: transition.
   Reads: regime transition, read long mixed; no take -> pass this bar.

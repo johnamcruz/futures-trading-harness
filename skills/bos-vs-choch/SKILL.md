@@ -166,8 +166,8 @@ developing; a 1h CHoCH while the 4h and 1h agree is context.
 ## Examples
 
 ```text
-Take: 4h, 1h up, 1h and 15m BOS up; pullback to the RTH VWAP 21520.50; the 15m rejected it up.
-  Reads: 1h bos up, at vwap rth, 15m rejected vwap rth up, 3m close top. Filter passed -> take.
+Take: 4h, 1h up, 1h and 15m BOS up; at the RTH VWAP 21520.50 sellers absorbed, the 15m rejected it up.
+  Reads: 1h bos up, at vwap rth, 15m rejected vwap rth up. Filter passed -> take.
 Skip: 1h trending up; a 15m CHoCH down through 21512.50: a 15m pullback. A short: against the 1h
   trend (the trend rule refuses it, whatever CHoCH) -> pass.
 Loser: 4h up, 1h ranging; a 15m CHoCH down through 21560.00, then a 15m BOS down: against the 4h

@@ -37,7 +37,7 @@ Thresholds are hypotheses; a missing field is `unknown`.
 ## Examples
 
 ```text
-Take: 1h up; prior VAL 21480.00; sellers trade into it, the bid refills, price gets 1 tick past,
+Take: 1h up; prior VAL 21480.00; sellers trade into it, the bid refills: absorbed, 1 tick past,
   then a 3m close back above. Reads: at prior val, 15m rejected prior val up, 3m absorption at
   prior val up. Filter passed -> take.
 Skip: the absorption read alone, no setup read: compose_check refuses.

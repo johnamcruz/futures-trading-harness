@@ -62,3 +62,21 @@ test('the structure skills are confirmation: none presents a CISD, BOS or CHoCH 
   // A take in an example names the filter passed (the signal at the level), never the count or the priority order alone.
   for (const s of ['rejection', 'levels-and-reactions', 'bos-vs-choch', 'candle-reading', 'fair-value-gaps', 'fib-retracement', 'absorption', 'exhaustion']) assert.match(read(s), /Filter passed -> take\./, s);
 });
+
+// The entry audit (2026-12-14, PRICE-ACTION-ENTRY-INVENTORY PR 1): the old pin above protected takes whose reads held no
+// flow at all. Levels are the map, the flow at the level is the read, price only confirms it: every worked take, in
+// every skill, carries a flow read (who traded at the level) or it is no take.
+const FLOW_READ = /absorb|initiative|stepp(?:ed|ing) in|exhaust|the Tape line|the flip/i;
+const takesOf = text => (text.split('## Examples')[1] || '').split(/\n(?=\S)/).map(flat).filter(p => /-> take\b/.test(p));
+
+test('every worked take in every skill carries a flow read at its level; a price-only take is none', () => {
+  const bad = [];
+  let n = 0;
+  for (const s of fs.readdirSync(path.join(ROOT, 'skills')).filter(d => fs.existsSync(path.join(ROOT, 'skills', d, 'SKILL.md')))) {
+    for (const p of takesOf(fs.readFileSync(path.join(ROOT, 'skills', s, 'SKILL.md'), 'utf8'))) { n += 1; if (!FLOW_READ.test(p)) bad.push(`${s}: ${p.slice(0, 100)}`); }
+  }
+  assert.ok(n >= 15, `${n} takes checked`);
+  assert.deepStrictEqual(bad, []);
+  // The check sees what it is for: the old price-only take fails it.
+  assert.ok(!FLOW_READ.test(takesOf('## Examples\nTake: 4h, 1h up; the 15m rejected it up. Reads: 1h bos up. Filter passed -> take.\n')[0]));
+});

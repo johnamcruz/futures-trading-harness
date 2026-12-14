@@ -69,7 +69,7 @@ did not save it on Train (F8A, docs/research/mtf-setup-catalog.md).
 ## Examples
 
 ```text
-Take: bar H 21510.00 L 21499.75 C 21509.25: close top third; rangeAtr 1.40; vol 1.8x: momentum up.
+Take: bar H 21510.00 L 21499.75 C 21509.25: close top third; rangeAtr 1.40; vol 1.8x at the IB high: momentum up, buyers' initiative.
   Trend: adxSlope +3.2. Reads: 3m momentum up, 3m close top. Filter passed -> take.
 Skip: close middle third, rangeAtr 0.60, relVolLast3VsPrior20 0.7, adxFallingBars 6. Read: fading,
   no close or momentum read its way; the priority order leaves it to judgement: skip.

@@ -838,8 +838,8 @@ developing; a 1h CHoCH while the 4h and 1h agree is context.
 ## Examples
 
 ```text
-Take: 4h, 1h up, 1h and 15m BOS up; pullback to the RTH VWAP 21520.50; the 15m rejected it up.
-  Reads: 1h bos up, at vwap rth, 15m rejected vwap rth up, 3m close top.
+Take: 4h, 1h up, 1h and 15m BOS up; at the RTH VWAP 21520.50 sellers absorbed, the 15m rejected it up.
+  Reads: 1h bos up, at vwap rth, 15m rejected vwap rth up.
   Filter passed -> take.
 Skip: 1h trending up; a 15m CHoCH down through 21512.50: a 15m pullback.
   A short: against the 1h
@@ -1097,8 +1097,8 @@ legs.
 
 ```text
 Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.50, C 21613.25),
-  on the 1h close a rejection wick, on the 3m close a bearish engulfing: one close.
-  Stack agrees.
+  on the 1h close a rejection wick, on the 3m close a bearish engulfing.
+  Stack agrees; buyers absorbed.
   Reads: 1h rejected prior rth high down, 3m pattern bearish engulfing.
   Filter passed -> take.
 Skip: at the session POC 21522.00, on the 3m close a doji (body 0.25, range 5.50); 15m forming:
@@ -1192,7 +1192,7 @@ did not save it on Train (F8A, docs/research/mtf-setup-catalog.md).
 ## Examples
 
 ```text
-Take: bar H 21510.00 L 21499.75 C 21509.25: close top third; rangeAtr 1.40; vol 1.8x: momentum up.
+Take: bar H 21510.00 L 21499.75 C 21509.25: close top third; rangeAtr 1.40; vol 1.8x at the IB high: momentum up, buyers' initiative.
   Trend: adxSlope +3.2.
   Reads: 3m momentum up, 3m close top.
   Filter passed -> take.

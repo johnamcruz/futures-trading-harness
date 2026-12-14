@@ -65,5 +65,5 @@ description: Use when deciding a cycle, and before any entry - each setup's fact
 ## Examples
 
 ```text
-trade_lifecycle long: compose_check OK, read long aligned, for 4 against 1 -> take; reason_check
+trade_lifecycle long: sellers absorbed at VAL, compose_check OK, aligned -> take; reason_check
 ```
