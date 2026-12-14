@@ -191,6 +191,11 @@ test('stopPlan, unreadable (the review\'s round-5 F1): a stop\'s size that is no
   }
   // A numeric string is a size (the broker's JSON may quote it).
   assert.deepStrictEqual(stopPlan([{ id: 9, price: 21490, size: '1' }], { ...o, size: 1 }).move, [{ id: 9, from: 21490 }]);
+  // Summed as numbers, never as text (the review's round-6 F4): listed 3, three stops of '1' is exactly covered (as text,
+  // '0' + '1' + '1' + '1' would read 111 and over): all three trailed, nothing held.
+  const three = stopPlan([{ id: 9, price: 21490, size: '1' }, { id: 11, price: 21485, size: '1' }, { id: 12, price: 21480, size: '1' }], { ...o, size: 3 });
+  assert.deepStrictEqual(three, { loosest: 21480, move: [{ id: 9, from: 21490 }, { id: 11, from: 21485 }, { id: 12, from: 21480 }], over: false, held: [], covered: 3, unreadable: null });
+  assert.deepStrictEqual(stopPlan([{ id: 9, price: 21490, size: '1' }, { id: 11, price: 21485, size: '1' }, { id: 12, price: 21480, size: '1' }], { ...o, size: '3' }).covered, 3);
   // The listed size can't be read (or is not above 0): nothing moves, every stop looser than the target held, said as
   // the listed size (never as over-coverage).
   for (const size of [undefined, null, NaN, 0, -1, 'x']) {
