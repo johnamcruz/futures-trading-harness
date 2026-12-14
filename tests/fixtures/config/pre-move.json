@@ -2107,6 +2107,18 @@
    "value": 5,
    "from": "new in feat/gamma-line (the gamma line): a file whose asOf is more than this many days before the day prints no line (a long weekend and a holiday fit); the owner's decided bound, display only, never read by a gate, a size or an exit"
   },
+  "gammaLine.intradayIvMax": {
+   "value": 300,
+   "from": "new in feat/gamma-read: an intraday file with an ATM IV above this many vol points is a broken producer's: nothing prints (a sanity bound, display only)"
+  },
+  "gammaLine.intradayFlowMax": {
+   "value": 10000000,
+   "from": "new in feat/gamma-read: an intraday vanna or charm flow above this many contracts is a broken producer's: nothing prints (a sanity bound, display only)"
+  },
+  "gammaLine.intradayMaxAgeMin": {
+   "value": 10,
+   "from": "new in feat/gamma-read (the gamma intraday line): an intraday file whose last sample is more than this many minutes old prints nothing (a stale IV change is never shown as current); display only, never read by a gate, a size or an exit"
+  },
   "sessionPath.points": { "value": 8, "from": "new in feat/order-flow-skill: the quarter-hour closes of this session the session-path line prints (display only; owner-approved 2026-12-01)" },
   "sessionPath.fields": { "value": 3, "from": "new in feat/order-flow-skill: how many of the server's first (most important) described fields the session-path line prints" },
   "sessionPath.every": { "value": 15, "from": "new in feat/order-flow-skill: the minutes between the bars the session path samples (a bar closing on each such mark)" },
@@ -2122,6 +2134,6 @@
   "levelStates.movingMinBars": { "value": 10, "from": "new in feat/flow-read: no state for a developing level (the session profile's POC, VAH, VAL) until the session is this many bars old: a profile of a few bars has no value area worth reading" },
   "levelStates.movingNearAtr": { "value": 4, "from": "new in feat/flow-read: an untouched developing level (the session profile's POC, VAH, VAL) farther than this many ATR(14) from the last close takes no Level line slot" },
   "levelStates.fieldBytes": { "value": 360, "from": "[240 -> 360 in feat/flow-read, owner 2026-12-01: ten described fields on a probe bar are about 230 bytes with 13-byte paths] new in feat/level-state-flow-values: the byte budget of a server's described bar values (values only, the meanings once on the Broker bar fields line) on one state line, whole fields, the rest counted; about twice the approved four entries at their longest (about 115 bytes), well under the main line's brokerFieldsBytes" },
-  "levelStates.levels": { "value": { "prior RTH high": "high", "prior RTH low": "low", "overnight high": "high", "overnight low": "low", "prior VAH": "high", "prior VAL": "low", "15m swing high": "high", "15m swing low": "low", "1h swing high": "high", "1h swing low": "low", "untested 1h swing high": "high", "untested 1h swing low": "low", "session VAH": "high", "session VAL": "low", "session POC": "mid" }, "from": "new in feat/level-state-flow-values: the briefing's levels that get a state, each with the side a trade beyond it is (current-session extremes are left out: the bars made them)" }
+  "levelStates.levels": { "value": { "prior RTH high": "high", "prior RTH low": "low", "overnight high": "high", "overnight low": "low", "prior VAH": "high", "prior VAL": "low", "15m swing high": "high", "15m swing low": "low", "1h swing high": "high", "1h swing low": "low", "untested 1h swing high": "high", "untested 1h swing low": "low", "session VAH": "high", "session VAL": "low", "session POC": "mid", "call wall": "mid", "put wall": "mid", "gamma flip": "mid", "same-day gamma strike": "mid" }, "from": "new in feat/level-state-flow-values: the briefing's levels that get a state, each with the side a trade beyond it is (current-session extremes are left out: the bars made them); the gamma line's four levels added in feat/gamma-read (read from either side: mid), additive, no existing level changed" }
  }
 }
