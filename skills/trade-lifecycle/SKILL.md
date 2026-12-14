@@ -72,8 +72,9 @@ description: Use before a trade_lifecycle entry - compose the trade as reads wit
    missed the plan's entry, or price past its stop before the order went
    → pass, never late. `[chase]` (armed entries on): over 8 ticks past
    your cited level → arm or pass, never chase.
-   **Armed entries on**: after compose OK, arm at the cited level as price
-   approaches, not the limit at the close: the confirming stop-entry by
+   **Armed entries on**, sending the order yourself (a runner `planned`
+   entry carries no arm yet): after compose OK, arm at the cited level as
+   price approaches, not the limit at the close: the confirming stop-entry by
    default (it fills only on the turn), a plain limit only for a read
    confirmed before arrival. Not sent: the runner places it at the
    reaction, one at a time (`order-plan`). Exits and protective orders are never held.

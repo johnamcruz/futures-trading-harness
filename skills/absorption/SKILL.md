@@ -30,12 +30,12 @@ progress (`(c-o)`, `m3.bar.rangeAtr`, whether price got past the level).
   volume with little progress (no interest).
 
 Who traded, and how aggressive, is `flow-reading`; from bars alone absorption
-is a guess at who traded, never a measurement. Absorption at the level, read
-from the tape and the book (traded, refilled, no progress), is `flow-reading`'s.
+is a guess at who traded, never a measurement. Absorption read at the level
+from the tape is `flow-reading`'s.
 
 **Evidence**: as a mechanical confirmer, not shown to work. Outside research
 (NQ 2021-25): absorption flagged from minute bars was rare and
-uninformative. Weigh this read below the tape's.
+uninformative: this bar read is no evidence and never confirms alone.
 
 ## Examples
 

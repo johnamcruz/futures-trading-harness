@@ -58,7 +58,8 @@ Always on, every harness, every bar (the detail: `confluence-counting`).
   (`trade-session`) → pass.
 - Thin volume, the first level ahead, VWAP distance, "chasing", no
   pullback yet: minor, never a reason not to compose. Armed entries on:
-  chasing is the gate's `[chase]` (`trade-lifecycle`).
+  chasing is the gate's `[chase]` (`trade-lifecycle`). A setup past
+  `htf-to-ltf`'s late line is none.
 
 ## Execution
 

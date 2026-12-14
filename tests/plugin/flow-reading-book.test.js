@@ -22,8 +22,8 @@ const ACTION = /\b(?:stop|exit|size|sizing|target|trail|veto|skip|enter|entry|tr
 /** Where each read lives (from the part's opening words to the next part's), and the whole sentence. */
 const READS = [
   { name: 'pass-through', home: '- **Genuine buying pressure**:', until: 'Selling pressure is the mirror.',
-    text: 'A close through a level on runs the move\'s way, with the next bar holding beyond and no net turning, is a level not defended: no rejection read there.' },
-  { name: 'pullback, not a turn', home: '- **Pullback, not a turn**:', until: '- **Absorption**',
+    text: 'A close through a level on runs the move\'s way, with the next bar holding beyond and no net turning, is a level not defended: no rejection read there (a hypothesis).' },
+  { name: 'pullback, not a turn', home: '- **Pullback, not a turn** (hypothesis):', until: '- **Absorption**',
     text: 'on a with-bias trend, a pullback with no stacked run against and the `Pullback` line\'s volume `falling` is no read against the side.' },
 ];
 

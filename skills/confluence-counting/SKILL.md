@@ -29,8 +29,8 @@ OK → **a valid setup is the trade**. In a prop attempt nothing halves: a serio
   back inside, it is a sweep (`breakout-vs-fakeout`): liquidity for.
 - **Minor** → full size, never a reason not to compose: thin volume, the
   first level ahead, VWAP distance or "chasing" (no edge in the census),
-  no pullback yet, mixed reads. Armed on: chasing is `[chase]`;
-  past `htf-to-ltf`'s late line: no setup.
+  no pullback yet, mixed reads. Armed on: chasing is `[chase]`.
+  Past `htf-to-ltf`'s late line: no setup.
 
 A missing read is no reason to pass.
 

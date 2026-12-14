@@ -16,7 +16,7 @@ description: Use when the briefing prints the broker's described values of who t
 
 ## How It Works
 
-Order flow is a read: context for the count, never a setup and never an
+Order flow is a read for the count, never a setup and never an
 entry trigger. It never moves a stop and never sizes a trade on its own; its
 vote counts in `confluence-counting`. Present tense: what the bars show, never
 what comes next. Thresholds are hypotheses. An armed plan's flow condition
@@ -73,7 +73,7 @@ counts is its words):
   hint, never a trigger); runs against it weigh against it. The zone's
   prices are not described: never claim a per-price cell or a zero print.
 - **Large buy/sell prints**: a share of the bar's volume (the words give
-  the print size). Big orders are split, so a low share proves nothing.
+  the print size). The threshold is arbitrary and big orders are split, so a low share proves nothing.
   With price: a high share on the side of a move that holds is with it; at
   a level that does not move, a candidate for absorption.
 - **Book imbalance**: `unknown` unless the broker's words describe it; a
@@ -93,12 +93,13 @@ each value's meaning is its words, and a key without words is unknown):
   refills as it trades is a passive side taking the aggression; size
   pulled before it trades is no defence. Quoted size can be pulled
   (spoofed): it counts once it rests and trades, never on display alone.
-- **The largest print**: one print, its side and price; a hint only.
+- **The largest print**: one print, its side and price, against the
+  session's mean print; a hint only (big orders are split).
 - **The last 30 and 60 seconds' net**: the side pressing at the level
   now; fading or turning against the push is the reaction's event.
 - **Against normal** (the values the words give relative to the
-  session's normal): read size and net that way, never raw; a ratio with
-  no baseline is unknown.
+  session's normal): read size and net with their normal where the words
+  give one; a ratio with no baseline is unknown.
 
 **Who is aggressive now**: buyers, sellers, or no read (near neutral,
 unknown, or the bars disagree), from a described value against price,
@@ -121,14 +122,15 @@ flow read, nothing to confirm):
 3. **Arrival**: the nets and runs into it; a big candle on a small net is a
    move without aggression. One thin candle's net against the move is one
    hint, never a reason to skip a valid setup.
-4. **The reaction**, from the `Tape` line: absorbed or not, size refilling
-   or pulled (quoted size counts once it trades), the net fading or
-   turning, each against normal. On bars only:
-   the swings line's divergence and the flip. A first touch with no
-   reaction read is no read (the blind fade measured worst).
-5. **The plan, written before arrival** (`trade-lifecycle`): the side, the
-   entry, the condition it waits for, the invalidation.
-6. **Arm, or stand aside**: no read is no trade; a move missed is not chased.
+4. **The reaction** you read at arrival, from the `Tape` line: absorbed or
+   not, size refilling or pulled (quoted size counts once it trades), the
+   net fading or turning, each against normal. On bars only: the swings
+   line's divergence and the flip. A first touch with no reaction read is
+   no reason to fade it (the blind fade measured worst).
+5. **The plan, written before arrival** (`trade-lifecycle`): the side and
+   the entry; armed, the reaction it waits for (`order-plan`).
+6. **Arm, or stand aside**: a missing flow read is never a reason to pass a
+   valid setup; a move missed is not chased.
 
 **The swings line**: compare a running value only between swings of this
 session (null or a restart is no read); per-bar values there are context
@@ -146,8 +148,8 @@ say which it was. The `Level` line's state words are `levels-and-reactions`'.
   (closes beyond the level; with no level, the prior bar's high), and
   structure holds (`bos-vs-choch`). A close through a level on runs the
   move's way, with the next bar holding beyond and no net turning, is a
-  level not defended: no rejection read there. Selling pressure is the mirror.
-- **Pullback, not a turn**: on a with-bias trend, a pullback with no
+  level not defended: no rejection read there (a hypothesis). Selling pressure is the mirror.
+- **Pullback, not a turn** (hypothesis): on a with-bias trend, a pullback with no
   stacked run against and the `Pullback` line's volume `falling` is no
   read against the side.
 - **Absorption**: aggression into a level with no progress (effort
@@ -177,7 +179,7 @@ earlier 26-month measurement, not re-checked here); a model reading a
 stated meaning is untested; a context read, never an edge. Outside
 research (NQ 2021-25): absorption flagged from minute bars was rare and
 uninformative, and a mechanical price-only turn at levels stayed under 2R
-break-even, so the read at the level has to select.
+break-even: whether the read at the level selects is untested.
 
 ## Examples
 
@@ -188,12 +190,8 @@ Long: 4h and 1h up; the session VAL 21480.00 is the location. Price trades to 21
   21482.25 (9 ticks back above VAL): the flip, at the level, price confirms. A confirming hint for
   the timing; compose_check still decides.
 Tape, prepared: prior VAL 21480.00 ahead, 4h and 1h up. The Tape line (made-up values): sellers
-  traded 2.4 times normal there, price got 1 tick past, the bid refilled, the last 30 s net
-  turned to buyers. Read: absorbed, defended, turning. The plan was armed before arrival.
-Short (the mirror): 4h and 1h down; the prior RTH high 21550.00. Price trades to 21551.75 (7 ticks
-  above) and the running value there is 4100 against 4600 at the prior high 21550.25: a higher high
-  on a lower value, the buying is not backed. The next bar nets -210 and closes 21548.50 (6 ticks
-  back below): the flip. A confirming hint for a short.
+  traded far more than buyers there, the band's volume 2.4 times normal, price got 1 tick past,
+  the bid refilled, the last 30 s net turned to buyers. Read: absorbed, defended, turning.
 No trade from flow: 4h and 1h down; price at the prior POC 21500.00; a bar nets +520 and closes
   21501.00 (4 ticks up) with a stacked buy run of 4: buyers are aggressive, but a long goes against
   the bias and a short has no setup. Flow changes neither the side nor the decision. Quote OFI not

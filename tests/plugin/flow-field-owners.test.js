@@ -8,7 +8,8 @@
 // mapping for a key no server describes fails (stale), and a heading stated twice fails (doubly owned).
 // Sources: the level keys are read from the interface's reference table (docs/BROKER-MCP-INTERFACE.md, get_level_flow);
 // the bar keys are the reference live server's barFields (pinned below: the interface lets a server choose its own, so
-// the harness's docs hold none of them).
+// the harness's docs hold none of them: that half pins the live server's list here and must be updated when it changes).
+// Every `*VsNormal` key is taught by the one Against normal read (a new ratio key is covered by it by design).
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -66,6 +67,8 @@ function ownerProblems(keys, texts) {
     if (!h) { out.push(`${k}: taught by no skill (no heading mapped)`); continue; }
     const owners = Object.entries(texts).filter(([, t]) => t.includes(h)).map(([f]) => f);
     if (!owners.includes(OWNER)) out.push(`${k}: ${h} is not in ${OWNER}`);
+    // The heading teaches: its bullet holds a read of at least a sentence after it (a bare heading is no teaching).
+    else { const after = texts[OWNER].slice(texts[OWNER].indexOf(h) + h.length).split(/ - \*\*| \*\*[A-Z]/)[0]; if (after.replace(/[^A-Za-z]/g, '').length < 40) out.push(`${k}: ${h} has no read after it`); }
     const others = owners.filter(f => f !== OWNER);
     if (others.length) out.push(`${k}: ${h} is also taught in ${others.join(', ')}`);
   }
@@ -89,4 +92,6 @@ test('the check fails on an untaught key, a heading cut from the owner, and a he
   assert.ok(ownerProblems(levels, cut).some(p => /largestPrint: .* is not in/.test(p)));
   const twice = { ...texts, 'skills/absorption/SKILL.md': `${texts['skills/absorption/SKILL.md']} **Against normal**: read it so.` };
   assert.ok(ownerProblems(levels, twice).some(p => /also taught in skills\/absorption/.test(p)));
+  const bare = { ...texts, [OWNER]: texts[OWNER].replace(/(\*\*The largest print\*\*)[^-]*/, '$1 ') };
+  assert.ok(ownerProblems(levels, bare).some(p => /largestPrint: .* has no read after it/.test(p)), 'a heading with its read deleted fails');
 });

@@ -18,7 +18,7 @@ const quiz = { ...BASE, questions: ITEMS.map(({ good, bad, ...q }) => q), partB:
 const flat = t => String(t).replace(/\s+/g, ' ');
 
 test('tape-plan items: valid context-quiz questions, unique ids, the Tape read and the plan both asked', () => {
-  for (const q of quiz.questions) assert.deepStrictEqual(Q.questionErrors ? Q.questionErrors(q, quiz) : [], [], q.id);
+  for (const q of quiz.questions) assert.deepStrictEqual(Q.questionErrors(q, quiz), [], q.id);
   assert.strictEqual(new Set(ITEMS.map(q => q.id)).size, ITEMS.length);
   assert.ok(ITEMS.some(q => (q.lookup || []).includes('flow-reading')) && ITEMS.some(q => (q.lookup || []).includes('order-plan')) && ITEMS.some(q => q.prompt === 'head'));
   for (const q of ITEMS) assert.doesNotMatch(q.text + q.rule, /\b(always|must) (fade|buy|sell)\b/i, `${q.id}: no hand rule`);

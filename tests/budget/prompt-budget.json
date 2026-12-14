@@ -41,8 +41,8 @@
     },
     "head-prompt": {
       "base": 90190,
-      "max": 90907,
-      "why": "feat/arm-level: trade-lifecycle's [chase] refusal and arming (+328); confluence-counting's context row names the gamma line (+38); feat/expert-skills (EXPERT-READS step 5, one owner per fact): trade-lifecycle says when an armed plan replaces the limit at the close (owner of entries), confluence-counting's six votes carry their evidence and chasing points to [chase], decision.md points to [chase], rejection's weight column is labelled a hypothesis"
+      "max": 90984,
+      "why": "feat/arm-level: trade-lifecycle's [chase] refusal and arming (+328); confluence-counting's context row names the gamma line (+38); feat/expert-skills (EXPERT-READS step 5, one owner per fact): trade-lifecycle says when an armed plan replaces the limit at the close (owner of entries), confluence-counting's six votes carry their evidence and chasing points to [chase], decision.md points to [chase], rejection's weight column is labelled a hypothesis; review round 1: the armed sentence says a runner planned entry carries no arm yet, decision.md names the late line"
     },
     "role-full/risk-manager": {
       "base": 97043,
@@ -56,32 +56,32 @@
     },
     "head-cycle-load": {
       "base": 41411,
-      "max": 42102,
-      "why": "feat/arm-level (+328) and the gamma context row (+38); feat/expert-skills (EXPERT-READS step 5, one owner per fact): trade-lifecycle's armed-entries sentence (when it replaces the limit at the close; the order is order-plan's) and confluence-counting's evidence column and [chase] pointer"
+      "max": 42179,
+      "why": "feat/arm-level (+328) and the gamma context row (+38); feat/expert-skills (EXPERT-READS step 5, one owner per fact): trade-lifecycle's armed-entries sentence (when it replaces the limit at the close; the order is order-plan's) and confluence-counting's evidence column and [chase] pointer; review round 1: the armed sentence says a runner planned entry carries no arm yet, decision.md names the late line"
     },
     "path/full cycle, no candidate": {
       "base": 93128,
-      "max": 93267,
+      "max": 93316,
       "why": "the gex-regime catalog line (+10); feat/expert-skills (EXPERT-READS step 5, one owner per fact): trade-lifecycle and confluence-counting as in head-cycle-load, and the order-plan and flow-reading catalog lines (their descriptions name arming and the Tape line)"
     },
     "path/lean cycle": {
       "base": 81021,
-      "max": 81160,
+      "max": 81209,
       "why": "the gex-regime catalog line (+10); feat/expert-skills (EXPERT-READS step 5, one owner per fact): trade-lifecycle and confluence-counting as in head-cycle-load, and the order-plan and flow-reading catalog lines (their descriptions name arming and the Tape line)"
     },
     "path/managing a position": {
       "base": 87359,
-      "max": 87498,
+      "max": 87547,
       "why": "the gex-regime catalog line (+10); feat/expert-skills (EXPERT-READS step 5, one owner per fact): trade-lifecycle and confluence-counting as in head-cycle-load, and the order-plan and flow-reading catalog lines (their descriptions name arming and the Tape line)"
     },
     "path/worst entry": {
       "base": 101917,
-      "max": 102056,
+      "max": 102105,
       "why": "the gex-regime catalog line (+10); feat/expert-skills (EXPERT-READS step 5, one owner per fact): trade-lifecycle and confluence-counting as in head-cycle-load, and the order-plan and flow-reading catalog lines (their descriptions name arming and the Tape line)"
     },
     "role-full/market-structure-analyst": {
       "base": 125210,
-      "max": 125219,
+      "max": 125229,
       "why": "feat/expert-skills (EXPERT-READS step 5, one owner per fact): the catalog lines of order-plan and flow-reading (their descriptions now name arming a plan and the Tape line)"
     },
     "role-full/strategy-researcher": {
@@ -96,8 +96,8 @@
     },
     "role-full/volume-liquidity-analyst": {
       "base": 66416,
-      "max": 67226,
-      "why": "feat/expert-skills (EXPERT-READS step 5, one owner per fact): the analyst becomes the tape reader for the level (step 7, its Flow line), and the skills it embeds gain the Tape read (flow-reading), the developing and gamma levels with their evidence (levels-and-reactions) and absorption's evidence and pointer"
+      "max": 67078,
+      "why": "feat/expert-skills (EXPERT-READS step 5, one owner per fact): the analyst becomes the tape reader for the level (step 7, its Flow line), and the skills it embeds gain the Tape read (flow-reading), the developing and gamma levels with their evidence (levels-and-reactions) and absorption's evidence and pointer; review round 1: the plan step scoped to armed plans, no veto from a missing read, evidence stated as untested"
     },
     "role-index/market-structure-analyst": {
       "base": 54771,
@@ -116,12 +116,12 @@
     },
     "role-index/volume-liquidity-analyst": {
       "base": 49500,
-      "max": 49948,
-      "why": "feat/expert-skills (EXPERT-READS step 5, one owner per fact): the analyst becomes the tape reader for the level (step 7, its Flow line); flow-reading gains the Tape read; its index's descriptions"
+      "max": 49825,
+      "why": "feat/expert-skills (EXPERT-READS step 5, one owner per fact): the analyst becomes the tape reader for the level (step 7, its Flow line); flow-reading gains the Tape read; its index's descriptions; review round 1: the same flow-reading changes"
     },
     "skill/flow-reading": {
       "base": 11329,
-      "max": 11506,
+      "max": 11383,
       "why": "feat/expert-skills (EXPERT-READS step 5, one owner per fact): the Tape line read (traded, progress, resting/pulled/refilled, the last 30/60 s net, against normal), one reading order as the expert sequence (Putting it together folded in), the two book-study reads of feat/flow-reading-book, the outside-research evidence; restated value definitions cut to the broker's words"
     }
   },

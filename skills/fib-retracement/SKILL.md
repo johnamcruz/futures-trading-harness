@@ -46,8 +46,8 @@ failed.
 
 **Confirmation** of a bounce at the zone: a rejection candle
 (`candle-reading`), or, with the setup, absorption: effort without result
-into the zone (from bar volume: `absorption`; from the broker's described
-values: `flow-reading`).
+into the zone (read from the broker's values: `flow-reading`; the bar read
+`absorption` shows no evidence).
 
 **Evidence** (Train, docs/research/mtf-setup-catalog.md): buying a 0.5 or
 0.618 retrace with the 4h trend lost after costs (F5): depth alone is no

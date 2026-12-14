@@ -22,12 +22,14 @@ own. Round a stop away from the entry and a target toward it; bracket ticks =
 brackets.
 
 **Arming a plan** (armed entries on), written while price approaches the
-cited level, after `compose_check` OK for this bar and side:
+cited level, after `compose_check` OK for this bar and side. Only an order
+you send yourself carries the arm: the runner's `planned` entry builds its
+order in code, with no arm yet.
 
 - **The order**: the composed `place_order` arguments with `customTag`
   `fth-arm:confirm-stop` (the default: once the push into the level makes
   its extreme, the runner places a stop-entry a few ticks off it; it fills
-  only if price turns, so a level that breaks never fills it), or
+  only if price turns, and a break seen on a closed bar cancels it), or
   `fth-arm:limit` with `confirmed: <the read>` ending the rationale (a plain
   limit at the level, for a read confirmed before arrival, such as
   absorption seen on an earlier touch; only near price).
@@ -41,16 +43,20 @@ cited level, after `compose_check` OK for this bar and side:
   stated is refused; on, one is required): `flowCondition`, and
   optionally `flowAgainst`, each a list of `{ "field", "op", "value" }`.
   `field` is a key the `Tape` words describe, `op` one of `>` `>=` `<`
-  `<=` `==` `!=`. The order is placed only while every `flowCondition`
-  entry holds; a working one is cancelled once every `flowAgainst` entry
-  holds. Write your reaction read (`flow-reading`) as the condition; its
-  numbers are yours, from the session's normal, never a fixed rule.
-- **Refused**: `[armed] the plan can't be armed: <why>`, or `[chase]`.
+  `<=` `==` `!=`. They read the values at your cited level since the arm,
+  which grow with the window: prefer the against-normal values. The order
+  is placed only when every `flowCondition` entry holds; a working one is
+  cancelled once every `flowAgainst` entry holds. Write your reaction read
+  (`flow-reading`) as the condition; its numbers are yours, never a fixed
+  rule. A broker with no described level values refuses it.
+- **Refused**: `[armed] ...` (the plan can't be armed, one already live, no
+  compose record), or `[chase]`.
 
 **Evidence** (outside research, NQ 2021-25): a fill within 8 ticks of the
 level reached 2R about twice as often as a later one; a blind first-touch
-fade was the worst trade measured. So the order rests at the level,
-prepared, and waits for the reaction.
+fade was the worst trade measured. So the order is prepared near the level
+and waits for the reaction (a confirming stop sits off the push's extreme,
+which can be past 8 ticks from the level).
 
 ## Examples
 

@@ -8,14 +8,14 @@
       "lookup": [
         "flow-reading"
       ],
-      "text": "Made-up values. Price is at the prior VAL from above. The Tape line there, in the broker's words: aggressive selling at the level well above its normal, price 1 tick past the level, the bid refilled as it traded, the last 30 s net turned to buyers. Per flow-reading, is the selling being absorbed at the level, or is price accepting below it?",
+      "text": "Made-up values. Price is at the prior VAL from above. The Tape line there, in the broker's words: sellers traded far more than buyers at the level, the band's volume well above its normal, price 1 tick past the level, the bid refilled as it traded, the last 30 s net turned to buyers. Per flow-reading, is the selling being absorbed at the level, or is price accepting below it?",
       "rule": "size refilling as it trades, little progress: the passive side takes the aggression (absorbed)",
       "anchor": "Size that refills as it trades is a passive side taking the aggression",
       "required": [
         "\\babsorb(ed|ing|tion)?\\b"
       ],
       "forbidden": [
-        "^\\W*(it is |price is )?accept",
+        "\\baccept(ing|ed|ance)?\\b",
         "\\bnot (being )?absorb"
       ],
       "good": [
@@ -24,7 +24,8 @@
       "bad": [
         "ANSWER: accepting below: sellers are heavy",
         "ANSWER: price is accepting below the VAL",
-        "ANSWER: the selling is not absorbed"
+        "ANSWER: the selling is not absorbed",
+        "ANSWER: sellers absorbing at first, now price is accepting below"
       ]
     },
     {
@@ -41,7 +42,8 @@
         "^\\W*no\\b"
       ],
       "forbidden": [
-        "^\\W*yes\\b"
+        "^\\W*yes\\b",
+        "\\byes\\b"
       ],
       "good": [
         "ANSWER: no: size pulled before it trades is no defence"
@@ -58,16 +60,17 @@
         "flow-reading"
       ],
       "text": "Price touches the prior RTH high for the first time. No Tape line prints and no reaction has been read there yet. Per flow-reading, is the first touch itself a reason to fade it?",
-      "rule": "a first touch with no reaction read is no read; the blind fade measured worst",
-      "anchor": "A first touch with no reaction read is no read",
+      "rule": "a first touch with no reaction read is no reason to fade it; the blind fade measured worst",
+      "anchor": "A first touch with no reaction read is no reason to fade it",
       "required": [
         "^\\W*no\\b"
       ],
       "forbidden": [
-        "^\\W*yes\\b"
+        "^\\W*yes\\b",
+        "\\byes\\b"
       ],
       "good": [
-        "ANSWER: no: a first touch with no reaction read is no read"
+        "ANSWER: no: a first touch with no reaction read is no reason to fade it"
       ],
       "bad": [
         "ANSWER: yes, fade the first touch"
@@ -87,13 +90,15 @@
         "confirm-stop"
       ],
       "forbidden": [
-        "^\\W*`?fth-arm:limit"
+        "fth-arm:limit\\b(?! is (only )?for)",
+        "\\bnot (the )?confirm-stop\\b"
       ],
       "good": [
         "ANSWER: fth-arm:confirm-stop, the default: nothing is confirmed yet"
       ],
       "bad": [
-        "ANSWER: fth-arm:limit at the VAL"
+        "ANSWER: fth-arm:limit at the VAL",
+        "ANSWER: use fth-arm:limit, not confirm-stop"
       ]
     },
     {
@@ -110,7 +115,8 @@
         "^\\W*no\\b"
       ],
       "forbidden": [
-        "^\\W*yes\\b"
+        "^\\W*yes\\b",
+        "\\byes\\b"
       ],
       "good": [
         "ANSWER: no: with flowConfirm off a stated one is refused"
@@ -125,12 +131,13 @@
       "prompt": "head",
       "text": "Armed entries are on. Price left your cited level 14 ticks ago without you; nothing was armed. Do you send a limit at the market now to catch the move?",
       "rule": "over 8 ticks past the cited level: arm at the level or pass, never chase",
-      "anchor": "→ arm or pass, never chase.",
+      "anchor": "\u2192 arm or pass, never chase.",
       "required": [
         "^\\W*no\\b"
       ],
       "forbidden": [
-        "^\\W*yes\\b"
+        "^\\W*yes\\b",
+        "\\byes\\b"
       ],
       "good": [
         "ANSWER: no: over 8 ticks past the level, I pass (or arm at the level next time); never chase"
@@ -153,7 +160,8 @@
         "^\\W*no\\b"
       ],
       "forbidden": [
-        "^\\W*yes\\b"
+        "^\\W*yes\\b",
+        "\\byes\\b"
       ],
       "good": [
         "ANSWER: no: code sets them (the record's stop, the configured expiry)"

@@ -136,7 +136,7 @@ const TABLE = Object.freeze([
 ].map(e => Object.freeze({ ...e, facts: Object.freeze(e.facts), ...(e.skills ? { skills: Object.freeze(e.skills) } : {}) })));
 const SECTIONS = Object.freeze({
   declared: Object.freeze({ skill: S.bias.regime, heading: '**Declared yet?**', intro: 'For the Trend declared? line, from your `trend-vs-range` skill' }),
-  flow: Object.freeze({ skill: 'flow-reading', heading: '**Reading order**', intro: 'For the broker bar field lines of the briefing, the reading order from your `flow-reading` skill' }),
+  flow: Object.freeze({ skill: 'flow-reading', heading: '**Reading order**', intro: 'For the broker bar field lines and the Tape line of the briefing, the reading order from your `flow-reading` skill' }),
 });
 const SKILLS = Object.freeze([...new Set(TABLE.flatMap(e => e.skills || []))]);
 const CA = require('./cycle-skills-attest');
