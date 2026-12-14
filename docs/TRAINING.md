@@ -2253,17 +2253,20 @@ any minute without flow; the check notes it. A server without the field skips
 nothing.
 
 At the same fresh start the driver checks that the server serves flow on its
-bars (`scripts/lib/replay/flow-served.js`): for every run symbol whose root the
-server stores (a root its `dataGaps` names; a root it keeps no store for, a CSV
-series, is not judged), it reads the window's first trading day with bars and
-flow (a day answering no bars moves to the next, each day at most once). When
-the bars carry a `flow` field and every one is null or incomplete, the run is
-refused before its first step: "the broker serves no flow on its bars: check
-the server build matches its data" (an old server build against a rebuilt
-store serves exactly that). Bars without a `flow` field (flow off) are not
-judged; a symbol with no bars in the window is logged ("flow not checked: no
-bars in the window"); a read that fails or times out refuses with its reason.
-A resume never checks again.
+bars (`scripts/lib/replay/flow-served.js`). It walks the window's trading days
+in order, once (skipping the `dataGaps` days without bars or without flow), and
+reads every run symbol on each day before the next, so the scratch server's
+clock only moves forward; a symbol is done on its first day with bars. When a
+symbol's bars carry a `flow` field and every one is null or incomplete, the
+run is refused before its first step: "the broker serves no flow on its bars:
+check the server build matches its data". It fails closed: a symbol the server
+serves from a series without flow (a CSV) is refused too. A deliberate run
+without flow sets `flowCheck: "off"` in its replay config: it is in the run's
+config hash, the training preflight shows it (`flow-check`, WARN), and the
+driver logs that it skipped the check. Bars without a `flow` field (flow off)
+are not judged; a symbol with no bars in the window is logged ("flow not
+checked: no bars in the window"); a read that fails or times out refuses with
+its reason. A resume never checks again.
 
 Each attempt's entries are sized as live: the policy's verdict from the
 account's rulebook, never under its floor (`sizing.min_contracts`, in

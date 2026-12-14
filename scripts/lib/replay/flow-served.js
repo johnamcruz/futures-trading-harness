@@ -4,24 +4,25 @@
  * Whether a replay's broker serves flow on its bars (the owner, 2026-12-13: an old server build against a rebuilt store
  * serves every bar's flow null, and a run would read it as "no flow" in silence). At a fresh start the driver
  * (replay/driver.js) reads, on a server started as the driver starts it but on a scratch state folder (as data-gaps.js
- * scratchServerConfig), the bars of each run symbol whose root the server stores (a root its get_server_config
- * `dataGaps` names: "per contract root it serves"; a root it keeps no store for, a CSV series, is never judged), on
- * the window's first trading day with bars (a day the server lists without bars, or with bars but no flow, is never
- * read; a day that answers no bars moves to the next, each trading day of the window at most once). It refuses the run
- * when a symbol's bars carry a `flow` field (the server serves flow: its default for get_bars) and every one is null or
- * incomplete (`complete: false`). Interface fields only (docs/BROKER-MCP-INTERFACE.md get_bars `flow`,
- * get_server_config `dataGaps`). Bars with no `flow` field (flow off) are never judged; a symbol with no bars in the
- * window is logged, never refused. A read that fails or times out refuses with its reason.
+ * scratchServerConfig), the window's trading days in order, once (a day the server's `dataGaps` lists without bars,
+ * or with bars but no flow, is never read), every run symbol on each day before the next, so the scratch clock only
+ * moves forward; a symbol is done on its first day with bars. It refuses the run when a symbol's bars carry a `flow`
+ * field (the server serves flow: its default for get_bars) and every one is null or incomplete (`complete: false`):
+ * fail closed, whatever the symbol (a root the server serves from a series without flow, a CSV, is refused too). A
+ * deliberate run without flow sets `flowCheck: "off"` in its replay config (replay/config.js: in its config hash,
+ * shown by the training preflight), and the driver skips the check with a log line. Interface fields only
+ * (docs/BROKER-MCP-INTERFACE.md get_bars `flow`, get_server_config `dataGaps`). Bars with no `flow` field (flow off)
+ * are never judged; a symbol with no bars in the window is logged, never refused. A read that fails or times out
+ * refuses with its reason.
  *
  *   MESSAGE                                the refusal's words
  *   flowProblem(bars)                      MESSAGE, or null (served, or flow off, or no bars) (pure)
- *   storedSymbols(config, run)             the run's symbols whose root the server's dataGaps names (pure)
  *   candidateDays(run, { dataGaps, flowOnly })   the window's trading days that can be read, in order (pure)
- *   checkDay(run, gaps)                    the first of them, or null (pure)
  *   readSpan(d, run)                       { from, to, clock } ISO: the trading day (its start to a day on), inside the
  *                                          run's window; the clock at its end (pure)
- *   firstDayWithBars(days, readBars)       { day, bars } of the first day whose readBars(d) has bars, or null
- *   readFlowDay(run, root, env)            { results: [{ symbol, day, bars }] } from a scratch server (day null: no bars)
+ *   scanFlow({ symbols, days, readBars, setClock })   [{ symbol, day, bars }]: the days in order once, setClock(d) then
+ *                                          readBars(symbol, d) for each symbol not done yet (day null: no bars)
+ *   readFlowDay(run, root, env)            { results } from a scratch server
  *   flowServedForRun({ read, log })        ['<symbol> <day>'] checked; throws "replay refused: ..." on a symbol
  *                                          without flow, or a read that fails
  */
@@ -35,7 +36,6 @@ const { DAY } = require('../learning/splits'); // and in a day
 
 const MESSAGE = 'the broker serves no flow on its bars: check the server build matches its data';
 const isObj = x => Boolean(x) && typeof x === 'object' && !Array.isArray(x);
-const rootOf = symbol => String(symbol).split(':')[0].toUpperCase();
 
 function flowProblem(bars) {
   const carrying = (Array.isArray(bars) ? bars : []).filter(b => isObj(b) && Object.prototype.hasOwnProperty.call(b, 'flow'));
@@ -43,17 +43,12 @@ function flowProblem(bars) {
   return carrying.some(b => isObj(b.flow) && b.flow.complete !== false) ? null : MESSAGE;
 }
 
-function storedSymbols(config, run) {
-  const stored = isObj(config) && isObj(config.dataGaps) ? new Set(Object.keys(config.dataGaps).map(r => r.toUpperCase())) : new Set();
-  return (run.cfg.symbols || []).filter(s => stored.has(rootOf(s)));
-}
 
 function candidateDays(run, { dataGaps = [], flowOnly = [] } = {}) {
   const skip = new Set([...(dataGaps || []), ...(flowOnly || [])]);
   return tradingDays(run.cfg, { start: run.start, end: run.end, dataGaps }).filter(d => !d.skipped && !skip.has(d.day));
 }
 
-const checkDay = (run, gaps) => candidateDays(run, gaps)[0] || null;
 
 function readSpan(d, run) {
   // From the trading day's start (the evening before) to a day on, inside the window.
@@ -62,12 +57,18 @@ function readSpan(d, run) {
   return { from: new Date(from).toISOString(), to: new Date(to).toISOString(), clock: new Date(to).toISOString() };
 }
 
-async function firstDayWithBars(days, readBars) {
+async function scanFlow({ symbols, days, readBars, setClock }) {
+  const found = new Map();
   for (const d of days) {
-    const bars = await readBars(d);
-    if (Array.isArray(bars) && bars.length) return { day: d.day, bars };
+    const left = symbols.filter(sym => !found.has(sym));
+    if (!left.length) break;
+    await setClock(d);
+    for (const sym of left) {
+      const bars = await readBars(sym, d);
+      if (Array.isArray(bars) && bars.length) found.set(sym, { symbol: sym, day: d.day, bars });
+    }
   }
-  return null;
+  return symbols.map(sym => found.get(sym) || { symbol: sym, day: null, bars: [] });
 }
 
 async function readFlowDay(run, root, env) {
@@ -83,23 +84,23 @@ async function readFlowDay(run, root, env) {
     const driven = require('./config').serverEnv({ ...env, FTH_HOME: scratch, FTH_BROKERS_FILE: brokersFile }, run, paths);
     const { withAdapter } = require('../broker/adapter');
     return await withAdapter({ root, env: driven }, async a => {
-      const config = await a.serverConfig();
-      const g = require('./data-gaps').gapsOf(config, run);
+      const g = require('./data-gaps').gapsOf(await a.serverConfig(), run);
       const days = candidateDays(run, { dataGaps: [...(run.dataGaps || []), ...(g.days || [])], flowOnly: g.flowOnly || [] });
       const minutes = run.cfg.timeframe || 1;
-      const results = [];
-      for (const symbol of storedSymbols(config, run)) {
-        const c = await a.activeContract(symbol);
-        // The closed bars of the day, as the runner reads them each cycle (adapter closedBars), from the day's start.
-        const got = await firstDayWithBars(days, async d => {
+      const symbols = run.cfg.symbols || [];
+      const ids = new Map();
+      for (const sym of symbols) ids.set(sym, (await a.activeContract(sym)).id);
+      // The closed bars of each day, as the runner reads them each cycle (adapter closedBars), from the day's start.
+      const results = await scanFlow({
+        symbols, days,
+        setClock: d => at(readSpan(d, run).clock),
+        readBars: async (sym, d) => {
           const span = readSpan(d, run);
-          at(span.clock);
           const limit = Math.max(1, Math.ceil((Date.parse(span.to) - Date.parse(span.from)) / (minutes * MINUTE)));
-          const bars = await a.closedBars(c.id, { minutes, limit, now: new Date(span.to) });
-          return (Array.isArray(bars) ? bars : []).filter(b => Date.parse(b && b.t) >= Date.parse(span.from));
-        });
-        results.push({ symbol, day: got ? got.day : null, bars: got ? got.bars : [] });
-      }
+          const bars = await a.closedBars(ids.get(sym), { minutes, limit, now: new Date(span.to) });
+          return (Array.isArray(bars) ? bars : []).filter(x => Date.parse(x && x.t) >= Date.parse(span.from));
+        },
+      });
       return { results };
     });
   } finally {
@@ -117,7 +118,6 @@ async function flowServedForRun({ read, log = () => {} }) {
     throw new Error(`replay refused: the flow check could not read the broker (${why})`, { cause: err });
   }
   const results = got && Array.isArray(got.results) ? got.results : [];
-  if (!results.length) { log('flow not checked: the server stores no flow for this run\'s symbols'); return []; }
   const checked = [];
   for (const r of results) {
     if (!r.day) { log(`${r.symbol}: flow not checked: no bars in the window`); continue; }
@@ -127,4 +127,4 @@ async function flowServedForRun({ read, log = () => {} }) {
   return checked;
 }
 
-module.exports = { MESSAGE, flowProblem, storedSymbols, candidateDays, checkDay, readSpan, firstDayWithBars, readFlowDay, flowServedForRun };
+module.exports = { MESSAGE, flowProblem, candidateDays, readSpan, scanFlow, readFlowDay, flowServedForRun };

@@ -378,7 +378,8 @@ async function replayLoop({ run, baseEnv = process.env, root, deps = defaultDeps
   const fresh = dataGaps.pinnedGaps(paths.manifest) === null;
   await dataGaps.gapsForRun(run, { manifestFile: paths.manifest, read: deps.dataGaps ? () => deps.dataGaps(baseEnv) : null, root: root || run.root, env: baseEnv, log });
   // At a fresh start: the broker serves flow on its bars when they carry it (replay/flow-served.js); refused before any step.
-  if (fresh && deps.flowServed) await require('./flow-served').flowServedForRun({ read: () => deps.flowServed(baseEnv), log });
+  if (fresh && run.flowCheck === 'off') log('flow check off (the replay config\'s flowCheck: "off"): the broker\'s bars are not checked for flow');
+  else if (fresh && deps.flowServed) await require('./flow-served').flowServedForRun({ read: () => deps.flowServed(baseEnv), log });
   const hash = configHash(run, baseEnv);
   const manifest = store.openRun(paths, {
     runId: run.runId, hash,

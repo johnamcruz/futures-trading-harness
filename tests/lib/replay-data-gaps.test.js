@@ -271,3 +271,26 @@ test('the driver: at a fresh start a broker that serves no flow on its bars refu
   const third = w.resolve({});
   await runReplay({ run: third, baseEnv: w.env, root: REPO, deps: { ...ok, flowServed: async () => assert.fail('read on a resume') }, maxCycles: 2 });
 });
+
+test('the flow check opt-out (R5): flowCheck "on" or "off" only; "off" is in the config hash, skips the check with a log line, and the preflight shows it', async () => {
+  const { configHash } = require('../../scripts/lib/replay/config');
+  const w = world();
+  assert.throws(() => w.resolve({ flowCheck: 'maybe' }), /flowCheck: "on" \(the default\) or "off"/);
+  const on = w.resolve({});
+  const off = w.resolve({ flowCheck: 'off' });
+  assert.deepStrictEqual([on.flowCheck, off.flowCheck, w.resolve({ flowCheck: 'on' }).flowCheck], ['on', 'off', 'on']);
+  const { seedRunHome, runReplay } = require('../../scripts/lib/replay/driver');
+  seedRunHome(off, { root: REPO, userEnv: w.env });
+  assert.notStrictEqual(configHash(off, w.env), configHash(on, w.env));
+  assert.strictEqual(configHash(w.resolve({ flowCheck: 'on' }), w.env), configHash(on, w.env), 'on is the default: the same hash');
+  // The driver: off never reads, and says so.
+  const logs = [];
+  const ok = { serverCheck: async () => null, async step(point) { return { code: 0, output: `REPLAY STEP ${JSON.stringify({ asked: point.kind, ran: [] })}\n` }; }, async trades() { return []; }, async open() { return false; }, async openPnl() { return 0; }, async balance() { return ACCOUNT.starting_balance; }, dataGaps: async () => [] };
+  await runReplay({ run: off, baseEnv: w.env, root: REPO, deps: { ...ok, flowServed: async () => assert.fail('read with flowCheck off') }, maxCycles: 1, log: m => logs.push(m) });
+  assert.ok(logs.some(m => /flow check off \(the replay config's flowCheck: "off"\): the broker's bars are not checked for flow/.test(m)), logs.join('\n'));
+  // The training preflight's row.
+  const P = require('../../scripts/lib/learning/preflight');
+  assert.deepStrictEqual([P.flowCheckRow({ run: on }).status, P.flowCheckRow({ run: off }).status], [P.PASS, P.WARN]);
+  assert.match(P.flowCheckRow({ run: off }).detail, /off: the replay config's flowCheck/);
+  assert.ok(P.CHECKS.includes(P.flowCheckRow));
+});
