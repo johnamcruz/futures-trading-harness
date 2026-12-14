@@ -36,13 +36,13 @@
   "approvedGrowth": {
     "head-prompt": {
       "base": 90190,
-      "max": 90584,
-      "why": "feat/arm-level: trade-lifecycle teaches the [chase] refusal and how to arm (customTag fth-arm:<kind>: recorded, not sent; the runner places it at the reaction), the lines the gate's new rules need; and the arm rides on compose_check (arm: kind, confirmed, invalidation, expiresInMin), so the runner's planned entry arms it (+49); the [chase] line names the pinned K by its config key (`armed.chaseTicks`) instead of a number that can go stale (+17)"
+      "max": 90605,
+      "why": "feat/arm-level: trade-lifecycle teaches the [chase] refusal and how to arm (customTag fth-arm:<kind>: recorded, not sent; the runner places it at the reaction), the lines the gate's new rules need; and the arm rides on compose_check (arm: kind, confirmed, invalidation, expiresInMin), so the runner's planned entry arms it (+49); the [chase] line names the pinned K by its config file and key (`config/runner.json` `armed.chaseTicks`), as skills name config values, instead of a number that can go stale (+38)"
     },
     "head-cycle-load": {
       "base": 41411,
-      "max": 41805,
-      "why": "feat/arm-level: trade-lifecycle teaches the [chase] refusal and how to arm (customTag fth-arm:<kind>: recorded, not sent; the runner places it at the reaction), the lines the gate's new rules need; and the arm rides on compose_check (arm: kind, confirmed, invalidation, expiresInMin), so the runner's planned entry arms it (+49); the [chase] line names the pinned K by its config key (`armed.chaseTicks`) instead of a number that can go stale (+17)"
+      "max": 41826,
+      "why": "feat/arm-level: trade-lifecycle teaches the [chase] refusal and how to arm (customTag fth-arm:<kind>: recorded, not sent; the runner places it at the reaction), the lines the gate's new rules need; and the arm rides on compose_check (arm: kind, confirmed, invalidation, expiresInMin), so the runner's planned entry arms it (+49); the [chase] line names the pinned K by its config file and key (`config/runner.json` `armed.chaseTicks`), as skills name config values, instead of a number that can go stale (+38)"
     },
     "role-full/trade-executor": {
       "base": 30807,
