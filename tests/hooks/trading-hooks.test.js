@@ -621,6 +621,57 @@ test('order gate hook: a trade-lifecycle entry with the 15m setup and no 3m read
   assert.match(gate(orderPayload(LC.order()), env).stderr, /\[composed-reads\] .*steps not stated: setup/);
 });
 
+test('order gate hook: armed entries on (FTH_ARMED_ENTRIES=1, live or replay alike) refuse a chase ([chase]); off, the same entry goes; its exit goes', () => {
+  const LC = require('../fixtures/lifecycle');
+  // Scenario 1 citing the prior VAH (21530.13) it rejected: its limit 21540.25 is 40 ticks past the level.
+  const reads = [...LC.READS.slice(0, 2), { step: 'location', skill: 'levels-and-reactions', read: 'at prior VAH', why: 'the bar traded at the prior VAH' }, ...LC.READS.slice(2)];
+  const world = extra => {
+    const { dir, env } = setup([{ ts: '2026-10-07T13:59:30.000Z', kind: 'plan', contractId: 'MNQ', text: 'plan' }],
+      { FTH_STRATEGIES_DIRS: path.join(REPO, 'strategies'), FTH_TEST_NOW: '2026-10-07T14:00:02.000Z', FTH_CYCLE_BARS: JSON.stringify({ MNQ: LC.BAR }), ...extra });
+    LC.writeScenario(env.FTH_HOME, { reads });
+    // As the replay MTF world (mtfWorld): the broker's specs recorded on the replayed day, the multi-timeframe record on the bar.
+    fs.writeFileSync(path.join(env.FTH_HOME, 'mtf', 'MNQ.json'), JSON.stringify({ symbol: 'MNQ', asOf: LC.BAR, closedAt: LC.BAR, biases: { 240: 1, 60: 1, 15: 1 } }));
+    recordBrokerSpecs(env.FTH_HOME, { broker: 'fake', day: '2026-10-07' });
+    // A replay needs a replay broker (the replay-clock rule): the fake one marked so.
+    const brokers = JSON.parse(fs.readFileSync(FAKE_BROKERS, 'utf8'));
+    brokers.brokers.fake.replay = true;
+    const bf = path.join(dir, 'brokers-replay.json');
+    fs.writeFileSync(bf, JSON.stringify(brokers));
+    return { ...env, ...(extra.FTH_REPLAY_NOW ? { FTH_BROKERS_FILE: bf } : {}) };
+  };
+  const on = world({ FTH_ARMED_ENTRIES: '1', FTH_REPLAY_NOW: '2026-10-07T14:00:02.000Z' });
+  const refused = gate(orderPayload(LC.order()), on);
+  assert.strictEqual(refused.code, 2, refused.stderr);
+  assert.match(refused.stderr, /\[chase\] setup:trade_lifecycle: chase: the entry 21540\.25 is 40 ticks past the level it cites \(21530\.13\), over 8.*Arm at the level before price arrives, or stand aside/);
+  const exit = gate(orderPayload({ ...EXIT_BASE, side: 'sell', rationale: '[exit] close the trade_lifecycle long' }), on);
+  assert.strictEqual(exit.code, 0, exit.stderr);
+  // Live (no replay clock) with the flag: the same rule; without it, none.
+  assert.match(gate(orderPayload(LC.order()), world({ FTH_ARMED_ENTRIES: '1' })).stderr, /\[chase\]/);
+  assert.doesNotMatch(gate(orderPayload(LC.order()), world({})).stderr, /\[chase\]/);
+});
+
+test('order gate hook: an arm or an armed placement with armed entries off is refused ([armed]); on, a placement without a live authorization is refused', () => {
+  const LC = require('../fixtures/lifecycle');
+  const { dir, env } = setup([{ ts: '2026-10-07T13:59:30.000Z', kind: 'plan', contractId: 'MNQ', text: 'plan' }],
+    { FTH_STRATEGIES_DIRS: path.join(REPO, 'strategies'), FTH_TEST_NOW: '2026-10-07T14:00:02.000Z', FTH_CYCLE_BARS: JSON.stringify({ MNQ: LC.BAR }) });
+  LC.writeScenario(env.FTH_HOME, { reads: LC.READS });
+  const arm = gate(orderPayload(LC.order({ customTag: 'fth-arm:confirm-stop' })), env);
+  assert.strictEqual(arm.code, 2, arm.stderr);
+  assert.match(arm.stderr, /\[armed\] Armed entries are off/);
+  const placement = { accountId: 1, contractId: 'MNQ', side: 'buy', type: 'stop', stopPrice: 21541, size: 1, stopLossBracket: { ticks: 114, type: 'stop' }, rationale: 'setup:trade_lifecycle long [armed] MNQ:1:0, stop 21512.5' };
+  assert.match(gate(orderPayload(placement), env).stderr, /\[armed\] Armed entries are off/);
+  // On (a replay clock and a replay broker): no live authorization, refused.
+  const brokers = JSON.parse(fs.readFileSync(FAKE_BROKERS, 'utf8'));
+  brokers.brokers.fake.replay = true;
+  const bf = path.join(dir, 'brokers-replay.json');
+  fs.writeFileSync(bf, JSON.stringify(brokers));
+  recordBrokerSpecs(env.FTH_HOME, { broker: 'fake', day: '2026-10-07' });
+  const on = { ...env, FTH_ARMED_ENTRIES: '1', FTH_REPLAY_NOW: '2026-10-07T14:00:02.000Z', FTH_BROKERS_FILE: bf };
+  const r = gate(orderPayload(placement), on);
+  assert.strictEqual(r.code, 2, r.stderr);
+  assert.match(r.stderr, /\[armed\] \[armed\] no live armed authorization MNQ:1:0/);
+});
+
 test('order gate hook (P1): under the committed arm (D, today) an MTF compose record is refused through the hook: its reads are not in the mode and [mtf-trend] binds (no exemption); its exit goes', () => {
   const MF = require('../fixtures/mtf-entry');
   const LC = require('../fixtures/lifecycle');

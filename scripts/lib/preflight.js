@@ -29,6 +29,8 @@
  *                                             it fails a live run; under another broker's entry, a warning in every mode
  *   barFieldChecks({ strategies, cfg, barsBySymbol })   bars carry the field("...") paths active strategies read
  *   localChecks({ now, killSwitchFile, exists })        market hours, kill switch
+ *   armedCheck(cfg, broker)                   armed entries on, shadow or off, said for every run; on with a broker that
+ *                                             is not a replay one: a warning shown first (resting orders on that account)
  *   gammaResult({ env, now, cfg })            the gamma source holds today's session file, complete (trading/gamma-coverage.js;
  *                                             none or missing: fail unless FTH_GAMMA_OPTIONAL=1)
  *   fieldPaths(strategy)                      the field("a.b") paths a strategy's rules read
@@ -273,6 +275,17 @@ function barFieldChecks({ strategies, cfg, barsBySymbol }) {
   return out;
 }
 
+/** Armed entries (trading/armed-entry.js): stated for every run; on against a live broker, a warning that leads the list. */
+function armedCheck(cfg, broker) {
+  const mode = cfg && cfg.armedEntries ? cfg.armedEntries : 'off';
+  const flow = mode !== 'off' && cfg.armedFlowConfirm === 'on' ? 'on' : 'off';
+  const arm = mode === 'off' ? 'A' : flow === 'on' ? 'C' : 'B';
+  const live = !(broker && broker.replay === true);
+  const flowSays = mode === 'off' ? '' : `, flowConfirm ${flow} (arm ${arm}${flow === 'on' ? ': nothing arms until the broker describes at-level values' : ''})`;
+  if (mode === 'on' && live) return r('armed entries', 'warn', `ARMED ENTRIES ON with ${broker ? broker.name : 'the broker'}, not a replay broker${flowSays}: the runner will place armed stop-entries (plain stop orders with their brackets) on this account at the reaction (the owner's choice, in config: armedEntries)`);
+  return r('armed entries', 'ok', `armedEntries ${mode}${flowSays}${mode === 'shadow' ? ' (every step runs; the gateway sends nothing)' : ''}${live ? ' (live broker)' : ' (replay broker)'}`);
+}
+
 function localChecks({ now, killSwitchFile, exists = fs.existsSync }) {
   return [
     r('market hours', inMarketHours(now) ? 'ok' : 'warn', inMarketHours(now) ? `open (${MARKET_HOURS_LABEL})` : `closed now (${MARKET_HOURS_LABEL}): the runner waits for the open`),
@@ -301,6 +314,9 @@ async function runPreflight({ raw, root, env = process.env, home = loadConfig(en
     return finish(results);
   }
   results.push(r('broker config', 'ok', `${broker.name}${broker.replay === true ? ' (replay)' : ''}`));
+  // Armed entries, stated for every run; on against a live broker it leads the list (unshift).
+  const armed = armedCheck(cfg, broker);
+  if (armed.status === 'warn') results.unshift(armed); else results.push(armed);
   results.push(...allowListChecks(cfg, broker, env));
   results.push(...harnessChecks(cfg, root, env, deps));
   const now = (deps.now || (() => resolveClock(env, { testClock: false }).now()))();
@@ -369,4 +385,4 @@ function formatReport({ ok, results }) {
   return `${lines.join('\n')}\n`;
 }
 
-module.exports = { gammaResult, gammaIntradayResult, laneChecks, agentChecks, propProfiles, configChecks, allowListChecks, resolveCommand, harnessChecks, conformanceChecks, serverChecks, accountLockChecks, accountChecks, propChecks, propAccountChecks, fieldPaths, barFieldChecks, localChecks, openReadOnly, runPreflight, formatReport };
+module.exports = { gammaResult, gammaIntradayResult, laneChecks, agentChecks, propProfiles, configChecks, allowListChecks, resolveCommand, harnessChecks, conformanceChecks, serverChecks, accountLockChecks, accountChecks, propChecks, propAccountChecks, fieldPaths, barFieldChecks, localChecks, openReadOnly, runPreflight, formatReport, armedCheck };

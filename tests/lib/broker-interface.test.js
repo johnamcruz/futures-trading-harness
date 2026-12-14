@@ -53,6 +53,28 @@ test('the conformance checker: a conforming server passes; a missing tool or new
   }
   const used = fs.readFileSync(calls, 'utf8').trim().split('\n');
   for (const t of Object.keys(TOOLS).filter(n => TOOLS[n].role === 'order').concat('journal_add')) assert.ok(!used.includes(t), `${t} was called`);
+  // search_orders is read (read-only) and its rows' optional fillStamp checked: a replay server's "bar-close" passes, any
+  // other value fails.
+  assert.ok(used.includes('search_orders'), 'search_orders read');
+  // The fixture's search_orders as the interface says: startTimestamp required; the rows created from it on.
+  const so = fake();
+  try {
+    await assert.rejects(() => so.call('search_orders', { accountId: 7 }), /startTimestamp/);
+    assert.strictEqual((await so.call('search_orders', { accountId: 7, startTimestamp: new Date(Date.now() - 86400000).toISOString() })).length, 1);
+    assert.strictEqual((await so.call('search_orders', { accountId: 7, startTimestamp: new Date(Date.now() + 86400000).toISOString() })).length, 0);
+  } finally {
+    so.close();
+  }
+  for (const [stamp, ok] of [['bar-close', true], ['trade', true], ['bar', false]]) {
+    const m = fake({ FAKE_FILL_STAMP: stamp });
+    try {
+      const r = await checkConformance(m);
+      assert.strictEqual(r.ok, ok, `${stamp}: ${JSON.stringify(r.results.filter(x => !x.ok))}`);
+      if (!ok) assert.ok(r.results.some(x => /^search_orders/.test(x.check) && x.problems.includes('search_orders: [0].fillStamp is malformed')), JSON.stringify(r.results.filter(x => !x.ok)));
+    } finally {
+      m.close();
+    }
+  }
   const bad = fake({ FAKE_DROP: 'get_bars', FAKE_NEWEST_FIRST: '1' });
   try {
     const r = await checkConformance(bad);
@@ -261,6 +283,16 @@ test('an order\'s bracket field is optional, and checked only where present', ()
     assert.deepStrictEqual(validateResult('list_open_orders', [{ ...o, bracket: bad }]), ['list_open_orders: [0].bracket is malformed'], JSON.stringify(bad));
   }
   assert.strictEqual(TOOLS.list_open_orders.result['[].bracket'].required, false);
+});
+
+test('an order row\'s fillStamp (a replay server\'s: how its fill was stamped) is optional, "trade" or "bar-close" exactly, checked where present', () => {
+  const o = { id: 1, contractId: MNQ, type: 4, side: 0, size: 1, status: 2, stopPrice: 21490, limitPrice: null };
+  assert.deepStrictEqual(validateResult('search_orders', [o]), [], 'absent (live omits it): not a problem');
+  for (const stamp of ['trade', 'bar-close']) assert.deepStrictEqual(validateResult('search_orders', [{ ...o, fillStamp: stamp }]), [], stamp);
+  for (const bad of ['bar', 'Trade', 'bar_close', '', null, 1, {}]) {
+    assert.deepStrictEqual(validateResult('search_orders', [{ ...o, fillStamp: bad }]), ['search_orders: [0].fillStamp is malformed'], JSON.stringify(bad));
+  }
+  assert.strictEqual(TOOLS.search_orders.result['[].fillStamp'].required, false);
 });
 
 test('the spec document names every tool, required input, and required result field of the interface', () => {

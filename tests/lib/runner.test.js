@@ -475,7 +475,7 @@ test('a trailing strategy\'s stop is tightened from +2R and the trade is closed 
  * Trailing harness: long 1 MNQ from 21500 with a 40-tick stop (1R = 10), exit
  * trail 2R / 0.5R. `tape` maps bar open (ET minutes after 10:00) to [h, l, c].
  */
-async function trailSim({ tape, fillAt = et(10, 0) + 5000, record = {}, modifyFails = 0, cycleMs = 0, until = et(10, 20), stopAt = 21490, noStop = false, stopSize = 1, killAfterCycle = false, otherMonth = null, barExtra = null, writeFails = false, startAt = et(10, 0) + 2000, eodFails = false, prop = null, startFlat = false, scan = [], trigger = undefined, balanceFails = false, balanceHangs = false, readMs = 0, accountReadMs = undefined, exit = { trail_activate_r: 2, trail_giveback_r: 0.5 }, stf = undefined, accountFails = false, ghostCloses = 0, oddSize = false, closeFillMs = 0, cfgOver = {}, pollMs = 0, stateIn = null, outcome = null, realKill = false, killWhen = null, keepCycleTime = false, killFile = null, beforeStep = null, fillPrice = 21500, short = false, base = [21501, 21499, 21500], extraEntries = [], closeFails = 0, bars1mFail = false, price1m = null, watchMs = undefined, recordPrice = undefined, cycleWait = 0, flatAt = null, cancelFails = 0, modifyGone = false, restore = false, placeFails = false, ordersOver = null, resizeFails = false, flatOnReread = false, rootDir = '/r', maxPromptBytes = null, briefingFor = null, recordStop = undefined, modifyHook = null, recordBriefing = null }) {
+async function trailSim({ tape, fillAt = et(10, 0) + 5000, record = {}, modifyFails = 0, cycleMs = 0, until = et(10, 20), stopAt = 21490, noStop = false, stopSize = 1, killAfterCycle = false, otherMonth = null, barExtra = null, writeFails = false, startAt = et(10, 0) + 2000, eodFails = false, prop = null, startFlat = false, scan = [], trigger = undefined, balanceFails = false, balanceHangs = false, readMs = 0, accountReadMs = undefined, exit = { trail_activate_r: 2, trail_giveback_r: 0.5 }, stf = undefined, accountFails = false, ghostCloses = 0, oddSize = false, closeFillMs = 0, cfgOver = {}, pollMs = 0, stateIn = null, outcome = null, realKill = false, killWhen = null, keepCycleTime = false, killFile = null, beforeStep = null, fillPrice = 21500, short = false, base = [21501, 21499, 21500], extraEntries = [], closeFails = 0, bars1mFail = false, price1m = null, watchMs = undefined, recordPrice = undefined, cycleWait = 0, flatAt = null, cancelFails = 0, modifyGone = false, restore = false, placeFails = false, ordersOver = null, resizeFails = false, flatOnReread = false, rootDir = '/r', maxPromptBytes = null, briefingFor = null, recordStop = undefined, modifyHook = null, recordBriefing = null, armed = null }) {
   let ghosts = ghostCloses;
   let fillsAt = null; // closeFillMs: the close fills that long after it is sent // closes the broker accepts without filling
   const clockRef = { t: startAt };
@@ -534,7 +534,7 @@ async function trailSim({ tape, fillAt = et(10, 0) + 5000, record = {}, modifyFa
         return 50100;
       },
     },
-    clock: { now: () => new Date(clockRef.t) }, prop, ...(accountReadMs ? { accountReadMs } : {}), ...(watchMs ? { composedWatchMs: watchMs } : {}), ...(recordPrice ? { recordPrice } : {}), ...(recordStop ? { recordStop } : {}),
+    clock: { now: () => new Date(clockRef.t) }, prop, ...(armed ? { armed } : {}), ...(accountReadMs ? { accountReadMs } : {}), ...(watchMs ? { composedWatchMs: watchMs } : {}), ...(recordPrice ? { recordPrice } : {}), ...(recordStop ? { recordStop } : {}),
     runCycle: async (action, prompt, limits = {}) => { cycles.push(action); calls.prompts.push(prompt); calls.limits.push([action, clockRef.t, limits.timeoutMs]); calls.contexts = [...(calls.contexts || []), limits.context || null]; if (action === 'eod' && eodFails) return { ok: false, timedOut: true }; if (cycleWait && (action === 'trade' || action === 'manage')) await cycleWait(clockRef); clockRef.t += cycleMs; if (killAfterCycle) killed = true; if (killWhen && killWhen(action)) killed = true; if (outcome && action !== 'eod') return outcome(action); return { ok: true, timedOut: false, result: `CYCLE RESULT: managed - ${action}` }; },
     isKillSwitchOn: () => killed || (killFile !== null && require('fs').existsSync(killFile)), createKillSwitch: () => { calls.kills = (calls.kills || 0) + 1; if (realKill) killed = true; }, loadState: () => stateIn, saveState: s => { calls.saved = s; },
     writeBars: (sym, bars) => { if (writeFails) throw new Error('ENOSPC: no space left on device'); calls.written.push(bars); return '/b.json'; }, scanFor: () => scan,
@@ -912,6 +912,14 @@ test('during a trade cycle the runner keeps the latest 1m price for the gate (an
   const manage = await trailSim({ tape: {}, exit: { mode: 'target' }, price1m: bars, watchMs: 5, cycleWait: async clockRef => { for (let i = 0; i < 4; i += 1) { clockRef.t += 20000; await new Promise(r => setTimeout(r, 15)); } }, until: et(10, 4), recordPrice: () => {}, cfgOver: { maxCyclesPerDay: 1 }, stateIn: { day: '2026-10-07', premarketDone: true, eodDone: false, cycles: 1, lastCycleAt: null } });
   assert.ok(manage.cycles.length > 0 && manage.cycles.every(a => a === 'manage'), `manage cycles ran: ${manage.cycles}`);
   assert.strictEqual((manage.bars1m || []).length, 0, manage.logs.join('\n'));
+  // Armed entries: the manage-only cycle still runs the armed watcher's cancels and fill checks on each poll (noPlace:
+  // never an entry from the runner during a cycle), and still reads no 1m bars for the gate.
+  const passes = [];
+  const armed = { busy: () => true, pass: async (_c, item, account, o) => { passes.push([item.symbol, o.noPlace, Boolean(account)]); } };
+  const managed = await trailSim({ tape: {}, exit: { mode: 'target' }, price1m: bars, watchMs: 5, armed, cycleWait: async clockRef => { for (let i = 0; i < 4; i += 1) { clockRef.t += 20000; await new Promise(r => setTimeout(r, 15)); } }, until: et(10, 4), recordPrice: () => {}, cfgOver: { maxCyclesPerDay: 1 }, stateIn: { day: '2026-10-07', premarketDone: true, eodDone: false, cycles: 1, lastCycleAt: null } });
+  assert.ok(managed.cycles.length > 0 && managed.cycles.every(a => a === 'manage'), `manage cycles ran: ${managed.cycles}`);
+  assert.ok(passes.some(([sym, noPlace, read]) => sym === 'MNQ' && noPlace === true && read), `the in-cycle armed watch ran in the manage-only cycle: ${JSON.stringify(passes)}`);
+  assert.strictEqual((managed.bars1m || []).length, 0, 'still no 1m reads for the gate');
 });
 
 test('time stop: max_bars counts the strategy\'s bars, scaled to the runner\'s timeframe', async () => {
@@ -2659,4 +2667,25 @@ test('a close that fails on the previous-high rejection is sent again on the nex
   assert.ok(r.logs.some(l => /ERROR MNQ: account housekeeping failed \(HTTP 503\)/.test(l)), r.logs.join('\n'));
   assert.strictEqual(r.logs.filter(l => /previous high 21530 rejected.*closed trendy at market/.test(l)).length, 1, 'closed (and saved) once, after the retry');
   assert.ok(r.events.filter(e => e.kind === 'position_closed').length === 1);
+});
+
+test('armed entries: the runner\'s housekeeping hands each pass to the armed pass (with the account read and whether cycles may run); off (null), never', async () => {
+  const calls = [];
+  const clockRef = { t: et(10, 0, 2) };
+  const base = fakeMarket({ minutes: 3, accountState: { positions: [], orders: [{ id: 41, customTag: 'fth-armed:x' }] } }).client(clockRef);
+  const make = armed => createRunner({
+    cfg: validateConfig({ harness: 'qwen', premarketAt: '', eodAt: '15:50@America/New_York', timeframe: 3, account: '7' }), root: '/r',
+    client: { ...base, async cancelOrder() {} },
+    clock: { now: () => new Date(clockRef.t) },
+    runCycle: async () => ({ ok: true, timedOut: false, result: 'CYCLE RESULT: no-trade - x' }),
+    isKillSwitchOn: () => false, createKillSwitch: () => {}, loadState: () => null, saveState: () => {}, writeBars: () => '/b.json', scanFor: () => [],
+    composed: { due: () => [], stamped: () => false, onlyComposed: () => false, unrecorded: () => [], forItem: () => [], byOrder: () => ({}) },
+    armed,
+  });
+  await make({ pass: async (client, item, account, o) => { calls.push([item.symbol, account.orders.length, o.noCycles, typeof client.cancelOrder]); } }).step();
+  assert.ok(calls.length >= 1, 'called on the pass');
+  assert.deepStrictEqual(calls[0], ['MNQ', 1, false, 'function']);
+  // A failing armed pass is logged, never stops the housekeeping.
+  await make({ pass: async () => { throw new Error('boom'); } }).step();
+  await make(null).step();
 });

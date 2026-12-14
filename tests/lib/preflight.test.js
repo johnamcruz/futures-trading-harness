@@ -367,6 +367,18 @@ test('preflight account lock: another runner (any harness home) on the account f
   }
 });
 
+test('preflight states armed entries for every run; on against a live broker, a warning (shown first by runPreflight)', () => {
+  const { armedCheck } = require('../../scripts/lib/preflight');
+  assert.deepStrictEqual(armedCheck({}, { name: 'b', replay: true }), { check: 'armed entries', status: 'ok', detail: 'armedEntries off (replay broker)' });
+  assert.deepStrictEqual(armedCheck({}, { name: 'b' }).detail, 'armedEntries off (live broker)');
+  assert.match(armedCheck({ armedEntries: 'shadow' }, { name: 'b' }).detail, /armedEntries shadow, flowConfirm off \(arm B\) \(every step runs; the gateway sends nothing\) \(live broker\)/);
+  const on = armedCheck({ armedEntries: 'on' }, { name: 'b' });
+  assert.strictEqual(on.status, 'warn');
+  assert.match(on.detail, /^ARMED ENTRIES ON with b, not a replay broker, flowConfirm off \(arm B\): the runner will place armed stop-entries \(plain stop orders/);
+  assert.match(armedCheck({ armedEntries: 'on', armedFlowConfirm: 'on' }, { name: 'b', replay: true }).detail, /armedEntries on, flowConfirm on \(arm C: nothing arms until the broker describes at-level values\) \(replay broker\)/);
+  assert.strictEqual(armedCheck({ armedEntries: 'on' }, { name: 'b', replay: true }).status, 'ok');
+});
+
 test('preflight gamma: the session\'s gamma file must be there and complete (every GEX and net delta field, as of the prior close); none fails unless FTH_GAMMA_OPTIONAL=1', async () => {
   const cfg = { symbols: ['MNQ'], closedDates: [] };
   const at = new Date('2026-03-05T15:00:00Z'); // Thursday 10:00 ET

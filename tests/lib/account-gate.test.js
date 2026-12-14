@@ -709,3 +709,21 @@ test('evaluateAccount: a risk-reducing order is judged without the fills (null o
   assert.throws(() => rawEvaluate({ input: exit, positions: null, orders: [], trades: [], config, now: NOW }), /positions from the server is not a list/);
   assert.throws(() => rawEvaluate({ input: protect, positions: long1, orders: null, trades: [], config, now: NOW }), /orders from the server is not a list/);
 });
+
+test('an armed placement is void once the broker shows a closing fill after its arm (a stop-out with no journal entry included); before the arm, not this rule', () => {
+  const { tmpDir } = require('../helpers');
+  const AS = require('../../scripts/lib/trading/armed-store');
+  const home = tmpDir();
+  const at = minutesAgo(10);
+  AS.arm(home, { id: 'MNQ:1:x', at, account: '1', root: 'MNQ', expiresAt: minutesAgo(-20) }, { now: new Date(Date.parse(at)) });
+  const cfg = { ...config, home };
+  const armed = order({ type: 'stop', stopPrice: 1, rationale: 'setup:trade_lifecycle long [armed] MNQ:1:x, stop 1' });
+  const v = trades => evaluateAccount({ input: armed, trades, config: cfg, now: NOW });
+  assert.match(v([fill(5, -50)]).map(x => x.message).join(), /\[armed\] void: a trade or a loss since the arm/);
+  assert.match(v([fill(5, 80)]).map(x => x.message).join(), /void/, 'a winning close voids it too');
+  assert.match(v([fill(5, -50, { creationTimestamp: 'garbage' })]).map(x => x.message).join(), /void/, 'an unreadable time fails closed');
+  assert.doesNotMatch(v([fill(15, -50)]).map(x => x.message).join(), /void/);
+  assert.doesNotMatch(v([fill(5, null)]).map(x => x.message).join(), /void/, 'an opening fill is no close');
+  // Any other entry: not this rule.
+  assert.doesNotMatch(evaluateAccount({ input: order(), trades: [fill(5, -50)], config: cfg, now: NOW }).map(x => x.message).join(), /\[armed\]/);
+});

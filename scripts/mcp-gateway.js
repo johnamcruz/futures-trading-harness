@@ -151,7 +151,7 @@ function main(argv) {
     const late = isRiskReducing(args.rationale) ? null : marketClosed(clock.now(), loadConfig(process.env));
     if (late && !violations.some(v => v.check === 'market-hours')) violations.push({ check: 'market-hours', message: late });
     if (violations.length === 0 && id !== undefined) sentNet.set(id, { args, observedNet: extra.observedNet, observedRootNet: extra.observedRootNet, sentAt: clock.now().getTime(), composed: base.composed || null });
-    return { allowed: violations.length === 0, violations, message: violations.length ? formatBlock(violations) : '' };
+    return { allowed: violations.length === 0, violations, message: violations.length ? formatBlock(violations) : '', ...(base.composed ? { composed: base.composed } : {}), ...(base.armed ? { armed: base.armed } : {}), ...(base.now ? { now: base.now } : {}) };
   };
 
   // Responses the order lane is waiting for, by client request id.

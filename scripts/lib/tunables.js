@@ -177,7 +177,7 @@ const REPLAY = {
   // and "R left" marks, the touch tolerance, the roll guard's tolerance (agreeTicks: finer bars within it of the run's),
   // the LATE flag's distance (late.ticks) and episode (late.awayTicks), and CROWDED's room (pinned exactly: the
   // yardstick every later entry change is judged on, so a looser one can't be shopped for).
-  entryAccuracy: { withinTicks: int(0), leftR: pos(), touchTicks: int(0), agreeTicks: int(0), late: { ticks: int(0), awayTicks: int(0) }, crowded: { roomR: nonneg() } },
+  entryAccuracy: { withinTicks: int(0), leftR: pos(), touchTicks: int(0), agreeTicks: int(0), late: { ticks: int(0), awayTicks: int(0) }, crowded: { roomR: nonneg() }, armed: { slippageTicks: int(0), extremeMarginTicks: int(0) } },
 };
 
 const MTF_ARMS = Object.freeze(['A', 'B', 'AB', 'D']);
@@ -251,6 +251,11 @@ const RUNNER = {
   // confirmMs ("on"): the most the confirm (the head trader's run at the close, a fork of the prepare) may take; past it
   // the full head trader runs with what is left (cycle-run.js runCycle confirm), above the head trader's floor.
   // confirmTailChars: how much of a failed confirm's output (its end) its record and the day log keep.
+  // Armed entries (trading/armed-entry.js, docs/EXPERT-READS.md step 3): the chase refusal's K from the cited level, the
+  // level's zone the push extreme must be in, how near the level price must be to arm, the longest expiry, the
+  // confirming stop-entry's offset beyond the extreme bar, and the trigger's bound from the extreme (K for a stop-entry,
+  // measured from the push extreme). No stop setting: the plan's stop is the existing rules' (locked by the owner).
+  armed: { chaseTicks: int(1), zoneTicks: int(0), maxDistanceTicks: int(1), maxExpiryMin: int(1), confirmTicks: int(1), limitReachTicks: int(0), triggerFromExtremeTicks: int(1) },
   prepare: { marginMs: int(1), maxMs: int(1), confirmMs: int(1), confirmTailChars: int(1), effort: shapes.custom(v => (v === null || ['low', 'medium', 'high', 'xhigh', 'max'].includes(v) ? null : 'null or one of low, medium, high, xhigh, max'), 'null or one of low, medium, high, xhigh, max') },
   reviews: { scratchR: nonneg() },
 };
@@ -355,7 +360,7 @@ const PINS = deepFreeze({
     'goalRegression.synth': {'seed': 1, 'symbol': 'MNQ', 'minutes': 3, 'startPrice': 15000, 'breakMin': 1020, 'macroDrift': 0.6, 'noise': 0.4, 'sigma': {'overnight': 6, 'rth': 14}, 'wick': {'with': 0.15, 'against': 0.6}, 'volume': {'overnight': 900, 'rth': 900, 'decay': 0.002}, 'fakeout': {'day': '2024-01-08', 'startBar': 4, 'impulseBars': 2, 'reversalBars': 6, 'impulseDrift': 1.8, 'reversalDrift': 1.8, 'volume': 2.5}, 'quiet': {'day': '2024-02-05'}, 'compress': {'vwapDay': '2024-04-08', 'limitDay': '2024-05-06', 'boxBars': 10, 'quietNoise': 0.12, 'expandBars': 5, 'expandDrift': 1, 'confirmDrift': 0.4, 'confirmDip': 0.9, 'trendDrift': 0.8, 'runBars': 25, 'gapTicks': 6, 'wick': {'with': 0.05, 'against': 0.15}}, 'bleed': {'from': '2024-03-04', 'sessions': 10, 'gapTicks': 105}, 'floor': {'ticksDay': '2024-06-03', 'atrDay': '2024-06-10', 'quietBars': 0, 'approachBars': 10, 'reactionBars': 5, 'ticks': {'depthTicks': 0, 'belowTicks': 2, 'crossTicks': 3, 'wickTicks': 3, 'confirmTicks': 1, 'openUnderTicks': 2, 'approachBars': 0}, 'atr': {'depthTicks': 1000, 'belowTicks': 3, 'crossTicks': 4, 'wickTicks': 6, 'confirmTicks': 3, 'openUnderTicks': 0}}},
   },
   replay: {
-    'flowCheck.timeoutMs': 60000, 'entryAccuracy.touchTicks': 0, 'entryAccuracy.agreeTicks': 1, 'entryAccuracy.late.ticks': 8, 'entryAccuracy.late.awayTicks': 16, 'entryAccuracy.crowded.roomR': 2,
+    'flowCheck.timeoutMs': 60000, 'entryAccuracy.touchTicks': 0, 'entryAccuracy.agreeTicks': 1, 'entryAccuracy.late.ticks': 8, 'entryAccuracy.late.awayTicks': 16, 'entryAccuracy.crowded.roomR': 2, 'entryAccuracy.armed.slippageTicks': 2, 'entryAccuracy.armed.extremeMarginTicks': 2,
     stages: {
       1: { name: 'learn to trade', defaults: { latency: true, libraryDisplay: false, riskRecordDisplay: false }, refused: { learning: false, latency: false, libraryDisplay: true, riskRecordDisplay: true, prop: 'set', accountStates: 'set' }, comparisonOnly: [] },
       2: { name: 'pass prop', defaults: { latency: true, libraryDisplay: false, riskRecordDisplay: false }, refused: { learning: false, latency: false, libraryDisplay: true }, comparisonOnly: ['riskRecordDisplay'] },
@@ -373,6 +378,8 @@ const PINS = deepFreeze({
     'cycle.maxConsecutiveErrors': 3, 'bars.staleAfterBars': 0.5, 'runner.closeSettleMs': 10000, 'runner.fillGraceMs': 30000, 'runner.minManagedRiskTicks': 4,
     'runner.killGraceMs': 10000, 'runner.exitKillGraceMs': 2000, 'session.gateSlackMs': 2000, 'runner.keptAlertBars': 3,
     'monteCarlo.max': 20000,
+    'armed.chaseTicks': 8, 'armed.zoneTicks': 8, 'armed.maxDistanceTicks': 80, 'armed.maxExpiryMin': 30, 'armed.triggerFromExtremeTicks': 8, 'armed.limitReachTicks': 8,
+    'armed.confirmTicks': 8,
   },
   // The MTF structure read's side mode (feat/mtf-structure, owner-approved 2026-11-17): the 4h+1h entry rule's side; a
   // switch to the 1h-only mode is its own reviewed change (exact).
@@ -434,6 +441,7 @@ const BUILT_IN = deepFreeze({
     desk: { concurrency: 4, harnessConcurrency: { opencode: 2 }, timeoutMinutes: 8, managedBudgetShare: 0.5 },
     entry: { timeoutMinutes: 6, phase2RestateRetries: 1, overlapPhase2: true, overlapPollMs: 250 },
     prepare: { marginMs: 20000, maxMs: 100000, confirmMs: 90000, confirmTailChars: 4000, effort: null },
+    armed: { chaseTicks: 8, zoneTicks: 8, maxDistanceTicks: 80, maxExpiryMin: 30, confirmTicks: 8, limitReachTicks: 8, triggerFromExtremeTicks: 8 },
     reviews: { scratchR: 0.2 },
   },
   analysis: {
@@ -527,7 +535,7 @@ const SPECS = Object.freeze({
     stages: 'exact',
     // The flow check's call timeout (replay/flow-served.js), and the LATE and CROWDED flags' yardstick, the touch tolerance
     // and the roll guard they read through (replay/entry-accuracy.js): pinned exactly.
-    'flowCheck.timeoutMs': 'exact', 'entryAccuracy.touchTicks': 'exact', 'entryAccuracy.agreeTicks': 'exact', 'entryAccuracy.late.ticks': 'exact', 'entryAccuracy.late.awayTicks': 'exact', 'entryAccuracy.crowded.roomR': 'exact',
+    'flowCheck.timeoutMs': 'exact', 'entryAccuracy.touchTicks': 'exact', 'entryAccuracy.agreeTicks': 'exact', 'entryAccuracy.late.ticks': 'exact', 'entryAccuracy.late.awayTicks': 'exact', 'entryAccuracy.crowded.roomR': 'exact', 'entryAccuracy.armed.slippageTicks': 'exact', 'entryAccuracy.armed.extremeMarginTicks': 'exact',
   }),
   runner: spec('runner', RUNNER, {
     // The gate's timing: pinned, each user's stricter direction differs (trading/gate-timing.js).
@@ -558,6 +566,12 @@ const SPECS = Object.freeze({
     // (runner.js cleanupFlat): sooner is stricter, so it only falls.
     'runner.keptAlertBars': 'down',
     'monteCarlo.max': 'down',
+    // Armed entries' bounds only tighten: a smaller chase, zone, reach, expiry or trigger bound refuses more.
+    'armed.chaseTicks': 'down', 'armed.zoneTicks': 'down', 'armed.maxDistanceTicks': 'down', 'armed.maxExpiryMin': 'down', 'armed.triggerFromExtremeTicks': 'down', 'armed.limitReachTicks': 'down',
+    // The confirming stop-entry's offset from the push extreme: 8, exact (the owner's ruling 2026-12-13). Its provenance:
+    // 2021-2024 NQ 1m, prior RTH and overnight highs and lows, 3993 plans; filled 2R-first share by N: 2 20.9%, 4 23.5%,
+    // 6 26.8%, 8 29.1%, 12 28.9%, 16 28.8% (flat above 8, no N at the 33.3% break-even); docs/EXPERT-READS.md lessons.
+    'armed.confirmTicks': 'exact',
   }),
   analysis: spec('analysis', ANALYSIS, { 'mtfStructure.sideMode': 'exact' }),
 });

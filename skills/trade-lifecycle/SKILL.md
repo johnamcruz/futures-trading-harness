@@ -70,11 +70,17 @@ description: Use before a trade_lifecycle entry - compose the trade as reads wit
    (drop it or pass), or no setup read your way; the plan, ticks, limit or size not the record's. The
    stop is never widened: name a farther level or pass. `[late-entry]`:
    missed the plan's entry, or price past its stop before the order went
-   → pass, never late. Exits and protective orders are never held.
+   → pass, never late. `[chase]` (armed entries on): over K ticks
+   (`config/runner.json` `armed.chaseTicks`) past your cited level → arm at the level before price arrives, or pass.
+   To arm: compose_check's `arm`, kind `"confirm-stop"` (or `"limit"`
+   with `confirmed: <read>`; optional `invalidation`,
+   `expiresInMin`); its order carries the arm: not sent; the runner
+   places it at the reaction. One live at a time.
+   Exits and protective orders are never held.
 
 | Tool | Arguments | What it returns | Script (people) |
 | --- | --- | --- | --- |
-| `compose_check` | `symbol`, `side`, `reads`, `size` | each read TRUE, FALSE or UNCHECKED, with or against your side, then the plan in code; recorded, OK or what fails | `compose-check.js --symbol MNQ --side long --size 1 --reads '[...]'` |
+| `compose_check` | `symbol`, `side`, `reads`, `size`, `arm`? | each read TRUE, FALSE or UNCHECKED, with or against your side, then the plan in code; recorded, OK or what fails | `compose-check.js --symbol MNQ --side long --size 1 --reads '[...]'` |
 | `experience_lookup` | `symbol`, `alternative`?, `role`? | after an OK compose_check, at most 2 a bar: your own past decisions of these skills here, then, when the run shows it (`libraryDisplay`), the code-measured library apart (not yours: counts, win rate, no-room, never R); statistics, never advice | `experience-lookup.js --symbol MNQ` |
 
 **Your risk record**, last in `experience_lookup` when the run shows it

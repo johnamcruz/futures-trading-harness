@@ -119,7 +119,7 @@ function takePendingStamp(env, key) {
 function entryStamp(env, args, stamp = null, key = null) {
   const given = isObj(stamp) ? stamp : key !== null ? takePendingStamp(env, key) : null;
   // P1: a verified MTF entry's stamp rides along (the exit option's target, the rank, the trigger for the lag).
-  if (given) return { record: given.record || null, expiresAt: given.expiresAt || null, ...Object.fromEntries(['entry', 'stop', 'target'].filter(k => Number.isFinite(given[k])).map(k => [k, given[k]])), ...(given.side ? { side: given.side } : {}), ...(isObj(given.mtf) ? { mtf: given.mtf } : {}) };
+  if (given) return { record: given.record || null, expiresAt: given.expiresAt || null, ...Object.fromEntries(['entry', 'stop', 'target'].filter(k => Number.isFinite(given[k])).map(k => [k, given[k]])), ...(given.side ? { side: given.side } : {}), ...(isObj(given.mtf) ? { mtf: given.mtf } : {}), ...(typeof given.armed === 'string' && given.armed ? { armed: given.armed } : {}) };
   return isComposedEntry(env, args) ? { record: null, expiresAt: null } : null;
 }
 
@@ -187,6 +187,10 @@ function fillGuard({ position, entry, orders = [], tick, price = null }) {
     const stop = Number.isFinite(c.stop) ? c.stop : Number(entry.stopPrice);
     if (!sign || !Number.isFinite(fill) || !Number.isFinite(stop) || !(tick > 0)) return none('no fill, side or plan stop to check');
     const beyond = x => sign * (x - stop) <= 0;
+    // An armed entry (armed-entry.js): never a market order from its path. Past the plan's stop its bracket stop
+    // protects it, and the armed pass counts it filledPastInvalidation; its stop is re-anchored only toward the plan's.
+    if (c.armed && beyond(fill)) return none(`armed: filled at ${fill}, beyond the plan's stop ${stop}: its bracket stop protects it (no market order)`);
+    if (c.armed && Number.isFinite(Number(price)) && price !== null && beyond(Number(price))) return none(`armed: the price ${price} is beyond the plan's stop ${stop}: its bracket stop protects it (no market order)`);
     if (beyond(fill)) return { action: 'flatten', why: `filled at ${fill}, beyond the plan's stop ${stop}: the setup was invalid before the fill (no late entry)` };
     const p = price === null || price === undefined ? NaN : Number(price);
     if (Number.isFinite(p) && beyond(p)) return { action: 'flatten', why: `the price ${p} is beyond the plan's stop ${stop} (filled at ${fill}): the setup is invalid` };

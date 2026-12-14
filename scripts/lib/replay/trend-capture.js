@@ -404,10 +404,52 @@ function captureReport({ runDir, home = path.resolve(runDir, '..', '..'), days =
     detector: { version: DETECTOR, minMove: { atr: TUN.minMoveAtr, scale: 'the session\'s mean true range of its base bars' }, session, catchShare: TUN.catchShare },
     legs: out,
     entries,
-    totals: { legs: out.length, captured: out.filter(l => l.captured).length, captureRate: out.length ? round2(out.filter(l => l.captured).length / out.length) : null, missedR: round2(missed.reduce((a, l) => a + (l.availableR || 0), 0)), byStep, ride: TR.summarize({ legs: out, entries }), accuracy: EA.summarize(entries.map(e => e.accuracy).filter(Boolean)) },
+    totals: { legs: out.length, captured: out.filter(l => l.captured).length, captureRate: out.length ? round2(out.filter(l => l.captured).length / out.length) : null, missedR: round2(missed.reduce((a, l) => a + (l.availableR || 0), 0)), byStep, ride: TR.summarize({ legs: out, entries }), accuracy: { ...EA.summarize(entries.map(e => e.accuracy).filter(Boolean)), ...armedOf(home, { bars, stepMs, manifest, mode: armedMode(runDir) }) } },
     noLegDays,
     exits: minutes ? exitsOf({ home, days, bars, minutes, cycles, session, broker: manifest.broker || '' }) : null,
   };
+}
+
+/**
+ * An armed run's plans (trading/armed-store.js summary): armed, placed, cancelled, the confirmations that never came
+ * (expired unused), filled, filled past invalidation, the fill to the extreme and past the trigger. Only the run's own:
+ * the plans armed in its window, inclusive, as of its last served bar's close (a cycle arms at a bar's close). The
+ * window is the manifest's (start, end) where each parses: the served bars reach back past the start (a session's
+ * first poll archives its whole lookback). Else the served bars' first open, or their last close. Neither: nothing
+ * (never the clock's now, never another run's plans in the same home). None armed, or armed entries off in every runner
+ * config of the run (armedMode): nothing.
+ */
+function armedOf(home, { bars, stepMs, manifest, mode }) {
+  const AS = require('../trading/armed-store');
+  // Armed entries off for this run (every runner config in its folder says so): never an armed line. Unknown (no runner
+  // config readable): its window's plans speak.
+  if (mode === 'off') return {};
+  const m = isObj(manifest) ? manifest : {};
+  const first = bars.length ? Date.parse(bars[0].t) : NaN;
+  const lastClose = bars.length ? Date.parse(bars[bars.length - 1].t) + stepMs : NaN;
+  const pick = (a, b) => (Number.isFinite(a) ? a : b);
+  const from = pick(Date.parse(m.start), first);
+  const end = pick(Date.parse(m.end), lastClose);
+  const now = pick(lastClose, end);
+  if (!Number.isFinite(from) || !Number.isFinite(end) || end < from) return {};
+  const s = AS.summary(home, { now: new Date(now), from, to: end + 1 });
+  // Its own plans only: with none in its window, nothing (an unreadable record, which no window can place, rides only
+  // beside them).
+  return s.authorized ? { armed: s } : {};
+}
+
+/**
+ * The run's armed-entries mode from every runner config in its folder (autotrader*.json: a run restarted with another
+ * keeps each): 'on' when any has armedEntries on or shadow (its mode, or the object form's), 'off' when every one read
+ * has it off or absent, 'unknown' when none can be read.
+ */
+function armedMode(runDir) {
+  let names = [];
+  try { names = fs.readdirSync(runDir).filter(n => /^autotrader.*\.json$/.test(n)); } catch (_err) { /* none */ }
+  const cfgs = names.map(n => readJson(path.join(runDir, n))).filter(isObj);
+  if (!cfgs.length) return 'unknown';
+  const on = c => { const raw = c.armedEntries; return ['on', 'shadow'].includes(isObj(raw) ? raw.mode : raw); };
+  return cfgs.some(on) ? 'on' : 'off';
 }
 
 const writeCapture = (runDir, doc) => { fs.writeFileSync(path.join(runDir, FILE), `${JSON.stringify(doc, null, 1)}\n`); return path.join(runDir, FILE); };

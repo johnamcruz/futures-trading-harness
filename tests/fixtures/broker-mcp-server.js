@@ -39,7 +39,7 @@ const state = {
     { id: 'fake:MNQ:H27', name: 'MNQH7', tickSize: 0.25, tickValue: 0.5, activeContract: false },
   ].map(c => ({ ...c, ...JSON.parse(process.env.FAKE_TICK || '{}') })),
   positions: process.env.FAKE_FLAT ? [] : [{ id: 1, accountId: 7, contractId: MNQ, creationTimestamp: '2026-10-07T14:01:00Z', type: 1, size: 1, averagePrice: 21500 }],
-  orders: process.env.FAKE_FLAT ? [] : [{ id: 9, accountId: 7, contractId: MNQ, status: 1, type: 4, side: 1, size: 1, stopPrice: 21480, limitPrice: null }],
+  orders: process.env.FAKE_FLAT ? [] : [{ id: 9, accountId: 7, contractId: MNQ, creationTimestamp: FILL_AT, status: 1, type: 4, side: 1, size: 1, stopPrice: 21480, limitPrice: null }],
   fills: [{ id: 3, orderId: 8, accountId: 7, contractId: MNQ, creationTimestamp: FILL_AT, price: 21500, profitAndLoss: null, fees: 0.37, side: 0, size: 1, voided: false }],
   calls: [],
 };
@@ -93,7 +93,13 @@ const HANDLERS = {
   get_quote: a => ({ contractId: a.contractId, quote: null, note: 'market closed' }),
   list_open_positions: () => state.positions,
   list_open_orders: () => state.orders,
-  search_orders: () => state.orders,
+  // As the interface says: startTimestamp required (refused without it), the orders created from it on. A replay server's
+  // rows may carry fillStamp (FAKE_FILL_STAMP: what it writes on each row).
+  search_orders: a => {
+    if (!Number.isFinite(Date.parse(a.startTimestamp))) throw new Error('search_orders: startTimestamp is required');
+    return state.orders.filter(o => Date.parse(o.creationTimestamp) >= Date.parse(a.startTimestamp))
+      .map(o => (process.env.FAKE_FILL_STAMP ? { ...o, fillStamp: process.env.FAKE_FILL_STAMP } : o));
+  },
   // As the interface says: the fills from startTimestamp (default: the trading day start, by its clock) to endTimestamp.
   search_trades: a => {
     const from = a.startTimestamp ? Date.parse(a.startTimestamp) : tradingDayStart(clock()).getTime();
@@ -149,9 +155,13 @@ process.stdin.on('data', chunk => {
       state.calls.push(name);
       if (process.env.FAKE_CALLS) fs.appendFileSync(process.env.FAKE_CALLS, `${name}\n`);
       if (process.env.FAKE_ARGS) fs.appendFileSync(process.env.FAKE_ARGS, `${JSON.stringify({ name, args })}\n`);
-      result = HANDLERS[name] && !drop.has(name)
-        ? { content: [{ type: 'text', text: JSON.stringify(HANDLERS[name](args)) }] }
-        : { content: [{ type: 'text', text: `unknown tool ${name}` }], isError: true };
+      try {
+        result = HANDLERS[name] && !drop.has(name)
+          ? { content: [{ type: 'text', text: JSON.stringify(HANDLERS[name](args)) }] }
+          : { content: [{ type: 'text', text: `unknown tool ${name}` }], isError: true };
+      } catch (err) {
+        result = { content: [{ type: 'text', text: err.message }], isError: true };
+      }
     } else result = {};
     process.stdout.write(`${JSON.stringify({ jsonrpc: '2.0', id: msg.id, result })}\n`);
   }

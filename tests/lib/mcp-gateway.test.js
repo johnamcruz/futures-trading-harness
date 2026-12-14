@@ -325,3 +325,32 @@ test('the gateway with the real gate: an entry tagged with a retired strategy is
   const exit = JSON.stringify(call(2, 'place_order', exitArgs));
   assert.strictEqual((await handleClientLine(exit, check)).forward, exit, 'the exit goes to the broker (its account checks are the gateway\'s next step)');
 });
+
+test('gateway: an arm the gate allowed is answered by the gateway and never forwarded; an armed placement with no live authorization is blocked', async () => {
+  const { tmpDir } = require('../helpers');
+  const LCF = require('../fixtures/lifecycle');
+  const home = tmpDir();
+  const saved = process.env.FTH_HOME;
+  process.env.FTH_HOME = home;
+  try {
+    // The compose record the gate judged (scenario 1 citing the prior VAH), and a price within reach of it.
+    const reads = [...LCF.READS.slice(0, 2), { step: 'location', skill: 'levels-and-reactions', read: 'at prior VAH', why: 'the bar traded at the prior VAH' }, ...LCF.READS.slice(2)];
+    LCF.writeScenario(home, { reads });
+    const record = require('../../scripts/lib/trading/trade-lifecycle').readRecords(home, 'MNQ').at(-1);
+    require('../helpers').recordBrokerSpecs(home);
+    require('../../scripts/lib/trading/late-entry').recordPrice(home, 'MNQ', { price: 21534, closedAt: new Date(Date.now() - 30000).toISOString(), minutes: 1 });
+    const call = args => JSON.stringify({ jsonrpc: '2.0', id: 7, method: 'tools/call', params: { name: 'place_order', arguments: args } });
+    const allow = extra => async () => ({ allowed: true, violations: [], ...extra });
+    const placed = await handleClientLine(call({ accountId: 1, contractId: 'MNQ', side: 'buy', size: 1, customTag: 'fth-arm:confirm-stop', rationale: 'setup:trade_lifecycle long' }), allow({ composed: { record: record.id } }));
+    assert.strictEqual(placed.forward, null, 'an arm is never sent to the broker');
+    const reply = placed.respond[0].result;
+    assert.strictEqual(reply.isError, undefined, reply.content[0].text);
+    assert.match(reply.content[0].text, /"armed":true/);
+    const blocked = await handleClientLine(call({ accountId: 1, contractId: 'MNQ', side: 'buy', size: 1, rationale: 'setup:trade_lifecycle long [armed] MNQ:1:0' }), allow({ armed: { id: 'MNQ:1:0' } }));
+    assert.strictEqual(blocked.forward, null);
+    assert.strictEqual(blocked.respond[0].result.isError, true);
+    assert.match(blocked.respond[0].result.content[0].text, /\[armed\] armed authorization MNQ:1:0 is not live/);
+  } finally {
+    if (saved === undefined) delete process.env.FTH_HOME; else process.env.FTH_HOME = saved;
+  }
+});

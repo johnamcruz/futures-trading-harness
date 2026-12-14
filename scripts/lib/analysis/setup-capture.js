@@ -172,7 +172,8 @@ function setupOutcome(setup, { records = [], entry = null, refusedIds = new Set(
   const mine = records.filter(r => r.side === setup.side && (r.reads || []).some(x => formOf(x.read) === form));
   const ids = new Set(mine.map(r => r.id));
   if (isObj(entry) && ids.has(entry.record)) {
-    if (entry.outcome === 'executed') return 'taken';
+    // An armed plan (runner-entry.js outcome armed): taken, at the reaction the runner places it at.
+    if (entry.outcome === 'executed' || entry.outcome === 'armed') return 'taken';
     if (entry.outcome === 'late') return lateReason(lateKind || (isObj(entry.late) ? entry.late.kind : null));
     if (entry.outcome === 'vetoed') return phase2Of(String(entry.why || ''));
     return 'execution';

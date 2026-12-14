@@ -462,3 +462,109 @@ test('trend capture: each filled entry carries its accuracy against the level it
   // The legs stay on the base bars.
   assert.deepStrictEqual(tc.captureReport({ runDir: x.runDir, days: x.days }).legs.map(l => l.start), doc.legs.map(l => l.start));
 });
+
+/** The run's runner config with armed entries on (its copy in the run folder, as the replay driver writes it). */
+function armedOn(runDir, { timeframe = 3, mode = 'on' } = {}) {
+  fs.writeFileSync(path.join(runDir, 'autotrader.json'), JSON.stringify({ ...(timeframe ? { timeframe, sessions: [SESSION] } : {}), armedEntries: mode }));
+}
+
+test('trend capture: a run with armed entries off never prints armed lines, whatever the store holds in its window; shadow and the object form count as on', () => {
+  const AS = require('../../scripts/lib/trading/armed-store');
+  const x = runFixture();
+  const t = Date.parse(x.bars[2].t);
+  AS.arm(x.home, { id: 'MNQ:1:o', at: new Date(t).toISOString(), account: '1', root: 'MNQ', expiresAt: new Date(t + 600000).toISOString() }, { now: new Date(t) });
+  const doc = tc.captureReport({ runDir: x.runDir, days: x.days });
+  assert.strictEqual(doc.totals.accuracy.armed, undefined);
+  assert.ok(!tc.reportLines(doc).some(l => /armed/.test(l)), tc.reportLines(doc).join('\n'));
+  for (const mode of ['off', { mode: 'off' }]) {
+    armedOn(x.runDir, { mode });
+    assert.strictEqual(tc.captureReport({ runDir: x.runDir, days: x.days }).totals.accuracy.armed, undefined, JSON.stringify(mode));
+  }
+  for (const mode of ['shadow', { mode: 'on', flowConfirm: 'on' }]) {
+    armedOn(x.runDir, { mode });
+    assert.strictEqual(tc.captureReport({ runDir: x.runDir, days: x.days }).totals.accuracy.armed.authorized, 1, JSON.stringify(mode));
+  }
+  // A run restarted with armed entries on (another runner config file in the run): on, whichever file is current.
+  armedOn(x.runDir, { mode: 'off' });
+  fs.writeFileSync(path.join(x.runDir, 'autotrader.resume-1.json'), JSON.stringify({ timeframe: 3, sessions: [SESSION], armedEntries: 'on' }));
+  assert.strictEqual(tc.captureReport({ runDir: x.runDir, days: x.days }).totals.accuracy.armed.authorized, 1, 'restarted on');
+  // No runner config at all: unknown, so the plans in its window speak (none: nothing).
+  const r4 = path.join(x.home, 'replay', 'r4');
+  fs.mkdirSync(r4, { recursive: true });
+  assert.strictEqual(tc.captureReport({ runDir: r4, days: {}, manifest: { start: new Date(t).toISOString(), end: new Date(t + 60000).toISOString() } }).totals.accuracy.armed.authorized, 1, 'unknown: its plans');
+  assert.strictEqual(tc.captureReport({ runDir: r4, days: {}, manifest: { start: new Date(t + 3600000).toISOString(), end: new Date(t + 7200000).toISOString() } }).totals.accuracy.armed, undefined, 'unknown, no plans');
+});
+
+test('trend capture: an armed run\'s plans join the accuracy totals and the report (armed, placed, filled, past invalidation, cancelled, expired unused)', () => {
+  const AS = require('../../scripts/lib/trading/armed-store');
+  const AE = require('../../scripts/lib/trading/armed-entry');
+  const x = runFixture({ trades: at => [OPEN(at), { orderId: 8, profitAndLoss: 40.5, roundTripId: 1, roundTrip: { r: 2.1, entryTime: at(4), entryPrice: 21516, exitPrice: 21536.25, exitTime: at(9), mfeR: 2.5, risk: 10, open: false } }] });
+  armedOn(x.runDir);
+  const t = Date.parse(x.bars[2].t);
+  const auth = AE.authorize({ side: 'long', kind: 'confirm-stop', level: { name: 'x', price: 21500 }, size: 1, stop: 21490, target: 21520, invalidation: 21490, expiresAt: new Date(t + 600000).toISOString() }, { at: new Date(t).toISOString(), account: 1, root: 'MNQ' });
+  AS.arm(x.home, auth, { now: new Date(t) });
+  const doc = tc.captureReport({ runDir: x.runDir, days: x.days });
+  assert.deepStrictEqual(doc.totals.accuracy.armed, { authorized: 1, used: 0, cancelled: 0, expiredUnused: 1, filled: 0, filledPastInvalidation: 0, placedUnfilled: 0, fillToExtremeTicks: { stop: null, limit: null }, fillToTriggerTicks: { stop: null, limit: null }, extensionTicks: null, barResolution: { n: 0, fillToExtremeTicks: null, filledPastInvalidation: 0 }, unreadable: 0, live: 0 });
+  const lines = tc.reportLines(doc);
+  assert.ok(lines.includes('  armed plans: 1 armed, 0 placed, 0 filled (0 past invalidation at tick resolution, left to the bracket), 0 cancelled, 1 expired unused and 0 placed unfilled (the confirmation never came, a miss)'), lines.join('\n'));
+  // The targets: the stop-entries' slippage past their own trigger; the fill-to-extreme against confirmTicks plus its
+  // margin (a confirm-stop fills at least confirmTicks past the extreme by construction); the extension reported only.
+  assert.ok(lines.includes('  armed fills: slippage past the order\'s own trigger: stop-entries median - ticks (the target: <= 2), limits median - ticks; fill to the push extreme by the fill: stop-entries median - ticks (against confirmTicks + 2 = 10: a confirm-stop fills at or beyond extreme + confirmTicks by construction), limits median - ticks; the push\'s extension past the placement\'s extreme by the fill median - ticks (reported, no target)'), lines.join('\n'));
+});
+
+test('trend capture: the armed window\'s edges: a plan armed at the last bar\'s close counts; the manifest\'s end wins over the bars\'; the summary is as of the last close, never the manifest\'s end or the clock; an unreadable plan is reported only with a window', () => {
+  const AS = require('../../scripts/lib/trading/armed-store');
+  const x = runFixture();
+  armedOn(x.runDir);
+  const lastClose = Date.parse(x.bars[x.bars.length - 1].t) + MIN3;
+  const arm = (at, n, life = 600000) => AS.arm(x.home, { id: `MNQ:1:${n}`, at: new Date(at).toISOString(), account: '1', root: `R${n}`, expiresAt: new Date(at + life).toISOString() }, { now: new Date(at) });
+  // Armed at the last bar's close (a cycle arms at a bar's close): the run's, the window inclusive.
+  arm(lastClose, 'atClose');
+  assert.strictEqual(tc.captureReport({ runDir: x.runDir, days: x.days }).totals.accuracy.armed.authorized, 1);
+  // A manifest ending before the bars' last close: its end bounds the window.
+  const t = Date.parse(x.bars[2].t);
+  assert.strictEqual(tc.captureReport({ runDir: x.runDir, days: x.days, manifest: { start: new Date(t).toISOString(), end: new Date(lastClose - MIN3).toISOString() } }).totals.accuracy.armed, undefined);
+  // As of the last served close: a plan still alive then is live, though the manifest's end (and the clock) are past it.
+  arm(t, 'alive', lastClose - t + 60000);
+  const a = tc.captureReport({ runDir: x.runDir, days: x.days, manifest: { start: new Date(t).toISOString(), end: new Date(lastClose + 86400000).toISOString() } }).totals.accuracy.armed;
+  assert.deepStrictEqual([a.authorized, a.live, a.expiredUnused], [2, 2, 0]);
+  // An unreadable plan: counted where there is a window; with none (no bars, no manifest) nothing is reported.
+  const fs2 = require('fs');
+  fs2.appendFileSync(path.join(x.home, AS.FILE), `${JSON.stringify({ kind: 'authorized', id: 'bad', at: new Date(t).toISOString(), auth: { id: 'bad', at: 'never', account: '1', root: 'MNQ', expiresAt: new Date(t).toISOString() } })}\n`);
+  assert.strictEqual(tc.captureReport({ runDir: x.runDir, days: x.days }).totals.accuracy.armed.unreadable, 1);
+  // Unreadable records ride only beside the run's own plans: a window holding none of its plans reports nothing.
+  assert.strictEqual(tc.captureReport({ runDir: x.runDir, days: x.days, manifest: { start: new Date(lastClose + 86400000).toISOString(), end: new Date(lastClose + 2 * 86400000).toISOString() } }).totals.accuracy.armed, undefined);
+  const r3 = path.join(x.home, 'replay', 'r3');
+  fs.mkdirSync(r3, { recursive: true });
+  armedOn(r3, { timeframe: null });
+  assert.strictEqual(tc.captureReport({ runDir: r3, days: {} }).totals.accuracy.armed, undefined);
+  assert.strictEqual(tc.captureReport({ runDir: r3, days: {}, manifest: { start: new Date(lastClose).toISOString(), end: new Date(t).toISOString() } }).totals.accuracy.armed, undefined, 'an end before its start: no window');
+});
+
+test('trend capture: the armed plans are the run\'s own: another run\'s in the same home are never counted; no served bars: the manifest\'s window, else none', () => {
+  const AS = require('../../scripts/lib/trading/armed-store');
+  const x = runFixture();
+  armedOn(x.runDir);
+  const t = Date.parse(x.bars[2].t);
+  const arm = (at, n) => AS.arm(x.home, { id: `MNQ:1:${n}`, at: new Date(at).toISOString(), account: '1', root: `R${n}`, expiresAt: new Date(at + 600000).toISOString() }, { now: new Date(at) });
+  arm(t, 'own');
+  // Another run's plans in the same home: a day before its bars, and after its last bar.
+  arm(t - 86400000, 'before');
+  arm(Date.parse(x.bars[x.bars.length - 1].t) + 3600000, 'after');
+  assert.strictEqual(tc.captureReport({ runDir: x.runDir, days: x.days }).totals.accuracy.armed.authorized, 1);
+  // The served bars reach back past the run's start (a session's first poll archives its whole lookback window): the
+  // manifest's window bounds the plans, so one armed on a lookback bar before the start is another run's.
+  arm(Date.parse(x.bars[0].t), 'lookback');
+  assert.strictEqual(tc.captureReport({ runDir: x.runDir, days: x.days }).totals.accuracy.armed.authorized, 2, 'no manifest: the served span');
+  const own = tc.captureReport({ runDir: x.runDir, days: x.days, manifest: { start: x.bars[2].t, end: new Date(Date.parse(x.bars[x.bars.length - 1].t) + MIN3).toISOString() } }).totals.accuracy.armed;
+  assert.deepStrictEqual([own.authorized, own.expiredUnused], [1, 1]);
+  // A run with no served bars: the manifest's window (never the clock), and without one nothing.
+  const r2 = path.join(x.home, 'replay', 'r2');
+  fs.mkdirSync(r2, { recursive: true });
+  armedOn(r2, { timeframe: null });
+  const day = { start: new Date(t).toISOString(), end: new Date(t + 3600000).toISOString() };
+  const doc = tc.captureReport({ runDir: r2, days: {}, manifest: day });
+  assert.deepStrictEqual([doc.totals.accuracy.armed.authorized, doc.totals.accuracy.armed.expiredUnused], [1, 1]);
+  assert.strictEqual(tc.captureReport({ runDir: r2, days: {} }).totals.accuracy.armed, undefined);
+  assert.strictEqual(tc.captureReport({ runDir: r2, days: {}, manifest: { start: 'x', end: 'y' } }).totals.accuracy.armed, undefined);
+});

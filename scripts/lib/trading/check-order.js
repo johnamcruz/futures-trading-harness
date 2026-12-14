@@ -114,7 +114,7 @@ function checkOrder(input, { env = process.env, pluginRoot, now = null, clock = 
     if (prop) result.violations.push({ check: 'prop-account-attempt', message: propAccountMessage(prop) });
   }
   const allowed = result.violations.length === 0;
-  return { allowed, intent: result.intent, violations: result.violations, message: allowed ? '' : formatBlock(result.violations), now, ...(result.composed ? { composed: result.composed } : {}) };
+  return { allowed, intent: result.intent, violations: result.violations, message: allowed ? '' : formatBlock(result.violations), now, ...(result.composed ? { composed: result.composed } : {}), ...(result.armed ? { armed: result.armed } : {}) };
 }
 
 function gateLogPath(env = process.env) {

@@ -258,3 +258,9 @@ test('tier2RiseProblems: a total R drop is excused only by the pinned allowance\
   assert.match(ok(s0, { ...s1, fills: 0.5 }, { baseTrades: mainT, nextTrades: prT }).join(), /fills/);
   assert.match(ok(s0, { ...s1, trades: 5 }, { baseTrades: mainT, nextTrades: prT }).join(), /trades/);
 });
+
+test('lostWhy: an armed plan the runner never placed or that never filled is category f, never a runner failure (c)', () => {
+  const G = require('../../scripts/lib/eval/goal-path');
+  const day = { decisions: [{ bar: 'b', side: 'long' }], records: [{ id: 'r1', cycleBar: 'b', side: 'long', ok: true }], cycles: [{ entry: { record: 'r1', outcome: 'armed' } }], gate: [] };
+  assert.deepStrictEqual(G.lostWhy(day, 'b', 'long'), { category: 'f', why: 'armed, never placed or never filled' });
+});
