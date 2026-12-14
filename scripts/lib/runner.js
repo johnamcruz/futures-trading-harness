@@ -512,16 +512,21 @@ function createRunner(deps) {
    * `composedWatchMs` the newest closed 1m bar of each of the run's symbols is read through the adapter at the harness
    * clock and recorded (recordPrice: trading/late-entry.js, never backwards), so the gate's [late-entry] judges the
    * order on a price at most a poll and a 1m bar old, not the briefing's close alone. One read per symbol a poll, none
-   * outside trade cycles; a failed read is logged and the gate fails closed on what it has. Returns the stop.
+   * outside trade cycles; a failed read is logged and the gate fails closed on what it has. With armed entries the
+   * same poll runs the armed watcher's cancels and fill checks, in a manage-only cycle too ({ price: false }: no 1m
+   * reads for the gate then). Returns the stop.
    */
-  function watchPrice(items) {
-    if (!recordPrice || typeof client.closedBars !== 'function' || !(composedWatchMs > 0)) return () => {};
+  function watchPrice(items, { price = true } = {}) {
+    // price false (a manage-only cycle): no 1m reads for the gate, only the armed watcher's cancels and fill checks.
+    if (!(composedWatchMs > 0)) return () => {};
+    if (price && (!recordPrice || typeof client.closedBars !== 'function')) return () => {};
+    if (!price && !armed) return () => {};
     let busy = false;
     const timer = setInterval(async () => {
       if (busy) return;
       busy = true;
       try {
-        for (const item of items) {
+        for (const item of price ? items : []) {
           try {
             const now = clock.now();
             const bars = await client.closedBars(item.contractId, { minutes: 1, limit: SIGNAL_BARS, now });
@@ -2426,7 +2431,9 @@ function createRunner(deps) {
           if (acct) emit('account', accountEvent(acct));
           const stopWatch = watchComposed(run);
           // A cycle that may enter: the latest price kept fresh for the gate's [late-entry] on every harness (watchPrice).
-          const stopPrices = again.action === 'trade' && !manageOnly ? watchPrice(run) : () => {};
+          // A manage-only cycle: no price reads for the gate (no entry), but a working armed entry is still cancelled in
+          // the cycle when its plan dies, and its fill counted (the same cancels-only watcher, owner 2026-12-13).
+          const stopPrices = again.action === 'trade' && !manageOnly ? watchPrice(run) : watchPrice(run, { price: false });
           // The runner's entry after the head trader's run (cycle-run.js runs it inside the cycle's time, before the cycle
           // log): phase 2 and the trade-executor on the decision's compose record (runner-entry.js).
           const entryCycleOf = ({ env: headEnv, startedWall, budgetMs }) => ({
