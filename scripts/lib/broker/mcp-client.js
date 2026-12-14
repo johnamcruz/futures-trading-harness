@@ -6,7 +6,7 @@
  * housekeeping (broker/adapter.js) and the conformance checker
  * (scripts/check-broker-mcp.js). No dependencies.
  *
- *   createMcpClient({ command, args, env, timeoutMs, spawnFn })
+ *   createMcpClient({ command, args, env, timeoutMs, closeGraceMs, spawnFn })
  *     .listTools()              tools/list -> [{ name, inputSchema, ... }]
  *     .call(name, args)         tools/call -> the result's JSON (content[0].text,
  *                               parsed), or throws with the server's text on
@@ -15,7 +15,9 @@
  *                               (text null unless its content is exactly one text item), never parsed; throws only
  *                               on a JSON-RPC error or no answer (the runner's pre-collected reads, cycle-data.js)
  *     .request(method, params)  any request -> its raw result (throws on a JSON-RPC error)
- *     .close()
+ *     .close()                  stop every server process it started (SIGTERM; SIGKILL after closeGraceMs): a promise
+ *                               that settles once they have exited, or closeGraceMs after the SIGKILL, never later
+ *                               (callers may ignore it: the kill is sent at once and its timers never hold the process)
  *
  * The server starts on the first request (initialize, then
  * notifications/initialized) and again on the next request after it exits.
@@ -25,13 +27,15 @@ const { spawn } = require('child_process');
 const { lineSplitter } = require('../trading/mcp-gateway');
 
 const PROTOCOL_VERSION = '2025-06-18';
-const { CALL_TIMEOUT_MS: DEFAULT_TIMEOUT_MS } = require('../trading/gate-timing');
+const { CALL_TIMEOUT_MS: DEFAULT_TIMEOUT_MS, CLOSE_GRACE_MS } = require('../trading/gate-timing');
 
 class McpError extends Error {}
 
-function createMcpClient({ command, args = [], env = process.env, cwd = undefined, timeoutMs = DEFAULT_TIMEOUT_MS, spawnFn = spawn, clientName = 'futures-trading-harness' }) {
+function createMcpClient({ command, args = [], env = process.env, cwd = undefined, timeoutMs = DEFAULT_TIMEOUT_MS, closeGraceMs = CLOSE_GRACE_MS, spawnFn = spawn, clientName = 'futures-trading-harness' }) {
   if (!command) throw new McpError('no MCP server command');
   let child = null;
+  // Every server process started and not yet exited (one whose handshake failed included): close() stops them all.
+  const live = new Set();
   let ready = null;
   let seq = 0;
   const pending = new Map();
@@ -63,6 +67,7 @@ function createMcpClient({ command, args = [], env = process.env, cwd = undefine
 
   function start() {
     child = spawnFn(command, args, { stdio: ['pipe', 'pipe', 'pipe'], env, cwd });
+    live.add(child);
     const lines = lineSplitter(line => {
       let msg;
       try {
@@ -85,6 +90,7 @@ function createMcpClient({ command, args = [], env = process.env, cwd = undefine
     const self = child;
     child.on('error', err => { if (child === self) { child = null; ready = null; } failAll(`MCP server failed to start: ${err.message}`, self); });
     child.on('close', code => {
+      live.delete(self);
       if (child === self) {
         child = null;
         ready = null;
@@ -139,21 +145,33 @@ function createMcpClient({ command, args = [], env = process.env, cwd = undefine
       const only = content.length === 1 && content[0] && content[0].type === 'text' && typeof content[0].text === 'string' ? content[0].text : null;
       return { text: only, isError: Boolean(!res || res.isError) };
     },
-    /** Stop the server; the promise settles once its process has exited (callers that don't wait may ignore it). */
+    /** Stop every server it started; settles once they have exited, bounded (see the header). */
     close() {
-      let exited = Promise.resolve();
-      if (child) {
-        const c = child;
-        child = null;
-        ready = null;
-        exited = c.exitCode !== null || c.signalCode !== null ? Promise.resolve() : new Promise(resolve => c.once('close', () => resolve()));
-        c.stdin.end();
-        c.kill();
-      }
+      const all = [...live];
+      child = null;
+      ready = null;
       failAll('MCP client closed');
-      return exited;
+      return Promise.all(all.map(p => stopProcess(p, closeGraceMs)));
     },
   };
+}
+
+/** SIGTERM, then SIGKILL after graceMs if still running; settles on exit, or graceMs after the SIGKILL at the latest. */
+function stopProcess(p, graceMs) {
+  if (p.exitCode !== null || p.signalCode !== null) return Promise.resolve();
+  return new Promise(resolve => {
+    let timer = null;
+    const done = () => { clearTimeout(timer); resolve(); };
+    p.once('close', done);
+    try { p.stdin.end(); } catch (_err) { /* already closed */ }
+    p.kill('SIGTERM');
+    timer = setTimeout(() => {
+      try { p.kill('SIGKILL'); } catch (_err) { /* already gone */ }
+      timer = setTimeout(done, graceMs);
+      timer.unref();
+    }, graceMs);
+    timer.unref();
+  });
 }
 
 module.exports = { createMcpClient, McpError, PROTOCOL_VERSION, DEFAULT_TIMEOUT_MS };

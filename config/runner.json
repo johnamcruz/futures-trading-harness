@@ -4,6 +4,7 @@
     "pendingOrderTtlMs": 30000,
     "orderGraceMs": 120000,
     "callTimeoutMs": 15000,
+    "closeGraceMs": 3000,
     "laneTimeoutMs": 30000,
     "lookupExtraMs": 5000,
     "markerLookbackMs": 60000,

@@ -1085,9 +1085,11 @@ whose probes pass nothing never pay for them. Probes
 run one after another by default (`parallel: 1`). `parallel` above 1 is
 refused unless `probe.replay` sets `latency: false`: a replay that
 charges each cycle's real time would charge probes queued at the model
-server more than the champion's probe run, which runs alone. Raise it only
-when your local model server serves that many prompts at once (its own
-concurrency setting, in your local config).
+server more than the champion's probe run, which runs alone. Today that
+combination is blocked too: a probe run is a learning run the loop
+preflights, and the preflight's latency check refuses a learning run with
+latency off (except a pinned resume). So parallel probes can't run until
+that conflict is resolved (a separate issue); keep `parallel: 1`.
 
 ### The trend curriculum
 
@@ -2266,9 +2268,14 @@ config hash, the training preflight shows it (`flow-check`, WARN), and the
 driver logs that it skipped the check. Bars without a `flow` field (flow off)
 are not judged; a symbol with no bars in the window is logged ("flow not
 checked: no bars in the window"); a read that fails or times out refuses with
-its reason. Each call of the check has its own timeout (`flowCheck.timeoutMs` in
-config/replay.json, 60 s, pinned: a cold `get_bars` can be slow), and every
-refusal names the opt-out. A resume never checks again.
+its reason. Each of the check's own calls has its own timeout
+(`flowCheck.timeoutMs` in config/replay.json, 60 s, pinned: a cold `get_bars`
+can be slow). The contract translator in front of the server keeps its own
+cap on its contract lookups (20 s: the gate's call timeout plus
+`gate.lookupExtraMs`), which the 60 s does not raise. Every refusal names the
+opt-out. The scratch server is stopped and awaited before its folder is
+removed: SIGTERM, then SIGKILL after `gate.closeGraceMs` (3 s, pinned), so the
+wait is bounded. A resume never checks again.
 
 Each attempt's entries are sized as live: the policy's verdict from the
 account's rulebook, never under its floor (`sizing.min_contracts`, in

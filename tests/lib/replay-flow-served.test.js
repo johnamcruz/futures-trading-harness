@@ -142,3 +142,19 @@ test('flow served (R6, mock dataGaps): a gap day and a flow-less day are never r
   assert.deepStrictEqual(got.results.map(r => [r.symbol, r.day, r.bars.length]), [['MNQ', '2027-10-06', 10]]);
   await assert.rejects(FS.flowServedForRun({ read: async () => got }), /\(MNQ 2027-10-06: 10 bars, none with flow\)/);
 });
+
+test('flow served (R7): a server whose handshake times out is waited for before the scratch folder goes', { timeout: 120000 }, async () => {
+  const w = mockWorld(null, { extraEnv: { MOCK_NO_INIT: '1', MOCK_LATE_WRITE_MS: '600' } });
+  const tmpRoot = tmpDir();
+  await assert.rejects(FS.flowServedForRun({ read: () => FS.readFlowDay(w.run, w.ROOT, w.env, { timeoutMs: 1000, tmpRoot }) }), /replay refused: the flow check got no answer from the broker in time/);
+  await new Promise(r => setTimeout(r, 1000)); // past the server's late write
+  assert.deepStrictEqual(fs.readdirSync(tmpRoot), [], 'no scratch folder left');
+});
+
+test('flow served (R7): a hanging read is refused within its timeout plus the close grace', { timeout: 120000 }, async () => {
+  const w = mockWorld(null, { extraEnv: { MOCK_HANG_BARS: '1' } });
+  const grace = require('../../scripts/lib/tunables').runner().gate.closeGraceMs;
+  const t0 = Date.now();
+  await assert.rejects(FS.flowServedForRun({ read: () => FS.readFlowDay(w.run, w.ROOT, w.env, { timeoutMs: 1500, tmpRoot: tmpDir() }) }), /no answer in 1\.5 s/);
+  assert.ok(Date.now() - t0 < 1500 + 2 * grace + 5000, `refused after ${Date.now() - t0} ms`);
+});

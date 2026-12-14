@@ -16,6 +16,7 @@
  *                         waits this long for the account to read flat before it counts a failed run toward the kill
  *                         switch (runner.js; shorter is stricter), and matches a fill to the entry record sent up to
  *                         this long before it (runner.js).
+ *   CLOSE_GRACE_MS        how long the MCP client's close() waits for a server to exit after SIGTERM, then after SIGKILL
  *   CALL_TIMEOUT_MS       how long the gateway, the broker client and the tools-server check wait on one call before
  *                         failing closed (trading/mcp-gateway.js, broker/mcp-client.js, harness-tools/preflight.js);
  *                         the contract translator's lookups wait longer (mcp-gateway.js LOOKUP_TIMEOUT_MS).
@@ -26,5 +27,6 @@ const G = require('../tunables').runner().gate;
 const PENDING_ORDER_TTL_MS = G.pendingOrderTtlMs;
 const ORDER_GRACE_MS = G.orderGraceMs;
 const CALL_TIMEOUT_MS = G.callTimeoutMs;
+const CLOSE_GRACE_MS = G.closeGraceMs;
 
-module.exports = { PENDING_ORDER_TTL_MS, ORDER_GRACE_MS, CALL_TIMEOUT_MS };
+module.exports = { PENDING_ORDER_TTL_MS, ORDER_GRACE_MS, CALL_TIMEOUT_MS, CLOSE_GRACE_MS };
