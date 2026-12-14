@@ -157,6 +157,11 @@ test('stopPlan, over (the review\'s round-4 F1): the stops the trail moves sum t
   // A stop whose size can't be read never fits.
   const nan = stopPlan([{ id: 9, price: 21495, size: NaN }, { id: 11, price: 21490, size: 2 }], { ...o, target: 21520, size: 1 });
   assert.deepStrictEqual([nan.move, nan.held.map(m => m.id)], [[], [9, 11]]);
+  // A size of 0 or less never fits (a negative one would make room for the rest).
+  for (const size of [0, -1]) {
+    const neg = stopPlan([{ id: 9, price: 21495, size }, { id: 11, price: 21490, size: 2 }], { ...o, target: 21520, size: 1 });
+    assert.deepStrictEqual([neg.move, neg.held.map(m => m.id)], [[], [9, 11]], String(size));
+  }
   // The listed size can't be read (or reads 0): nothing fits, nothing moves, every stop looser than the target held.
   for (const size of [undefined, NaN, 0, 'x']) {
     const u = stopPlan([{ id: 9, price: 21490, size: 1 }], { ...o, target: 21520, size });

@@ -1218,6 +1218,15 @@ test('trailing, stops over the position bar after bar: the listed part is traile
   assert.ok(none.events.some(e => e.kind === 'stop_move_deferred' && e.why === 'over'));
 });
 
+test('trailing, stops over the position: the floor is the trailed stop\'s level, not the held one\'s: a bar under the trailed level but over the held one is no bar through the stop, and nothing moves; the saved stop is the trailed one', async () => {
+  // Position 1, stops 9 (1) and 11 (1) at 21490: 9 trailed to 21520 on the 10:00 bar; the 10:03 bar dips to 21519 (a stop
+  // resting at 21520 would have filled: this fake broker never fills) and makes no new high: no move, no "went through".
+  const r = await trailSim({ tape: { 0: [21525, 21521, 21524], 3: [21524, 21519, 21523] }, posSize: 1, ordersOver: o => [...o, { id: 11, contractId: 'MNQ', type: 4, side: 1, size: 1, stopPrice: 21490 }], until: et(10, 8) });
+  assert.deepStrictEqual(r.modifiedIds, [[9, 21520]], r.logs.join('\n'));
+  assert.ok(!r.logs.some(l => /went through/.test(l)), r.logs.join('\n'));
+  assert.strictEqual(r.saved.trails.MNQ.stop, 21520);
+});
+
 test('trailing: deferrals are counted in a row: a bar whose moves all land with no stop held resets the count (the review\'s round-4 F3)', async () => {
   // Position 1, stops 9 (1) and 11 (1): over, 9 trailed and 11 held (deferred 1, 2); 11 is gone for the 10:06 bar (a
   // full move, not over: reset); back for the next two (deferred 1, 2 again). Without the reset the 10:09 bar alerts.

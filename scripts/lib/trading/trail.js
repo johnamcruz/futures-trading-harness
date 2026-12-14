@@ -117,7 +117,7 @@ function stopPlan(stops, { target, size, sign, tickSize }) {
   const list = all.filter(o => !o.fixed && Number.isFinite(o.price));
   const loosestOf = l => (l.length ? l.reduce((m, o) => (sign * (o.price - m) < 0 ? o.price : m), l[0].price) : null);
   const looser = o => Number.isFinite(target) && sign * (target - o.price) >= tickSize - 1e-9;
-  const sizeOf = o => Number(o.size) || 0;
+  const sizeOf = o => Math.max(0, Number(o.size) || 0); // a size under 0 never offsets another stop's
   const total = all.reduce((n, o) => n + sizeOf(o), 0);
   const listed = Number(size);
   const readable = Number.isFinite(listed) && listed > 0;
