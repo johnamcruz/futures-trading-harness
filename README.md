@@ -1,10 +1,9 @@
 # Futures Trading Harness
 
-An LLM-agnostic futures trading harness that reads the market the way an
-order flow trader does. A reasoning model finds the levels where trading
-happens, reads who is trading there (who is aggressive, whether that
-aggression is absorbed, whether price makes progress), and only then
-looks at the price structure that results. It places orders only through a
+An LLM-agnostic futures trading harness built to read the market the way an
+order flow trader does: the levels are the map, the orders traded at a level
+are the read, and price structure confirms it. A reasoning model reads the
+facts code computes and checks, and places orders only through a
 fail-closed order gate in front of a broker MCP server. An autonomous runner
 drives it on a schedule, a replay driver runs the same harness over history,
 and a learning loop improves the skills and rulebook toward passing a
@@ -29,7 +28,8 @@ aside. A candle, a break of structure or a trend is what is left after
 that fight. Reading only the candles reads the effect, and it reads it late:
 by the time the structure confirms, most of the move is gone.
 
-So the harness reads in the order a trader on the tape does:
+That sets the order a trader on the tape reads in, and the order this harness
+is being built toward:
 
 1. **Where** trading matters: the levels (the volume profile's value area
    and point of control, the prior session's and overnight highs and lows,
@@ -42,6 +42,15 @@ So the harness reads in the order a trader on the tape does:
 4. **Plan before the touch, never chase:** the entry is prepared while price
    approaches the level and filled at the reaction; a missed reaction is a
    pass, never a late entry.
+
+**Where the code is today.** The pieces are in place: the levels, the
+broker's order flow on every bar and on each level's line, the gamma read,
+and armed entries. The skills don't yet read in that order. Today the side
+comes first (the 4h and 1h), then the market state and a structural setup;
+order flow is one vote and the confirmation at a level, never decisive on its
+own; and the default entry is a confirming 3m close, with armed entries off.
+Making the flow at the level the read, and price only its confirmation, is
+the next change to the skills, and it will be judged in paired replays.
 
 The edge isn't a prediction and isn't a mechanical signal. It is the model
 reading what the orders are doing at a level, now, and acting on it: getting
@@ -57,10 +66,13 @@ on, computed and checked by code.
 
 ### 1. Where: the levels
 
-The briefing prints the nearest levels (the prior session's and the
-developing session's value area high and low and point of control, the prior
-RTH high, low and close, the overnight high and low, the opening range and
-initial balance, VWAP) with a `Level` state for each: what the session's
+The briefing prints the levels (the prior session's and the developing
+session's value area and point of control, the prior RTH high, low and close,
+the overnight high and low, the opening range and initial balance, VWAP), and
+a `Level` state for the six nearest of the ones `config/analysis.json` lists
+(the value area edges, the session's point of control, the prior RTH and
+overnight highs and lows, the 15m and 1h swings, and the gamma levels):
+what the session's
 completed bars did there. The gamma line adds the dealers' walls, flip and largest same-day
 strike as further places to read (`skills/gex-regime`, from your own gamma
 files, `FTH_GAMMA_DIR`). A level is a place to read, never a trigger.
@@ -71,16 +83,17 @@ The order flow measurements come from the broker MCP server, which computes
 them from its market data and puts them on its bars, with its own words for
 what each value means. The harness computes none of it and passes it through
 untouched ([docs/ORDER-FLOW.md](docs/ORDER-FLOW.md)). The model reads the
-values the server describes: the `Broker bar fields` line, and a level's
-values on its `Level` line.
+values the server describes: the `Broker bar fields` line, and, on a level's
+`Level` line, the values of the bar that probed it (when the server describes
+its fields).
 
 [skills/flow-reading](skills/flow-reading/SKILL.md) is the one skill that
 teaches what they mean against price: aggression backing a move or stalling
 at a level, absorption, exhaustion, the other side stepping in. A measurement
 the briefing doesn't print is `unknown`, said plainly and never guessed from
-the candles. Today the flow read is a vote in the context count and the
-confirmation at a level, not an entry trigger on its own
-(`skills/confluence-counting`).
+the candles. Today the flow read is the participation vote in the
+confluence count and the confirmation at a level, never decisive on its own
+and not an entry trigger (`skills/confluence-counting`).
 
 **Gamma and net delta.** The gamma line is read as liquidity and range: where
 dealers' hedging damps or extends a move. Vanna and charm (the dealer flow for
@@ -134,8 +147,8 @@ mechanical turn at a level won 21-29% of the time against a 33% break-even
 Every full cycle the runner runs the desk in parallel before any decision
 ([workflows/desk](workflows/desk/WORKFLOW.md)): the market-structure,
 trend-momentum and volume-liquidity analysts and the risk manager, each a
-role in [agents/](agents/). Then the head trader writes its READ above its
-plan, in the order above:
+role in [agents/](agents/) (the risk manager's first phase; its second
+reviews the plan). Then the head trader writes its READ above its plan:
 
 ```text
 READ:
@@ -151,25 +164,30 @@ and only the `trade-executor` role can place an order.
 
 ### 4. Plan before the touch, never chase
 
-Entering late was measured to cost: entries within 8 ticks of the cited level
-reached 2R before the stop 39-41% of the time, entries further away 20-26%
+Entering late was measured to cost: at every cut from 4 to 24 ticks from the
+cited level, fills within it reached 2R before the stop 39-41% of the time,
+fills beyond it 20-26%
 ([docs/EXPERT-READS.md](docs/EXPERT-READS.md), L12). A model turn takes tens
 of seconds, too slow to place an order at the reaction. So the model can arm
 a plan while price approaches a level: the level, the side, the stop beyond
-it, when to cancel and an expiry. The runner places a plain stop-entry at the
-reaction's extreme when the push lands in the zone, and the order gate checks
-it whole. An entry more than 8 ticks past its level is refused (`[chase]`):
-arm at the level or pass. It is a switch in the runner config,
-`armedEntries`, off by default, with three arms to compare on the same days:
-A off, B on with price confirming alone, and C on with order flow at the
-level confirming (`flowConfirm`). Every replay records how far each entry
+it, when to cancel and an expiry. When the push lands in the zone, the runner
+places a plain stop-entry a few ticks (`armed.confirmTicks`) beyond the
+reaction's extreme, or a limit at the level for a read already confirmed, and
+the order gate checks it whole. It is a switch in the runner config,
+`armedEntries`: off (the default), on, or shadow (every step runs, nothing is
+sent). With it on, an entry citing a level that fills more than 8 ticks past
+it is refused (`[chase]`): arm at the level or pass. Three arms compare on the
+same days: A off, B on with price confirming alone, and C on with order flow
+at the level confirming (`flowConfirm`); C needs the broker's at-level tape
+and book read, which is not on main yet, so C cannot run today. Every replay records how far each entry
 filled from its level, and flags an entry LATE past 8 ticks.
 
 Whether the reading earns is what the replays measure.
 
 **How improvement is measured:** by how well the model reads.
 
-- **A context quiz:** closed-choice questions on every read, many with a trap
+- **A context quiz:** questions on the agreed rules (bias, levels, setup,
+  entry, stop, exit, size), free-text and closed-choice, many with a trap
   answer, asked several times.
 - **The recognition test:** real trend legs and chop days, candle by candle.
   Does the model name the trend early, enter through the pullback read, and
@@ -203,9 +221,9 @@ What the trade looks like:
   and the gate set the hours, and everything is flat before the session
   closes.
 - **Side:** never against a trending 4h or 1h. A trade against it is a pass.
-- **Entry:** at a level where the orders confirm the reaction: on a
-  confirming 3m close after a pullback ends, or, with armed entries on, a
-  plan armed before the touch and filled at the reaction (the cited momentum
+- **Entry:** today, on a confirming 3m close after a pullback ends, with
+  order flow as one vote; or, with armed entries on, a plan armed at a level
+  before the touch and filled at the reaction (the cited momentum
   setup enters on its own momentum candle). Never a chase.
 - **Stop:** where the trend idea is wrong, beyond the reaction's swing.
 - **Exit:** the stop and the target are set when the trade goes on. Once the
@@ -266,7 +284,7 @@ Honestly:
   doesn't. That is measured in replays and not assumed.
 - **Order flow's part is a test, not a given.** Whether flow at the level
   makes entries better is what arm C against arm B measures on the same days;
-  that comparison has not run yet.
+  arm C needs the at-level tape read, not on main yet, so it has not run.
 - **Replay only.** No live account is involved. Live trading needs the
   consistent-replay-pass requirement and the runbook in
   [docs/LIVE-DRY-RUN.md](docs/LIVE-DRY-RUN.md), and the owner's decision.
@@ -295,7 +313,7 @@ with the evidence behind the reads.
         │
  replay (scripts/replay.js)                  the same runner on historical data and a simulated clock and fills
         │
- learning loop (scripts/train-loop.js)       paired runs on the same days; the lesson judge keeps a change only if it helps
+ learning loop (scripts/train-loop.js)       scorecards and paired re-runs; a change is kept only if it measurably helps
 ```
 
 - **Skills and agents** are canonical documents; adapters for each CLI are
@@ -404,9 +422,9 @@ multi-role step is run: [docs/TOOL-CALLS-AND-ORCHESTRATION.md](docs/TOOL-CALLS-A
 | Scorecard of a run (each decision against the priority order) | `node scripts/replay.js scorecard <run dir>` | [docs/TRAINING.md](docs/TRAINING.md) |
 | 30-day Monte Carlo (printed at the end of a stage-2 run) | `node scripts/replay.js report <run dir>` | [docs/TRAINING.md](docs/TRAINING.md#5-stage-2-pass-prop) |
 | A/B compare two runs | `node scripts/ab-compare.js <runA home> <runB home>` | [docs/AB-COMPARE.md](docs/AB-COMPARE.md) |
-| Judge a candidate change against its baseline (a blow added or risk raised rejects it) | `node scripts/lesson-accept.js --base <run> --cand <run> --window <from>..<to> --account <name>` | [docs/TRAINING.md](docs/TRAINING.md) |
+| Judge a candidate change against its baseline (a report: a blow added or risk raised rejects it) | `node scripts/lesson-accept.js --base <run> --cand <run> --window <from>..<to> --account <name>` | [docs/TRAINING.md](docs/TRAINING.md) |
 | Audit a run's reads | `node scripts/read-audit.js --run <run>` | [docs/TRAINING.md](docs/TRAINING.md) |
-| Context quiz (closed-choice questions on every read) | `node scripts/context-quiz.js run --config <runner config> --out <dir>` | [docs/TRAINING.md](docs/TRAINING.md) |
+| Context quiz (questions on the agreed rules, with trap answers) | `node scripts/context-quiz.js run --config <runner config> --out <dir>` | [docs/TRAINING.md](docs/TRAINING.md) |
 | Goal regression (tier 2, and the local real-data run) | `npm run goal:full`, `npm run goal:real` | [docs/TRAINING.md](docs/TRAINING.md) |
 | Backtest a strategy on bar files | `node scripts/backtest.js --config <backtest.json>` | [docs/BACKTESTING.md](docs/BACKTESTING.md) |
 | Check each CLI headless | `node scripts/check-headless.js` | [docs/OPERATING.md](docs/OPERATING.md#setup) |
