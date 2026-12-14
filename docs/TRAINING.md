@@ -1370,6 +1370,27 @@ the medians, the share within `withinTicks` of the level, the share with
 per resolution of the diagnostics' bars. Like the ride, this is analysis after the run: no
 screen, keep rule or prompt reads it.
 
+The extreme line also prints the confirmation lag: the median
+`secondsFromExtreme`, the fill time minus the open of the bar that made the
+reaction's extreme (an upper bound, to the bars' resolution). A run with
+armed entries (`armedEntries` on or shadow; docs/OPERATING.md, "Armed
+entries") adds two lines from its own plans in the store
+(`trading/armed-store.js` `summary`: the plans armed in the run's window
+only, as of its last bar's close; another run's plans in the same home are
+never counted):
+
+- **Armed plans.** How many were armed, placed and filled;
+  `filledPastInvalidation`, the fills at or beyond the plan's stop, left to
+  the bracket stop and never closed at market; and the plans cancelled.
+  The misses are counted too: plans that expired unused (the confirmation
+  never came) and plans placed but never filled.
+- **Armed fills.** The median fill-to-extreme in ticks
+  (`fillToExtremeTicks`), against `armed.triggerFromExtremeTicks`
+  (config/runner.json). A stop-entry fills at or beyond extreme + trigger
+  ticks by construction, so the median fill past the order's own trigger
+  (`fillToTriggerTicks`, the slippage) is printed beside it. A store
+  written before the trigger was recorded shows `-`.
+
 The bars. Once every step of a replay has run, the driver fetches one-minute
 bars from the broker through the adapter (`scripts/lib/replay/accuracy-bars.js`):
 for each contract and session holding an entry's fill, from the session's
