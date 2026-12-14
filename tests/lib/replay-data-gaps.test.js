@@ -260,11 +260,11 @@ test('the driver: at a fresh start a broker that serves no flow on its bars refu
   seedRunHome(run, { root: REPO, userEnv: w.env });
   const steps = [];
   const ok = { serverCheck: async () => null, async step(point) { steps.push(point.kind); return { code: 0, output: `REPLAY STEP ${JSON.stringify({ asked: point.kind, ran: [] })}\n` }; }, async trades() { return []; }, async open() { return false; }, async openPnl() { return 0; }, async balance() { return ACCOUNT.starting_balance; }, dataGaps: async () => [] };
-  const nulls = async () => ({ day: '2022-03-01', bars: [{ t: '2022-03-01T14:30:00Z', o: 1, h: 1, l: 1, c: 1, flow: null }] });
+  const nulls = async () => ({ results: [{ symbol: 'MNQ', day: '2022-03-01', bars: [{ t: '2022-03-01T14:30:00Z', o: 1, h: 1, l: 1, c: 1, flow: null }] }] });
   await assert.rejects(runReplay({ run, baseEnv: w.env, root: REPO, deps: { ...ok, flowServed: nulls }, maxCycles: 2 }), /replay refused: the broker serves no flow on its bars: check the server build matches its data/);
   assert.deepStrictEqual(steps, []);
   // Served: the run goes on; a resume (the run started) never reads it again.
-  const served = async () => ({ day: '2022-03-01', bars: [{ t: '2022-03-01T14:30:00Z', o: 1, h: 1, l: 1, c: 1, flow: { complete: true } }] });
+  const served = async () => ({ results: [{ symbol: 'MNQ', day: '2022-03-01', bars: [{ t: '2022-03-01T14:30:00Z', o: 1, h: 1, l: 1, c: 1, flow: { complete: true } }] }] });
   const again = w.resolve({});
   const r1 = await runReplay({ run: again, baseEnv: w.env, root: REPO, deps: { ...ok, flowServed: served }, maxCycles: 2 });
   assert.strictEqual(r1.done, false);
