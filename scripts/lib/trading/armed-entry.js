@@ -31,9 +31,11 @@
  * The broker's at-level values confirm (docs/EXPERT-READS.md step 3): a plan may carry flowCondition and flowAgainst, each a list of
  * { field, op, value } over the broker's described at-level values, written by the model. The watcher places only while
  * flowCondition holds and cancels a working order once flowAgainst holds (flowHolds: a plain comparison of the broker's
- * own values, no flow math, no field named here; a field the broker does not describe is refused). Today no broker
- * describes at-level values (step 4), so a plan stating either is refused: "at-level flow not available from this broker".
- * Every result of this PR is timing only, not flow-confirmed.
+ * own values, no flow math, no field named here; a field the broker does not describe is refused). The described keys
+ * are the broker's get_server_config.levelFields (level-tape.js); a broker that gives none refuses a plan stating either:
+ * "at-level flow not available from this broker". The values are get_level_flow's at the plan's level since its arm,
+ * read by the runner's watcher (armed-runner.js); an incomplete or failed read gives none, so nothing is placed and
+ * flowAgainst never cancels on it (the price rules still do).
  *
  * Distances: K (params.chaseTicks) is measured from the cited level for a limit or market entry (chaseProblem) and from
  * the push extreme for a confirm-stop (placementProblems: triggerFromExtremeTicks), the coordinator's ruling.
@@ -336,7 +338,7 @@ function fillCheck({ auth, fill, extreme }) {
  * beyond it voids the plan), an expiry maxExpiryMin away, and the confirmation it states ("confirmed: ..." in the
  * rationale, for a plain limit). { auth } or { problems } (armProblems). Pure but for the record it is given.
  */
-function armFromOrder({ args, record, now, price, tick, account, root, contract = root, params = PARAMS, flowConfirm = false }) {
+function armFromOrder({ args, record, now, price, tick, account, root, contract = root, params = PARAMS, flowConfirm = false, described = new Set() }) {
   const kind = String(args.customTag || '').startsWith(ARM_TAG) ? String(args.customTag).slice(ARM_TAG.length) : null;
   const level = record ? require('./cited-level').citedLevel(record) : null;
   const stop = record && isObj(record.plan) && isObj(record.plan.stop) ? num(record.plan.stop.price) : null;
@@ -348,7 +350,7 @@ function armFromOrder({ args, record, now, price, tick, account, root, contract 
     size: Number(args.size), stop, target, invalidation: stop, expiresAt: new Date(now.getTime() + params.maxExpiryMin * 60000).toISOString(),
     setup: setup ? setup.toLowerCase() : null, confirmed: confirmed ? confirmed[1].trim() : null, flowCondition: args.flowCondition ?? null, flowAgainst: args.flowAgainst ?? null,
   };
-  const problems = armProblems(plan, { price, tick, now, params, flowConfirm });
+  const problems = armProblems(plan, { price, tick, now, params, flowConfirm, described });
   if (problems.length) return { problems };
   return { auth: authorize(plan, { at: now.toISOString(), account, root, contract, record: record ? record.id : null }) };
 }

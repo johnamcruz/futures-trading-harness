@@ -327,6 +327,12 @@ Result:
   `barFields` (a one-line meaning in the server's words, printed verbatim).
   A key without an entry is unknown to the harness: never printed, never read
   by a plan.
+- The harness asks for the level price is at or approaching (the nearest of the
+  briefing's levels within `armed.maxDistanceTicks`) since the bar opened, and
+  prints its `Tape` line with the server's words; an armed plan's flow
+  condition reads the values at its level since its arm. A failed or
+  incomplete read gives no values: nothing is printed or placed, and a flow
+  condition against the plan never cancels on it (the price rules still do).
 - `complete` is true only when the server saw everything the window needs: the
   feed up through the window, every print with its side, the book valid and
   never reset in the window, and nothing dropped from its bounded history.
@@ -361,10 +367,11 @@ changes by when the server applied them.
 `normal` holds the baselines: `basis` (`"session"`: the session so far; no
 server serves a same-time-of-day basis yet), `from` (its first minute),
 `minutes` (how many), `volumePerMin` and `absDeltaPerMin` (the medians, over the
-session's complete minutes before `since`'s minute, of each minute's volume and
-of its absolute buy minus sell volume), `meanPrint` (their volume over their
-prints) and `restingPerLevel` (the median visible size of the 10 best levels of
-each side at `asOf`). With fewer than 5 such minutes the session baselines are
+session's complete minutes with trading before `since`'s minute, of each
+minute's volume and of its absolute buy minus sell volume), `meanPrint` (their
+volume over their prints) and `restingPerLevel` (the median visible size of the
+10 best levels of each side at `asOf`; null when the server can't rebuild the
+whole book at an `asOf` before its newest book change). With fewer than 5 such minutes the session baselines are
 null, and so is every ratio on them. A ratio is rounded to 2 decimals; it is
 null when its baseline is null or 0.
 

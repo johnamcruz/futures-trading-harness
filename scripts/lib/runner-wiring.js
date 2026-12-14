@@ -50,6 +50,7 @@ const { dayContextSeries, describeDay, describeOvernight } = require('./trading/
 const { premarketPlan, newsLine, unreviewedLine } = require('./trading/session-context');
 const { gammaFor, gammaLines } = require('./trading/gamma-line');
 const { barFieldDocsOf } = require('./trading/broker-fields');
+const LT = require('./trading/level-tape');
 const { readBlackouts } = require('./trading/check-order');
 const { readRecord, liveRecord, describeRecord, excursionNote } = require('./trading/track-record');
 const { loadStrategies, scan, retiredCopies, composedExit, citingPolicies } = require('./trading/strategies');
@@ -96,6 +97,47 @@ async function barFieldDocsFrom(client, config, log) {
   }
 }
 
+/** The server's level words (get_server_config levelFields): from the config read, else asked once; null when none (quiet). */
+async function levelDocsFrom(client, config, log) {
+  try {
+    const { docs, dropped } = LT.levelDocsOf(config || (typeof client.serverConfig === 'function' ? await client.serverConfig() : null));
+    for (const d of dropped) log(`broker level words: ${d}; not read`, 'error');
+    return docs;
+  } catch (_err) {
+    return null;
+  }
+}
+
+/**
+ * The tape at the level price is at or approaching (trading/level-tape.js), after the item's briefing: the nearest of its
+ * levels within the armed entries' reach (config/runner.json armed.maxDistanceTicks), asked of the broker since the bar
+ * opened, kept on the briefing (`tape`) for its Tape line. No words, no level, a failed or incomplete read: no tape.
+ */
+function tapeRecorder({ home, client, log = () => {} }) {
+  return async item => {
+    const docs = client && client.levelDocs;
+    if (!docs || typeof client.levelFlow !== 'function' || !item || item.lane > 0) return null;
+    const b = readBriefing(home, item.symbol);
+    if (!b || b.contractId !== (item.contractId || null)) return null;
+    const tick = Number(item.tickSize);
+    const level = LT.tapeLevel(b, { tick, maxTicks: require('./tunables').runner().armed.maxDistanceTicks });
+    let tape = null;
+    if (level) {
+      try {
+        const since = item.bar && item.bar.t ? item.bar.t : b.asOf;
+        const r = await client.levelFlow(item.contractId, { prices: [level.price], since });
+        const v = LT.valuesOf(r, level.price, tick);
+        if (v.complete) tape = { level, since: r.since, asOf: r.asOf, complete: true, values: v.values, words: docs };
+        else log(`${item.symbol}: no tape at ${level.name} ${level.price} (${v.note})`);
+      } catch (err) {
+        log(`${item.symbol}: the tape at ${level.name} ${level.price} could not be read (${err.message}); no Tape line`, 'error');
+      }
+    }
+    writeBriefing(home, { ...b, tape });
+    return tape;
+  };
+}
+
 async function openRunnerBroker({ cfg, root, env = process.env, open = openAdapter, broker = null, log = () => {} }) {
   const b = cfg.paper ? null : broker || activeBroker(env);
   if (b && b.replay !== true && normId(cfg.account) !== null) checkAccountLock({ env, broker: b, servers: serverIdentities({ broker: b, env }), accountId: cfg.account });
@@ -108,6 +150,10 @@ async function openRunnerBroker({ cfg, root, env = process.env, open = openAdapt
     // The server's own words for its bar fields (get_server_config barFields), read once: the briefing prints them (broker-fields.js).
     // A paper run reads them too (a real server with trading off: its judged edge is read with the same words).
     client.barFieldDocs = await barFieldDocsFrom(client, config, log);
+    // The server's words for the tape at a level (get_level_flow's levelFields, optional), read once: the briefing's Tape
+    // line prints them, an armed plan's flow condition may name only these keys, and the gateway reads them from the home.
+    client.levelDocs = await levelDocsFrom(client, config, log);
+    try { LT.writeLevelDocs(loadConfig(env).home, client.levelDocs); } catch (err) { log(`broker level words not kept for the gateway (${err.message}): an arm naming a flow condition is refused`, 'error'); }
     const why = cfg.paper ? null : liveRunBlocked({ broker: b, config, env, accountId: cfg.account });
     if (why) throw new Error(why);
     // A live run on an account the user marks as a prop account starts only with its profile's attempt running: the
@@ -793,6 +839,7 @@ function wireRunner({ cfg, root, home, env = process.env, client, prop = null, d
   const critical = exitsOnly(env, log, configCritical); // configCritical: the error (tests); undefined: tunables.js critical()
   const record = barRecorder({ cfg, home, env, now, log, onBarClosed });
   const recorder = briefingRecorder(home, cfg, now, env, { frames, dataDir, log, barFieldDocs: (client && client.barFieldDocs) || null });
+  const recordTape = tapeRecorder({ home, client, log });
   return createRunner({
     cfg,
     prop,
@@ -853,6 +900,7 @@ function wireRunner({ cfg, root, home, env = process.env, client, prop = null, d
     tradeHistory: t => excursionNote(readRecord(home, t.setup), t),
     // The bar briefing, each part kept from the last one until it expires or is invalidated (trading/briefing.js).
     recordBriefing: recorder,
+    recordTape,
     // This bar's briefing as recorded (current: its m3 still valid), for the situational skills (situational-skills.js).
     briefingFor: symbol => { const b = readBriefing(home, symbol); return b && require('./trading/briefing').current(b, now()) ? b : null; },
     // A 1m lane's closed bars, noted before the pass's briefings: the runner's briefing builds 5m candles from them.
@@ -935,4 +983,4 @@ function wireRunner({ cfg, root, home, env = process.env, client, prop = null, d
   });
 }
 
-module.exports = { exitTextOf, prepareShadowFor, sectionInputsFor, deskFor, deskConcurrencyOf, managedDeskNote, entryFor, lookupsKeyOf, exitsOnly, laneSignals, lookupRoles, lookupNeeds, openRunnerBroker, manualRunBroker, holdAccountLock, wireRunner, barFieldDocsFrom, dayLine, passHold, practiceSelector, barRecorder, briefingRecorder, reportCacheFor, runnerScan, replayUnattested, closedBarsOnly };
+module.exports = { tapeRecorder, levelDocsFrom, exitTextOf, prepareShadowFor, sectionInputsFor, deskFor, deskConcurrencyOf, managedDeskNote, entryFor, lookupsKeyOf, exitsOnly, laneSignals, lookupRoles, lookupNeeds, openRunnerBroker, manualRunBroker, holdAccountLock, wireRunner, barFieldDocsFrom, dayLine, passHold, practiceSelector, barRecorder, briefingRecorder, reportCacheFor, runnerScan, replayUnattested, closedBarsOnly };

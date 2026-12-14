@@ -154,6 +154,8 @@ function createRunner(deps) {
     recordSignals = () => {},
     // The bar briefing (trading/briefing.js): the analysis by timeframe, reused until each part expires.
     recordBriefing = () => {},
+    // The tape at the level price is at or approaching, kept on the item's briefing (runner-wiring.js tapeRecorder).
+    recordTape = async () => null,
     // A symbol's current bar briefing as recorded (the situational skills read it: situational-skills.js), or null.
     briefingFor = () => null,
     // The cycle prompt's size limit in bytes (one argv string): config/runner.json prompt.maxPromptBytes unless given.
@@ -2140,6 +2142,7 @@ function createRunner(deps) {
           decided.set(item, await wanted(item, manageOnly));
           // A bar not scanned (manage only, or no cycle) still gets its briefing: the file is always this bar's.
           briefItem(item, null, 'not scanned this bar');
+          try { await recordTape(item); } catch (err) { log(`${item.symbol}: no tape this bar (${err.message})`, 'error'); }
         }
         for (const item of due) {
           const w = decided.get(item);
