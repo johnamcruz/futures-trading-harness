@@ -129,6 +129,26 @@ mechanical turn at a level won 21-29% of the time against a 33% break-even
 ([docs/EXPERT-READS.md](docs/EXPERT-READS.md), L13). The read at the level
 (the orders there, and the day's context) has to carry the trade.
 
+### The desk and the head trader's READ
+
+Every full cycle the runner runs the desk in parallel before any decision
+([workflows/desk](workflows/desk/WORKFLOW.md)): the market-structure,
+trend-momentum and volume-liquidity analysts and the risk manager, each a
+role in [agents/](agents/). Then the head trader writes its READ above its
+plan, in the order above:
+
+```text
+READ:
+Day: the day's character in its printed word, and whether it held
+At level: the broker's flow values at the level in play, against price | unknown
+Lean: long, short or none, inside the 4h/1h bias, and why
+unknown: what the briefing does not show
+```
+
+The READ orders the thinking; it is not a trigger or a veto.
+`compose_check` checks every read in the plan against the briefing's facts,
+and only the `trade-executor` role can place an order.
+
 ### 4. Plan before the touch, never chase
 
 Entering late was measured to cost: entries within 8 ticks of the cited level
@@ -171,6 +191,7 @@ The harness ships one active strategy stack, written as documents in
 |---|---|
 | `trade_lifecycle` | The model's own trade: it composes bias, location, setup, entry, stop and target from its skills as one record, and code checks every read in it before the order can go ([docs/COMPOSED-ENTRY.md](docs/COMPOSED-ENTRY.md)). |
 | `momentum_continuation` | A rules strategy (a closed 3m momentum candle the prevailing trend's way, in the morning window). It never trades on its own: a composed record may cite it as a setup. |
+| `level_flow` | A rules strategy: a 15m candle rejects or breaks a printed level (value area, point of control, VWAP and others) on the allowed side, and a strong order-flow reading from the broker backs it. Shipped disabled: inert until the owner lists and activates it. |
 | `prop_portfolio` | The account layer: a policy strategy that sizes each composed trade within the account's budget (or skips it) and exits it by the account's rulebook. |
 
 What the trade looks like:
@@ -274,7 +295,7 @@ with the evidence behind the reads.
         │
  replay (scripts/replay.js)                  the same runner on historical data and a simulated clock and fills
         │
- learning loop (scripts/train-loop.js)       scorecards and paired A/B runs; a change is kept only if it measurably helps
+ learning loop (scripts/train-loop.js)       paired runs on the same days; the lesson judge keeps a change only if it helps
 ```
 
 - **Skills and agents** are canonical documents; adapters for each CLI are
@@ -383,6 +404,10 @@ multi-role step is run: [docs/TOOL-CALLS-AND-ORCHESTRATION.md](docs/TOOL-CALLS-A
 | Scorecard of a run (each decision against the priority order) | `node scripts/replay.js scorecard <run dir>` | [docs/TRAINING.md](docs/TRAINING.md) |
 | 30-day Monte Carlo (printed at the end of a stage-2 run) | `node scripts/replay.js report <run dir>` | [docs/TRAINING.md](docs/TRAINING.md#5-stage-2-pass-prop) |
 | A/B compare two runs | `node scripts/ab-compare.js <runA home> <runB home>` | [docs/AB-COMPARE.md](docs/AB-COMPARE.md) |
+| Judge a candidate change against its baseline (a blow added or risk raised rejects it) | `node scripts/lesson-accept.js --base <run> --cand <run> --window <from>..<to> --account <name>` | [docs/TRAINING.md](docs/TRAINING.md) |
+| Audit a run's reads | `node scripts/read-audit.js --run <run>` | [docs/TRAINING.md](docs/TRAINING.md) |
+| Context quiz (closed-choice questions on every read) | `node scripts/context-quiz.js run --config <runner config> --out <dir>` | [docs/TRAINING.md](docs/TRAINING.md) |
+| Goal regression (tier 2, and the local real-data run) | `npm run goal:full`, `npm run goal:real` | [docs/TRAINING.md](docs/TRAINING.md) |
 | Backtest a strategy on bar files | `node scripts/backtest.js --config <backtest.json>` | [docs/BACKTESTING.md](docs/BACKTESTING.md) |
 | Check each CLI headless | `node scripts/check-headless.js` | [docs/OPERATING.md](docs/OPERATING.md#setup) |
 | Live dry run (preflight, then the runner) | `node scripts/preflight.js --config ~/autotrader.json`, then `node scripts/autotrader.js --config ~/autotrader.json --dry-run` | [docs/LIVE-DRY-RUN.md](docs/LIVE-DRY-RUN.md) |
