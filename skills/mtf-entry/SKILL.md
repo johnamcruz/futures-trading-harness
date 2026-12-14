@@ -120,5 +120,4 @@ The Position line prints `target X (previous high): not reached | rejected | bro
 - The same line, the 3m still pressing into the stop's side: `SELECTION: WAIT - ...` (it
   stays a candidate; the next bar's line decides again).
 - "candidate void (price ran 0.8R past the trigger)": no entry; it never comes back.
-- An "MTF waiting" clause and no candidate line: nothing to enter.
 - The 1h structure UP and a short idea: never.
