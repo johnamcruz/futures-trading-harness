@@ -354,7 +354,7 @@ function armTermsProblems(arm, { armedEntries = false, flowConfirm = false, para
   if (!KINDS.includes(arm.kind)) out.push(`arm.kind is one of ${KINDS.join(', ')}`);
   if (arm.confirmed !== undefined && arm.confirmed !== null) {
     const c = String(arm.confirmed);
-    if (typeof arm.confirmed !== 'string' || !CONFIRMED_RE.test(c) || /setup:|\brecord\b|\[armed\]/i.test(c)) out.push('arm.confirmed is one plain line (up to 160 letters, digits and . , : ; \' % < > = + - / ( )), naming no setup tag or record');
+    if (typeof arm.confirmed !== 'string' || !CONFIRMED_RE.test(c) || /setup:|\b(record|stop|target)\b|\[armed\]/i.test(c)) out.push('arm.confirmed is one plain line (up to 160 letters, digits and . , : ; \' % < > = + - / ( )), naming no setup tag, record, stop or target');
   }
   if (arm.kind === 'limit' && !(typeof arm.confirmed === 'string' && arm.confirmed.trim())) out.push('a plain limit at the level needs arm.confirmed: the read that confirmed it before price arrives; else arm the confirming stop-entry');
   if (arm.invalidation !== undefined && arm.invalidation !== null && num(arm.invalidation) === null) out.push('arm.invalidation is a price');

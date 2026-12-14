@@ -186,6 +186,8 @@ function lostWhy(day, bar, side) {
   }
   if (e.outcome === 'blocked') return { category: 'd', why: e.why || 'blocked' };
   if (e.outcome === 'executed') return { category: 'f', why: 'the order went and never filled' };
+  // An armed plan the runner never placed or that never filled (its fill would have made a trade).
+  if (e.outcome === 'armed') return { category: 'f', why: 'armed, never placed or never filled' };
   return { category: 'c', why: `${e.outcome}: ${e.why || ''}`.trim() };
 }
 

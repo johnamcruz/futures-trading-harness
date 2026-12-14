@@ -476,6 +476,9 @@ function evaluateOrder({ input = {}, entries = [], now = new Date(), config, bla
       const v = latestVerdict(config.home, named.name, contractRoot(input.contractId));
       if (!v || v.record !== composedCheck.record.id) violations.push({ check: 'policy', message: `setup:${named.name}: the latest ceiling is not the one sized on the compose record of ${composedCheck.record.at} (order_plan records it): plan the entry again.` });
     }
+    // A record that arms its plan (record.arm): only its arm order goes (customTag fth-arm:<kind>), never the plain
+    // composed order the arm replaces; an armed placement is judged on its authorization instead.
+    if (!composedCheck.message && composedCheck.record && composedCheck.record.arm && !arming && !armedId) violations.push({ check: 'armed', message: `setup:${composed}: the compose record ${composedCheck.record.id} arms its plan (${composedCheck.record.arm.kind}): send its order as order_plan gives it (customTag fth-arm:${composedCheck.record.arm.kind}), or compose again without arm.` });
     // Hard rule (the owner's "if you miss the move don't enter late"): a composed entry goes only while the market is
     // still at its plan, by the latest local price (late-entry.js): beyond the plan's stop, or past its entry against
     // it by more than the configured share of the stop distance, it is a pass; no current price, refused (fails closed).
