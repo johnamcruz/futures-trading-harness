@@ -685,8 +685,9 @@ function createRunner(deps) {
    *     and is retried on the next bar, the refusals counted in the state
    *     (`refusals`: a loud warning from the 2nd, in the cycle's record);
    *   - the level one tick beyond the market is set against a fresh quote at
-   *     send time (a long's bid, a short's ask, else the last), the last close
-   *     only when the quote fails.
+   *     send time (a long's bid, a short's ask, else the last), bounded by the
+   *     last close on the protective side (a stale quote never sets it through
+   *     the market); the last close when the quote fails.
    * State lives in state.trails[contractId], keyed by the position.
    */
   async function trailPosition(item, { positions, orders }) {
@@ -909,14 +910,16 @@ function createRunner(deps) {
     const base = resting !== null ? resting : t.stop;
     // The price the stop is set against: a fresh quote at send time (a long's bid, a short's ask, else the last trade:
     // trail.js quotePrice) whenever a stop is to move, so the nearest level is one that rests now, not one the market
-    // passed since the bar closed (a modify the broker would refuse every bar); the last close when the quote fails.
+    // passed since the bar closed (a modify the broker would refuse every bar), never beyond the close on the protective
+    // side; the last close when the quote fails.
     let px = lastPx;
     let quoted = false;
     const wantsMove = Boolean(exitWhy) || (typeof target === 'number' && Number.isFinite(target) && sign * (target - base) >= tick - 1e-9);
     if (protective.length && wantsMove && typeof client.quote === 'function') {
       try {
-        const q = quotePrice(await client.quote(cid), sign);
-        if (q !== null) { px = q; quoted = true; }
+        // Bounded by the close on the protective side (trail.js quotePrice): a stale quote never sets it through the market.
+        const q = quotePrice(await client.quote(cid), sign, lastPx);
+        if (q !== null) { px = q; quoted = q !== lastPx; }
       } catch (err) {
         log(`${item.symbol}: trail: no quote (${err.message}); the stop is set against the last close ${lastPx}`, 'error');
       }

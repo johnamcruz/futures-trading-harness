@@ -125,13 +125,16 @@ function stopPlan(stops, { target, size, sign, tickSize }) {
 /**
  * The price a protective stop is set against at send time, from a fresh quote ({ bid, ask, last }): a long's bid (its
  * sell stop rests under it), a short's ask, else the last trade; null when none is a price (the caller falls back to
- * the last close).
+ * the last close). Bounded by `close` (the last bar's, when a price) on the protective side: a long's the lower of the
+ * two, a short's the higher, so a stale quote beyond the close (a frozen feed) never sets the stop through the market.
  */
-function quotePrice(quote, sign) {
+function quotePrice(quote, sign, close) {
   if (!quote || typeof quote !== 'object' || (sign !== 1 && sign !== -1)) return null;
   const ok = x => typeof x === 'number' && Number.isFinite(x) && x > 0;
   const side = sign > 0 ? quote.bid : quote.ask;
-  return ok(side) ? side : ok(quote.last) ? quote.last : null;
+  const q = ok(side) ? side : ok(quote.last) ? quote.last : null;
+  if (q === null || !ok(close)) return q;
+  return sign > 0 ? Math.min(q, close) : Math.max(q, close);
 }
 
 module.exports = { trailStep, snapStop, canRest, restAfter, exitStop, stopPlan, quotePrice };

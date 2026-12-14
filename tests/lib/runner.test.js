@@ -1157,6 +1157,14 @@ test('trailing: the nearest level comes from a fresh quote at send time (a long\
   assert.deepStrictEqual(ts.modified, [21497.75], ts.logs.join('\n'));
   const passed = await trailSim({ tape: { 0: [21525, 21521, 21524] }, quote: { bid: 21519, ask: 21519.25, last: 21519 }, until: et(10, 4) });
   assert.deepStrictEqual(passed.modified, [21518.75], passed.logs.join('\n'));
+  // A stale quote beyond the close (a frozen feed): bounded by the close on the protective side, so the stop is never set
+  // through the market. A long whose bar closed 21519 through 21520 with a bid frozen at 21530: 21518.75, never 21529.75.
+  const stale = await trailSim({ tape: { 0: [21525, 21515, 21519] }, quote: { bid: 21530, ask: 21530.25, last: 21530 }, until: et(10, 4) });
+  assert.deepStrictEqual([stale.modified, stale.closedIds], [[21518.75], []], stale.logs.join('\n'));
+  assert.ok(!stale.logs.some(l => /\(bid 21530\)/.test(l)), stale.logs.join('\n'));
+  // A short whose bar closed 21481 through 21480 with an ask frozen at 21470: 21481.25, never 21470.25.
+  const staleS = await trailSim({ short: true, stopAt: 21510, tape: { 0: [21482, 21475, 21481] }, quote: { bid: 21469.75, ask: 21470, last: 21470 }, until: et(10, 4) });
+  assert.deepStrictEqual([staleS.modified, staleS.closedIds], [[21481.25], []], staleS.logs.join('\n'));
 });
 
 test('trailing: consecutive refused modifies are counted in the trail state, a loud warning from the 2nd on, in the cycle\'s record; a landed modify resets it', async () => {

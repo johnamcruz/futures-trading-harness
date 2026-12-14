@@ -144,3 +144,14 @@ test('quotePrice: the protective side of a fresh quote (a long\'s bid, a short\'
   assert.strictEqual(quotePrice(null, 1), null);
   assert.strictEqual(quotePrice({ bid: 21510 }, 0), null);
 });
+
+test('quotePrice, bounded by the close: a quote beyond the close on the market side (a stale feed) never sets the stop through the market', () => {
+  // A long: the lower of the bid and the close; a short: the higher of the ask and the close.
+  assert.strictEqual(quotePrice({ bid: 21530, ask: 21530.25, last: 21530 }, 1, 21519), 21519);
+  assert.strictEqual(quotePrice({ bid: 21516.5, ask: 21516.75, last: 21516.75 }, 1, 21519), 21516.5);
+  assert.strictEqual(quotePrice({ bid: 21469.75, ask: 21470, last: 21470 }, -1, 21481), 21481);
+  assert.strictEqual(quotePrice({ bid: 21483, ask: 21483.25, last: 21483 }, -1, 21481), 21483.25);
+  // No close given (or not a price): the quote as before; no quote: null (the caller uses the close).
+  assert.strictEqual(quotePrice({ bid: 21530 }, 1, NaN), 21530);
+  assert.strictEqual(quotePrice({ bid: null, ask: null, last: null }, 1, 21519), null);
+});
