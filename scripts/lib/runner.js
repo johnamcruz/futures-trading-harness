@@ -2542,11 +2542,11 @@ function createRunner(deps) {
             cyclesLeft,
             news: newsLine, ...(gammaText ? { gamma: gammaText } : {}), lessons: lessonLines, trades: shownTrades, tradesSummary: summary, ...(tradesRecord ? { tradesRecord } : {}), history: shownHistory.slice(-(multi ? shownHistory.length : 10)), historyLines: historyShown,
             manageOnly, recovered: recover, unavailable,
-            // A protective stop the broker kept refusing to move (the trail's consecutive refusals, trail state), for the
-            // cycle's record only: never in the prompt.
             // A stop move the trail deferred bar after bar (trail state `deferrals`: over-coverage no late fill explains, or no
             // stop it can move), for the cycle's record only: never in the prompt.
             ...((() => { const l = Object.entries((state && state.trails) || {}).filter(([, x]) => x && Number(x.deferrals) > 0).map(([contractId, x]) => ({ contractId, deferrals: Number(x.deferrals), why: x.deferredWhy || null, stop: Number.isFinite(x.stop) ? x.stop : null })); return l.length ? { stopDeferrals: l } : {}; })()),
+            // A protective stop the broker kept refusing to move (the trail's consecutive refusals, trail state), for the
+            // cycle's record only: never in the prompt.
             ...((() => { const l = Object.entries((state && state.trails) || {}).filter(([, x]) => x && Number(x.refusals) > 0).map(([contractId, x]) => ({ contractId, refusals: Number(x.refusals), stop: Number.isFinite(x.stop) ? x.stop : null, through: Boolean(x.through) })); return l.length ? { stopRefusals: l } : {}; })()),
             // The roles served from the report cache (FTH_CYCLE_CACHED), and those the runner ran itself this cycle, with its
             // record of them (FTH_CYCLE_ROLES): the gate credits each from its own source.
