@@ -35,7 +35,7 @@ const WORKFLOW = Object.freeze({
   'kill-switch': 'what a [kill-switch] or account-lock refusal means: read from the refusal itself',
   'lean-cycle': 'the lean cycle mode: the cycle prompt names it when the runner config sets it',
   'live-session-records': 'the live session\'s records: harness operations',
-  'order-plan': 'reading order_plan\'s numbers: the trade-executor\'s tool output',
+  'order-plan': 'reading order_plan\'s numbers (the trade-executor\'s tool output) and arming a plan: trade-lifecycle points to it when armed entries are on (looked up)',
   'premarket': 'the premarket cycle\'s own skill: its prompt names it',
   'prepare-ahead': 'the prepare and confirm runs of prepare ahead look it up (skill_lookup); the prepare prompt names it (prepare ahead shadow or on); with prepare ahead off it adds only its index line (the Claude head file) and its catalog line (AGENTS.md)',
   'prop-evaluator': 'the prop evaluator CLI: a training and analysis tool',

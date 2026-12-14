@@ -286,7 +286,7 @@ test('gex-regime: restates none of the owning skills\' rule sentences', () => {
 
 test('gex-regime: confluence-counting names it inside the context category (one vote, six categories), and no other skill points to it', () => {
   const cc = read('skills/confluence-counting/SKILL.md');
-  assert.match(cc, /^\| context \| [^\n]*the code's gamma line \(`gex-regime`\) \|$/m, 'a context read, in the context row');
+  assert.match(cc, /^\| context \| [^\n]*the code's gamma line \(`gex-regime`\) \|[^\n|]*\|$/m, 'a context read, in the context row');
   assert.match(cc, /\*\*Six independent categories\*\*/, 'still six categories');
   assert.ok(!/^\| gamma/m.test(cc), 'no gamma category of its own');
   for (const s of fs.readdirSync(path.join(ROOT, 'skills')).filter(n => !['gex-regime', 'confluence-counting'].includes(n) && fs.existsSync(path.join(ROOT, 'skills', n, 'SKILL.md')))) {

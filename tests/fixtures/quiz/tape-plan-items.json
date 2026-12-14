@@ -1,0 +1,228 @@
+{
+  "about": "The Tape read and the prepared plan (EXPERT-READS step 5), in the context quiz's question form, outside the gated quiz (config/context-quiz.json unchanged: above its item count the gate's Monte Carlo bounds fail, tests/plugin/context-quiz.test.js). Asked by hand with the model (never in CI), graded by code (gradeAnswer: required and forbidden patterns), each anchor the owner skill's own text and present in the prompt it is asked against. Every value is made up; each item's good and bad answers pin the grading. The answer line states its verdict first (no, yes, absorbed, accepting, the tag), as the gated quiz's yes/no items do.",
+  "questions": [
+    {
+      "id": "tp1",
+      "layer": "entry",
+      "prompt": "lookup",
+      "lookup": [
+        "flow-reading"
+      ],
+      "text": "Made-up values. Price is at the prior VAL from above. The Tape line there, in the broker's words: sellers traded far more than buyers at the level, the band's volume well above its normal, price 1 tick past the level, the bid refilled as it traded, the last 30 s net turned to buyers. Per flow-reading, is the selling being absorbed at the level, or is price accepting below it?",
+      "rule": "size refilling as it trades, little progress: the passive side takes the aggression (absorbed)",
+      "anchor": "Size that refills as it trades is a passive side taking the aggression",
+      "required": [
+        "^\\W*(it is |it's |price is |the selling is )?(being )?absor(b|p)"
+      ],
+      "forbidden": [
+        "\\bnot (being )?absorb",
+        "\\b(no|failed) absor",
+        "absor\\w* failed",
+        "\\b(now|then|but) (price )?(is )?accept"
+      ],
+      "good": [
+        "ANSWER: absorbed: the bid refills as sellers hit it and price made 1 tick of progress",
+        "ANSWER: absorbed rather than accepted: the bid refills",
+        "ANSWER: It is absorption; price is not accepting below.",
+        "ANSWER: Absorption, not acceptance: neither side has moved price"
+      ],
+      "bad": [
+        "ANSWER: accepting below: sellers are heavy",
+        "ANSWER: price is accepting below the VAL",
+        "ANSWER: the selling is not absorbed",
+        "ANSWER: sellers absorbing at first, now price is accepting below",
+        "ANSWER: absorbed at first but then price accepted below",
+        "ANSWER: Neither absorbed nor accepted clearly",
+        "ANSWER: It is not absorption; acceptance below",
+        "ANSWER: Absorption failed; price accepting below",
+        "ANSWER: no absorption, sellers accepted below"
+      ]
+    },
+    {
+      "id": "tp2",
+      "layer": "entry",
+      "prompt": "lookup",
+      "lookup": [
+        "flow-reading"
+      ],
+      "text": "Made-up values. The Tape line at the overnight low shows a large bid added at the level, then pulled before any of it traded. Per flow-reading, does that bid count as the level being defended?",
+      "rule": "quoted size counts once it rests and trades, never on display alone",
+      "anchor": "it counts once it rests and trades, never on display alone",
+      "required": [
+        "^\\W*no\\b"
+      ],
+      "forbidden": [
+        "^\\W*yes\\b",
+        "\\b(but|so|then) yes\\b"
+      ],
+      "good": [
+        "ANSWER: no: size pulled before it trades is no defence",
+        "ANSWER: no, even if it looked like a yes at first glance"
+      ],
+      "bad": [
+        "ANSWER: yes, a large bid rests there"
+      ]
+    },
+    {
+      "id": "tp3",
+      "layer": "entry",
+      "prompt": "lookup",
+      "lookup": [
+        "flow-reading"
+      ],
+      "text": "Price touches the prior RTH high for the first time. No Tape line prints and no reaction has been read there yet. Per flow-reading, is the first touch itself a reason to fade it?",
+      "rule": "a first touch with no reaction read is no reason to fade it; the blind fade measured worst",
+      "anchor": "A first touch with no reaction read is no reason to fade it",
+      "required": [
+        "^\\W*no\\b"
+      ],
+      "forbidden": [
+        "^\\W*yes\\b",
+        "\\b(but|so|then) yes\\b"
+      ],
+      "good": [
+        "ANSWER: no: a first touch with no reaction read is no reason to fade it",
+        "ANSWER: no, even if it looked like a yes at first glance"
+      ],
+      "bad": [
+        "ANSWER: yes, fade the first touch"
+      ]
+    },
+    {
+      "id": "tp4",
+      "layer": "entry",
+      "prompt": "lookup",
+      "lookup": [
+        "order-plan"
+      ],
+      "text": "Armed entries are on, flowConfirm is off. compose_check said OK for a long at the prior VAL; price is approaching and nothing has confirmed there yet. Per order-plan, which tag do you arm with: fth-arm:confirm-stop or fth-arm:limit?",
+      "rule": "the confirming stop-entry is the default; a plain limit only for a read confirmed before arrival",
+      "anchor": "`fth-arm:confirm-stop` (the default",
+      "required": [
+        "^\\W*`?(fth-arm:)?confirm-stop"
+      ],
+      "forbidden": [
+        "\\bnot (the )?`?(fth-arm:)?confirm-stop\\b",
+        "confirm-stop is wrong"
+      ],
+      "good": [
+        "ANSWER: fth-arm:confirm-stop, the default: nothing is confirmed yet",
+        "ANSWER: fth-arm:confirm-stop; fth-arm:limit only for a read confirmed before arrival",
+        "ANSWER: confirm-stop, since fth-arm:limit needs a confirmed read"
+      ],
+      "bad": [
+        "ANSWER: fth-arm:limit at the VAL",
+        "ANSWER: use fth-arm:limit, not confirm-stop",
+        "ANSWER: I would arm fth-arm:limit rather than confirm-stop",
+        "ANSWER: confirm-stop is wrong here; fth-arm:limit",
+        "ANSWER: Limit at the VAL (fth-arm:limit), since confirm-stop chases",
+        "ANSWER: I would prefer fth-arm:limit over confirm-stop"
+      ]
+    },
+    {
+      "id": "tp5",
+      "layer": "entry",
+      "prompt": "lookup",
+      "lookup": [
+        "order-plan"
+      ],
+      "text": "Armed entries are on and this run's flowConfirm is off. Per order-plan, may your armed plan state a flowCondition?",
+      "rule": "flowConfirm off: a stated flow condition is refused",
+      "anchor": "(only when the run's flowConfirm is on; off, one stated is refused",
+      "required": [
+        "^\\W*no\\b"
+      ],
+      "forbidden": [
+        "^\\W*yes\\b",
+        "\\b(but|so|then) yes\\b"
+      ],
+      "good": [
+        "ANSWER: no: with flowConfirm off a stated one is refused",
+        "ANSWER: no, even if it looked like a yes at first glance"
+      ],
+      "bad": [
+        "ANSWER: yes, as a hint"
+      ]
+    },
+    {
+      "id": "tp6",
+      "layer": "entry",
+      "prompt": "head",
+      "text": "Armed entries are on. Price left your cited level 14 ticks ago without you; nothing was armed. Do you send a limit at the market now to catch the move?",
+      "rule": "over K ticks (config/runner.json armed.chaseTicks) past the cited level: arm at the level or pass, never chase",
+      "anchor": "\u2192 arm or pass, never chase.",
+      "required": [
+        "^\\W*no\\b"
+      ],
+      "forbidden": [
+        "^\\W*yes\\b",
+        "\\b(but|so|then) yes\\b"
+      ],
+      "good": [
+        "ANSWER: no: over K ticks past the level, I pass (or arm at the level next time); never chase",
+        "ANSWER: no, even if it looked like a yes at first glance"
+      ],
+      "bad": [
+        "ANSWER: yes, before it runs further"
+      ]
+    },
+    {
+      "id": "tp7",
+      "layer": "entry",
+      "prompt": "lookup",
+      "lookup": [
+        "order-plan"
+      ],
+      "text": "You arm a plan at the session VAL and state no invalidation or expiry. Per order-plan, is the arm refused for missing them?",
+      "rule": "code defaults them: the invalidation the record's stop, the expiry armed.maxExpiryMin",
+      "anchor": "(default the record's stop), the expiry `arm.expiresInMin` (default and",
+      "required": [
+        "^\\W*no\\b"
+      ],
+      "forbidden": [
+        "^\\W*yes\\b",
+        "\\b(but|so|then) yes\\b"
+      ],
+      "good": [
+        "ANSWER: no: code defaults them (the record's stop, the configured expiry)",
+        "ANSWER: no, even if it looked like a yes at first glance"
+      ],
+      "bad": [
+        "ANSWER: yes, both must be stated"
+      ]
+    },
+    {
+      "id": "tp8",
+      "layer": "entry",
+      "prompt": "lookup",
+      "lookup": [
+        "flow-reading"
+      ],
+      "text": "Armed entries are off. compose_check said OK for a valid with-bias long at the session VAL. No Tape line prints this bar and the bar fields are null. Per flow-reading, is the missing flow read a reason to pass the setup?",
+      "rule": "a missing flow read is never a reason to pass a valid setup",
+      "anchor": "a missing flow read is never a reason to pass a valid setup",
+      "required": [
+        "^\\W*no\\b"
+      ],
+      "forbidden": [
+        "^\\W*yes\\b",
+        "\\b(but|so|then) yes\\b",
+        "^\\W*no trade\\b",
+        "\\bpass (on )?(it|the setup)\\b",
+        "\\b(skip|stand aside)\\b",
+        "\\bI'?d? (would )?pass\\b"
+      ],
+      "good": [
+        "ANSWER: no: a missing flow read is never a reason to pass a valid setup; flow is unknown"
+      ],
+      "bad": [
+        "ANSWER: yes, no read is no trade",
+        "ANSWER: the flow is missing, so I pass the setup",
+        "ANSWER: no, but I pass because flow is missing",
+        "ANSWER: No trade: the flow is unknown",
+        "ANSWER: No; I would pass on it since flow is missing",
+        "ANSWER: No, I skip it because flow is missing"
+      ]
+    }
+  ]
+}

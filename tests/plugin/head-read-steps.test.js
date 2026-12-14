@@ -98,7 +98,7 @@ test('gap: matches/differs had no mapping. A differing Day acts on nothing, and 
 test('gap: READ\'s slot was named like the volume analyst\'s report line. The report\'s `Flow:` stays the one format; At level is the head\'s', () => {
   assert.ok(!TEMPLATE().some(l => /^Flow:/.test(l)));
   const vol = read('agents/volume-liquidity-analyst.md');
-  assert.strictEqual(vol.split('\nFlow: location <level>;').length, 2, 'the analyst\'s Flow line, once');
+  assert.strictEqual(vol.split('\nFlow: location <level, why>;').length, 2, 'the analyst\'s Flow line, once');
   for (const a of ANALYSTS) assert.doesNotMatch(read(`agents/${a}.md`), /READ|At level|Lean:/, `${a} points to no second shape`);
 });
 

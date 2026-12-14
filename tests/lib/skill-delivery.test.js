@@ -52,6 +52,7 @@ const CISD = { '15m': { dir: 'bullish', status: 'touched', displacement: 'strong
 const DECLARED = { long: { vwapAtr: 1, ema20Atr: 1, overnight: 'inside', dayMoveAtr: 1, regime: 'with' }, short: { vwapAtr: -1, ema20Atr: -1, overnight: 'inside', dayMoveAtr: -1, regime: 'against' } };
 
 /** Per table entry: a situation where its fact is present, and the same without it. */
+const TAPE = { level: { name: 'prior val', price: 21480 }, since: '2026-10-07T14:30:00Z', asOf: '2026-10-07T14:31:30Z', complete: true, values: { k: 3 }, words: { k: { meaning: 'the broker words' } } };
 const FIXTURES = {
   open: { present: { state: OPEN }, absent: { state: FLAT } },
   working: { present: { state: { ...FLAT, entryLines: ['entry MNQ buy 1 @ 21490 (stop 21480, target 21510)'] } }, absent: { state: FLAT } },
@@ -72,6 +73,9 @@ const FIXTURES = {
   // The briefing carries described broker bar fields (brokerFields.shown): flow-reading's reading order, flat with entries allowed or with a position open.
   flow: { present: { state: FLAT, briefings: [brief({ brokerFields: { paths: ['a.b'], bars: [], shown: [{ path: 'a.b', meaning: 'm', values: [1] }] } })] }, absent: { state: FLAT, briefings: [brief({ brokerFields: { paths: ['a.b'], bars: [] } })] } },
   'flow-open': { present: { state: OPEN, briefings: [brief({ brokerFields: { paths: ['a.b'], bars: [], shown: [{ path: 'a.b', meaning: 'm', values: [1] }] } })] }, absent: { state: OPEN, briefings: [brief({})] } },
+  // The Tape line (the runner's tape step, beside the sections): a printed one embeds the flow section; an incomplete one nothing.
+  tape: { present: { state: FLAT, briefings: [{ ...brief({}), tape: TAPE }] }, absent: { state: FLAT, briefings: [{ ...brief({}), tape: { ...TAPE, complete: false } }] } },
+  'tape-open': { present: { state: OPEN, briefings: [{ ...brief({}), tape: TAPE }] }, absent: { state: OPEN, briefings: [brief({})] } },
   vwap: { present: { state: FLAT, briefings: [brief({ vwap: { side: 'above' } })] }, absent: { state: FLAT, briefings: [brief({})] } },
   declared: { present: { state: FLAT, briefings: [brief({ declared: DECLARED })] }, absent: { state: FLAT, briefings: [brief({})] } },
   trend: { present: { state: FLAT, briefings: [brief({})] }, absent: { state: OPEN, briefings: [brief({})] } },

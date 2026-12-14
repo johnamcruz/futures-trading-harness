@@ -107,7 +107,7 @@ const ALLOWED = {
       home: [[A('volume-liquidity-analyst'), 'Start from the bar briefing: `bar_briefing {"symbol": "<SYMBOL>"}`.']], reason: 'the role\'s own Method says it' },
     { old: 'The sweeps are computed there: never call one by eye.', home: [[A('volume-liquidity-analyst'), 'in the last 10 bars, key levels first; computed, never by eye)']], reason: 'the role\'s own step 5 says it' },
     { old: '**Resting liquidity** (stops cluster just beyond obvious levels): the levels and their fields are the `levels-and-reactions` skill\'s.',
-      home: [[S('levels-and-reactions'), '**Resting liquidity** (stops cluster just beyond obvious levels).']], reason: 'now in levels-and-reactions itself' },
+      home: [[S('levels-and-reactions'), '**Stop liquidity** (stops cluster just beyond obvious levels).']], reason: 'now in levels-and-reactions itself' },
     { old: '**Sweep vs break**: the `breakout-vs-fakeout` skill.', home: [[S('levels-and-reactions'), 'sweep: `breakout-vs-fakeout` (`m3.sweeps`);']], reason: 'a pointer; the sweep reaction is levels-and-reactions\' (the role\'s), the full read breakout-vs-fakeout\'s' },
     { old: '**Use.** Targets: the next untested liquidity pool in the trade\'s direction.', home: [[S('levels-and-reactions'), 'Targets: the next untested liquidity pool in the trade\'s direction.']], reason: 'the "Use." label dropped' },
     { old: 'Room: the first level in a setup\'s way (`inTheWay`) is the priority order\'s step 3 (strategy-library).',

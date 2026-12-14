@@ -21,7 +21,7 @@ hypotheses; a missing field is `unknown`. Completed candles only, on 3m,
 
 **By timeframe**:
 
-| Timeframe | What it reads | Weight |
+| Timeframe | What it reads | Weight (hypothesis) |
 |---|---|---|
 | 3m, 5m | the entry timing only: never the setup | least |
 | 15m | the working structure and the session levels | more |
