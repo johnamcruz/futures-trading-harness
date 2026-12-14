@@ -135,7 +135,7 @@ test('flow served (R6, mock dataGaps): a gap day and a flow-less day are never r
 });
 
 test('flow served (R8): a server that never answers get_bars is refused within the check\'s own timeout, never a hang', { timeout: 120000 }, async () => {
-  const w = mockWorld(null, { extraEnv: { MOCK_HANG_BARS: '1', MOCK_LATE_WRITE_MS: '400' } });
+  const w = mockWorld(null, { extraEnv: { MOCK_HANG_BARS: '1' } });
   const t0 = Date.now();
   await assert.rejects(FS.flowServedForRun({ read: () => FS.readFlowDay(w.run, w.ROOT, w.env, { timeoutMs: 1500, tmpRoot: tmpDir() }) }),
     /replay refused: the flow check got no answer from the broker in time \(.*no answer in 1\.5 s\).*set flowCheck: "off"/);
@@ -158,4 +158,12 @@ test('flow served (R8): scratch folders are best-effort: one left over a day ago
   const w = mockWorld({ complete: true });
   await FS.readFlowDay(w.run, w.ROOT, w.env, { tmpRoot: root });
   assert.ok(!fs.readdirSync(root).includes('fth-flow-served-old2'));
+});
+
+test('flow served (R9): a normal check removes its own scratch folder', { timeout: 120000 }, async () => {
+  const root = tmpDir();
+  const w = mockWorld({ complete: true });
+  const got = await FS.readFlowDay(w.run, w.ROOT, w.env, { tmpRoot: root });
+  assert.strictEqual(got.results[0].day, '2027-10-05');
+  assert.deepStrictEqual(fs.readdirSync(root), []);
 });

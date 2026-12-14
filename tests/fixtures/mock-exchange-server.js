@@ -30,18 +30,6 @@ const tools = Object.keys(TOOLS).map(name => ({
   inputSchema: { type: 'object', properties: Object.fromEntries(Object.keys(TOOLS[name].input).map(k => [k, {}])) },
 }));
 
-// MOCK_LATE_WRITE_MS: a server slow to shut down that still writes into its state folder (MOCK_STATE_DIR) that long
-// after its stdin closes or it is told to stop, then exits.
-if (process.env.MOCK_LATE_WRITE_MS) {
-  const late = () => setTimeout(() => {
-    fs.mkdirSync(process.env.MOCK_STATE_DIR, { recursive: true });
-    fs.writeFileSync(path.join(process.env.MOCK_STATE_DIR, 'late.txt'), 'late');
-    process.exit(0);
-  }, Number(process.env.MOCK_LATE_WRITE_MS));
-  process.stdin.on('end', late);
-  process.on('SIGTERM', late);
-}
-
 let buffer = '';
 process.stdin.setEncoding('utf8');
 process.stdin.on('data', chunk => {

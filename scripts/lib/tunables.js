@@ -170,12 +170,13 @@ const REPLAY = {
   // maxMissingStopShare: the share of managed cycles without a STOP line above which the run's report alarms
   // (replay/stop-lines.js; the Position-line PR's keep rule uses the same 2%).
   scorecard: { giveBackMinMfeR: nonneg(), giveBackShare: frac(), maxMissingStopShare: frac() },
-  // Entry accuracy (replay/entry-accuracy.js, docs/EXPERT-READS.md step 1): the report's "within N ticks of the level"
-  // and "R left" marks, the touch tolerance, the roll guard's tolerance (agreeTicks: finer bars within it of the run's), and the LATE and CROWDED flags' thresholds (pinned exactly: the yardstick every later
-  // entry change is judged on, so a looser one can't be shopped for).
   // The replay's flow check (replay/flow-served.js): its own call timeout on the scratch server (a cold get_bars can take
   // longer than the adapter's default), pinned exactly.
   flowCheck: { timeoutMs: int(1) },
+  // Entry accuracy (replay/entry-accuracy.js, docs/EXPERT-READS.md step 1): the report's "within N ticks of the level"
+  // and "R left" marks, the touch tolerance, the roll guard's tolerance (agreeTicks: finer bars within it of the run's),
+  // the LATE flag's distance (late.ticks) and episode (late.awayTicks), and CROWDED's room (pinned exactly: the
+  // yardstick every later entry change is judged on, so a looser one can't be shopped for).
   entryAccuracy: { withinTicks: int(0), leftR: pos(), touchTicks: int(0), agreeTicks: int(0), late: { ticks: int(0), awayTicks: int(0) }, crowded: { roomR: nonneg() } },
 };
 
@@ -524,7 +525,8 @@ const SPECS = Object.freeze({
   }),
   replay: spec('replay', REPLAY, {
     stages: 'exact',
-    // The LATE and CROWDED flags' yardstick and the touch tolerance they read through (replay/entry-accuracy.js): pinned exactly.
+    // The flow check's call timeout (replay/flow-served.js), and the LATE and CROWDED flags' yardstick, the touch tolerance
+    // and the roll guard they read through (replay/entry-accuracy.js): pinned exactly.
     'flowCheck.timeoutMs': 'exact', 'entryAccuracy.touchTicks': 'exact', 'entryAccuracy.agreeTicks': 'exact', 'entryAccuracy.late.ticks': 'exact', 'entryAccuracy.late.awayTicks': 'exact', 'entryAccuracy.crowded.roomR': 'exact',
   }),
   runner: spec('runner', RUNNER, {

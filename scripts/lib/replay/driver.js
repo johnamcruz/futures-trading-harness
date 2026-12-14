@@ -165,8 +165,9 @@ function defaultDeps(run, root) {
     },
     // The replay server's days without source data in the run's window (replay/data-gaps.js), read at a fresh start.
     dataGaps: base => dataGaps.readGaps(run, root, base),
-    // One trading day's bars inside the window, at a fresh start: a bar flow the server serves all null is refused
-    // (replay/flow-served.js: an old server build against a rebuilt store).
+    // At a fresh start, the window's trading days in order, every run symbol on each, until each has a day with bars: a
+    // symbol whose bars carry flow that is all null or incomplete refuses the run (replay/flow-served.js: an old server
+    // build against a rebuilt store); the replay config's flowCheck "off" skips it.
     flowServed: base => require('./flow-served').readFlowDay(run, root, base),
     // Whether the account holds a position or a working order (a curated run manages what is open after a window).
     async open(env, account) {
