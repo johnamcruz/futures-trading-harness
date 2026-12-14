@@ -1201,18 +1201,19 @@ test('trailing, over the position (the review\'s round-5 L2): a bar where every 
   assert.strictEqual(r.saved.trails.MNQ.refusals, 1, r.logs.join('\n'));
 });
 
-test('trailing (the review\'s round-5 L4): the same stop listed twice on a position of 1 is one stop: trailed bar after bar, never over-coverage, no deferral or ALERT', async () => {
+test('trailing (the review\'s round-5 L4, round 6): the same stop listed twice on a position of 1: with the bracket invariant off the trail merges the twin (one stop, trailed bar after bar, no deferral); on, the invariant says it every poll and acts on nothing (no trim, restore, close or move) while it is listed twice', async () => {
   const tape = { 0: [21525, 21521, 21524], 3: [21530, 21526, 21529], 6: [21540, 21536, 21539], 9: [21550, 21546, 21549] };
-  // A copy of the row (a server lists it twice), with the bracket invariant on (live) and off: nothing cancelled,
-  // resized, placed or closed.
-  for (const restore of [false, true]) {
-    const r = await trailSim({ tape, posSize: 1, restore, ordersOver: o => [...o, ...o.filter(x => x.id === 9).map(x => ({ ...x }))], until: et(10, 14) });
-    const tag = `restore ${restore}\n${r.logs.join('\n')}`;
-    assert.deepStrictEqual(r.modifiedIds, [[9, 21520], [9, 21525], [9, 21535], [9, 21545]], tag);
-    assert.deepStrictEqual([r.cancelled, r.resized, r.placed, r.closedIds], [[], undefined, undefined, []], tag);
-    assert.ok(!r.events.some(e => e.kind === 'stop_move_deferred' || e.kind === 'stop_deferral_alert'), JSON.stringify(r.events.filter(e => /stop/.test(e.kind))));
-    assert.ok(!r.logs.some(l => /more than the position|ALERT/.test(l)), tag);
-  }
+  // A copy of the row (a server lists it twice).
+  const dup = o => [...o, ...o.filter(x => x.id === 9).map(x => ({ ...x }))];
+  const off = await trailSim({ tape, posSize: 1, ordersOver: dup, until: et(10, 14) });
+  assert.deepStrictEqual(off.modifiedIds, [[9, 21520], [9, 21525], [9, 21535], [9, 21545]], off.logs.join('\n'));
+  assert.deepStrictEqual([off.cancelled, off.resized, off.placed, off.closedIds], [[], undefined, undefined, []], off.logs.join('\n'));
+  assert.ok(!off.events.some(e => e.kind === 'stop_move_deferred' || e.kind === 'stop_deferral_alert'), JSON.stringify(off.events.filter(e => /stop/.test(e.kind))));
+  assert.ok(!off.logs.some(l => /more than the position|ALERT/.test(l)), off.logs.join('\n'));
+  const on = await trailSim({ tape, posSize: 1, restore: true, ordersOver: dup, until: et(10, 14) });
+  assert.deepStrictEqual([on.cancelled, on.resized, on.placed, on.closedIds, on.modifiedIds], [[], undefined, undefined, [], undefined], on.logs.join('\n'));
+  assert.ok(on.logs.some(l => /ALERT MNQ: stop 9 is listed more than once \(stops for 2 of 1 as listed\): nothing restored, cut or cancelled; the next poll reads again/.test(l)), on.logs.join('\n'));
+  assert.ok(on.events.filter(e => e.kind === 'stop_listed_twice').length >= 3, JSON.stringify(on.events.map(e => e.kind)));
 });
 
 test('the bracket invariant (the review\'s round-5 L4): one stop listed twice with different sizes is never cancelled for its twin; said every poll, nothing cancelled, closed, placed or moved; the trail alone reads it as unreadable', async () => {
@@ -1220,12 +1221,36 @@ test('the bracket invariant (the review\'s round-5 L4): one stop listed twice wi
   const twin = o => [...o, ...o.filter(x => x.id === 9).map(x => ({ ...x, size: 2 }))];
   const r = await trailSim({ tape, posSize: 1, restore: true, ordersOver: twin, until: et(10, 14) });
   assert.deepStrictEqual([r.cancelled, r.resized, r.placed, r.closedIds, r.modifiedIds], [[], undefined, undefined, [], undefined], r.logs.join('\n'));
-  assert.ok(r.logs.some(l => /ALERT MNQ: stop 9 is listed more than once with different sizes or levels \(stops for 3 of 1\): nothing cancelled/.test(l)), r.logs.join('\n'));
+  assert.ok(r.logs.some(l => /ALERT MNQ: stop 9 is listed more than once \(stops for 3 of 1 as listed\): nothing restored, cut or cancelled/.test(l)), r.logs.join('\n'));
   assert.ok(r.events.filter(e => e.kind === 'stop_listed_twice').length >= 3, JSON.stringify(r.events.map(e => e.kind)));
   // The invariant off: the trail reads the twin rows as a size that can't be read and moves nothing (deferred).
   const t = await trailSim({ tape, posSize: 1, ordersOver: twin, until: et(10, 14) });
   assert.deepStrictEqual([t.cancelled, t.closedIds, t.modifiedIds], [[], [], undefined], t.logs.join('\n'));
   assert.ok(t.events.some(e => e.kind === 'stop_move_deferred' && e.why === 'unreadable'), t.logs.join('\n'));
+});
+
+test('the bracket invariant (the review\'s round-6 F1, PROBE-B): long 2 with stop 9 (size 1) listed twice reads 2 of 2 as listed; the gate counts both rows too, so a restored stop would be refused and the position closed: no stop placed, nothing closed or cancelled; said every poll', async () => {
+  const tape = { 0: [21525, 21521, 21524], 3: [21530, 21526, 21529], 6: [21531, 21527, 21530] };
+  const r = await trailSim({ tape, posSize: 2, restore: true, ordersOver: o => [...o, ...o.filter(x => x.id === 9).map(x => ({ ...x }))], until: et(10, 10) });
+  assert.deepStrictEqual([r.placed, r.closedIds, r.cancelled, r.resized], [undefined, [], [], undefined], r.logs.join('\n'));
+  assert.ok(!r.events.some(e => e.kind === 'protection_restored' || e.kind === 'protection_closed'), JSON.stringify(r.events.map(e => e.kind)));
+  assert.ok(r.logs.some(l => /ALERT MNQ: stop 9 is listed more than once \(stops for 2 of 2 as listed\)/.test(l)), r.logs.join('\n'));
+  assert.ok(r.events.filter(e => e.kind === 'stop_listed_twice').length >= 2, JSON.stringify(r.events.map(e => e.kind)));
+});
+
+test('the bracket invariant (the review\'s round-6 F5, PROBE-A): another stop (11) listed twice with different sizes beside the kept stop 9: no trim that bar (never two cancels of one order), nothing closed or placed', async () => {
+  const tape = { 0: [21525, 21521, 21524], 3: [21530, 21526, 21529] };
+  const r = await trailSim({ tape, posSize: 1, restore: true, ordersOver: o => [...o, { id: 11, contractId: 'MNQ', type: 4, side: 1, size: 1, stopPrice: 21490 }, { id: 11, contractId: 'MNQ', type: 4, side: 1, size: 2, stopPrice: 21490 }], until: et(10, 8) });
+  assert.deepStrictEqual([r.cancelled, r.closedIds, r.placed, r.resized], [[], [], undefined, undefined], r.logs.join('\n'));
+  assert.ok(r.logs.some(l => /ALERT MNQ: stop 11 is listed more than once \(stops for 4 of 1 as listed\)/.test(l)), r.logs.join('\n'));
+  assert.ok(!r.events.some(e => e.kind === 'stops_trimmed'), JSON.stringify(r.events.map(e => e.kind)));
+});
+
+test('the bracket invariant (the review\'s round-6 F3): an id read as a number in one row and as text in another is one order: {id: 9, size: 1} and {id: \'9\', size: 2} on a position of 1: the kept stop is never cancelled for its twin', async () => {
+  const tape = { 0: [21525, 21521, 21524], 3: [21530, 21526, 21529] };
+  const r = await trailSim({ tape, posSize: 1, restore: true, ordersOver: o => [...o, ...o.filter(x => x.id === 9).map(x => ({ ...x, id: '9', size: 2 }))], until: et(10, 8) });
+  assert.deepStrictEqual([r.cancelled, r.closedIds, r.placed, r.resized], [[], [], undefined, undefined], r.logs.join('\n'));
+  assert.ok(r.events.some(e => e.kind === 'stop_listed_twice'), JSON.stringify(r.events.map(e => e.kind)));
 });
 
 test('trailing, a stop size that can\'t be read (round 5, mutation-checked): nothing looser than the trail\'s level is nothing to defer; a deferred bar keeps the count of refused moves', async () => {

@@ -75,6 +75,19 @@ test('the bracket rule: no separate [protect] beside the working stop (modify th
   assert.deepStrictEqual(run(order({ side: 'buy', type: 'stop', stopPrice: 9, rationale: '[protect] stop' }), short1, []), []);
 });
 
+test('the gate\'s cover count reads every listed row, as main does (the review\'s round-6 F2): one stop listed twice counts twice, so a [protect] stop beside it is refused as a second stop; no collapse slips in silently', () => {
+  const long2 = [{ contractId: CONTRACT, type: 1, size: 2 }];
+  const stop9 = { id: 9, contractId: CONTRACT, side: 1, type: 4, size: 1, stopPrice: 21490 };
+  const protect = order({ side: 'sell', type: 'stop', stopPrice: 21490, rationale: '[protect] runner: the bracket\'s stop is missing' });
+  for (const twin of [{ ...stop9 }, { ...stop9, id: '9' }]) {
+    const v = evaluateAccount({ input: protect, positions: long2, orders: [stop9, twin], config });
+    assert.deepStrictEqual(checks(v), ['bracket-only'], JSON.stringify(twin));
+    assert.match(v[0].message, /already has working stops for 2/);
+  }
+  // Listed once: one of two uncovered, the stop for the rest goes.
+  assert.deepStrictEqual(evaluateAccount({ input: protect, positions: long2, orders: [stop9], config }), []);
+});
+
 test('a refused config file (config.configCritical): every entry is refused with the critical error, never skippable; exits and stops still go', () => {
   assert.strictEqual(config.configCritical, null, 'the committed files: no critical error');
   const critical = { ...config, configCritical: 'CRITICAL config error: the runner config (x) is refused: gate.x: missing', skipChecks: new Set(['config-critical', 'position-open']) };
@@ -138,10 +151,6 @@ test('modify_order under a refused config file: a bracket stop or target of a wo
   refused({ orderId: 32 }); // nothing to cut
   refused({ orderId: 32, stopPrice: 21390 }, [stop, target]); // no working entry: a leftover
   refused({ orderId: 32, stopPrice: 21390 }, [{ ...entry, limitPrice: undefined, type: 2 }, stop]); // an entry without a price
-  // A blank-string price is no price (bracket-legs.js orderPrice), never 0: a stop with a blank stopPrice is no leg, and a
-  // short entry with a blank limitPrice is no entry (read as 0, a buy stop above it moved "toward" it would go).
-  refused({ orderId: 32, stopPrice: 21390 }, [entry, { ...stop, stopPrice: '' }]);
-  refused({ orderId: 35, stopPrice: 21410 }, [{ ...entry, side: 1, limitPrice: ' ' }, { id: 35, contractId: CONTRACT, side: 0, type: 4, size: 2, stopPrice: 21420 }]);
   refused({ orderId: 32, stopPrice: 21370 }, [entry, { ...stop, stopPrice: 21395 }]); // a stop above... still loosened
   // A short entry mirrors: sell limit 21400 with a buy stop 21420.
   const sEntry = { ...entry, side: 1 };

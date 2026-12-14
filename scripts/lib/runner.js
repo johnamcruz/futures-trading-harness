@@ -1323,7 +1323,9 @@ function createRunner(deps) {
    *     filled, a positions view behind the orders'): the runner's own [protect] stop for the uncovered size at the
    *     plan's stop (the trail's, else the entry record's), the one separate stop the gate lets through; at market
    *     instead when that level is unknown or already through the last close, the position is in another month than
-   *     the bars read (their prices aren't its), or the stop can't be placed.
+   *     the bars read (their prices aren't its), or the stop can't be placed;
+   *   - any stop's id listed more than once: none of the above that poll (the count as listed, the gate's too, can't
+   *     be told from the real cover); an alert (stop_listed_twice), and true.
    * Every action is an alert. A cut or close that fails is logged and the loop goes on (the next poll retries).
    * Returns true when it acted (the next poll reads the account again).
    */
@@ -1339,6 +1341,18 @@ function createRunner(deps) {
       if (!sign) continue;
       const stops = protectiveStops(orders, p.contractId, sign);
       const covered = stops.reduce((n, o) => n + Number(o.size || 0), 0);
+      // One order listed more than once (its id read as text; rows with no id are never one order): the count as listed
+      // (the gate's too: account-gate.js counts every row) can't be told from the account's real cover, so nothing is
+      // restored, cut or cancelled, never a stop the gate would refuse and then a close, never the kept stop cancelled
+      // for its twin. Said every poll; the next poll reads again (the trail waits: it runs after an acting poll).
+      const ids = stops.filter(o => o.id !== undefined && o.id !== null).map(o => String(o.id));
+      const twice = [...new Set(ids.filter((id, i) => ids.indexOf(id) !== i))];
+      if (twice.length) {
+        acted = true;
+        log(`${item.symbol}: ALERT ${p.contractId}: stop ${twice.join(', ')} is listed more than once (stops for ${covered} of ${size} as listed): nothing restored, cut or cancelled; the next poll reads again`, 'error');
+        emit('stop_listed_twice', { symbol: item.symbol, contractId: p.contractId, orderIds: twice, covered, size });
+        continue;
+      }
       if (covered === size) continue;
       const closeAt = async why => {
         closedAt.set(p.contractId, clock.now().getTime());
@@ -1379,15 +1393,9 @@ function createRunner(deps) {
         // The bracket's own leg first (the server's role), else the oldest: never the stand-alone one beside it.
         const sized = stops.filter(o => Number(o.size) === want).sort((a, b) => (legRole(b) === 'stop') - (legRole(a) === 'stop') || (Date.parse(a.creationTimestamp) || 0) - (Date.parse(b.creationTimestamp) || 0));
         const keep = sized[0];
-        // A row of the kept stop's own id (one order listed twice, the rows differing: bracket-legs.js protectiveStops) is
-        // never cancelled for it: that would cancel the kept stop. Said, nothing cancelled; the next poll reads again.
-        if (keep && stops.some(x => x !== keep && String(x.id) === String(keep.id))) {
-          log(`${item.symbol}: ALERT ${p.contractId}: stop ${keep.id} is listed more than once with different sizes or levels (stops for ${covered} of ${want}): nothing cancelled; the next poll reads again`, 'error');
-          emit('stop_listed_twice', { symbol: item.symbol, contractId: p.contractId, orderId: keep.id, covered, size: want });
-          continue;
-        }
         try {
           if (!keep) throw new Error('no single stop of its size to keep');
+          // Each order once (no id is listed twice here: said above).
           for (const o of stops.filter(x => x !== keep)) await client.cancelOrder(cfg.account, o.id);
           log(`${item.symbol}: ALERT ${p.contractId} had stops for ${covered} of ${want}: kept stop ${keep.id}, cancelled the rest`, 'error');
           emit('stops_trimmed', { symbol: item.symbol, contractId: p.contractId, kept: keep.id, covered, size: want });

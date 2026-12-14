@@ -25,7 +25,7 @@ const { positionSize, signedSize } = require('./positions');
 const contractRoot = id => familyRoot(rootOf(id));
 const { isRiskReducing } = require('./order-gate');
 const { protectRefusal, restingExitRefusal } = require('./bracket-rule');
-const { coveredSize, isStopLeg, isTargetLeg, orderPrice: priceOf } = require('./bracket-legs');
+const { coveredSize, isStopLeg, isTargetLeg } = require('./bracket-legs');
 const { stopHeld, evidenceCover } = require('./fill-evidence');
 const { tradingDayStart } = require('./clock');
 const { normalizeBars } = require('./indicators');
@@ -392,6 +392,7 @@ function resizes(input, order) {
  */
 function bracketLegChange({ input, order, orders, isStop }) {
   const sign = Number(order.side) === 0 ? 1 : -1; // the leg's side; the entry is on the other
+  const priceOf = o => { const v = STOP_TYPES.has(Number(o.type)) ? o.stopPrice : o.limitPrice; return v === null || v === undefined ? NaN : Number(v); };
   const entries = orders.filter(o => o !== order && Number(o.id) < Number(order.id) && o.contractId === order.contractId && (Number(o.side) === 0 ? 1 : -1) === -sign && Number.isFinite(priceOf(o)));
   const legPrice = priceOf(order);
   // A stop leg sits beyond the entry (a long's sell stop below it), a target leg past it (a sell limit above).
