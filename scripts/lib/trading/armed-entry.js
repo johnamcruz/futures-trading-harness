@@ -332,6 +332,46 @@ function fillCheck({ auth, fill, extreme }) {
   return { pastInvalidation: false, why: null };
 }
 
+// The arm's terms the model states on its compose record (compose_check's `arm`; trade-lifecycle.js record.arm), so a
+// runner `planned` entry carries them: the kind, the read that confirmed a plain limit, the invalidation, the expiry in
+// minutes, and (flowConfirm on) the flow lists. Only the shape is checked here; the plan itself at the arm (armProblems).
+const ARM_KEYS = Object.freeze(['kind', 'confirmed', 'invalidation', 'expiresInMin', 'flowCondition', 'flowAgainst']);
+// A confirmation is one plain line ending the rationale: no rationale words the gate reads (a setup tag, a record id, an
+// armed placement's id) and nothing past the line.
+const CONFIRMED_RE = /^[A-Za-z0-9 .,:;'%<>=+\-/()]{1,160}$/;
+
+/**
+ * What refuses the arm's terms on a compose record ([] when they stand; `arm` absent: none). armedEntries off: an arm is
+ * refused (the gate would refuse its order); flowConfirm off: a flow list is refused; on: flowCondition is required.
+ */
+function armTermsProblems(arm, { armedEntries = false, flowConfirm = false, params = PARAMS } = {}) {
+  if (arm === null || arm === undefined) return [];
+  if (!isObj(arm)) return ['arm is an object { kind, confirmed?, invalidation?, expiresInMin?, flowCondition?, flowAgainst? }'];
+  const out = [];
+  const extra = Object.keys(arm).filter(k => !ARM_KEYS.includes(k));
+  if (extra.length) out.push(`arm has no ${extra.map(k => JSON.stringify(k)).join(', ')} (its keys: ${ARM_KEYS.join(', ')})`);
+  if (!armedEntries) out.push('armed entries are off (the runner config armedEntries): no arm; compose without it');
+  if (!KINDS.includes(arm.kind)) out.push(`arm.kind is one of ${KINDS.join(', ')}`);
+  if (arm.confirmed !== undefined && arm.confirmed !== null) {
+    const c = String(arm.confirmed);
+    if (typeof arm.confirmed !== 'string' || !CONFIRMED_RE.test(c) || /setup:|\brecord\b|\[armed\]/i.test(c)) out.push('arm.confirmed is one plain line (up to 160 letters, digits and . , : ; \' % < > = + - / ( )), naming no setup tag or record');
+  }
+  if (arm.kind === 'limit' && !(typeof arm.confirmed === 'string' && arm.confirmed.trim())) out.push('a plain limit at the level needs arm.confirmed: the read that confirmed it before price arrives; else arm the confirming stop-entry');
+  if (arm.invalidation !== undefined && arm.invalidation !== null && num(arm.invalidation) === null) out.push('arm.invalidation is a price');
+  if (arm.expiresInMin !== undefined && arm.expiresInMin !== null && !(Number.isInteger(arm.expiresInMin) && arm.expiresInMin >= 1 && arm.expiresInMin <= params.maxExpiryMin)) out.push(`arm.expiresInMin is whole minutes from 1 to ${params.maxExpiryMin}`);
+  const lists = ['flowCondition', 'flowAgainst'].filter(k => arm[k] !== undefined && arm[k] !== null);
+  if (!flowConfirm && lists.length) out.push('flowConfirm is off: an armed plan confirms on price alone (no flow condition)');
+  if (flowConfirm && (arm.flowCondition === undefined || arm.flowCondition === null)) out.push('flowConfirm is on: the plan names the flow condition that must hold (arm.flowCondition)');
+  for (const k of lists) if (!Array.isArray(arm[k]) || !arm[k].length) out.push(`arm.${k} is a non-empty list of { field, op, value }`);
+  return out;
+}
+
+/** The arm's terms as a record keeps them (absent keys dropped, in ARM_KEYS order), or null. */
+function armTerms(arm) {
+  if (!isObj(arm)) return null;
+  return Object.fromEntries(ARM_KEYS.filter(k => arm[k] !== undefined && arm[k] !== null).map(k => [k, arm[k]]));
+}
+
 /**
  * The authorization a composed arm order stands for (the gateway calls it once the gate let the order through): its kind
  * from the customTag, the level its record cites, the record's stop, target and size, the invalidation (the record's stop: price
@@ -345,14 +385,27 @@ function armFromOrder({ args, record, now, price, tick, account, root, contract 
   const target = record && isObj(record.plan) && isObj(record.plan.target) ? num(record.plan.target.price) : null;
   const confirmed = /\bconfirmed:\s*(.+)$/i.exec(String(args.rationale || ''));
   const setup = (/^\s*setup:([a-z0-9][a-z0-9_-]*)/i.exec(String(args.rationale || '')) || [])[1];
+  // The model's terms on the compose record the gate judged (record.arm: the runner's `planned` entry carries them), else
+  // the order's own (an order sent by hand): the record's bind the order (its kind and flow lists must be the record's).
+  const terms = record && isObj(record.arm) ? record.arm : null;
+  const bound = [];
+  if (terms) {
+    if (terms.kind !== kind) bound.push(`the order's kind ${JSON.stringify(kind)} is not its compose record's arm ${JSON.stringify(terms.kind)}`);
+    for (const k of ['flowCondition', 'flowAgainst']) {
+      if (args[k] !== undefined && args[k] !== null && JSON.stringify(args[k]) !== JSON.stringify(terms[k] ?? null)) bound.push(`the order's ${k} is not its compose record's arm`);
+    }
+  }
+  const from = (k, fallback) => (terms && terms[k] !== undefined && terms[k] !== null ? terms[k] : fallback);
+  const minutes = from('expiresInMin', params.maxExpiryMin);
   const plan = {
     side: { buy: 'long', sell: 'short' }[String(args.side || '').toLowerCase()] || null, kind, level: level ? { name: level.source, price: level.price } : null,
-    size: Number(args.size), stop, target, invalidation: stop, expiresAt: new Date(now.getTime() + params.maxExpiryMin * 60000).toISOString(),
-    setup: setup ? setup.toLowerCase() : null, confirmed: confirmed ? confirmed[1].trim() : null, flowCondition: args.flowCondition ?? null, flowAgainst: args.flowAgainst ?? null,
+    size: Number(args.size), stop, target, invalidation: from('invalidation', stop), expiresAt: new Date(now.getTime() + minutes * 60000).toISOString(),
+    setup: setup ? setup.toLowerCase() : null, confirmed: from('confirmed', confirmed ? confirmed[1].trim() : null),
+    flowCondition: from('flowCondition', terms ? null : args.flowCondition ?? null), flowAgainst: from('flowAgainst', terms ? null : args.flowAgainst ?? null),
   };
-  const problems = armProblems(plan, { price, tick, now, params, flowConfirm, described });
+  const problems = [...bound, ...armProblems(plan, { price, tick, now, params, flowConfirm, described })];
   if (problems.length) return { problems };
   return { auth: authorize(plan, { at: now.toISOString(), account, root, contract, record: record ? record.id : null }) };
 }
 
-module.exports = { PARAMS, KINDS, OPS, flowHolds, flowListProblem, ARM_TAG, ARMED_RE, SATISFIED_AT_ARM, armFromOrder, watchStep, fillCheck, armProblems, authorize, pushExtreme, confirmOrder, limitOrder, placementProblems, chaseProblem };
+module.exports = { PARAMS, KINDS, OPS, ARM_KEYS, armTermsProblems, armTerms, flowHolds, flowListProblem, ARM_TAG, ARMED_RE, SATISFIED_AT_ARM, armFromOrder, watchStep, fillCheck, armProblems, authorize, pushExtreme, confirmOrder, limitOrder, placementProblems, chaseProblem };

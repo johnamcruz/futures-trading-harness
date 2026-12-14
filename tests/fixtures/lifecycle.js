@@ -90,10 +90,10 @@ const s2Order = (over = {}) => ({
 });
 
 /** The record compose_check writes for these reads on this briefing (harness-tools/compose.js, its steps); `cited`: the setups it may cite. */
-function composeRecord({ reads = READS, side = 'long', size = 1, at = '2026-10-07T13:59:50.000Z', b = briefing(), minRR = 2, maxRiskUsd = 300, validBars = 2, cited = null, mtfMode = null } = {}) {
+function composeRecord({ reads = READS, side = 'long', size = 1, at = '2026-10-07T13:59:50.000Z', b = briefing(), minRR = 2, maxRiskUsd = 300, validBars = 2, cited = null, mtfMode = null, arm = null } = {}) {
   const checked = checkReads({ reads, side, briefing: b, tick: 0.25, cited, mtfMode });
   const planned = checked.stop && checked.target ? planOf({ checked, briefing: b, side, size, tick: 0.25, tickValue: 0.5, minRR, maxRiskUsd, stopRule: lifecycleStopRule() }) : null;
-  return buildRecord({ at, root: 'MNQ', symbol: 'MNQ', side, briefing: b, checked, planned, validBars });
+  return buildRecord({ at, root: 'MNQ', symbol: 'MNQ', side, briefing: b, checked, planned, validBars, arm });
 }
 
 function writeScenario(home, o = {}) {

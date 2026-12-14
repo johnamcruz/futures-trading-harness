@@ -71,6 +71,9 @@ and `broker-refusals` first.
      `close_position`, before anything else. Never send the entry again
      (the gateway holds new entries with `[order-pending]` until the order
      settles). Report what you found.
+   - **Armed** (`"armed": true`, the order carried `customTag: "fth-arm:..."`):
+     recorded, not sent; the runner places it at the reaction. Report
+     `EXECUTED` with "armed, not sent" and its id; skip step 5.
 5. Check the entry's status once after a successful reply (`list_open_orders` and
    `list_open_positions`). Never wait or poll for a fill (repeated bars,
    quote, or order reads); see the `order-mechanics` skill.

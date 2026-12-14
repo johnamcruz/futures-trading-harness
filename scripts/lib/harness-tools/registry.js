@@ -28,6 +28,8 @@ const RECORD = { type: 'boolean', description: 'Also record the result for the o
 const ISO = { type: 'string', maxLength: 40, pattern: '^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,3})?)?(Z|[+-]\\d{2}:\\d{2})$' };
 
 const object = (properties = {}, required = []) => ({ type: 'object', properties, required, additionalProperties: false });
+// An armed plan's flow condition entry (trading/armed-entry.js OPS): a field the broker describes, a comparison, a value.
+const FLOW_ITEM = object({ field: { type: 'string', pattern: '^[A-Za-z0-9_.-]{1,64}$' }, op: { type: 'string', enum: ['>', '>=', '<', '<=', '==', '!='] }, value: { anyOf: [{ type: 'number' }, { type: 'string', maxLength: 64 }] } }, ['field', 'op', 'value']);
 const pick = (input, map) => Object.fromEntries(Object.entries(map).filter(([k]) => input[k] !== undefined).map(([k, to]) => [to, input[k]]));
 
 const TOOLS = [
@@ -224,8 +226,20 @@ const TOOLS = [
         }, ['step', 'skill', 'read']),
       },
       size: { type: 'integer', minimum: 1, maximum: 100, description: 'Contracts, from the sizing skills.' },
+      arm: {
+        type: 'object', additionalProperties: false, required: ['kind'],
+        description: 'Armed entries on: arm this plan at the cited level instead of a limit at the close (order-plan). Kept on the record; the runner places it at the reaction.',
+        properties: {
+          kind: { type: 'string', enum: ['confirm-stop', 'limit'] },
+          confirmed: { type: 'string', maxLength: 160, description: 'A limit: the read that confirmed it before price arrives.' },
+          invalidation: { type: 'number', description: 'The price that voids the plan (default: the plan stop).' },
+          expiresInMin: { type: 'integer', minimum: 1, description: 'Minutes the plan lives (default and most: armed.maxExpiryMin).' },
+          flowCondition: { type: 'array', minItems: 1, maxItems: 8, items: FLOW_ITEM, description: 'flowConfirm on: [{ field, op, value }] over the Tape words; placed only while it holds.' },
+          flowAgainst: { type: 'array', minItems: 1, maxItems: 8, items: FLOW_ITEM, description: 'flowConfirm on: [{ field, op, value }]; a working order is cancelled once it holds.' },
+        },
+      },
     }, ['symbol', 'side', 'reads', 'size']),
-    args: i => ({ symbol: i.symbol, side: i.side, reads: i.reads, size: i.size }),
+    args: i => ({ symbol: i.symbol, side: i.side, reads: i.reads, size: i.size, ...(i.arm ? { arm: i.arm } : {}) }),
     narrow: 'state fewer reads',
   },
   {

@@ -72,16 +72,17 @@ description: Use before a trade_lifecycle entry - compose the trade as reads wit
    missed the plan's entry, or price past its stop before the order went
    → pass, never late. `[chase]` (armed entries on): over 8 ticks past
    your cited level → arm or pass, never chase.
-   **Armed entries on**, sending the order yourself (a runner `planned`
-   entry carries no arm yet): after compose OK, arm at the cited level as
-   price approaches, not the limit at the close: the confirming stop-entry by
-   default (it fills only on the turn), a plain limit only for a read
-   confirmed before arrival. Not sent: the runner places it at the
-   reaction, one at a time (`order-plan`). Exits and protective orders are never held.
+   **Armed entries on**: after compose OK, arm at the cited level as
+   price approaches, not the limit at the close: compose_check's `arm`,
+   kind `"confirm-stop"` by default (it fills only on the turn), `"limit"`
+   only for a read confirmed before arrival (`confirmed: <read>`;
+   optional `invalidation`, `expiresInMin`); its order carries the arm.
+   Not sent: the runner places it at the reaction, one at a time
+   (`order-plan`). Exits and protective orders are never held.
 
 | Tool | Arguments | What it returns | Script (people) |
 | --- | --- | --- | --- |
-| `compose_check` | `symbol`, `side`, `reads`, `size` | each read TRUE, FALSE or UNCHECKED, with or against your side, then the plan in code; recorded, OK or what fails | `compose-check.js --symbol MNQ --side long --size 1 --reads '[...]'` |
+| `compose_check` | `symbol`, `side`, `reads`, `size`, `arm`? | each read TRUE, FALSE or UNCHECKED, with or against your side, then the plan in code; recorded, OK or what fails | `compose-check.js --symbol MNQ --side long --size 1 --reads '[...]'` |
 | `experience_lookup` | `symbol`, `alternative`?, `role`? | after an OK compose_check, at most 2 a bar: your own past decisions of these skills here, then, when the run shows it (`libraryDisplay`), the code-measured library apart (not yours: counts, win rate, no-room, never R); statistics, never advice | `experience-lookup.js --symbol MNQ` |
 
 **Your risk record**, last in `experience_lookup` when the run shows it

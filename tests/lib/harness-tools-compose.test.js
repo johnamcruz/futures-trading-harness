@@ -101,6 +101,32 @@ test('compose_check: arguments refused before anything is recorded; the CLI\'s a
   assert.deepStrictEqual(parseArgv(['--symbol', 'MNQ', '--side=long', '--size', '2', '--reads', '[{"step":"bias"}]']), { symbol: 'MNQ', side: 'long', size: 2, reads: [{ step: 'bias' }] });
   assert.throws(() => parseArgv(['--reads', '{bad']), /--reads: JSON/);
   assert.throws(() => parseArgv(['--bogus']), /unknown argument/);
+  assert.deepStrictEqual(parseArgv(['--arm', '{"kind":"confirm-stop"}']).arm, { kind: 'confirm-stop' });
+});
+
+test('compose_check, arm (armed entries on): the terms kept on the record and shown; off, or terms that can\'t stand, NOT OK', () => {
+  const { home, ctx } = setup();
+  const on = { ...ctx, env: { ...ctx.env, FTH_ARMED_ENTRIES: '1' } };
+  const arm = { kind: 'confirm-stop', invalidation: 21480, expiresInMin: 15 };
+  const r = composeCheck({ symbol: 'MNQ', side: 'long', reads: SCENARIO_1, size: 1, arm }, on);
+  assert.match(r.text, /Arm: confirm-stop, invalidation 21480, expires in 15 min \(armed at the order, not sent; the runner places it at the reaction\)\.\nOK:/);
+  const rec = readRecords(home, 'MNQ').at(-1);
+  assert.deepStrictEqual([rec.ok, rec.arm], [true, arm]);
+  // Without an arm: no arm key (every other record unchanged).
+  composeCheck({ symbol: 'MNQ', side: 'long', reads: SCENARIO_1, size: 1 }, on);
+  assert.ok(!('arm' in readRecords(home, 'MNQ').at(-1)));
+  // Armed entries off: NOT OK (the gate would refuse the arm).
+  assert.match(composeCheck({ symbol: 'MNQ', side: 'long', reads: SCENARIO_1, size: 1, arm }, ctx).text, /PROBLEM: armed entries are off[^]*NOT OK/);
+  // A plain limit without its confirmation, or a flow list with flowConfirm off: NOT OK.
+  assert.match(composeCheck({ symbol: 'MNQ', side: 'long', reads: SCENARIO_1, size: 1, arm: { kind: 'limit' } }, on).text, /PROBLEM: a plain limit at the level needs arm.confirmed[^]*NOT OK/);
+  assert.match(composeCheck({ symbol: 'MNQ', side: 'long', reads: SCENARIO_1, size: 1, arm: { kind: 'confirm-stop', flowCondition: [{ field: 'k', op: '>', value: 1 }] } }, on).text, /PROBLEM: flowConfirm is off[^]*NOT OK/);
+  // The tool's schema takes the arm and refuses an unknown term or kind.
+  const t = BY_NAME.get('compose_check');
+  const ok = { symbol: 'MNQ', side: 'long', reads: SCENARIO_1, size: 1, arm };
+  assert.deepStrictEqual(validate(t.inputSchema, ok), []);
+  assert.deepStrictEqual(t.args(ok).arm, arm);
+  assert.ok(validate(t.inputSchema, { ...ok, arm: { kind: 'market' } }).length);
+  assert.ok(validate(t.inputSchema, { ...ok, arm: { kind: 'limit', size: 2 } }).length);
 });
 
 test('the tool: its schema takes the reads and a size and refuses the rest', () => {

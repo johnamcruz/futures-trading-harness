@@ -222,3 +222,68 @@ test('armed entry: the flow evaluator compares the broker\'s described values on
 test('armed entry: the checks an authorization stands for are exactly the owner\'s list; every other check still blocks a placement', () => {
   assert.deepStrictEqual([...A.SATISFIED_AT_ARM].sort(), ['briefing-age', 'chase', 'composed-reads', 'late-entry', 'phase2-facts', 'phase2-size', 'plan-required', 'policy', 'roles-ran', 'skills-at-entry', 'skills-loaded']);
 });
+
+test('armed entry: the arm terms on a compose record (compose_check arm): their shape, off and the flow switch refused, kept only as stated', () => {
+  const on = { armedEntries: true, flowConfirm: false, params };
+  assert.deepStrictEqual(A.armTermsProblems(null, on), []);
+  assert.deepStrictEqual(A.armTermsProblems({ kind: 'confirm-stop', invalidation: 21484, expiresInMin: 20 }, on), []);
+  assert.match(A.armTermsProblems({ kind: 'confirm-stop' }, { ...on, armedEntries: false }).join(' '), /armed entries are off/);
+  assert.match(A.armTermsProblems({ kind: 'market' }, on).join(' '), /arm.kind is one of confirm-stop, limit/);
+  assert.match(A.armTermsProblems({ kind: 'limit' }, on).join(' '), /needs arm.confirmed/);
+  assert.deepStrictEqual(A.armTermsProblems({ kind: 'limit', confirmed: '15m rejected prior VAL up, absorbed 3 times' }, on), []);
+  // A confirmation names no setup tag, record or armed id (the rationale words the gate reads), and is one line.
+  for (const bad of ['setup:x long', 'record abcdef0123456789', '[armed] MNQ:1:2', 'two\nlines', 'x'.repeat(161)]) assert.match(A.armTermsProblems({ kind: 'limit', confirmed: bad }, on).join(' '), /arm.confirmed is one plain line/, bad);
+  assert.match(A.armTermsProblems({ kind: 'confirm-stop', expiresInMin: 31 }, on).join(' '), /whole minutes from 1 to 30/);
+  assert.match(A.armTermsProblems({ kind: 'confirm-stop', invalidation: 'low' }, on).join(' '), /arm.invalidation is a price/);
+  assert.match(A.armTermsProblems({ kind: 'confirm-stop', size: 3 }, on).join(' '), /arm has no "size"/);
+  const flow = [{ field: 'k', op: '>=', value: 1 }];
+  assert.match(A.armTermsProblems({ kind: 'confirm-stop', flowCondition: flow }, on).join(' '), /flowConfirm is off/);
+  assert.match(A.armTermsProblems({ kind: 'confirm-stop' }, { ...on, flowConfirm: true }).join(' '), /flowConfirm is on: .*arm.flowCondition/);
+  assert.deepStrictEqual(A.armTermsProblems({ kind: 'confirm-stop', flowCondition: flow }, { ...on, flowConfirm: true }), []);
+  assert.match(A.armTermsProblems({ kind: 'confirm-stop', flowCondition: [] }, { ...on, flowConfirm: true }).join(' '), /non-empty list/);
+  assert.deepStrictEqual(A.armTerms({ kind: 'limit', confirmed: 'c', invalidation: null, flowAgainst: undefined }), { kind: 'limit', confirmed: 'c' });
+  assert.strictEqual(A.armTerms(null), null);
+});
+
+test('armed entry: armFromOrder takes the record\'s arm (invalidation, expiry, confirmation, flow lists) and binds the order to it', () => {
+  const record = { id: 'r1', reads: [{ step: 'location', kind: 'at', form: 'at prior VAL', value: 21490, matched: 21490, check: true }], plan: { stop: { price: 21485 }, target: { price: 21510 } } };
+  const args = { side: 'buy', size: 1, customTag: 'fth-arm:confirm-stop', rationale: 'setup:trade_lifecycle long limit, record r1' };
+  const base = { args, now, price: 21495, tick, account: 7, root: 'MNQ', params };
+  // No arm on the record: as before (invalidation the stop, the longest expiry).
+  const plain = A.armFromOrder({ ...base, record }).auth;
+  assert.deepStrictEqual([plain.invalidation, plain.expiresAt], [21485, new Date(T0 + 30 * MIN).toISOString()]);
+  // The record's arm: its invalidation and expiry.
+  const own = A.armFromOrder({ ...base, record: { ...record, arm: { kind: 'confirm-stop', invalidation: 21486, expiresInMin: 12 } } }).auth;
+  assert.deepStrictEqual([own.kind, own.invalidation, own.expiresAt], ['confirm-stop', 21486, new Date(T0 + 12 * MIN).toISOString()]);
+  // An invalidation not beyond the level on the losing side is refused (armProblems), as any.
+  assert.match(A.armFromOrder({ ...base, record: { ...record, arm: { kind: 'confirm-stop', invalidation: 21491 } } }).problems.join(' '), /invalidation 21491 is not beyond the level/);
+  // The order's kind must be the record's.
+  assert.match(A.armFromOrder({ ...base, record: { ...record, arm: { kind: 'limit', confirmed: 'held' } } }).problems.join(' '), /kind "confirm-stop" is not its compose record's arm "limit"/);
+  // A limit's confirmation from the record, not the rationale.
+  const lim = A.armFromOrder({ ...base, args: { ...args, customTag: 'fth-arm:limit' }, price: 21491, record: { ...record, arm: { kind: 'limit', confirmed: '15m rejected prior VAL up' } } }).auth;
+  assert.strictEqual(lim.confirmed, '15m rejected prior VAL up');
+  // Flow lists: the record's; an order stating other lists is refused; with the record's arm the order's own lists alone never count.
+  const flow = [{ field: 'k', op: '>=', value: 1 }];
+  const described = new Set(['k']);
+  const withFlow = A.armFromOrder({ ...base, flowConfirm: true, described, args: { ...args, flowCondition: flow }, record: { ...record, arm: { kind: 'confirm-stop', flowCondition: flow } } });
+  if (withFlow.auth) assert.deepStrictEqual(withFlow.auth.flowCondition, flow);
+  assert.match(A.armFromOrder({ ...base, args: { ...args, flowCondition: [{ field: 'k', op: '>', value: 9 }] }, record: { ...record, arm: { kind: 'confirm-stop', flowCondition: flow } } }).problems.join(' '), /the order's flowCondition is not its compose record's arm/);
+});
+
+test('armed entry, shipped values: confirmTicks is 8 (pinned exact); the trigger 8 off the extreme and zone + K (16) past the level are the bounds, met exactly, never over', () => {
+  const tunables = require('../../scripts/lib/tunables');
+  assert.strictEqual(A.PARAMS.confirmTicks, 8);
+  assert.strictEqual(tunables.PINS.runner['armed.confirmTicks'], 8);
+  const P = A.PARAMS;
+  // The push extreme at the far edge of the zone (8 ticks above a long's level): the trigger 16 ticks past the level.
+  const auth = { ...A.authorize(plan({ size: 1 }), { at: now.toISOString(), account: 7, root: 'MNQ' }) };
+  const extreme = 21490 + P.zoneTicks * tick;
+  const o = A.confirmOrder(auth, { extreme, tick, params: P });
+  assert.strictEqual(o.stopPrice, 21490 + (P.zoneTicks + P.confirmTicks) * tick);
+  const order = { side: 'long', size: 1, kind: 'confirm-stop', type: 'stop', stopPrice: o.stopPrice, stopTicks: o.stopTicks, targetTicks: o.targetTicks };
+  const at = { now, price: extreme + tick, push: { extreme }, tick, account: 7, root: 'MNQ', params: P };
+  assert.deepStrictEqual(A.placementProblems(auth, order, at), [], 'trigger exactly 8 off the extreme and 16 past the level: placed');
+  // One tick tighter on either bound refuses it (the bounds bite at the shipped values).
+  assert.match(A.placementProblems(auth, order, { ...at, params: { ...P, triggerFromExtremeTicks: 7 } }).join(' '), /8 ticks from the push extreme, over 7/);
+  assert.match(A.placementProblems(auth, order, { ...at, params: { ...P, chaseTicks: 7 } }).join(' '), /chase: the trigger is 16 ticks past the level .* over its zone plus K \(15\)/);
+});

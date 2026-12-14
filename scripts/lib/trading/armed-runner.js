@@ -13,6 +13,8 @@
  *   - a placed one still working (its order's customTag fth-armed:<id>): cancelled when the plan dies (watchStep cancel:
  *     expired, the invalidation or the plan's stop crossed, the push out of the level's zone), and whenever no cycle may
  *     run (the kill switch, outside the sessions: noCycles), never left resting.
+ *   - a placed one that filled and closed between passes (no position, its order gone, the broker's opening fill on its
+ *     side since the placement: fillBetween): counted filled, never a miss.
  *   - a placed one that filled (a position on the family, its order gone): fillCheck once on the fill price; past the
  *     plan's stop it is recorded filledPastInvalidation and left to its bracket stop (never closed at market). The
  *     position's management is then the runner's, as any composed entry's.
@@ -20,7 +22,7 @@
  *   TAG                                      the placed order's customTag prefix
  *   armedPass({ home, client, account, item, orders, positions, now, noCycles, tick, log, emit })   one pass; resolves
  *                                            to the action taken ({ action, id, why } or null). client: { placeArmed(account,
- *                                            args), cancelOrder(account, id) }
+ *                                            args), cancelOrder(account, id), fillsSince(account, since)? }
  */
 
 const AE = require('./armed-entry');
@@ -59,6 +61,24 @@ function placed(home, { account, root }) {
   return [...AS.states(home).values()].filter(s => s.used && !s.cancelled && !s.filled && s.auth.account === String(account) && s.auth.root === root);
 }
 
+/**
+ * The broker's opening fill of a placed plan that is gone with no position (filled and closed between passes): an
+ * unvoided fill on the family, on the plan's side, opening (no profit and loss), at or after the placement; its
+ * { price }, or null (none, or no fills read: then the plan settles as before). Never throws.
+ */
+async function fillBetween({ client, account, root, side, usedMs, log, symbol }) {
+  if (!client || typeof client.fillsSince !== 'function' || !Number.isFinite(usedMs)) return null;
+  let fills;
+  try { fills = await client.fillsSince(account, new Date(usedMs - 1000)); } catch (err) {
+    log(`${symbol}: armed entry: the fills could not be read (${err.message}); a fill between passes is not counted this pass`, 'error');
+    return null;
+  }
+  const want = side === 'short' ? 1 : 0;
+  const f = (Array.isArray(fills) ? fills : []).find(x => x && !x.voided && famOf(x.contractId) === root && Number(x.side) === want
+    && (x.profitAndLoss === null || x.profitAndLoss === undefined) && !(Date.parse(x.creationTimestamp) < usedMs - 1000) && Number.isFinite(Number(x.price)));
+  return f ? { price: Number(f.price) } : null;
+}
+
 async function armedPass({ home, client, account, item, orders = [], positions = [], now, noCycles = false, noPlace = false, tick, log = () => {}, emit = () => {} }) {
   const root = famOf(item.contractId);
   const bars = Array.isArray(item.bars) ? item.bars : [];
@@ -87,6 +107,18 @@ async function armedPass({ home, client, account, item, orders = [], positions =
     const pos = (positions || []).find(p => p && famOf(p.contractId) === root && isOpen(p) && Number(p.type) === (s.auth.side === 'short' ? 2 : 1)
       && !(Date.parse(p.creationTimestamp) < usedMs - 1000));
     if (!pos) {
+      // Filled and closed between passes (its bracket hit before this pass saw a position): the broker's opening fill on
+      // the plan's side since the placement is its fill, counted filled, never a miss (owner 2026-12-13).
+      const between = await fillBetween({ client, account, root, side: s.auth.side, usedMs, log, symbol: item.symbol });
+      if (between) {
+        const push = AE.pushExtreme(bars, { side: s.auth.side, level: s.auth.level.price, zoneTicks: Infinity, tick, from: Date.parse(s.auth.at) });
+        const check = AE.fillCheck({ auth: s.auth, fill: between.price, extreme: push ? push.extreme : null });
+        const extremeTicks = push && tick > 0 ? Math.round((s.auth.side === 'short' ? push.extreme - between.price : between.price - push.extreme) / tick) : null;
+        AS.record(home, { kind: 'filled', id: s.auth.id, at: now.toISOString(), fill: between.price, extremeTicks, pastInvalidation: check.pastInvalidation, closedBetweenPasses: true });
+        log(`${item.symbol}: the armed entry ${s.auth.id} filled at ${between.price} and closed between passes (its bracket): counted filled`);
+        emit('armed_filled', { symbol: item.symbol, id: s.auth.id, fill: between.price, closedBetweenPasses: true });
+        return { action: 'filled', id: s.auth.id, why: check.pastInvalidation ? check.why : null, closedBetweenPasses: true, ...(check.pastInvalidation ? { pastInvalidation: true } : {}) };
+      }
       // Only after the plan's expiry plus a minute: its order is cancelled by then, so a fill would show as a position
       // (a lagging position read is never taken for a cancel).
       if (now.getTime() >= Date.parse(s.auth.expiresAt) + MINUTE) {

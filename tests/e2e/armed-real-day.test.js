@@ -75,13 +75,13 @@ test('armed entries, a real day (2023-01-26): armed, placed once at the push as 
   const on = await runDay(false);
   const placed = on.decisions.find(d => d.action === 'place');
   assert.ok(placed, JSON.stringify(on.decisions));
-  assert.deepStrictEqual(placed.order, { type: 'stop', stopPrice: 15042.75 }, 'the push extreme 15041.75 plus confirmTicks 4');
+  assert.deepStrictEqual(placed.order, { type: 'stop', stopPrice: 15043.75 }, 'the push extreme 15041.75 plus confirmTicks 8');
   assert.strictEqual(on.sent.length, 1, 'placed once, never moved');
-  assert.deepStrictEqual([on.sent[0].stopLossBracket.ticks, on.sent[0].takeProfitBracket.ticks], [Math.round((15042.75 - 15037.5) / tick), Math.round((15079.75 - 15042.75) / tick)]);
-  assert.deepStrictEqual([on.position.averagePrice, on.decisions.at(-1).action], [15042.75, 'filled']);
-  assert.deepStrictEqual([on.summary.filled, on.summary.filledPastInvalidation, on.summary.fillToExtremeTicks], [1, 0, 9]);
-  // 9 ticks, over K: the push extended to 15040.5 after the placement and the order is never moved, so it filled 9
-  // ticks off the final extreme (the accuracy cost of a stop placed once, measured, not hidden).
+  assert.deepStrictEqual([on.sent[0].stopLossBracket.ticks, on.sent[0].takeProfitBracket.ticks], [Math.round((15043.75 - 15037.5) / tick), Math.round((15079.75 - 15043.75) / tick)]);
+  assert.deepStrictEqual([on.position.averagePrice, on.decisions.at(-1).action], [15043.75, 'filled']);
+  assert.deepStrictEqual([on.summary.filled, on.summary.filledPastInvalidation, on.summary.fillToExtremeTicks], [1, 0, 13]);
+  // 13 ticks, over K: the push extended to 15040.5 after the placement and the order is never moved, so it filled 13
+  // ticks off the final extreme (confirmTicks 8 from the push extreme seen at the placement, then 5 more ticks of push) (the accuracy cost of a stop placed once, measured, not hidden).
   const shadow = await runDay(true);
   const placedShadow = shadow.decisions.find(d => d.action === 'shadow');
   assert.deepStrictEqual([placedShadow.at, placedShadow.order], [placed.at, placed.order], 'the same decision at the same bar');

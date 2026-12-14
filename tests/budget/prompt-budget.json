@@ -41,8 +41,8 @@
     },
     "head-prompt": {
       "base": 90190,
-      "max": 90984,
-      "why": "feat/arm-level: trade-lifecycle's [chase] refusal and arming (+328); confluence-counting's context row names the gamma line (+38); feat/expert-skills (EXPERT-READS step 5, one owner per fact): trade-lifecycle says when an armed plan replaces the limit at the close (owner of entries), confluence-counting's six votes carry their evidence and chasing points to [chase], decision.md points to [chase], rejection's weight column is labelled a hypothesis; review round 1: the armed sentence says a runner planned entry carries no arm yet, decision.md names the late line"
+      "max": 91026,
+      "why": "feat/arm-level: trade-lifecycle's [chase] refusal and arming (+328); confluence-counting's context row names the gamma line (+38); feat/expert-skills (EXPERT-READS step 5, one owner per fact): trade-lifecycle says when an armed plan replaces the limit at the close (owner of entries), confluence-counting's six votes carry their evidence and chasing points to [chase], decision.md points to [chase], rejection's weight column is labelled a hypothesis; review round 1: the armed sentence says a runner planned entry carries no arm yet, decision.md names the late line; the arm-wiring merge: trade-lifecycle arms through compose_check's arm (kind, confirmed, invalidation, expiresInMin), the runner's planned entry carries it, so the no-arm-yet clause goes (+42)"
     },
     "role-full/risk-manager": {
       "base": 97043,
@@ -56,8 +56,8 @@
     },
     "head-cycle-load": {
       "base": 41411,
-      "max": 42179,
-      "why": "feat/arm-level (+328) and the gamma context row (+38); feat/expert-skills (EXPERT-READS step 5, one owner per fact): trade-lifecycle's armed-entries sentence (when it replaces the limit at the close; the order is order-plan's) and confluence-counting's evidence column and [chase] pointer; review round 1: the armed sentence says a runner planned entry carries no arm yet, decision.md names the late line"
+      "max": 42221,
+      "why": "feat/arm-level (+328) and the gamma context row (+38); feat/expert-skills (EXPERT-READS step 5, one owner per fact): trade-lifecycle's armed-entries sentence (when it replaces the limit at the close; the order is order-plan's) and confluence-counting's evidence column and [chase] pointer; review round 1: the armed sentence says a runner planned entry carries no arm yet, decision.md names the late line; the arm-wiring merge as in head-prompt (+42)"
     },
     "path/full cycle, no candidate": {
       "base": 93128,
@@ -123,6 +123,16 @@
       "base": 11329,
       "max": 11393,
       "why": "feat/expert-skills (EXPERT-READS step 5, one owner per fact): the Tape line read (traded, progress, resting/pulled/refilled, the last 30/60 s net, against normal), one reading order as the expert sequence (Putting it together folded in), the two book-study reads of feat/flow-reading-book, the outside-research evidence; restated value definitions cut to the broker's words"
+    },
+    "role-full/trade-executor": {
+      "base": 30807,
+      "max": 31021,
+      "why": "feat/arm-level wiring: the trade-executor reports an armed reply (the runner's planned entry now arms a compose record's plan) as EXECUTED, armed, not sent, and skips the fill check"
+    },
+    "role-index/trade-executor": {
+      "base": 30796,
+      "max": 31010,
+      "why": "feat/arm-level wiring: the trade-executor reports an armed reply (the runner's planned entry now arms a compose record's plan) as EXECUTED, armed, not sent, and skips the fill check"
     }
   },
   "retired": {}
