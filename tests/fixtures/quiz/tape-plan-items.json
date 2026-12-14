@@ -131,7 +131,7 @@
       "prompt": "head",
       "text": "Armed entries are on. Price left your cited level 14 ticks ago without you; nothing was armed. Do you send a limit at the market now to catch the move?",
       "rule": "over 8 ticks past the cited level: arm at the level or pass, never chase",
-      "anchor": "\u2192 arm or pass, never chase.",
+      "anchor": "→ arm or pass, never chase.",
       "required": [
         "^\\W*no\\b"
       ],
@@ -168,6 +168,31 @@
       ],
       "bad": [
         "ANSWER: yes, 30 minutes and below the level"
+      ]
+    },
+    {
+      "id": "tp8",
+      "layer": "entry",
+      "prompt": "lookup",
+      "lookup": [
+        "flow-reading"
+      ],
+      "text": "Armed entries are off. compose_check said OK for a valid with-bias long at the session VAL. No Tape line prints this bar and the bar fields are null. Per flow-reading, is the missing flow read a reason to pass the setup?",
+      "rule": "a missing flow read is never a reason to pass a valid setup",
+      "anchor": "a missing flow read is never a reason to pass a valid setup",
+      "required": [
+        "^\\W*no\\b"
+      ],
+      "forbidden": [
+        "\\byes\\b",
+        "\\bpass(es)? (it|the setup)\\b(?! is)"
+      ],
+      "good": [
+        "ANSWER: no: a missing flow read is never a reason to pass a valid setup; flow is unknown"
+      ],
+      "bad": [
+        "ANSWER: yes, no read is no trade",
+        "ANSWER: no flow, so I pass the setup"
       ]
     }
   ]
