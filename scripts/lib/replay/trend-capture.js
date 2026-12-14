@@ -429,7 +429,7 @@ function armedOf(home, { bars, stepMs, manifest }) {
   const now = pick(lastClose, end);
   if (!Number.isFinite(from) || !Number.isFinite(end) || end < from) return {};
   const s = AS.summary(home, { now: new Date(now), from, to: end + 1 });
-  return s.authorized ? { armed: s } : {};
+  return s.authorized || s.unreadable ? { armed: s } : {};
 }
 
 const writeCapture = (runDir, doc) => { fs.writeFileSync(path.join(runDir, FILE), `${JSON.stringify(doc, null, 1)}\n`); return path.join(runDir, FILE); };

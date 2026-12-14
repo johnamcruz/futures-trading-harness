@@ -215,7 +215,7 @@ test('armed runner: a fill that hit its bracket between passes (no position, its
   // 3 at 21491 and 1 at 21492: 21491.25, 9 ticks off the extreme 21489 (a first-fill or plain average would differ).
   assert.deepStrictEqual([sum.filled, sum.placedUnfilled, sum.fillToExtremeTicks, AS.states(d.home).get(d.auth.id).filled.fill], [1, 0, 9, 21491.25]);
   // Past its trigger 21491 (21489 + confirmTicks): 1 tick of slippage.
-  assert.strictEqual(sum.fillToTriggerTicks, 1);
+  assert.deepStrictEqual(sum.fillToTriggerTicks, { stop: 1, limit: null });
   // In shadow (never sent) a same-side fill is never the plan's.
   const sh = day();
   const shadowClient = { placeArmed: async () => { AS.use(sh.home, sh.auth.id, { at: new Date(T0).toISOString() }); return { success: true, orderId: 41, shadow: true, notSent: true }; } };
@@ -259,6 +259,84 @@ test('armed runner: a placement learned from its working order takes the order\'
   await AR.armedPass({ home: d.home, client, account: 7, item: { symbol: 'MNQ', contractId: 'MNQ', bars: bars(P) }, orders: d.orders, positions: [], now: new Date(T0 + 2 * MIN), tick, log: () => {} });
   await AR.armedPass({ home: d.home, client, account: 7, item: { symbol: 'MNQ', contractId: 'MNQ', bars: bars(P) }, orders: d.orders, positions: [], now: new Date(T0 + 3 * MIN), tick });
   assert.deepStrictEqual([AS.states(d.home).get(d.auth.id).placed.orderId, AS.states(d.home).get(d.auth.id).placed.trigger], [41, 21490.5]);
+});
+
+/**
+ * A day on either side: a long at support 21490 (stop 21485, the push's low 21489, its trigger 21491), or its mirror, a
+ * short at resistance 21510 (stop 21515, the push's high 21511, its trigger 21509). Each bar closes half a point off the
+ * push's extreme. reply: what the gateway answers ({ orderId: 41 }, or { success: true } with no id).
+ */
+function sideDay(side, { reply = { orderId: 41 }, working = {} } = {}) {
+  const home = tmpDir();
+  const L = side === 'long';
+  const plan = L
+    ? { side, kind: 'confirm-stop', level: { name: 'support', price: 21490 }, size: 2, stop: 21485, target: 21510, invalidation: 21485, expiresAt: new Date(T0 + 20 * MIN).toISOString() }
+    : { side, kind: 'confirm-stop', level: { name: 'resistance', price: 21510 }, size: 2, stop: 21515, target: 21490, invalidation: 21515, expiresAt: new Date(T0 + 20 * MIN).toISOString() };
+  const auth = AE.authorize(plan, { at: new Date(T0).toISOString(), account: 7, root: 'MNQ' });
+  AS.arm(home, auth, { now: new Date(T0) });
+  const orders = [];
+  const client = {
+    placeArmed: async (account, args) => { AS.use(home, auth.id, { at: new Date(T0).toISOString() }); orders.push({ id: 41, customTag: args.customTag, type: 4, side: L ? 0 : 1, stopPrice: args.stopPrice, ...working }); return reply; },
+    cancelOrder: async () => {},
+  };
+  const mk = ranges => ranges.map(([l, h], i) => ({ t: new Date(T0 + i * MIN).toISOString(), o: L ? h : l, h, l, c: L ? l + 0.5 : h - 0.5 }));
+  // Before the push, the push, then the push extending 2 ticks past the placement's extreme (still in the zone).
+  const P = L ? [[21500, 21505], [21489, 21494]] : [[21495, 21500], [21506, 21511]];
+  const X = L ? [...P, [21488.5, 21493]] : [...P, [21507, 21511.5]];
+  const pass = (ranges, at, o = {}) => AR.armedPass({ home, client: o.client || client, account: 7, item: { symbol: 'MNQ', contractId: 'MNQ', bars: mk(ranges) }, orders: o.orders || orders, positions: o.positions || [], now: new Date(T0 + at * MIN), tick, log: () => {} });
+  return { home, auth, orders, pass, P, X, L, st: () => AS.states(home).get(auth.id) };
+}
+
+for (const side of ['long', 'short']) {
+  test(`armed runner (${side}): the placement records its trigger; a filled position records the fill past it (slippage, in the trade's direction), from the extreme, and the push's extension past the placement's extreme`, async () => {
+    const d = sideDay(side);
+    assert.strictEqual((await d.pass(d.P, 2)).action, 'place');
+    assert.strictEqual(d.st().placed.trigger, d.L ? 21491 : 21509);
+    await d.pass(d.X, 3);
+    // Filled 2 ticks worse than the trigger, the push 2 ticks past the placement's extreme: 12 ticks from the final extreme.
+    const fill = d.L ? 21491.5 : 21508.5;
+    const r = await d.pass(d.X, 4, { orders: [], positions: [{ contractId: 'MNQ', size: 2, type: d.L ? 1 : 2, averagePrice: fill, creationTimestamp: new Date(T0 + 3 * MIN).toISOString() }] });
+    assert.strictEqual(r.action, 'filled');
+    const f = d.st().filled;
+    assert.deepStrictEqual([f.triggerTicks, f.extremeTicks, f.extensionTicks], [2, 12, 2]);
+    // A fill better than its trigger is negative slippage.
+    const b = sideDay(side);
+    await b.pass(b.P, 2);
+    await b.pass(b.P, 4, { orders: [], positions: [{ contractId: 'MNQ', size: 2, type: b.L ? 1 : 2, averagePrice: b.L ? 21490.75 : 21509.25, creationTimestamp: new Date(T0 + 3 * MIN).toISOString() }] });
+    assert.deepStrictEqual([b.st().filled.triggerTicks, b.st().filled.extensionTicks], [-1, 0]);
+  });
+
+  test(`armed runner (${side}): a fill between passes records its slippage and extension the same way`, async () => {
+    const d = sideDay(side);
+    await d.pass(d.P, 2);
+    const fills = [{ id: 1, contractId: 'MNQ', creationTimestamp: new Date(T0 + 3.5 * MIN).toISOString(), price: d.L ? 21491.25 : 21508.75, profitAndLoss: null, side: d.L ? 0 : 1, size: 2, voided: false, orderId: 41 }];
+    const r = await d.pass(d.X, 4, { orders: [], client: { fillsSince: async () => fills, cancelOrder: async () => {} } });
+    assert.deepStrictEqual([r.action, r.closedBetweenPasses], ['filled', true]);
+    assert.deepStrictEqual([d.st().filled.triggerTicks, d.st().filled.extremeTicks, d.st().filled.extensionTicks], [1, 11, 2]);
+  });
+
+  test(`armed runner (${side}): an id-less reply keeps the trigger it placed when the working order is adopted (never the working order's price over it)`, async () => {
+    const d = sideDay(side, { reply: { success: true }, working: { stopPrice: side === 'long' ? 21495 : 21505 } });
+    await d.pass(d.P, 2);
+    assert.deepStrictEqual([d.st().placed.orderId, d.st().placed.trigger], [null, d.L ? 21491 : 21509]);
+    await d.pass(d.P, 3);
+    assert.deepStrictEqual([d.st().placed.orderId, d.st().placed.trigger], [41, d.L ? 21491 : 21509]);
+  });
+}
+
+test('armed runner: the trigger is the order type\'s own price (a stop\'s stopPrice, a limit\'s limitPrice), never another truthy one; at or below 0 or not finite: none', () => {
+  const T = AR.triggerOf;
+  assert.strictEqual(T({ type: 1, stopPrice: 0, limitPrice: 21490.5 }), 21490.5, 'a limit with a stop price of 0');
+  assert.strictEqual(T({ type: 1, stopPrice: 21495, limitPrice: 21490.5 }), 21490.5, 'a limit never takes its stop price');
+  assert.strictEqual(T({ type: 4, stopPrice: 21491, limitPrice: 21480 }), 21491, 'a stop never takes its limit price');
+  assert.strictEqual(T({ type: 'stop', stopPrice: 21491 }), 21491);
+  assert.strictEqual(T({ type: 'limit', limitPrice: 21490 }), 21490);
+  for (const bad of [0, -1, null, undefined, '', 'x', Infinity, NaN]) {
+    assert.strictEqual(T({ type: 4, stopPrice: bad, limitPrice: 21490 }), null, `stop ${bad}`);
+    assert.strictEqual(T({ type: 1, limitPrice: bad, stopPrice: 21491 }), null, `limit ${bad}`);
+  }
+  assert.strictEqual(T({ type: 2, stopPrice: 21491, limitPrice: 21490 }), null, 'a market order has none');
+  assert.strictEqual(T(null), null);
 });
 
 test('armed runner: a reply with no order id records an id-less placement; the order found working by its tag gives the id for good (stored), so its fill between passes is counted; a shadow placement never adopts one', async () => {

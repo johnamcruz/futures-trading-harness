@@ -55,5 +55,5 @@
   },
   "scorecard": { "giveBackMinMfeR": 1, "giveBackShare": 0.5, "maxMissingStopShare": 0.02 },
   "flowCheck": { "timeoutMs": 60000 },
-  "entryAccuracy": { "withinTicks": 8, "leftR": 2, "touchTicks": 0, "agreeTicks": 1, "late": { "ticks": 8, "awayTicks": 16 }, "crowded": { "roomR": 2 } }
+  "entryAccuracy": { "withinTicks": 8, "leftR": 2, "touchTicks": 0, "agreeTicks": 1, "late": { "ticks": 8, "awayTicks": 16 }, "crowded": { "roomR": 2 }, "armed": { "slippageTicks": 2, "extremeMarginTicks": 2 } }
 }

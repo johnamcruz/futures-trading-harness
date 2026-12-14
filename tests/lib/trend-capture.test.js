@@ -471,12 +471,37 @@ test('trend capture: an armed run\'s plans join the accuracy totals and the repo
   const auth = AE.authorize({ side: 'long', kind: 'confirm-stop', level: { name: 'x', price: 21500 }, size: 1, stop: 21490, target: 21520, invalidation: 21490, expiresAt: new Date(t + 600000).toISOString() }, { at: new Date(t).toISOString(), account: 1, root: 'MNQ' });
   AS.arm(x.home, auth, { now: new Date(t) });
   const doc = tc.captureReport({ runDir: x.runDir, days: x.days });
-  assert.deepStrictEqual(doc.totals.accuracy.armed, { authorized: 1, used: 0, cancelled: 0, expiredUnused: 1, filled: 0, filledPastInvalidation: 0, placedUnfilled: 0, fillToExtremeTicks: null, fillToTriggerTicks: null, live: 0 });
+  assert.deepStrictEqual(doc.totals.accuracy.armed, { authorized: 1, used: 0, cancelled: 0, expiredUnused: 1, filled: 0, filledPastInvalidation: 0, placedUnfilled: 0, fillToExtremeTicks: null, fillToTriggerTicks: { stop: null, limit: null }, extensionTicks: null, unreadable: 0, live: 0 });
   const lines = tc.reportLines(doc);
   assert.ok(lines.includes('  armed plans: 1 armed, 0 placed, 0 filled (0 past invalidation, left to the bracket), 0 cancelled, 1 expired unused and 0 placed unfilled (the confirmation never came, a miss)'), lines.join('\n'));
-  // The target is the trigger's bound from the extreme (armed.triggerFromExtremeTicks), not the chase rule's K; the
-  // slippage past the trigger beside it.
-  assert.ok(lines.includes('  armed fills: fill to the push extreme median - ticks (the target: <= triggerFromExtremeTicks 8; a stop-entry fills at or beyond extreme + trigger ticks by construction); fill past its own trigger (slippage) median - ticks'), lines.join('\n'));
+  // The targets: the stop-entries' slippage past their own trigger; the fill-to-extreme against confirmTicks plus its
+  // margin (a confirm-stop fills at least confirmTicks past the extreme by construction); the extension reported only.
+  assert.ok(lines.includes('  armed fills: slippage past the order\'s own trigger: stop-entries median - ticks (the target: <= 2), limits median - ticks; fill to the push extreme median - ticks (against confirmTicks + 2 = 10: a confirm-stop fills at or beyond extreme + confirmTicks by construction); the push\'s extension past the placement\'s extreme median - ticks (reported, no target)'), lines.join('\n'));
+});
+
+test('trend capture: the armed window\'s edges: a plan armed at the last bar\'s close counts; the manifest\'s end wins over the bars\'; the summary is as of the last close, never the manifest\'s end or the clock; an unreadable plan is reported only with a window', () => {
+  const AS = require('../../scripts/lib/trading/armed-store');
+  const x = runFixture();
+  const lastClose = Date.parse(x.bars[x.bars.length - 1].t) + MIN3;
+  const arm = (at, n, life = 600000) => AS.arm(x.home, { id: `MNQ:1:${n}`, at: new Date(at).toISOString(), account: '1', root: `R${n}`, expiresAt: new Date(at + life).toISOString() }, { now: new Date(at) });
+  // Armed at the last bar's close (a cycle arms at a bar's close): the run's, the window inclusive.
+  arm(lastClose, 'atClose');
+  assert.strictEqual(tc.captureReport({ runDir: x.runDir, days: x.days }).totals.accuracy.armed.authorized, 1);
+  // A manifest ending before the bars' last close: its end bounds the window.
+  const t = Date.parse(x.bars[2].t);
+  assert.strictEqual(tc.captureReport({ runDir: x.runDir, days: x.days, manifest: { start: new Date(t).toISOString(), end: new Date(lastClose - MIN3).toISOString() } }).totals.accuracy.armed, undefined);
+  // As of the last served close: a plan still alive then is live, though the manifest's end (and the clock) are past it.
+  arm(t, 'alive', lastClose - t + 60000);
+  const a = tc.captureReport({ runDir: x.runDir, days: x.days, manifest: { start: new Date(t).toISOString(), end: new Date(lastClose + 86400000).toISOString() } }).totals.accuracy.armed;
+  assert.deepStrictEqual([a.authorized, a.live, a.expiredUnused], [2, 2, 0]);
+  // An unreadable plan: counted where there is a window; with none (no bars, no manifest) nothing is reported.
+  const fs2 = require('fs');
+  fs2.appendFileSync(path.join(x.home, AS.FILE), `${JSON.stringify({ kind: 'authorized', id: 'bad', at: new Date(t).toISOString(), auth: { id: 'bad', at: 'never', account: '1', root: 'MNQ', expiresAt: new Date(t).toISOString() } })}\n`);
+  assert.strictEqual(tc.captureReport({ runDir: x.runDir, days: x.days }).totals.accuracy.armed.unreadable, 1);
+  const r3 = path.join(x.home, 'replay', 'r3');
+  fs.mkdirSync(r3, { recursive: true });
+  assert.strictEqual(tc.captureReport({ runDir: r3, days: {} }).totals.accuracy.armed, undefined);
+  assert.strictEqual(tc.captureReport({ runDir: r3, days: {}, manifest: { start: new Date(lastClose).toISOString(), end: new Date(t).toISOString() } }).totals.accuracy.armed, undefined, 'an end before its start: no window');
 });
 
 test('trend capture: the armed plans are the run\'s own: another run\'s in the same home are never counted; no served bars: the manifest\'s window, else none', () => {

@@ -94,7 +94,7 @@ const TUN = require('../tunables').replay().entryAccuracy; // config/replay.json
 const { parseWindows, inWindow } = require('../trading/clock');
 
 const PARAMS = TUN;
-const PARAMS_ARMED = require('../tunables').runner().armed; // triggerFromExtremeTicks, the armed fills' accuracy target
+const PARAMS_ARMED = require('../tunables').runner().armed; // confirmTicks: the armed fills' fill-to-extreme yardstick
 const isObj = x => Boolean(x) && typeof x === 'object' && !Array.isArray(x);
 const num = x => (typeof x === 'number' && Number.isFinite(x) ? x : null);
 const round2 = x => (num(x) === null ? null : Math.round(x * 100) / 100 || 0); // never -0
@@ -348,9 +348,26 @@ const fmt = (x, u = '') => (num(x) === null ? '-' : `${x}${u}`);
 const pct = x => (num(x) === null ? '-' : `${Math.round(x * 100)}%`);
 const list = o => Object.entries(o).map(([k, n]) => `${k} ${n}`).join(', ');
 
-/** The report's lines (summarize's). */
-function reportLines(t) {
-  if (!isObj(t) || !t.entries) return [];
+/**
+ * The armed plans' lines (trading/armed-store.js summary): the plans and their misses, then the fills against their
+ * targets (config/replay.json entryAccuracy.armed): the stop-entries' slippage past their own trigger at most
+ * slippageTicks; the fill-to-extreme against confirmTicks plus extremeMarginTicks (a confirm-stop fills at least
+ * confirmTicks past the extreme by construction, so the trigger bound or the chase K is never its target); the limits'
+ * slippage and the push's extension past the placement's extreme reported only.
+ */
+function armedLines(a, { armed = PARAMS_ARMED, targets = PARAMS.armed } = {}) {
+  if (!isObj(a)) return [];
+  const slip = isObj(a.fillToTriggerTicks) ? a.fillToTriggerTicks : {};
+  return [
+    `  armed plans: ${a.authorized} armed, ${a.used} placed, ${a.filled} filled (${a.filledPastInvalidation} past invalidation, left to the bracket), ${a.cancelled} cancelled, ${a.expiredUnused} expired unused and ${a.placedUnfilled || 0} placed unfilled (the confirmation never came, a miss)${a.unreadable ? `; ${a.unreadable} unreadable (its arm time can't be read)` : ''}`,
+    `  armed fills: slippage past the order's own trigger: stop-entries median ${fmt(slip.stop)} ticks (the target: <= ${targets.slippageTicks}), limits median ${fmt(slip.limit)} ticks; fill to the push extreme median ${fmt(a.fillToExtremeTicks)} ticks (against confirmTicks + ${targets.extremeMarginTicks} = ${armed.confirmTicks + targets.extremeMarginTicks}: a confirm-stop fills at or beyond extreme + confirmTicks by construction); the push's extension past the placement's extreme median ${fmt(a.extensionTicks)} ticks (reported, no target)`,
+  ];
+}
+
+/** The report's lines (summarize's); `params` (armed, targets) for a test only: the config's by default. */
+function reportLines(t, params = {}) {
+  if (!isObj(t)) return [];
+  if (!t.entries) return armedLines(t.armed, params);
   const L = t.late;
   const C = t.crowded;
   return [
@@ -359,13 +376,7 @@ function reportLines(t) {
     `  from the reaction's extreme by the fill: median ${fmt(t.extremeTicks)} ticks, ${fmt(t.extremeR, 'R')} (${t.extremeBefore} printed before the fill's bar); against it after the fill ${fmt(t.adverseR, 'R')}; confirmation lag (extreme to fill) median ${fmt(t.secondsFromExtreme)} s; from the touch episode's start: median ${fmt(t.secondsFromEpisode)} s (the session's first touch ${fmt(t.secondsFromTouch)} s, the latest ${fmt(t.secondsFromLastTouch)} s)`,
     `  R left: median ${fmt(t.leftR.median, 'R')} as managed, ${t.leftR.atLeast} of ${t.leftR.n} (${pct(t.leftR.share)}) >= ${t.leftR.mark}R; to the stop ${fmt(t.leftToStopR.median, 'R')}, ${t.leftToStopR.atLeast} of ${t.leftToStopR.n} (${pct(t.leftToStopR.share)}) >= ${t.leftToStopR.mark}R`,
     `  LATE (> ${L.ticks} ticks past the level): ${L.n} of ${L.of} (${pct(L.share)})${Object.keys(L.why).length ? `: ${list(L.why)}` : ''}`,
-    // The armed fills' target is the trigger's bound from the push extreme (armed.triggerFromExtremeTicks), not the chase
-    // rule's K: a stop-entry fills at or beyond its trigger, so its fill-to-extreme is at least the trigger's distance by
-    // construction; the slippage past its own trigger is what says whether the fill was accurate.
-    ...(isObj(t.armed) ? [
-      `  armed plans: ${t.armed.authorized} armed, ${t.armed.used} placed, ${t.armed.filled} filled (${t.armed.filledPastInvalidation} past invalidation, left to the bracket), ${t.armed.cancelled} cancelled, ${t.armed.expiredUnused} expired unused and ${t.armed.placedUnfilled || 0} placed unfilled (the confirmation never came, a miss)`,
-      `  armed fills: fill to the push extreme median ${fmt(t.armed.fillToExtremeTicks)} ticks (the target: <= triggerFromExtremeTicks ${PARAMS_ARMED.triggerFromExtremeTicks}; a stop-entry fills at or beyond extreme + trigger ticks by construction); fill past its own trigger (slippage) median ${fmt(t.armed.fillToTriggerTicks)} ticks`,
-    ] : []),
+    ...armedLines(t.armed, params),
     `  CROWDED (< ${C.roomR}R to the plan's first level in the way, at entry): ${C.n} of ${C.of} (${pct(C.share)}), median room ${fmt(C.median, 'R')}${Object.keys(C.byLevel).length ? `: ${list(C.byLevel)}` : ''}`,
   ];
 }

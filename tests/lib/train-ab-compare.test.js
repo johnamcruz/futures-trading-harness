@@ -151,6 +151,14 @@ test('the fill model as a broker setting moved every replay run\'s data and conf
   assert.match(AB.compareSetups(now, touch).refusals.join('\n'), /data differs/);
   // Two runs after it, both unset: the same data.
   assert.strictEqual(rec(committed, 'd', unset).pinned.data, now.pinned.data);
+  // The committed entry's fingerprintEnv records it in each decision's version fingerprints (session/record.js): the
+  // committed list itself, read here, so dropping the name from fingerprintEnv alone fails this.
+  const { fingerprintSettings } = require('../../scripts/lib/broker/config');
+  const salt = 'a'.repeat(64);
+  const fp = model => fingerprintSettings({ name: 'backtester', env: committed.env, fingerprintEnv: committed.fingerprintEnv }, { BACKTESTER_FILL_MODEL: model }, { salt }).settings;
+  assert.ok('BACKTESTER_FILL_MODEL' in fp('queue'), 'the fill model is a fingerprinted setting');
+  assert.notStrictEqual(fp('queue').BACKTESTER_FILL_MODEL, fp('touch').BACKTESTER_FILL_MODEL);
+  assert.notDeepStrictEqual(fp('queue'), fp(undefined));
 });
 
 test('a setup record bound to another run, another config hash, or a run whose code changed mid-run: refused', () => {
