@@ -146,8 +146,9 @@ test('rulerOf on real bars: a gap fill (15143.5, a tick better than the 15144.5 
 test('rulerOf: the limit stands for valid_bars bars (a fill in the second bar counts); a limit that never fills is no trade (0R); no bar at the time, or the stop on the wrong side: none; the shipped values are required', () => {
   const T = m => `2026-10-07T14:${String(m).padStart(2, '0')}:00.000Z`;
   const bar = (m, o, h, l, c) => ({ t: T(m), o, h, l, c, v: 100 });
-  // The print at the 14:00 bar's close (14:03): 100. 14:03 stays above the limit; 14:06 trades to it; then up.
-  const bars = [bar(0, 99, 101, 98, 100), bar(3, 101, 103, 100.5, 102), bar(6, 102, 102, 99.75, 101), bar(9, 101, 110, 101, 109), bar(12, 109, 130, 108, 128)];
+  // The print at the 14:00 bar's close (14:03): 100. 14:03 stays above the limit; 14:06 trades to it; then up, and 14:15
+  // back down through the trailed stop (the stop rests where the bars close beyond it: no close at market ends it).
+  const bars = [bar(0, 99, 101, 98, 100), bar(3, 101, 103, 100.5, 102), bar(6, 102, 102, 99.75, 101), bar(9, 101, 110, 101, 109), bar(12, 109, 130, 108, 128), bar(15, 128, 128, 100, 101)];
   assert.ok(SHIPPED.validBars >= 2, 'the shipped record stands two bars or more');
   const ruler = R.rulerOf(bars, 3, 'MNQ', SHIPPED);
   const o = ruler({ at: T(3), side: 'long', stop: 95 });

@@ -135,7 +135,7 @@ broker's, `scripts/lib/backtest/sim-broker.js`, one per market; the engine
 | Step | What happens |
 |---|---|
 | Broker | The resting stop and target are checked against the bar. The stop wins if both are touched. A stop fills at its price, or at the open if the bar gapped through it. A target fills at its price, or at a better open. |
-| Manage | A bar that starts with a trade open only manages it (as in the original bot): a trade closed here makes no new entry on the same bar. **Trailing exits:** the peak follows the bar's high (longs) or low (shorts). From `trail_activate_r` on, the stop sits `trail_giveback_r` behind the peak. It moves toward the market only and is rounded to the tick. If the bar already crossed the new stop, the trade closes at the bar's close, as the original bot does. **Then, in order:** `max_bars`, and end of day at `eodAt` (always). |
+| Manage | A bar that starts with a trade open only manages it (as in the original bot): a trade closed here makes no new entry on the same bar. **Trailing exits:** the peak follows the bar's high (longs) or low (shorts). From `trail_activate_r` on, the stop sits `trail_giveback_r` behind the peak. It moves toward the market only and is rounded to the tick. It rests only where the bar closed beyond it: a bar that closed at or through the new stop leaves the resting stop where it was, and the move is retried on the next bar (the live runner's rule: trailing only modifies the stop, never a close at market). **Then, in order:** `max_bars` tightens the stop to one tick beyond the close, each bar until it fills (reason `max_bars`), and end of day at `eodAt` (always) closes at market. |
 | Entry | Strategies are checked in priority order. The first candidate enters at the next bar's open (plus `slippageTicks`), or at the signal bar's close with `fill: close`. The stop is the strategy's distance (`atr:k` × ATR(20), or a distance expression such as cisd_ote's `cisd_risk(15)`) rounded to whole ticks. The target is set when the exit plan has one, in ticks from the unrounded distance (as the original bot). With `exit.target` (a distance expression, e.g. `crt_target(60)`), the target is a level instead: the signal bar's close plus that distance, rounded to the tick; an entry whose fill is already at or past it is skipped. |
 
 **The market session** always applies, as it does live: entries only from
@@ -179,7 +179,7 @@ exit:
 
 The ported strategies use the 2R / 0.5R trail. Without an `exit` block, the
 target is `risk.min_rr` (a bracket). The live runner trails stops with the
-same rule and closes a trade at its `max_bars` time stop, scaled from the
+same rule and tightens a trade's stop at its `max_bars` time stop, scaled from the
 strategy's bars to the runner's (see the autonomous-trading skill). A
 `target` with a trail is allowed, but the trail can close the trade before the
 target fills.

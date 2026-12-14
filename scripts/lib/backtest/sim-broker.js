@@ -22,9 +22,14 @@
  *     reached it, and every bar after, exit-trail.js moves the stop (the lock,
  *     then the swing or R trail) toward the market only;
  *   - at the bar's close the trail (trail.js) moves the stop toward the
- *     market only (a bar already through the new stop closes at the bar's
- *     close), then the time stop (`plan.maxBars`, bars held) closes at the
- *     close; anything else (end of day, the end of the data) is `exit(price, reason)`;
+ *     market only, as the live runner modifies it: the new level rests only
+ *     when the close is beyond it (trail.js restAfter); a bar that closed at
+ *     or through it leaves the resting stop where it was and the move is
+ *     retried on the next bar (never a close at market). Then the time stop
+ *     (`plan.maxBars`, bars held) tightens the resting stop to one tick
+ *     beyond the close (trail.js exitStop), again each later bar, and the bar
+ *     through it fills it (reason `max_bars`); anything else (end of day, the
+ *     end of the data) is `exit(price, reason)`, a close at market;
  *   - P&L: ticks x tick value x size, less fees per side on both sides.
  *
  * API (one broker per market, one position at a time):
@@ -35,7 +40,8 @@
  *   b.fillAtOpen(bar)               a pending entry fills at bar.o -> position | null (dropped)
  *   b.cancel()                      drop a pending entry (or forget the position)
  *   b.onBar(bar, { guard })         settle the open position against the bar -> exit | null
- *   b.manage(bar, { swing })        at the bar's close: trail step (swing: the structure trail's level now), time stop -> exit | null
+ *   b.manage(bar, { swing })        at the bar's close: trail step (swing: the structure trail's level now), time stop:
+ *                                   the resting stop moved (never an exit) -> null
  *   b.exit(price, reason)           close at a price -> exit
  *   b.netAt(price), b.priceForNet(net)   open net P&L at a price, and its inverse
  * exit: { position, price, reason, gross, fees, net }
@@ -44,7 +50,7 @@
  * position pending with its own trigger, checked in `fillAtOpen`/`onBar`.
  */
 
-const { trailStep } = require('../trading/trail');
+const { trailStep, restAfter, exitStop } = require('../trading/trail');
 const { afterTargetStep } = require('../trading/exit-trail');
 
 /** A price on the tick grid, free of float noise (2045.1 - 0.2 is 2044.9, not 2044.8999999999999). */
@@ -134,28 +140,25 @@ function createSimBroker({ tickSize, slippageTicks = 1 }) {
       p.troughR = Math.min(p.troughR, trough);
       const forced = guard ? guard(worst, p) : null;
       if (forced) return b.exit(forced.price, forced.reason);
-      if (stopHit) return b.exit(stopFill, p.stop === p.initialStop ? 'stop' : 'trail');
+      if (stopHit) return b.exit(stopFill, p.timeStopped ? 'max_bars' : p.stop === p.initialStop ? 'stop' : 'trail');
       if (targetHit && !(p.plan && p.plan.afterTarget)) return b.exit(long ? Math.max(bar.o, p.target) : Math.min(bar.o, p.target), 'target');
       p.barsHeld += 1;
       return null;
     },
 
-    /** At the bar's close: the trail moves the stop (toward the market only), then the time stop. */
+    /**
+     * At the bar's close: the trail moves the resting stop (toward the market only, where it can rest: restAfter), then
+     * the time stop tightens it to one tick beyond the close (exitStop). Nothing here closes at market: always null.
+     */
     manage(bar, { swing = null } = {}) {
       const q = b.position;
       if (!q || q.pending) return null;
-      if (q.plan.afterTarget) {
-        const at = afterTargetStep(q, bar, q.plan, tickSize, swing);
-        Object.assign(q, { stop: tick(at.stop), peakR: at.peakR, armed: at.armed });
-        if (at.close) return b.exit(at.close.price, 'trail');
-        if (q.plan.maxBars && q.barsHeld >= q.plan.maxBars) return b.exit(bar.c, 'max_bars');
-        return null;
+      const step = q.plan.afterTarget ? afterTargetStep(q, bar, q.plan, tickSize, swing) : trailStep(q, bar, q.plan, tickSize);
+      Object.assign(q, { stop: restAfter(q.stop, tick(step.stop), bar.c, q.sign, tickSize), peakR: step.peakR }, q.plan.afterTarget ? { armed: step.armed } : {});
+      if (q.plan.maxBars && q.barsHeld >= q.plan.maxBars) {
+        q.stop = restAfter(q.stop, exitStop(bar.c, q.sign, tickSize), bar.c, q.sign, tickSize);
+        q.timeStopped = true;
       }
-      const step = trailStep(q, bar, q.plan, tickSize);
-      q.stop = tick(step.stop);
-      q.peakR = step.peakR;
-      if (step.close) return b.exit(step.close.price, 'trail');
-      if (q.plan.maxBars && q.barsHeld >= q.plan.maxBars) return b.exit(bar.c, 'max_bars');
       return null;
     },
 

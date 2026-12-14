@@ -13,8 +13,12 @@
  *   - the stop only ratchets toward the market, snapped to the tick on the
  *     safe side (down for a long's stop, up for a short's);
  *   - if the same bar's unfavorable extreme already crossed the tightened
- *     stop, the trade closes at market (the bar's close), as the original bot
- *     does: the new stop wasn't resting yet when price went through it.
+ *     stop, the step says so (`close`, the bar's close): the new stop wasn't
+ *     resting yet when price went through it. Only with no working stop is
+ *     that a close at market (the live runner); with a stop resting, every
+ *     caller rests the new level only where it can (restAfter: beyond the
+ *     close) and otherwise keeps the resting stop and retries on the next bar
+ *     (the owner's rule: trailing only modifies the existing stop).
  */
 
 /** Round a stop to the tick on the safe side: below for a long, above for a short. */
@@ -62,4 +66,24 @@ function canRest(stop, price, sign, tickSize) {
   return sign * (price - snapStop(stop, sign, tickSize)) > eps;
 }
 
-module.exports = { trailStep, snapStop, canRest };
+/**
+ * The stop resting after a bar's step, the same rule live and in every simulator: the `wanted` level (the step's stop)
+ * when it tightens the `resting` one and can rest with the market at `price` (the bar's close: canRest); otherwise the
+ * resting stop stays and the move waits for the next bar, which steps again from the kept peak. Never a market order.
+ */
+function restAfter(resting, wanted, price, sign, tickSize) {
+  if (typeof wanted !== 'number' || !Number.isFinite(wanted) || !(sign * (wanted - resting) > 0)) return resting;
+  return canRest(wanted, price, sign, tickSize) ? wanted : resting;
+}
+
+/**
+ * The exit stop: one tick beyond `price` on the losing side (a long's under it, a short's over it), snapped on the safe
+ * side, so it always rests at that price. The time stop and the previous-high close tighten the resting stop to it with
+ * a modify (never a market order); null when the inputs are not a price, a tick and a side.
+ */
+function exitStop(price, sign, tickSize) {
+  if (![price, tickSize].every(x => typeof x === 'number' && Number.isFinite(x)) || !(tickSize > 0) || (sign !== 1 && sign !== -1)) return null;
+  return snapStop(price - sign * tickSize, sign, tickSize);
+}
+
+module.exports = { trailStep, snapStop, canRest, restAfter, exitStop };

@@ -161,6 +161,9 @@ const ALLOWED = [
   { old: "A different size from your plan changes only `size`, and the risk scales with it: smaller for a `mixed` read or a reversal fade, and, for a rules strategy, larger only as position-sizing allows (a setup with 30+ reviewed trades and positive expectancy, within the budget and caps).",
     now: "A different size from your plan changes only `size`, and the risk scales with it.",
     reason: "owner decision D1 (fix/skills-composed-process): a composed trade is never halved; its size is the model's under the code's caps, so the size rule is strategy-library's alone, not restated here (trade-plan-edits.js)" },
+  { old: "On each: from `trailActivateR` of open profit, move the stop to `trailGivebackR` behind the best price since entry, rounded to the tick, toward the market only; if the bar already traded through that new level, close at market instead; after `maxBars` bars in the trade, close at market (time stop).",
+    now: "On each: from `trailActivateR` of open profit, move the stop to `trailGivebackR` behind the best price since entry, rounded to the tick, toward the market only; a bar closed at or through it: keep the stop, retry next bar; after `maxBars` bars in the trade, stop a tick past the close (time stop).",
+    reason: "owner decision (fix/trail-modify-only): trailing and the time stop only modify the resting stop, never a close at market" },
 ];
 
 // Edits made to the homes since the split (skill-split-late.js), each with its reason: the coverage test holds each

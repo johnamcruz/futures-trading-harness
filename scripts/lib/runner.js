@@ -71,7 +71,7 @@ const { writeReviews, tickValueFor } = require('./trading/runner-reviews');
 // belongs to the symbol polled (MNQ bars manage an NQ trade too).
 const famOf = contractId => familyRoot(contractRoot(contractId));
 const etTime = iso => { const p = zonedParts(new Date(iso), 'America/New_York'); return `${String(p.hour).padStart(2, '0')}:${String(p.minute).padStart(2, '0')} ET`; };
-const { trailStep, canRest } = require('./trading/trail');
+const { trailStep, canRest, exitStop } = require('./trading/trail');
 const { afterTargetStep, liveTarget, swingAtBar, extremeStep, swingClassOf } = require('./trading/exit-trail');
 const PH = require('./trading/prev-high-exit'); // P1: the exit option prev_high_or_trail
 const EQUAL_ATR = require('./tunables').analysis().marketState.equalAtr; // the protected-status tie (config/analysis.json)
@@ -831,13 +831,14 @@ function createRunner(deps) {
       if (step.close && resting === null) { cross = { bar, stop: step.stop }; break; }
       barsHeld += 1;
       // P1: the previous-high exit, after today's step on the same closed bar (prev-high-exit.js): a 15m close past it
-      // rides; a 3m rejection of it closes at market. Once broken or rejected, it reads nothing more.
+      // rides; a 3m rejection of it ends the trade (below: the stop tightened to the market, or with no working stop a
+      // close at market). Once broken or rejected, it reads nothing more; a rejection is kept in the state (retried).
       if (prevHigh && prevHigh.state === 'pending') {
         const was = prevHigh.state;
         const { exit: out, ...nextPh } = PH.step(prevHigh, { bar, ...PH.at15({ bars: item.bars, bar, equalAtr: EQUAL_ATR, minutes: SETUP_MINUTES }) });
         prevHigh = nextPh;
         if (prevHigh.state !== was) log(`${item.symbol}: ${prevHigh.why}`);
-        if (out) { prevHighExit = { bar, why: prevHigh.why }; break; }
+        if (out && resting === null) { prevHighExit = { bar, why: prevHigh.why }; break; }
       }
     }
     const lastBarT = bars[bars.length - 1].t;
@@ -870,20 +871,32 @@ function createRunner(deps) {
       await closeOut(prevHighExit.why);
       return;
     }
-    // The strategy's time stop (exit.max_bars), as the backtester applies it.
+    // The exits that end the trade: the previous high rejected (kept in the state) and the strategy's time stop
+    // (exit.max_bars, as the backtester applies it). With a stop resting they tighten it to one tick beyond the last close
+    // by a modify, every bar until it fills (never a market order); with no working stop at all, out at market.
     const maxBars = t.maxRunnerBars || t.plan.maxBars;
-    if (maxBars && barsHeld >= maxBars) {
-      await closeOut(`time stop: ${barsHeld} ${cfg.timeframe}m bars in the trade (max_bars ${t.plan.maxBars})`);
+    const exitWhy = prevHigh && prevHigh.state === 'rejected' ? prevHigh.why
+      : maxBars && barsHeld >= maxBars ? `time stop: ${barsHeld} ${cfg.timeframe}m bars in the trade (max_bars ${t.plan.maxBars})` : null;
+    if (exitWhy && resting === null) {
+      await closeOut(exitWhy);
       return;
     }
     if (fellBack && !t.fellBackSaid) log(`${item.symbol}: structure trail: ${wrongSide ? `the last ${t.plan.afterTarget.swingMinutes}m swing is on the wrong side of the close (its stop would be through the market)` : `no ${t.plan.afterTarget.swingMinutes}m swing in the bars at all`}; trailing ${t.plan.afterTarget.trailR}R behind the best price (the fallback)`);
     save({ ...t, peakR, troughR, barsHeld, lastBarT, armed, fellBackSaid: Boolean(t.fellBackSaid || fellBack), ...ext, swingClass, lastClose, ...(prevHigh ? { prevHigh } : {}) });
+    const lastPx = Number(bars[bars.length - 1].c);
+    // An exit: the tightest stop that can rest, one tick beyond the last close (or the trail's own level when that is
+    // tighter and can rest).
+    if (exitWhy) {
+      const at = exitStop(lastPx, sign, tick);
+      if (at !== null) target = canRest(target, lastPx, sign, tick) && sign * (target - at) > 0 ? target : at;
+    }
     if (!stopOrder) {
       if (sign * (target - t.stop) < tick - 1e-9) return;
-      log(`${item.symbol}: trail wants the stop at ${target} but there is no single working stop order to move`, 'error');
+      log(`${item.symbol}: ${exitWhy ? `${exitWhy}: ` : ''}trail wants the stop at ${target} but there is no single working stop order to move`, 'error');
       return;
     }
     if (sign * (target - resting) < tick - 1e-9) return;
+    if (exitWhy) log(`${item.symbol}: ${exitWhy}; the stop to ${target}, one tick beyond the market (never a market order)`);
     if (Number(stopOrder.size) > Number(p.size)) {
       log(`${item.symbol}: trail: stop ${stopOrder.id} (size ${stopOrder.size}) is bigger than the position (${p.size}); not moving it toward the market`, 'error');
       // Anti-flip: a stop bigger than the position would reverse it when it fires. Cut to the position's size (the
@@ -908,7 +921,6 @@ function createRunner(deps) {
     // The market already at or through the new level (the bar went through it before the stop could rest there): a stop
     // there would fill at once, a market order in effect. The resting stop stays (the last confirmed level) and the move
     // is retried on the next bar, as trailStep recomputes it from the peak.
-    const lastPx = Number(bars[bars.length - 1].c);
     if (!canRest(target, lastPx, sign, tick)) {
       log(`${item.symbol}: trail: the market (${lastPx}) is at or through the new stop ${target}; the resting stop stays at ${resting} and the move is retried on the next bar (never a market order)`);
       emit('stop_move_deferred', { symbol: item.symbol, contractId: cid, setup: t.setup, resting, target, price: lastPx, peakR });
@@ -951,7 +963,7 @@ function createRunner(deps) {
     if (confirmed === null) log(`${item.symbol}: trail: the stop could not be read back after the move to ${target}; the next bar reads it`, 'error');
     else if (sign * (confirmed - target) < 0) log(`${item.symbol}: trail: the stop still reads ${confirmed}, looser than ${target}; the next bar retries`, 'error');
     if (confirmed !== null) keepStop(cid, sign, stopOrder.id, confirmed);
-    emit('stop_moved', { symbol: item.symbol, contractId: cid, setup: t.setup, from: resting, to: final, target, confirmed: confirmed !== null, peakR, barsHeld });
+    emit('stop_moved', { symbol: item.symbol, contractId: cid, setup: t.setup, from: resting, to: final, target, confirmed: confirmed !== null, peakR, barsHeld, ...(exitWhy ? { why: exitWhy } : {}) });
     save({ ...trails[item.contractId], stop: final });
     log(`${item.symbol}: trail: stop ${resting} -> ${final} (peak ${peakR.toFixed(2)}R)`);
   }
