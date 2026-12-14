@@ -440,8 +440,8 @@ function tier2Rows(base, now, tol) {
   });
 }
 
-// The owner-approved tier 2 allowances, pinned (tests/plugin/goal-regression.test.js holds this list to exactly its one
-// entry): an entry excuses only a total R drop from exactly `from` to exactly `to`, and only when the trades changed by
+// The owner-approved tier 2 allowances, pinned (tests/plugin/goal-regression.test.js holds this list to exactly its two
+// entries): an entry excuses only a total R drop from exactly `from` to exactly `to`, and only when the trades changed by
 // exactly its one swap on its one day (main's `trade.from` gone, `trade.to` new, every other trade the same key, size and
 // R); every other rise rule stands. One-time: once on the base, the base's total R is `to`, so the entry matches no later
 // change. The numbers are recorded as text (a record of what was approved, compared with String()), never a setting
@@ -455,6 +455,15 @@ const TIER2_ALLOWANCES = Object.freeze([
     trade: Object.freeze({ from: '2023-09-25|short|2023-09-25T13:51:00.000Z size 8 R -1.0139', to: '2023-09-25|short|2023-09-25T13:33:00.000Z size 9 R -1.0156' }),
     why: 'owner-approved 2026-10-31: PR3\'s setup-is-the-entry enters earlier on 2023-09-25 (the 13:33 1h cisd down short, 9 contracts, -1.0156R, for main\'s 13:51 short, 8 contracts, -1.0139R); one -1R stop swaps for another; tier 1 rises: A pass 0.607 -> 0.7795, mean R -0.337 -> -0.0173, R caught 0.1309 -> 0.2144, legs 3 -> 5',
     approved: '2026-10-31',
+  }),
+  Object.freeze({
+    what: 'tier 2 total R',
+    day: '2023-12-07',
+    from: '-2.4151',
+    to: '-2.4276',
+    trade: Object.freeze({ from: '2023-12-07|short|2023-12-07T14:39:00.000Z size 7 R 2.65', to: '2023-12-07|short|2023-12-07T14:39:00.000Z size 7 R 2.6375' }),
+    why: 'owner-approved 2026-12-14 ("Approved to rewrite the exit-trail reference results."): trailing exits never send a market order: a stop one tick beyond the close costs about one tick against main\'s market close; 2023-12-07\'s short exits on its stop at 18527.25 (+2.6375R) for main\'s market close at 18527 (+2.65R), the same trade, size and exit bar',
+    approved: '2026-12-14',
   }),
 ]);
 const tradeId = t => `${t.key} size ${t.size} R ${t.R}`;
