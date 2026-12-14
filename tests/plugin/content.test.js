@@ -307,8 +307,8 @@ test('the roles start from the bar briefing, reuse it, and say which versions th
     assert.match(t, /Start from the bar briefing: `bar_briefing \{"symbol": "<SYMBOL>"\}`[^]*?don't run\s+`market_snapshot`, `mtf_read`, `strategies_scan` or `bars_fetch` for what it\s+already holds/, a);
     assert.match(t, /```text\n## [^\n]*\nData: bar_briefing m3@<\.\.\.>, m15@<\.\.\.>, h1@<\.\.\.>, day@<\.\.\.> \(the versions you used\)/, a);
   }
-  assert.match(read('skills/setup-judgment/SKILL.md'), /\*\*Read each setup's facts first\*\*[^]*?They are context, not a verdict: judge by\s+the side rule \(`htf-to-ltf`\) and its alignment table[^]*?A valid setup on that side\s+\(`confluence-counting`\) is the trade this harness looks for, when\s+it isn't `blocked`[^]*?The priority order decides: a policy strategy's ceiling\s+too\./);
-  assert.match(read('skills/strategy-library/SKILL.md'), /### The priority order: the rule for every setup[^]*?The\s+ceiling\s+\(a\s+policy's\s+sizing\s+call\)\s+caps\s+size,\s+never\s+an\s+order\.\s+A\s+valid\s+setup\s+is\s+the\s+trade\s+\(`confluence-counting`\)\.[^]*?1\. \*\*Hard stops → no trade\*\*[^]*?2\. \*\*The trend rule\*\*[^]*?3\. \*\*Room\*\*[^]*?4\. \*\*The multi-timeframe read for its side\*\*[^]*?`mixed` → smaller[^]*?5\. \*\*The strategy's own context filter and skip rules\*\*[^]*?6\. \*\*Confluence\*\*[^]*?7\. \*\*Secondary context\*\*[^]*?a read, never a veto alone \(not in a prop attempt: `position-sizing`\)\./);
+  assert.match(read('skills/setup-judgment/SKILL.md'), /\*\*Read each setup's facts first\*\*[^]*?They are context, not a verdict: judge by\s+the side rule \(`htf-to-ltf`\) and its alignment table[^]*?A setup through the entry filter\s+\(`trader-process`\) on that side is the trade this harness looks for, when\s+it isn't `blocked`[^]*?The priority order decides: a policy strategy's ceiling\s+too\./);
+  assert.match(read('skills/strategy-library/SKILL.md'), /### The priority order: the rule for every setup[^]*?The\s+ceiling\s+\(a\s+policy's\s+sizing\s+call\)\s+caps\s+size,\s+never\s+an\s+order\.\s+A\s+setup\s+through\s+the\s+entry\s+filter\s+is\s+the\s+trade\s+\(`trader-process`\)\.[^]*?1\. \*\*Hard stops → no trade\*\*[^]*?2\. \*\*The trend rule\*\*[^]*?3\. \*\*Room\*\*[^]*?4\. \*\*The multi-timeframe read for its side\*\*[^]*?`mixed` → smaller[^]*?5\. \*\*The strategy's own context filter and skip rules\*\*[^]*?6\. \*\*Confluence\*\*[^]*?7\. \*\*Secondary context\*\*[^]*?a read, never a veto alone \(not in a prop attempt: `position-sizing`\)\./);
   for (const f of [...TRADE_SESSION_SPLIT, 'skills/prop-challenge-pacing/SKILL.md', 'skills/multi-timeframe-analysis/SKILL.md', 'skills/htf-to-ltf/SKILL.md', 'skills/daily-bias/SKILL.md', 'agents/risk-manager.md', 'strategies/prop_portfolio/STRATEGY.md']) {
     assert.doesNotMatch(read(f), /Place exactly the verdict|the facts never\s+change it|doesn't halve the verdict|is already sized: don't halve it|Never argue with\s+it/, f);
   }
@@ -572,10 +572,10 @@ test('the analysts report reads for or against the trend rule\'s side, never adv
   // and trade-session step 0; the rule itself in trade-session and trade-lifecycle, which the gate requires every entry.
   assert.ok(require('../../scripts/lib/head-prompt').CORE.includes('confluence-counting'));
   assert.match(read('skills/trade-session/SKILL.md'), /Load\s+`confluence-counting` every cycle too/);
-  // The setup (15m) closed is the trigger; in a prop attempt the full size (feat/bias-bg).
+  // feat/flow-first: after the entry filter, the earliest price evidence at the marked level; in a prop attempt the full size (feat/bias-bg).
   const flatOf = f => read(f).replace(/\s+/g, ' ');
-  assert.ok(flatOf('skills/trade-session/SKILL.md').includes('the setup (15m) at a key level closed → `compose_check`, never your own R:R. OK → take: in a prop attempt the full ceiling size; pass only on a decisive against, or your own STATE read off the setup\'s side (above). Not in a prop attempt: the `position-sizing` skill.'));
-  assert.ok(flatOf('skills/trade-lifecycle/SKILL.md').includes('the side rule\'s side, the setup (15m) at a level closed (it is the entry: a limit at the last close when you compose (the setup\'s own close when you compose on its bar), filled within `valid_bars`) → compose (`confluence-counting`); the plan, never you, works out R:R.'));
+  assert.ok(flatOf('skills/trade-session/SKILL.md').includes('the earliest price evidence at the marked level → `compose_check`, never your own R:R. OK → take: in a prop attempt the full ceiling size; pass on a filter No, a decisive against, or your own STATE read off the setup\'s side (above). Not in a prop attempt: the `position-sizing` skill.'));
+  assert.ok(flatOf('skills/trade-lifecycle/SKILL.md').includes('the side rule\'s side, the earliest price evidence at the marked level, the setup (15m) read true (the entry: a limit at the last close when you compose (the setup\'s own close when you compose on its bar), filled within `valid_bars`) → compose (`confluence-counting`); the plan, never you, works out R:R.'));
 });
 
 test('the count is of independent categories, never labels, and every restatement says the same (the owner\'s duplicated-evidence principle)', () => {
@@ -585,19 +585,19 @@ test('the count is of independent categories, never labels, and every restatemen
   // The six categories, in order, each once; labels of one price move are one piece of evidence.
   assert.deepStrictEqual([...cc.matchAll(/\| (\w+) \| [^|]+ \|/g)].map(m => m[1]).filter(c => c !== 'Category'), ['structure', 'location', 'liquidity', 'trigger', 'participation', 'context']);
   // A valid setup is the trade (the owner, 2026-10-21): the categories describe the evidence; the against sets the size.
-  for (const rule of ['**Compose first.**', 'closed (it is the entry: a limit at the last close when you compose (the setup\'s own close when you compose on its bar), filled within `valid_bars`) → call `compose_check`.', 'Never estimate room or R:R: the briefing\'s "Standard plan" line states it',
-    'refused → pass, naming it.', 'OK → **a valid setup is the trade**. In a prop attempt nothing halves: a serious factor against doesn\'t cut the size; the code sets the full size. The against:',
-    'never a reason not to compose', 'no pullback yet',
+  for (const rule of ['**After the entry filter** (`trader-process`: a No is a pass before any count).', 'with compose\'s setup read true (a 15m rejection or breakout there) (the entry: a limit at the last close when you compose (the setup\'s own close when you compose on its bar), filled within `valid_bars`) → call `compose_check`.', 'Never estimate room or R:R: the briefing\'s "Standard plan" line states it',
+    'refused → pass, naming it.', 'OK → the count sets the size. In a prop attempt nothing halves: a serious factor against doesn\'t cut the size; the code sets the full size. The against:',
+    'no pullback yet',
     '**Decisive** → pass: a 1h CHoCH against, unless the 4h and 1h both trend your way (context; the 4h ranging: decisive), or a hard step fails.', 'Serious (2+ categories against, the setup into the other side\'s level',
     'or a 3m close beyond the leg\'s 15m swing, `m3.htfLevels` `brokenAt`): in a prop attempt no cut, the full size; outside one, half. Closed back inside, it is a sweep (`breakout-vs-fakeout`): liquidity for.',
-    '**Minor** → full size, never a reason not to compose: thin volume, the first level ahead, VWAP distance or "chasing"', 'A missing read is no reason to pass.',
+    '**Minor** → full size: thin volume, the first level ahead, VWAP distance or "chasing"',
     'reads of one price move are one piece of evidence.', 'mixed, none or `unknown` → neutral',
     'a 15m BOS, an EMA slope and ADX are one structure vote', 'the trend rule and the 1h and 4h direction (the side rule;',
     '**The pullback is neutral** (`pullback-vs-reversal`)']) assert.ok(cc.includes(rule), rule);
   // Each restatement: categories, the same threshold, and no against category a pass alone.
   const ts = flat(read('skills/trade-session/SKILL.md'));
-  assert.ok(ts.includes('**Compose first** (`confluence-counting`): the side rule\'s side, the setup (15m) at a key level closed → `compose_check`, never your own R:R. OK → take: in a prop attempt the full ceiling size; pass only on a decisive against, or your own STATE read off the setup\'s side (above). Not in a prop attempt: the `position-sizing` skill.'));
-  assert.ok(flat(read('skills/trade-lifecycle/SKILL.md')).includes('the side rule\'s side, the setup (15m) at a level closed (it is the entry: a limit at the last close when you compose (the setup\'s own close when you compose on its bar), filled within `valid_bars`) → compose (`confluence-counting`); the plan, never you, works out R:R.'));
+  assert.ok(ts.includes('**Compose after the filter** (`confluence-counting`): the side rule\'s side, the earliest price evidence at the marked level → `compose_check`, never your own R:R. OK → take: in a prop attempt the full ceiling size; pass on a filter No, a decisive against, or your own STATE read off the setup\'s side (above). Not in a prop attempt: the `position-sizing` skill.'));
+  assert.ok(flat(read('skills/trade-lifecycle/SKILL.md')).includes('the side rule\'s side, the earliest price evidence at the marked level, the setup (15m) read true (the entry: a limit at the last close when you compose (the setup\'s own close when you compose on its bar), filled within `valid_bars`) → compose (`confluence-counting`); the plan, never you, works out R:R.'));
   const tp = flat(read('skills/trader-process/SKILL.md'));
   // take or pass first: the decision word the verdict parser reads (roles-ran.js: "take" agrees, a "valid" first word
   // read as a veto in a phase-2 report).
@@ -612,9 +612,9 @@ test('the count is of independent categories, never labels, and every restatemen
   // "room 1.21R, below the 1.5R minimum" measured to the first level ahead).
   assert.ok(!/\b1\.5R\b/.test(read('rules/trading/risk-management.md')), 'no hand-applied R:R number in the always-on rule');
   assert.ok(flat(read('skills/htf-to-ltf/SKILL.md')).includes('The 15m is pulling back: neutral in the count.'));
-  assert.ok(flat(read('skills/trader-process/SKILL.md')).includes('The six categories of `confluence-counting`.'));
+  assert.ok(flat(read('skills/trader-process/SKILL.md')).includes('The six categories of `confluence-counting`: size.'));
   assert.ok(flat(read('agents/risk-manager.md')).includes('then (`confluence-counting`): compose OK (its R:R the record\'s, never an estimate) → APPROVE. In a prop attempt, full is the translated size; cut only on a pacing rule (else full), floored at min_contracts. A serious factor against never cuts it. No attempt: full, half on serious against. VETO only on a decisive against (`confluence-counting`) or a failed hard step.'));
-  assert.ok(flat(read('skills/setup-judgment/SKILL.md')).includes('A valid setup on that side (`confluence-counting`) is the trade'));
+  assert.ok(flat(read('skills/setup-judgment/SKILL.md')).includes('A setup through the entry filter (`trader-process`) on that side is the trade'));
   for (const role of ['market-structure-analyst', 'trend-momentum-analyst', 'volume-liquidity-analyst']) {
     assert.ok(read(`agents/${role}.md`).includes("Reads for <the trend rule's side>: <category: fact, level, number>; against: <same>"), role);
   }
@@ -627,7 +627,7 @@ test('the count is of independent categories, never labels, and every restatemen
 test('the decision is an always-on rule (rules/trading/decision.md) every harness carries in context, so a head trader that skips its skills still has it', () => {
   const flat = text => text.replace(/\s+/g, ' ');
   const r = flat(read('rules/trading/decision.md'));
-  for (const s of ['call `compose_check`', 'Never estimate room, R:R or the target yourself', 'a valid setup is the trade', 'never a reason not to compose']) assert.ok(r.includes(s), s);
+  for (const s of ['The entry filter first (`trader-process`); a No → no trade.', 'call `compose_check`', 'Never estimate room, R:R or the target yourself', 'the filtered setup is the trade', 'never a reason not to compose']) assert.ok(r.includes(s), s);
   // Embedded where each harness reads it: AGENTS.md (Codex, opencode), QWEN.md (Qwen Code; Claude Code imports it).
   for (const f of ['workspace/AGENTS.md', 'workspace/QWEN.md']) assert.ok(flat(read(f)).includes('Never estimate room, R:R or the target yourself'), f);
   assert.match(read('workspace/CLAUDE.md'), /@QWEN\.md/);
@@ -657,7 +657,7 @@ test('compose first: the decision rule and every restatement send a setup to com
   };
   for (const [f, s] of Object.entries(NEVER)) assert.ok(flat(read(f)).includes(s), `${f}: ${s}`);
   // The minor reads the replay passed on are named as never a reason not to compose.
-  assert.ok(flat(read('skills/confluence-counting/SKILL.md')).includes('**Minor** → full size, never a reason not to compose: thin volume, the first level ahead, VWAP distance or "chasing" (no edge in the census), no pullback yet, mixed reads.'));
+  assert.ok(flat(read('skills/confluence-counting/SKILL.md')).includes('**Minor** → full size: thin volume, the first level ahead, VWAP distance or "chasing" (no edge in the census), no pullback yet, mixed reads.'));
   // Self-test: the old wording would fail.
   assert.match('with order_plan\'s stop, check there is room to the target', SELF);
   assert.match('only 1.17R ahead: estimate the R:R to the first level ahead', SELF);
@@ -671,7 +671,7 @@ test('decisive is a real HTF reversal (a 1h CHoCH against), never a 15m swing br
   assert.ok(cc.includes('or a 3m close beyond the leg\'s 15m swing, `m3.htfLevels` `brokenAt`): in a prop attempt no cut, the full size; outside one, half. Closed back inside, it is a sweep (`breakout-vs-fakeout`): liquidity for.'));
   const restated = {
     'rules/trading/decision.md': ['serious against (a 3m close beyond the leg\'s 15m swing among them) → half', 'decisive against (`confluence-counting`) → pass.'],
-    'skills/trade-session/SKILL.md': ['pass only on a decisive against, or your own STATE read off the setup\'s side (above).'],
+    'skills/trade-session/SKILL.md': ['pass on a filter No, a decisive against, or your own STATE read off the setup\'s side (above).'],
     'agents/risk-manager.md': ['VETO only on a decisive against (`confluence-counting`) or a failed hard step.'],
   };
   for (const [f, list] of Object.entries(restated)) for (const s of list) assert.ok(flat(read(f)).includes(s), `${f}: ${s}`);

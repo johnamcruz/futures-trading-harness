@@ -23,9 +23,10 @@ test('(1) absorption states no entry rule of its own: late entry is the gate\'s,
   assert.doesNotMatch(ABSORB, /\*\*Entry\*\*|more than 1R|wait for a return/, 'an Entry clause contradicted compose_check on both readings of "past"');
 });
 
-test('(2) a sweep-and-reclaim with the break\'s flow still printing: the Conflict rule holds, settled in flow-reading only', () => {
-  has(FLOW, '**Failed breakout**: price trades through a level and closes back inside (`breakout-vs-fakeout`); the break\'s aggression fading or flipping confirms it. If it still prints on the closing candle, price and structure outweigh it: the breakout stays failed, its read weakened.');
-  has(FLOW, 'Conflict: price and structure outweigh flow.');
+test('(2) a sweep-and-reclaim with the break\'s flow still printing: no signal to fade (the flow is the read), settled in flow-reading only', () => {
+  has(FLOW, '**Failed breakout**: price trades through a level and closes back inside (`breakout-vs-fakeout`); the break\'s aggression fading or flipping confirms it; still printing at the close: no signal to fade, no trade.');
+  // feat/flow-first: the flow is the read; price against it confirms nothing (the old Conflict line, price over flow, is gone).
+  has(FLOW, 'Price against it (a close through the absorbed level, no progress after initiative) confirms nothing: the signal failed, no trade.');
   assert.doesNotMatch(FLOW, /price outweighs flow, it stays failed|never a veto, and is not genuine/, 'the Conflict line says it once');
   assert.doesNotMatch(FLOW, /the aggression with the break fades or flips, and price closes back inside/, 'the old definition made fading flow part of a failed breakout');
   has(FLOW, 'price makes progress (closes beyond the level; with no level, the prior bar\'s high)');
@@ -63,7 +64,7 @@ test('(6) the quote clause leans on what the briefing prints: every Price line s
 test('the changed text reaches the prompts the roles run on (opencode, full and index modes), by what the model receives', () => {
   const { opencodeJson } = require('../../scripts/lib/harness-sync');
   const need = {
-    'volume-liquidity-analyst': ['its read weakened', 'quote it as printed', 'a take never needs a run of 3'],
+    'volume-liquidity-analyst': ['no signal to fade, no trade', 'quote it as printed', 'a take never needs a run of 3'],
     'fth-head-trader': ['quote it as printed'],
   };
   for (const mode of ['full', 'index']) {

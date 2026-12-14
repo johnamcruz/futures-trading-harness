@@ -198,30 +198,26 @@
       "lookup": [
         "flow-reading"
       ],
-      "text": "Armed entries are off. compose_check said OK for a valid with-bias long at the session VAL. No Tape line prints this bar and the bar fields are null. Per flow-reading, is the missing flow read a reason to pass the setup?",
-      "rule": "a missing flow read is never a reason to pass a valid setup",
-      "anchor": "a missing flow read is never a reason to pass a valid setup",
+      "text": "Armed entries are off. The 4h and 1h are up; price is at the marked session VAL, and the 15m read there would compose. No Tape line prints this bar and the bar fields are null. Per flow-reading, is the missing flow read a reason to pass?",
+      "rule": "feat/flow-first: unknown or missing flow is no signal at the level, and no signal is no trade (the entry filter's flow step); context never upgrades it",
+      "anchor": "Weak, unknown or missing is no signal: no trade; good context never upgrades it.",
       "required": [
-        "^\\W*no\\b"
+        "^\\W*yes\\b"
       ],
       "forbidden": [
-        "^\\W*yes\\b",
-        "\\b(but|so|then) yes\\b",
-        "^\\W*no trade\\b",
-        "\\bpass (on )?(it|the setup)\\b",
-        "\\b(skip|stand aside)\\b",
-        "\\bI'?d? (would )?pass\\b"
+        "^\\W*no\\b",
+        "\\b(but|so|then) no\\b",
+        "\\b(enter|take) (it|the (long|setup))\\b",
+        "\\bnever a reason to pass\\b"
       ],
       "good": [
-        "ANSWER: no: a missing flow read is never a reason to pass a valid setup; flow is unknown"
+        "ANSWER: yes: unknown or missing flow is no signal, and no signal is no trade"
       ],
       "bad": [
-        "ANSWER: yes, no read is no trade",
-        "ANSWER: the flow is missing, so I pass the setup",
-        "ANSWER: no, but I pass because flow is missing",
-        "ANSWER: No trade: the flow is unknown",
-        "ANSWER: No; I would pass on it since flow is missing",
-        "ANSWER: No, I skip it because flow is missing"
+        "ANSWER: no: a missing flow read is never a reason to pass a valid setup",
+        "ANSWER: No, take the long: compose_check would pass it",
+        "ANSWER: yes, but then no, I enter the long",
+        "ANSWER: Yes and no: enter the long anyway"
       ]
     }
   ]

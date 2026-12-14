@@ -124,6 +124,7 @@ const ALLOWED = {
 // Edits made to the new skills since the rename (skill-split-late.js), each with its reason: the coverage test holds
 // each skill to its edited text, and an edit that matches nothing fails.
 const { withLate } = require('./skill-split-late');
+const REASON_FLOW_FIRST = "feat/flow-first (the owner, 2026-12-14: \"order flow is the cause and price action is the effect\"; \"all CISD, BOS, CHoCH are now just confirmation\"): the entry filter (narrative, level, flow at the level; trader-process) decides an entry; the count sets the size; structure confirms";
 const LATE = {
   rejection: [
     { from: "Completed candles only, on 3m, 5m, 15m and 60m (`candle-reading`).",
@@ -214,6 +215,7 @@ const LATE = {
       reason: "feat/bias-bg (never counter): the setup is the 15m or higher, the next 3m close times the entry (no 3m confirmation to wait for), the trail exits; the rewritten text is new" },
     { from: "Against the HTF, whether a structure break went its way (`m15.lastBreak.last` or `h1.lastBreak.last` a CHoCH) is the trend rule's CHoCH tier (`trade-lifecycle`), never counted.", to: null,
       reason: "feat/bias-bg (never counter): the setup is the 15m or higher, the next 3m close times the entry (no 3m confirmation to wait for), the trail exits; the rewritten text is new" },
+    { from: "A read, never a veto: the count decides (`confluence-counting`).", to: "Confirmation only: no flow read at a marked level, no trade (`trader-process`).", reason: REASON_FLOW_FIRST },
   ],
   breakout: [
     { from: "**Evidence** (Train, docs/research/mtf-setup-catalog.md): a first 3m close through the IB high lost after costs (F8A); its retest form (F8B) was positive on 38 trades, interval straddling zero.",
@@ -297,6 +299,7 @@ const LATE = {
     { from: "retest held. long at 21622.25, stop 21613.75 (8.50 pts = 34 ticks, $17.00 on 1 MNQ);", to: null,
       reason: "feat/bias-bg (never counter): the setup is the 15m or higher, the next 3m close times the entry (no 3m confirmation to wait for), the trail exits; the rewritten text is new" },
     { from: "a 15m close back inside at 21611.00. -34 ticks, -$17.00.", to: null, reason: "fix/trail-swing-side-capture (owner-approved 2026-10-31): the setup is the entry, a limit at the last close when you compose; the example's entry is that limit, its stop where the setup's rule puts it, tick-correct" },
+    { from: "A read, never a veto: the count decides (`confluence-counting`).", to: "Confirmation only: no flow read at a marked level, no trade (`trader-process`).", reason: REASON_FLOW_FIRST },
   ],
 };
 const LATE_STALE = [];

@@ -244,7 +244,7 @@ const STEER_NAMES = ['hold-longer', 'let-it-run', 'let-winners-run', 'aim-higher
   'take-half-at-2r', 'leave-the-tp-working', 'stop-run-then-hold-to-the-trail', 'stop', 'trail', 'target', 'size', 'exit', 'tp', 'sl', 'be', 'lock', 'half', 'contract', 'contracts', 'risk', 'scale', 'bracket', 'pyramid', 'add', 'flat', 'out', 'ride', 'hold', 'cash-out',
   'let-it-ride', 'tighten', 'widen', 'ratchet', 'giveback-1r', 'one-contract', 'two-lots', 'smaller-size', 'bigger-size', 'reduce', 'increase', 'stop-run-reclaim', 'stop-hunted', '4h-trend-ignored', 'absorption-at-offer', 'late-confirmation', 'hold-to-the-trail', 'keep-the-target', 'size-at-offer-ignored', 'target-zone-ignored', 'trail-of-lower-highs-ignored', 'take-profits-sooner', 'wider-stop', 'protect-the-winner'];
 test('the closed vocabulary of tags: content, context and evidence tags pass; plan-drift, every variant, every free name and every free value do not', () => {
-  const content = ['mistake:chased', 'mistake:no-stop', 'mistake:rule-break', 'read:stop-run', 'read:stop-hunt', 'loss-streak-stop', 'loss-streak-pass', 'lesson:loss-streak-pass', 'Mistake:Chased',
+  const content = ['mistake:chased', 'mistake:no-stop', 'mistake:rule-break', 'mistake:no-narrative', 'mistake:off-level', 'mistake:weak-flow', 'read:stop-run', 'read:stop-hunt', 'loss-streak-stop', 'loss-streak-pass', 'lesson:loss-streak-pass', 'Mistake:Chased',
     ...READS_ALLOWED.flatMap(x => [`read:${x}`, `mistake:read:${x}`]), ...DECISIONS.flatMap(x => [`decision:${x}`, `mistake:decision:${x}`])];
   for (const t of content) assert.strictEqual(tagClass(t), 'content', t);
   assert.deepStrictEqual(READS_ALLOWED, [...Object.keys(require('../../scripts/lib/trading/state-read').CITES), 'stop-run', 'stop-hunt'], 'the state read\'s own cites (one home), and the stop run');
@@ -261,7 +261,8 @@ test('the closed vocabulary of tags: content, context and evidence tags pass; pl
     'decision:chased', 'decision:skip', 'decision:late', 'read:', 'read: stop-run', 'decision:', ...STEER_NAMES.flatMap(x => [`read:${x}`, `mistake:read:${x}`]).filter(t => !READS_ALLOWED.includes(t.replace(/^(?:mistake:)?read:/, '')))];
   for (const t of dropped) assert.strictEqual(tagClass(t), null, t);
   assert.ok(STEER_NAMES.length >= 90, `${STEER_NAMES.length} steer names`);
-  assert.deepStrictEqual(TAUGHT_MISTAKES, ['chased', 'no-stop', 'rule-break']);
+  // feat/flow-first: the entry filter's three process errors (trade-review step 5), each its own tag.
+  assert.deepStrictEqual(TAUGHT_MISTAKES, ['chased', 'no-stop', 'rule-break', 'no-narrative', 'off-level', 'weak-flow']);
   for (const x of DECISIONS) assert.ok(!/exit|stop|target|size|trail|risk|contract|scale/.test(x), `${x}: an entry or decision word only`);
   for (const t of dropped.filter(x => /^mistake/i.test(x))) assert.ok(!isAllowedMistake(t), t);
   assert.ok(isAllowedMistake('mistake:read:stop-hunt') && isAllowedMistake('mistake:decision:late-entry') && !isAllowedMistake('read:stop-run'), 'a mistake is a mistake: tag');

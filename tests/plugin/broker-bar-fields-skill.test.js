@@ -65,8 +65,8 @@ test('the context reads: the 80% rule at its measured 45% on 30m closes, nodes n
 test('absorption is the volume read with the setup; one phrase for the vote lives in confluence-counting only', () => {
   const ab = flat(read('skills/absorption/SKILL.md'));
   assert.ok(ab.includes('**Evidence**: as a mechanical confirmer, not shown to work.'));
-  assert.ok(flat(read('skills/cisd/SKILL.md')).includes('`absorption` there counts, with the setup'));
+  assert.ok(flat(read('skills/cisd/SKILL.md')).includes('`absorption` there counts, with the confirmation'));
   assert.ok(flat(read('skills/fib-retracement/SKILL.md')).includes('or, with the setup, absorption: effort without result into the zone (read from the broker\'s values: `flow-reading`; the bar read `absorption` shows no evidence)'));
-  assert.ok(flat(read('skills/confluence-counting/SKILL.md')).includes('flow values at a level (`flow-reading`): one participation vote, never decisive'));
+  assert.ok(flat(read('skills/confluence-counting/SKILL.md')).includes("the flow signal's strength (`flow-reading`; the signal itself is filter 3)"));
   for (const f of ['skills/market-snapshot/SKILL.md', 'skills/timeframe-sources/SKILL.md']) assert.doesNotMatch(flat(read(f)), /for the flow strategies/, f);
 });

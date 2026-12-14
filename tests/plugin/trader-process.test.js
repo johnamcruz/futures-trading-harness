@@ -66,28 +66,30 @@ test('trader-process: the steps start from the higher timeframe, in the fixed or
   });
 });
 
-test('trader-process: it orders the thinking and adds no filter; the count decides', () => {
+test('trader-process: the entry filter (narrative, level, flow at the level) before every entry; the first No ends it', () => {
   const t = flat(read(SKILL));
   const pins = [
-    'It adds no filter and no veto',
-    // The count decides (fix/confluence-not-vetoes): only the hard steps and the gate end a plan early.
-    // Plus the head trader's own STATE read (feat/decision-follows-state, taught; tests/lib/state-read.test.js).
-    "**A valid setup is the trade** (`confluence-counting`); only a decisive against, the head trader's own STATE read off the setup's side (step 8), the hard steps and the gate's end a plan early.",
-    // A setup is the model's combination of reads, which code verifies (the one strategy, trade_lifecycle).
-    '**A setup is a combination of reads** you state, step by step, and `compose_check` verifies (`trade-lifecycle`); no one read makes a trade.',
-    '**Management always runs.** Managing and exiting a position, and the end-of-day flatten, go ahead whatever steps 1-8 say; no window or wait blocks an exit or a risk reduction.',
+    // feat/flow-first (the owner, 2026-12-14: "order flow is the cause and price action is the effect"; the book's
+    // Chapter 3 decision filter): the entry filter, in strict order, replaces "it adds no filter; a valid setup is the trade".
+    '**The entry filter**, before every entry, in order; the first No ends it (no trade; the next level comes):',
+    "- **Narrative**: the 4h/1h side (never counter), the Day, the pre-open hypothesis held or changed (`day-context`)? No: no direction.",
+    "- **Level**: price at a marked level (`premarket`'s, one the hypothesis made tradable, else the mapped ones)? No: between levels, observe.",
+    '- **Flow there**: a signal (`flow-reading`)? None, weak or unknown: no.',
+    // Price only confirms (its one-line rule and the speed rule: trade-session step 3, flow-reading step 7); the decisive
+    // against and the STATE read stay (taught; tests/lib/state-read.test.js).
+    'Then price confirms (`trade-session` step 3); step 8 decides.',
+    '**Management always runs.** Managing and exiting a position, and the end-of-day flatten, go ahead whatever the filter or steps 1-8 say; no window or wait blocks an exit or a risk reduction.',
     "**`unknown`, never invented.** A value the briefing or a report doesn't give is `unknown` (or `unavailable`);",
     // In a prop attempt the full size (feat/bias-bg: phase 2 cuts only on a pacing rule).
     // The decision follows the head trader's own STATE read, the head trader alone (taught, no code decides from it;
     // tests/lib/state-read.test.js).
-    "**Decision.** Compose OK → take (a prop attempt: the full size; else step 5 sizes it); refused → pass. The head trader alone: its own STATE read, the last line of its PLAN, off the setup's side → pass (`trade-session`, step 3). One reason.",
-    // The trigger there and the count for: take it, never wait on (the baseline waited until the setup expired); the 3m only
-    // times it (feat/bias-bg: no 3m turn to wait for).
-    // Inside an open 15m pullback, its own entry (feat/pullback-concept, owner-approved 2026-11-14: the first 3m BOS the side's way).
-    '**Entry.** The setup is the entry, on the next 3m bar; no confirming close or 3m turn to wait for (unless a `Pullback` line is printed: `pullback-vs-reversal`) → `compose_check` now.',
+    "**Decision.** Filter passed, compose OK → take (a prop attempt: the full size; else step 5 sizes it); a filter No or refused → pass. The head trader alone: its STATE read off the setup's side → pass (`trade-session`, step 3). One reason.",
+    // feat/flow-first (the owner: "some price action concepts are after the fact so could be slow"): the earliest price
+    // evidence the signal's way, never a later BOS, CHoCH or CISD (the speed rule's home: flow-reading step 7).
+    "**Entry.** The earliest price evidence the signal's way (`flow-reading` step 7) → `compose_check` now; never a later BOS, CHoCH or CISD.",
     'Never loosen the stop.',
     // The side is the trend's (the owner's trend-following decision): a pullback's end with it, against it only on the CHoCH tier.
-    '**Setup.** The setup reads (`trade-lifecycle`), on the side rule\'s side (`htf-to-ltf`).',
+    "**Setup.** The signal (filter 3); compose's setup reads (`trade-lifecycle`).",
     '**Risk.** Stop (`invalidation`) and target (`take-profit`) reads, size; R:R: the compose record\'s, never yours.',
     // The bias is the 4h and 1h (feat/bias-bg, the chain): never counter.
     '1. **HTF.** The bias (4h + 1h) sets the side (the side rule, `htf-to-ltf`); never counter.',
@@ -98,8 +100,8 @@ test('trader-process: it orders the thinking and adds no filter; the count decid
     '| news-calendar-analyst | 2 (news) |',
   ];
   for (const p of pins) assert.ok(t.includes(p), p);
-  // No filter of its own: no "stop at the first step", no condition the strategy doesn't have, no restated order.
-  assert.doesNotMatch(t, /stop at the first step|counts? (?:may|can) overrule|confluence (?:makes|is) (?:a|the) trade|only at an HTF level after a sweep|`mixed`[^.]*wait/i);
+  // The filter is the order of reads, no condition of a strategy's, no restated order: no count overrules it.
+  assert.doesNotMatch(t, /counts? (?:may|can) overrule|confluence (?:makes|is) (?:a|the) trade|only at an HTF level after a sweep|`mixed`[^.]*wait|It adds no filter|valid setup is the trade/i);
   assert.doesNotMatch(t, /1\. \*\*Hard stops/, 'the priority order is pointed to, never restated');
 });
 
@@ -260,8 +262,8 @@ test('trader-process: each mapped role lists the skill, says to load it, and nam
   assert.match(read('agents/news-calendar-analyst.md'), /\n2 Context: news <clear\|blackout\|unknown> now; next <HH:MM ET event \| none>\n```/);
   // The gate's news (the briefing's m3.news) wins over the analyst's own read.
   assert.ok(flat(read('agents/news-calendar-analyst.md')).includes("That line is your own read and proposal. The bar briefing's `m3.news` is the gate's and the source of truth: phase 2's line 2 takes the news from it, and it wins when the two differ."));
-  assert.match(flat(read('skills/trade-session/SKILL.md')), /Decide top-down in the `trader-process` skill's order[^.]*write its PLAN block before your result line; the checks below fill its lines\. It orders the thinking and adds no filter\./);
-  assert.ok(flat(read('skills/trade-session/SKILL.md')).includes('**Compose first** (`confluence-counting`): the side rule\'s side, the setup (15m) at a key level closed → `compose_check`, never your own R:R. OK → take: in a prop attempt the full ceiling size; pass only on a decisive against, or your own STATE read off the setup\'s side (above). Not in a prop attempt: the `position-sizing` skill.'));
+  assert.match(flat(read('skills/trade-session/SKILL.md')), /Decide top-down in the `trader-process` skill's order[^.]*write its PLAN block before your result line; the checks below fill its lines\. Its entry filter ends an entry at the first No\./);
+  assert.ok(flat(read('skills/trade-session/SKILL.md')).includes('**Compose after the filter** (`confluence-counting`): the side rule\'s side, the earliest price evidence at the marked level → `compose_check`, never your own R:R. OK → take: in a prop attempt the full ceiling size; pass on a filter No, a decisive against, or your own STATE read off the setup\'s side (above). Not in a prop attempt: the `position-sizing` skill.'));
 });
 
 test('trader-process: the executor executes; it carries no PLAN and no analysis', () => {

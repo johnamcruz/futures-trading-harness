@@ -114,7 +114,7 @@ test('market state authority: the head core\'s table maps the printed class to o
   assert.ok(ts.includes('Write the class the `Market state` line prints after `class`; your own 4h/1h/15m reads stay in STATE.'));
   // The setup bullets under a trend class carry the precedence (review round 18): a pullback printed first, else the state
   // word; under that order exactly one bullet fits every trend-class line the code prints.
-  assert.ok(ts.includes('Under a trend class, the setup by what the line prints (a pullback printed first; else its state word):'));
+  assert.ok(ts.includes('Under a trend class, the confirmation by what the line prints (a pullback printed first; else its state word):'));
   // Round 20: the state words the layers print (`range` for `ranging`, `in the up leg`, `transition`), one bullet each.
   for (const b of ['- A pullback their way (', '- `forming`: no setup yet', '- `range`: setups at the range edge or on a breakout, the side\'s way', '- `trend`, their way: setups the side\'s way. `in the up leg` (down the', '- `transition`, their way: wait for the first 3m break the side\'s way.']) assert.ok(ts.includes(b), b);
   for (const [line, cls] of lines()) {
@@ -329,9 +329,9 @@ test('entry trigger: no taught sentence requires a 3m BOS alone; the head core n
   assert.deepStrictEqual(found, []);
   const H = require('../../scripts/lib/head-prompt');
   const head = flat(H.headPrompt(H.headPlan(ROOT, 'index')));
-  assert.strictEqual(head.split("enter on the first 3m BOS or CISD the side's way near value (a 3m CISD is the entry as a 3m BOS is, even after a 3m CHoCH against;").length, 2);
-  // The one worked entry in the core's read chain shows the CISD form.
-  assert.ok(head.includes('15m turn: rejected the RTH VWAP up, long-wick; 3m: CISD up, near value; strong setup: enter'));
+  // feat/flow-first (the speed rule): the head core names no 3m BOS or CISD as the entry; the entry is trader-process step 6's.
+  assert.ok(!head.includes('enter on the first 3m BOS or CISD'));
+  assert.ok(head.includes("The 15m turn and 3m breaks are narrative, never a wait: the entry is `trader-process` step 6's."));
 });
 
 test('entry trigger: the BOS-only scan catches the model\'s q102 words and their kin, and passes the chain', () => {
