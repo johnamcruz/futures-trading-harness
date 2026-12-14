@@ -16,9 +16,10 @@
  *                                          fillMs }], bounds: entry-accuracy.js sessionBounds(spec)
  *   fetchBars(client, windows, { log })    { windows: [{ contractId, from, to, bars, error }], bars: { contractId: [bar] } }:
  *                                          never rejects
- *   mergeDocs(earlier, fetched)            the file after a fetch (pure): a window that returned bars covering at least
- *                                          the earlier bars' span replaces them; one that failed, returned none, or
- *                                          returned a shorter span keeps them ({ error, kept })
+ *   mergeDocs(earlier, fetched)            the file after a fetch (pure): a window that returned bars covering the
+ *                                          earlier ones (from no later, to no sooner, as many inside their span, no
+ *                                          wider gap there) replaces them; one that failed, returned none, or didn't
+ *                                          cover them keeps them ({ error, kept }: the short answer's both ends)
  *   writeAccuracyBars(dir, doc), readAccuracyBars(dir)   the file in the run's folder ({ bars: {} } when none or unreadable)
  *   fetchForRun({ runDir, home, days, client, using, log })   the run's entries' windows fetched, merged into the file
  *                                          (mergeDocs) and written (the doc), or
@@ -70,6 +71,20 @@ async function fetchBars(client, windows, { log = () => {} } = {}) {
   return doc;
 }
 
+const times = list => list.map(b => Date.parse(b.t)).sort((a, b) => a - b);
+/** The widest gap between consecutive bars, in ms (0 for fewer than two). */
+const widest = ts => ts.reduce((m, t, i) => (i ? Math.max(m, t - ts[i - 1]) : m), 0);
+const iso = ms => new Date(ms).toISOString();
+
+/** Why the new answer doesn't cover the earlier bars of a window (see mergeDocs), or null when it does. Pure. */
+function shortOf(got, before) {
+  const g = times(got);
+  const b = times(before);
+  const inside = g.filter(t => t >= b[0] && t <= b[b.length - 1]);
+  const covers = g[0] <= b[0] && g[g.length - 1] >= b[b.length - 1] && inside.length >= b.length && widest(inside) <= widest(b);
+  return covers ? null : `short answer: ${g.length} bars from ${iso(g[0])} to ${iso(g[g.length - 1])} (${inside.length} inside the earlier span, widest gap ${Math.round(widest(inside) / 1000)} s); the earlier ${b.length} bars span ${iso(b[0])} to ${iso(b[b.length - 1])} (widest gap ${Math.round(widest(b) / 1000)} s)`;
+}
+
 function mergeDocs(earlier, fetched) {
   const bars = {};
   for (const [c, list] of Object.entries(isObj(earlier) && isObj(earlier.bars) ? earlier.bars : {})) if (Array.isArray(list)) bars[c] = list.slice();
@@ -79,12 +94,12 @@ function mergeDocs(earlier, fetched) {
     const to = Date.parse(w.to);
     const inSpan = b => isObj(b) && Date.parse(b.t) >= from && Date.parse(b.t) < to;
     const got = ((fetched.bars || {})[w.contractId] || []).filter(inSpan);
-    // An answer shorter than the bars an earlier fetch got (starting later or ending sooner) never replaces them.
+    // An answer that doesn't cover the bars an earlier fetch got never replaces them: it covers them when it starts no
+    // later, ends no sooner, holds at least as many bars inside their span, and leaves no wider gap there.
     const before = (bars[w.contractId] || []).filter(inSpan);
-    const ends = list => [Math.min(...list.map(b => Date.parse(b.t))), Math.max(...list.map(b => Date.parse(b.t)))];
-    const short = got.length && before.length && (ends(got)[0] > ends(before)[0] || ends(got)[1] < ends(before)[1]);
-    if (!w.error && got.length && short) {
-      windows.push({ ...w, error: `short answer: ${got.length} bars to ${new Date(ends(got)[1]).toISOString()}, the earlier ones reach ${new Date(ends(before)[1]).toISOString()}`, kept: before.length });
+    const short = got.length && before.length ? shortOf(got, before) : null;
+    if (!w.error && short) {
+      windows.push({ ...w, error: short, kept: before.length });
     } else if (!w.error && got.length) {
       bars[w.contractId] = [...(bars[w.contractId] || []).filter(b => !inSpan(b)), ...got];
       windows.push(w);
