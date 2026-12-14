@@ -680,8 +680,9 @@ function createRunner(deps) {
    *     last close) and the next bar steps again (never a market order; only
    *     with no working stop at all is the trade closed);
    *   - every protective stop on the position is modified to the same level
-   *     (several stops: each its own modify), their sizes clamped so they never
-   *     exceed the position in total (anti-flip); a refused one keeps its level
+   *     (several stops: each its own modify); the trail never resizes a stop:
+   *     stops over the position in total (a late fill, or a flip risk) are the
+   *     bracket invariant's, and the trail moves nothing that bar; a refused one keeps its level
    *     and is retried on the next bar, the refusals counted in the state
    *     (`refusals`: a loud warning from the 2nd, in the cycle's record);
    *   - the level one tick beyond the market is set against a fresh quote at
@@ -958,25 +959,17 @@ function createRunner(deps) {
     // A target that is not a price moves nothing here; the not-a-price guard below says so (it never reads as nothing to do).
     const moving = Number.isFinite(target) ? plan.move : stops.map(o => ({ id: o.id, from: o.price }));
     if (!moving.length) return;
-    if (exitWhy) log(`${item.symbol}: ${exitWhy}; the stop to ${target}, one tick beyond the market (never a market order)`);
     if (plan.over) {
-      // Anti-flip: stops bigger than the position in total would reverse it when they fire. Each is cut to what the stops
-      // before it leave of the position (the order itself, with modify_order: never a new order); one with nothing left
-      // is the bracket invariant's to trim; the move waits for the next bar's read.
-      log(`${item.symbol}: trail: ${stops.length === 1 ? `stop ${stops[0].id} (size ${stops[0].size}) is bigger than the position` : `stops for ${stops.reduce((n, o) => n + (o.size || 0), 0)} are more than the position`} (${p.size}); not moving ${stops.length === 1 ? 'it' : 'them'} toward the market`, 'error');
-      for (const c of plan.cuts) {
-        if (typeof client.resizeStop !== 'function' || !(Number(p.size) > 0)) break;
-        try {
-          await client.resizeStop(cfg.account, c.id, c.to, `[protect] stop cut to the position's size ${c.to === Number(p.size) ? p.size : `(${c.to} of ${p.size})`}`);
-          log(`${item.symbol}: trail: stop ${c.id} cut from ${c.from} to ${c.to === Number(p.size) ? `the position's size ${p.size}` : `${c.to} (the rest of the position's ${p.size})`}`);
-          emit('stop_resized', { symbol: item.symbol, contractId: cid, orderId: c.id, from: c.from, to: c.to });
-        } catch (err) {
-          log(`${item.symbol}: trail: could not cut stop ${c.id} to ${c.to} (${err.message}); the next bar retries`, 'error');
-        }
-      }
-      if (plan.idle.length) log(`${item.symbol}: trail: stop${plan.idle.length > 1 ? 's' : ''} ${plan.idle.join(', ')}: nothing of the position left to cover; left to the bracket invariant (never cancelled here)`, 'error');
+      // Stops bigger than the position in total: a part the position read doesn't list yet (a late fill the bracket
+      // invariant's evidence shows) or a flip risk. Sizes are the bracket invariant's alone (ensureProtected, which reads
+      // that evidence first): the trail never resizes or cancels a stop, and moves none this bar (the stops keep their
+      // levels and protect as they are); the next bar reads again. Never a market order.
+      const total = stops.reduce((n, o) => n + (o.size || 0), 0);
+      log(`${item.symbol}: trail: stops for ${total} are more than the position (${p.size}); no stop moved or resized this bar (sizes are the bracket invariant's); the next bar reads again`, 'error');
+      emit('stop_move_deferred', { symbol: item.symbol, contractId: cid, setup: t.setup, resting, target, price: px, peakR, why: 'over', covered: total, size: Number(p.size) });
       return;
     }
+    if (exitWhy) log(`${item.symbol}: ${exitWhy}; the stop to ${target}, one tick beyond the market (never a market order)`);
     // Never a stop that isn't a price (a broken exit plan gives NaN): the broker's stops stay where they are.
     if (!(typeof target === 'number' && Number.isFinite(target) && target > 0)) {
       log(`${item.symbol}: trail: the new stop for ${t.setup} is not a price (${target}); not sent, stop ${moving.map(m => m.id).join(', ')} stays at ${resting}`, 'error');

@@ -477,7 +477,7 @@ test('a trailing strategy\'s stop is tightened from +2R; a bar that goes through
  * Trailing harness: long 1 MNQ from 21500 with a 40-tick stop (1R = 10), exit
  * trail 2R / 0.5R. `tape` maps bar open (ET minutes after 10:00) to [h, l, c].
  */
-async function trailSim({ tape, fillAt = et(10, 0) + 5000, record = {}, modifyFails = 0, cycleMs = 0, until = et(10, 20), stopAt = 21490, noStop = false, stopSize = 1, killAfterCycle = false, otherMonth = null, barExtra = null, writeFails = false, startAt = et(10, 0) + 2000, eodFails = false, prop = null, startFlat = false, scan = [], trigger = undefined, balanceFails = false, balanceHangs = false, readMs = 0, accountReadMs = undefined, exit = { trail_activate_r: 2, trail_giveback_r: 0.5 }, stf = undefined, accountFails = false, ghostCloses = 0, oddSize = false, closeFillMs = 0, cfgOver = {}, pollMs = 0, stateIn = null, outcome = null, realKill = false, killWhen = null, keepCycleTime = false, killFile = null, beforeStep = null, fillPrice = 21500, short = false, base = [21501, 21499, 21500], extraEntries = [], closeFails = 0, bars1mFail = false, price1m = null, watchMs = undefined, recordPrice = undefined, cycleWait = 0, flatAt = null, cancelFails = 0, modifyGone = false, restore = false, placeFails = false, ordersOver = null, resizeFails = false, flatOnReread = false, rootDir = '/r', maxPromptBytes = null, briefingFor = null, recordStop = undefined, modifyHook = null, recordBriefing = null, posSize = 1, quote = undefined, modifyFailIds = null }) {
+async function trailSim({ tape, fillAt = et(10, 0) + 5000, record = {}, modifyFails = 0, cycleMs = 0, until = et(10, 20), stopAt = 21490, noStop = false, stopSize = 1, killAfterCycle = false, otherMonth = null, barExtra = null, writeFails = false, startAt = et(10, 0) + 2000, eodFails = false, prop = null, startFlat = false, scan = [], trigger = undefined, balanceFails = false, balanceHangs = false, readMs = 0, accountReadMs = undefined, exit = { trail_activate_r: 2, trail_giveback_r: 0.5 }, stf = undefined, accountFails = false, ghostCloses = 0, oddSize = false, closeFillMs = 0, cfgOver = {}, pollMs = 0, stateIn = null, outcome = null, realKill = false, killWhen = null, keepCycleTime = false, killFile = null, beforeStep = null, fillPrice = 21500, short = false, base = [21501, 21499, 21500], extraEntries = [], closeFails = 0, bars1mFail = false, price1m = null, watchMs = undefined, recordPrice = undefined, cycleWait = 0, flatAt = null, cancelFails = 0, modifyGone = false, restore = false, placeFails = false, ordersOver = null, resizeFails = false, flatOnReread = false, rootDir = '/r', maxPromptBytes = null, briefingFor = null, recordStop = undefined, modifyHook = null, recordBriefing = null, posSize = 1, quote = undefined, modifyFailIds = null, fills = undefined }) {
   let ghosts = ghostCloses;
   let fillsAt = null; // closeFillMs: the close fills that long after it is sent // closes the broker accepts without filling
   const clockRef = { t: startAt };
@@ -530,6 +530,8 @@ async function trailSim({ tape, fillAt = et(10, 0) + 5000, record = {}, modifyFa
       async modifyStop(acct, id, price, reason) { if (modifyHook && modifyHook(price, { set: p => { if (id === 9) stopPrice = p; else stopById[id] = p; }, get: () => (id === 9 ? stopPrice : stopById[id]), calls, id })) { calls.modified.push(price); (calls.modifiedIds = calls.modifiedIds || []).push([id, price]); return; } if (modifyGone) { flat = true; throw new Error('order not found'); } if (failsById[id] > 0) { failsById[id] -= 1; throw new Error('HTTP 503'); } if (failsLeft > 0) { failsLeft -= 1; throw new Error('HTTP 503'); } calls.modified.push(price); (calls.modifiedIds = calls.modifiedIds || []).push([id, price]); if (reason) (calls.reasons = calls.reasons || []).push(reason); if (id === 9) stopPrice = price; else stopById[id] = price; },
       async closePosition(acct, id) { (calls.seq = calls.seq || []).push(`close ${id}`); calls.closed.push(clockRef.t); calls.closedIds.push(id); if (closeFails > 0) { closeFails -= 1; throw new Error('HTTP 503'); } if (id === 'MNQ') { if (ghosts > 0) ghosts -= 1; else if (closeFillMs) fillsAt = clockRef.t + closeFillMs; else flat = true; } },
       async cancelOrder(acct, id) { (calls.seq = calls.seq || []).push(`cancel ${id}`); if (cancelFails > 0) { cancelFails -= 1; (calls.cancelTries = calls.cancelTries || []).push([id, clockRef.t]); throw new Error('HTTP 503'); } calls.cancelled.push(id); (calls.cancelTries = calls.cancelTries || []).push([id, clockRef.t]); },
+      // fills: the fills since the day's start (the late-fill evidence the bracket invariant reads), the order history empty.
+      ...(fills !== undefined ? { async fillsSince() { return fills; }, async ordersSince() { return []; } } : {}),
       ...(quote !== undefined ? { async quote(cid) { (calls.quotes = calls.quotes || []).push([cid, clockRef.t]); if (typeof quote === 'function') return quote(clockRef.t); return quote; } } : {}),
       async netPosition() { return flat ? 0 : short ? -posSize : posSize; },
       async workingOrders() { return flat ? 0 : 1; },
@@ -1122,10 +1124,16 @@ test('trailing, several stops: one refused is rolled back (it keeps its level) a
   assert.strictEqual(r.saved.trails.MNQ.refusals || 0, 0, 'reset once every stop landed');
 });
 
-test('trailing, several stops over the position (anti-flip): each is cut so they never exceed it in total; one with nothing left is left to the bracket invariant; the move waits for the next read', async () => {
-  // No restore (the bracket invariant does not run): position 2, stops of 1 and 2: the second cut to 1, nothing moved.
+test('trailing, stops over the position: the trail never cuts a stop\'s size (sizes are the bracket invariant\'s); it moves nothing that bar and says so', async () => {
+  // No restore (the bracket invariant does not run): position 2, stops of 1 and 2: nothing cut, nothing moved, said so.
   const over = await trailSim({ tape: { 0: [21525, 21521, 21524] }, posSize: 2, ordersOver: o => [...o, { id: 11, contractId: 'MNQ', type: 4, side: 1, size: 2, stopPrice: 21490 }], until: et(10, 4) });
-  assert.deepStrictEqual([over.resized, over.modified, over.closedIds], [[[11, 1]], [], []], over.logs.join('\n'));
+  assert.deepStrictEqual([over.resized, over.modified, over.closedIds, over.cancelled], [undefined, [], [], []], over.logs.join('\n'));
+  assert.ok(over.logs.some(l => /^ERROR MNQ: trail: stops for 3 are more than the position \(2\); no stop moved or resized this bar/.test(l)), over.logs.join('\n'));
+  assert.ok(over.events.some(e => e.kind === 'stop_move_deferred' && e.why === 'over'), JSON.stringify(over.events.map(e => e.kind)));
+  // Live, with the fills showing a part the position read doesn't list yet (a late fill): the bracket invariant leaves
+  // the stop of 2 on the position of 1 alone (lateEvidence), and the trail never cuts it either: still 2, nothing moved.
+  const late = await trailSim({ tape: { 0: [21525, 21521, 21524] }, posSize: 1, stopSize: 2, restore: true, fills: [{ contractId: 'MNQ', side: 0, size: 2, orderId: 5 }], until: et(10, 4) });
+  assert.deepStrictEqual([late.resized, late.modified, late.closedIds, late.cancelled, late.placed], [undefined, [], [], [], undefined], late.logs.join('\n'));
   // Live (restore on: the bracket invariant runs first): over-coverage is the invariant's, not the trail's. Stops of 1 and
   // 2 on a position of 2, neither of its size alone with the rest: it keeps one stop of the position's size and cancels
   // the rest (or closes); the trail's clamp never acts, and the stop left (11, the position's size) is trailed after.
@@ -1219,16 +1227,16 @@ test('trailing: with no working stop, a bar through the tightened level still cl
   }
 });
 
-test('trailing: a stop bigger than the position is not moved toward the market; it is cut to the position (anti-flip), then trailed', async () => {
+test('trailing: a stop bigger than the position is not moved toward the market and never cut by the trail; live, the bracket invariant cuts it to the position, then it is trailed', async () => {
+  // No bracket invariant (restore off): the trail moves nothing and resizes nothing.
   const r = await trailSim({ tape: { 0: [21525, 21521, 21524] }, stopSize: 2, until: et(10, 5) });
-  assert.deepStrictEqual(r.modified, []);
-  assert.deepStrictEqual(r.resized, [[9, 1]], 'the bracket stop itself, cut with modify_order: never a new order');
-  assert.ok(r.events.some(e => e.kind === 'stop_resized' && e.from === 2 && e.to === 1));
-  // Cut once (the next read finds it the position's size); the trail goes on: the next bar closes above 21520, so the
-  // stop is modified there.
-  const later = await trailSim({ tape: { 0: [21525, 21521, 21524], 3: [21524, 21521, 21523] }, stopSize: 2, until: et(10, 8) });
+  assert.deepStrictEqual([r.modified, r.resized, r.closedIds], [[], undefined, []], r.logs.join('\n'));
+  // Live (restore on): the bracket invariant cuts the bracket stop itself to the position (modify_order: never a new
+  // order); the next read finds it the position's size and the trail goes on: the stop to 21520.
+  const later = await trailSim({ tape: { 0: [21525, 21521, 21524], 3: [21524, 21521, 21523] }, stopSize: 2, restore: true, until: et(10, 8) });
   assert.deepStrictEqual(later.resized, [[9, 1]]);
-  assert.deepStrictEqual([later.modified, later.closed], [[21520], []], JSON.stringify(later.logs.slice(-5)));
+  assert.ok(later.events.some(e => e.kind === 'stop_resized' && e.from === 2 && e.to === 1));
+  assert.deepStrictEqual([later.modified, later.closed, later.placed], [[21520], [], undefined], later.logs.join('\n'));
 });
 
 test('trailing: a stop move refused as "order not found" (the bracket filled) reconciles at once: flat, the leftover target is cancelled that same pass', async () => {

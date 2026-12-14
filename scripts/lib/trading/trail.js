@@ -97,10 +97,9 @@ function exitStop(price, sign, tickSize) {
  * the account lists them. Returns:
  *   loosest  the loosest stop's price (the resting floor the trail reads), null with none
  *   move     every stop looser than `target` by a tick or more, [{ id, from }]
- *   over     the stops' sizes exceed the position's `size` in total (they could reverse it when they fire)
- *   cuts     anti-flip, when over: each stop cut, in list order, to what the stops before it leave of the position
- *            [{ id, from, to }] (modify_order on its size, never a new order)
- *   idle     the ids with nothing left of the position (never cancelled here: the bracket invariant trims them)
+ *   over     the stops' sizes exceed the position's `size` in total (they could reverse it when they fire, or cover a
+ *            late fill the position read doesn't list yet): the trail then moves and resizes nothing; sizes are the
+ *            bracket invariant's (runner.js ensureProtected), which reads the late-fill evidence first
  */
 function stopPlan(stops, { target, size, sign, tickSize }) {
   const list = (stops || []).filter(o => o && Number.isFinite(o.price));
@@ -108,18 +107,7 @@ function stopPlan(stops, { target, size, sign, tickSize }) {
   const move = Number.isFinite(target) ? list.filter(o => sign * (target - o.price) >= tickSize - 1e-9).map(o => ({ id: o.id, from: o.price })) : [];
   const total = list.reduce((n, o) => n + (Number(o.size) || 0), 0);
   const over = Number.isFinite(size) && total > size;
-  const cuts = [];
-  const idle = [];
-  if (over) {
-    let left = size;
-    for (const o of list) {
-      const share = Math.max(0, Math.min(Number(o.size) || 0, left));
-      left -= share;
-      if (share === 0) idle.push(o.id);
-      else if (share < Number(o.size)) cuts.push({ id: o.id, from: Number(o.size), to: share });
-    }
-  }
-  return { loosest, move, cuts, idle, over };
+  return { loosest, move, over };
 }
 
 /**
