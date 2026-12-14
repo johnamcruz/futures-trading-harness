@@ -1124,22 +1124,102 @@ test('trailing, several stops: one refused is rolled back (it keeps its level) a
   assert.strictEqual(r.saved.trails.MNQ.refusals || 0, 0, 'reset once every stop landed');
 });
 
-test('trailing, stops over the position: the trail never cuts a stop\'s size (sizes are the bracket invariant\'s); it moves nothing that bar and says so', async () => {
+test('trailing, stops over the position: the trail never cuts a stop\'s size (sizes are the bracket invariant\'s); with no late-fill evidence it moves nothing that bar and says so, with it it moves their prices', async () => {
   // No restore (the bracket invariant does not run): position 2, stops of 1 and 2: nothing cut, nothing moved, said so.
   const over = await trailSim({ tape: { 0: [21525, 21521, 21524] }, posSize: 2, ordersOver: o => [...o, { id: 11, contractId: 'MNQ', type: 4, side: 1, size: 2, stopPrice: 21490 }], until: et(10, 4) });
   assert.deepStrictEqual([over.resized, over.modified, over.closedIds, over.cancelled], [undefined, [], [], []], over.logs.join('\n'));
   assert.ok(over.logs.some(l => /^ERROR MNQ: trail: stops for 3 are more than the position \(2\); no stop moved or resized this bar/.test(l)), over.logs.join('\n'));
   assert.ok(over.events.some(e => e.kind === 'stop_move_deferred' && e.why === 'over'), JSON.stringify(over.events.map(e => e.kind)));
   // Live, with the fills showing a part the position read doesn't list yet (a late fill): the bracket invariant leaves
-  // the stop of 2 on the position of 1 alone (lateEvidence), and the trail never cuts it either: still 2, nothing moved.
+  // the stop of 2 on the position of 1 alone (lateEvidence), and the trail never cuts it either: its size stays 2, and the
+  // trail moves its price (the stops are right-sized for the position the evidence shows; lateCover).
   const late = await trailSim({ tape: { 0: [21525, 21521, 21524] }, posSize: 1, stopSize: 2, restore: true, fills: [{ contractId: 'MNQ', side: 0, size: 2, orderId: 5 }], until: et(10, 4) });
-  assert.deepStrictEqual([late.resized, late.modified, late.closedIds, late.cancelled, late.placed], [undefined, [], [], [], undefined], late.logs.join('\n'));
+  assert.deepStrictEqual([late.resized, late.modifiedIds, late.closedIds, late.cancelled, late.placed], [undefined, [[9, 21520]], [], [], undefined], late.logs.join('\n'));
+  assert.ok(!late.events.some(e => e.kind === 'stop_move_deferred'), JSON.stringify(late.events.map(e => e.kind)));
   // Live (restore on: the bracket invariant runs first): over-coverage is the invariant's, not the trail's. Stops of 1 and
   // 2 on a position of 2, neither of its size alone with the rest: it keeps one stop of the position's size and cancels
   // the rest (or closes); the trail's clamp never acts, and the stop left (11, the position's size) is trailed after.
   const live = await trailSim({ tape: { 0: [21525, 21521, 21524] }, posSize: 2, restore: true, ordersOver: o => [...o, { id: 11, contractId: 'MNQ', type: 4, side: 1, size: 2, stopPrice: 21490 }], until: et(10, 4) });
   assert.deepStrictEqual([live.resized, live.cancelled, live.modifiedIds, live.closedIds], [undefined, [9], [[11, 21520]], []], live.logs.join('\n'));
   assert.ok(live.events.some(e => e.kind === 'stops_trimmed' && e.kept === 11), JSON.stringify(live.events.map(e => e.kind)));
+});
+
+test('trailing, stops over the position that a late fill explains: the trail keeps moving their prices bar after bar (never their size), with no deferral', async () => {
+  // The review's F1: the bracket invariant leaves a stop of 2 on a listed position of 1 while the fills show 2 (a late
+  // fill); the trail used to defer every bar while the trade ran. Now it trails the stop's price as for any position.
+  const late = await trailSim({ tape: { 0: [21525, 21521, 21524], 3: [21530, 21526, 21529], 6: [21540, 21536, 21539], 9: [21550, 21546, 21549], 12: [21560, 21556, 21559] }, posSize: 1, stopSize: 2, restore: true, fills: [{ contractId: 'MNQ', side: 0, size: 2, orderId: 5 }], until: et(10, 20) });
+  assert.deepStrictEqual(late.modifiedIds, [[9, 21520], [9, 21525], [9, 21535], [9, 21545], [9, 21555]], late.logs.join('\n'));
+  assert.deepStrictEqual([late.resized, late.cancelled, late.closedIds, late.placed], [undefined, [], [], undefined]);
+  assert.ok(!late.events.some(e => e.kind === 'stop_move_deferred'), JSON.stringify(late.events.filter(e => /stop/.test(e.kind))));
+  assert.ok(!late.logs.some(l => /ALERT/.test(l)), late.logs.join('\n'));
+});
+
+test('trailing, a time stop with stops over the position that a late fill explains: the stop is modified one tick beyond the market (never closed, never resized)', async () => {
+  const r = await trailSim({ tape: {}, exit: { target: 'crt_target(60)', max_bars: 3 }, posSize: 1, stopSize: 2, restore: true, fills: [{ contractId: 'MNQ', side: 0, size: 2, orderId: 5 }], until: et(10, 30) });
+  assert.ok(r.modifiedIds && r.modifiedIds.length >= 1 && r.modifiedIds.every(([id]) => id === 9), r.logs.join('\n'));
+  assert.strictEqual(r.modifiedIds[0][1], 21499.75, 'a tick under the last close 21500');
+  assert.deepStrictEqual([r.resized, r.cancelled, r.closedIds], [undefined, [], []], r.logs.join('\n'));
+  assert.ok(r.logs.some(l => /time stop: \d+ 3m bars in the trade/.test(l)), r.logs.join('\n'));
+  assert.ok(!r.events.some(e => e.kind === 'stop_move_deferred'), JSON.stringify(r.events.filter(e => /stop/.test(e.kind))));
+});
+
+test('trailing, stops over the position with no late-fill evidence, bar after bar: each bar deferred and counted; an ALERT every keptAlertBars bars; the cycle\'s record carries stopDeferrals', async () => {
+  // No restore (the bracket invariant does not run) and no fills read: the over-coverage is unexplained, never trailed.
+  const r = await trailSim({ tape: { 0: [21525, 21521, 21524], 3: [21530, 21526, 21529], 6: [21540, 21536, 21539], 9: [21550, 21546, 21549], 12: [21560, 21556, 21559] }, posSize: 2, ordersOver: o => [...o, { id: 11, contractId: 'MNQ', type: 4, side: 1, size: 2, stopPrice: 21490 }], until: et(10, 20) });
+  assert.deepStrictEqual([r.resized, r.modified, r.closedIds, r.cancelled], [undefined, [], [], []], r.logs.join('\n'));
+  const n = r.events.filter(e => e.kind === 'stop_move_deferred' && e.why === 'over').map(e => e.deferrals);
+  assert.ok(n.length >= 4 && n.every((x, i) => x === i + 1), JSON.stringify(n));
+  const alerts = r.logs.filter(l => /^ERROR MNQ: ALERT the stop move has been deferred \d+ bars in a row/.test(l));
+  assert.ok(alerts.length >= 1 && /deferred 3 bars in a row/.test(alerts[0]), r.logs.join('\n'));
+  assert.ok(!r.logs.some(l => /ALERT the stop move has been deferred [12] bars/.test(l)), 'no alert before the 3rd');
+  assert.ok(r.events.some(e => e.kind === 'stop_deferral_alert' && e.deferrals === 3), JSON.stringify(r.events.map(e => e.kind)));
+  assert.strictEqual(r.saved.trails.MNQ.deferrals, n.length);
+  const shown = (r.contexts || []).filter(c => c && Array.isArray(c.stopDeferrals) && c.stopDeferrals.length);
+  assert.ok(shown.some(c => c.stopDeferrals[0].contractId === 'MNQ' && c.stopDeferrals[0].deferrals >= 1 && c.stopDeferrals[0].why === 'over'), JSON.stringify((r.contexts || []).map(c => c && c.stopDeferrals)));
+  // Fills that show no late part: still unexplained, still deferred.
+  const none = await trailSim({ tape: { 0: [21525, 21521, 21524] }, posSize: 1, stopSize: 2, fills: [], until: et(10, 4) });
+  assert.deepStrictEqual([none.modified, none.resized], [[], undefined], none.logs.join('\n'));
+  assert.ok(none.events.some(e => e.kind === 'stop_move_deferred' && e.why === 'over'));
+});
+
+test('trailing, a trailing stop (type 5): counted as protection, never modified, said once; its unknown level is never read as 0', async () => {
+  // The review's F2: a trailing stop with no stopPrice (its trailPrice may be a distance) read as a stop at 0.
+  const swap = o => o.map(x => (x.id === 9 ? { ...x, type: 5, stopPrice: null, trailPrice: x.stopPrice } : x));
+  for (const short of [false, true]) {
+    const r = await trailSim({ short, ...(short ? { stopAt: 21510, tape: { 0: [21479, 21475, 21476] } } : { tape: { 0: [21525, 21521, 21524] } }), ordersOver: swap, until: et(10, 12) });
+    assert.deepStrictEqual([r.modified, r.closedIds, r.resized, r.cancelled], [[], [], undefined, []], r.logs.join('\n'));
+    assert.ok(!r.logs.some(l => /stop 0 ->|-> 0\b/.test(l)), r.logs.join('\n'));
+    assert.strictEqual(r.logs.filter(l => /trail: stop 9 is a trailing stop.*never modified/.test(l)).length, 1, r.logs.join('\n'));
+  }
+  // Beside a plain stop: the plain one is trailed, the trailing one left alone.
+  const both = o => [...swap(o), { id: 11, contractId: 'MNQ', type: 4, side: 1, size: 1, stopPrice: 21490 }];
+  const m = await trailSim({ tape: { 0: [21525, 21521, 21524] }, posSize: 2, ordersOver: both, until: et(10, 4) });
+  assert.deepStrictEqual([m.modifiedIds, m.closedIds], [[[11, 21520]], []], m.logs.join('\n'));
+  // A plain stop whose price can't be read: never moved, never read as 0.
+  const blank = await trailSim({ tape: { 0: [21525, 21521, 21524] }, ordersOver: o => o.map(x => (x.id === 9 ? { ...x, stopPrice: null } : x)), until: et(10, 4) });
+  assert.deepStrictEqual([blank.modified, blank.closedIds], [[], []], blank.logs.join('\n'));
+  assert.ok(!blank.logs.some(l => /stop 0 ->/.test(l)), blank.logs.join('\n'));
+});
+
+test('trailing, a time stop whose only stop can\'t be modified (a trailing stop): never closed at market; deferred, counted and escalated', async () => {
+  const swap = o => o.map(x => (x.id === 9 ? { ...x, type: 5, stopPrice: null, trailPrice: 40 } : x));
+  const r = await trailSim({ tape: {}, exit: { target: 'crt_target(60)', max_bars: 3 }, ordersOver: swap, until: et(10, 40) });
+  assert.deepStrictEqual([r.modified, r.closedIds, r.cancelled], [[], [], []], r.logs.join('\n'));
+  const n = r.events.filter(e => e.kind === 'stop_move_deferred' && e.why === 'unmovable').map(e => e.deferrals);
+  assert.ok(n.length >= 3 && n.every((x, i) => x === i + 1), JSON.stringify(n));
+  assert.ok(r.logs.some(l => /ALERT the stop move has been deferred 3 bars in a row/.test(l)), r.logs.join('\n'));
+});
+
+test('trailing: the refusal count stands while no stop\'s price can be read (it resets only when readable stops are all at the level)', async () => {
+  // Two refused modifies, then the stop turns into one the trail can't read (no price) or never moves (a trailing stop):
+  // the count is not spent.
+  for (const turn of [x => ({ ...x, stopPrice: null }), x => ({ ...x, type: 5, stopPrice: null })]) {
+    let fails = 2;
+    let gone = false;
+    const r = await trailSim({ tape: { 0: [21525, 21521, 21524] }, until: et(10, 15), ordersOver: o => (gone ? o.map(x => (x.id === 9 ? turn(x) : x)) : o), modifyHook: () => { if (fails > 0) { fails -= 1; if (!fails) gone = true; throw new Error('HTTP 503'); } return false; } });
+    assert.deepStrictEqual(r.events.filter(e => e.kind === 'stop_refused').map(e => e.refusals), [1, 2], r.logs.join('\n'));
+    assert.strictEqual(r.saved.trails.MNQ.refusals, 2, 'not reset with no readable stop');
+  }
 });
 
 test('trailing: the protective stops are the bracket invariant\'s (bracket-legs.js protectiveStops: the role first, else the type); a stop-typed order the server marks a target is never moved', async () => {

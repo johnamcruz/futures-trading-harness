@@ -126,6 +126,18 @@ test('writeCycleLog: the whole cycle (prompt, transcript, summary) and one summa
   assert.strictEqual(line.cycleAt, at.toISOString(), 'no cycle env: the cycle\'s time is `at`');
 });
 
+test('writeCycleLog: a stop move the trail deferred bar after bar (context.stopDeferrals, the trail state) is on the day\'s summary line; none, no field', () => {
+  const home = tmpDir();
+  const at = new Date('2026-10-07T14:03:05Z');
+  const context = { symbols: [{ symbol: 'MNQ' }], stopDeferrals: [{ contractId: 'MNQ', deferrals: 3, why: 'over', stop: 21490 }] };
+  const { summary } = writeCycleLog(home, { at, action: 'trade', harness: 'claude', prompt: 'P', context, output: claudeStream([]), ok: true });
+  assert.deepStrictEqual(summary.stopDeferrals, [{ contractId: 'MNQ', deferrals: 3, why: 'over', stop: 21490 }]);
+  const line = JSON.parse(fs.readFileSync(path.join(home, 'logs', 'cycles-2026-10-07.jsonl'), 'utf8').trim());
+  assert.deepStrictEqual(line.stopDeferrals, summary.stopDeferrals);
+  const none = writeCycleLog(tmpDir(), { at, action: 'trade', harness: 'claude', prompt: 'P', context: { symbols: [] }, output: claudeStream([]), ok: true });
+  assert.ok(!('stopDeferrals' in none.summary));
+});
+
 test('writeCycleLog: a protective stop the broker keeps refusing to move (context.stopRefusals, the trail state) is on the day\'s summary line; none, no field', () => {
   const home = tmpDir();
   const at = new Date('2026-10-07T14:03:05Z');
