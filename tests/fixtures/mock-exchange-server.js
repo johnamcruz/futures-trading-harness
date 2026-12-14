@@ -55,7 +55,6 @@ process.stdin.on('data', chunk => {
     const msg = JSON.parse(line);
     if (msg.id === undefined) continue;
     let result;
-    if (msg.method === 'initialize' && process.env.MOCK_NO_INIT === '1') continue; // a handshake never answered
     if (msg.method === 'initialize') result = { protocolVersion: msg.params.protocolVersion, capabilities: { tools: {} }, serverInfo: { name: 'mock-exchange', version: '1' } };
     else if (msg.method === 'tools/list') result = { tools };
     else if (msg.method === 'tools/call') {

@@ -194,7 +194,7 @@ const MTF_ENTRY = shapes.custom(v => {
 const RUNNER = {
   version: VERSION,
   gate: {
-    pendingOrderTtlMs: ms(), orderGraceMs: ms(), callTimeoutMs: int(1), closeGraceMs: int(1), laneTimeoutMs: int(1), lookupExtraMs: ms(), markerLookbackMs: ms(),
+    pendingOrderTtlMs: ms(), orderGraceMs: ms(), callTimeoutMs: int(1), laneTimeoutMs: int(1), lookupExtraMs: ms(), markerLookbackMs: ms(),
     planMaxAgeMin: int(1), maxConsecutiveLosses: int(1), lossCooldownMin: int(0), maxDailyLosses: int(1), maxEntriesPerDay: int(0),
     mtfMaxAgeMin: int(1), signalMaxAgeBars: int(1), signalMaxAgeCeilingMin: int(1), futureToleranceMin: nonneg(), minConfluence: int(1),
     maxCorrelatedPositions: int(1), noEntryWindows: list(str()), bracketToleranceTicks: nonneg(), bracketSpanToleranceTicks: nonneg(),
@@ -361,7 +361,7 @@ const PINS = deepFreeze({
     },
   },
   runner: {
-    'gate.pendingOrderTtlMs': 30000, 'gate.orderGraceMs': 120000, 'gate.callTimeoutMs': 15000, 'gate.closeGraceMs': 3000, 'gate.laneTimeoutMs': 30000, 'gate.lookupExtraMs': 5000, 'gate.markerLookbackMs': 60000,
+    'gate.pendingOrderTtlMs': 30000, 'gate.orderGraceMs': 120000, 'gate.callTimeoutMs': 15000, 'gate.laneTimeoutMs': 30000, 'gate.lookupExtraMs': 5000, 'gate.markerLookbackMs': 60000,
     'gate.planMaxAgeMin': 120, 'gate.maxConsecutiveLosses': 2, 'gate.lossCooldownMin': 30, 'gate.maxDailyLosses': 3, 'gate.maxEntriesPerDay': 6, 'gate.mtfMaxAgeMin': 15,
     'gate.signalMaxAgeBars': 3, 'gate.signalMaxAgeCeilingMin': 45, 'gate.futureToleranceMin': 1, 'gate.minConfluence': 1, 'gate.maxCorrelatedPositions': 1,
     'gate.noEntryWindows': ['09:30-09:35@America/New_York', '15:45-16:00@America/New_York'], 'gate.bracketToleranceTicks': 1, 'gate.bracketSpanToleranceTicks': 2,
@@ -390,7 +390,7 @@ const BUILT_IN = deepFreeze({
   runner: {
     version: 'v1',
     gate: {
-      pendingOrderTtlMs: 30000, orderGraceMs: 120000, callTimeoutMs: 15000, closeGraceMs: 3000, laneTimeoutMs: 30000, lookupExtraMs: 5000, markerLookbackMs: 60000,
+      pendingOrderTtlMs: 30000, orderGraceMs: 120000, callTimeoutMs: 15000, laneTimeoutMs: 30000, lookupExtraMs: 5000, markerLookbackMs: 60000,
       planMaxAgeMin: 120, maxConsecutiveLosses: 2, lossCooldownMin: 30, maxDailyLosses: 3, maxEntriesPerDay: 6, mtfMaxAgeMin: 15,
       signalMaxAgeBars: 3, signalMaxAgeCeilingMin: 45, futureToleranceMin: 1, minConfluence: 1, maxCorrelatedPositions: 1,
       noEntryWindows: ['09:30-09:35@America/New_York', '15:45-16:00@America/New_York'], bracketToleranceTicks: 1, bracketSpanToleranceTicks: 2,
@@ -529,7 +529,7 @@ const SPECS = Object.freeze({
   }),
   runner: spec('runner', RUNNER, {
     // The gate's timing: pinned, each user's stricter direction differs (trading/gate-timing.js).
-    'gate.pendingOrderTtlMs': 'exact', 'gate.orderGraceMs': 'exact', 'gate.callTimeoutMs': 'exact', 'gate.closeGraceMs': 'exact', 'gate.laneTimeoutMs': 'exact', 'gate.lookupExtraMs': 'exact', 'gate.markerLookbackMs': 'exact',
+    'gate.pendingOrderTtlMs': 'exact', 'gate.orderGraceMs': 'exact', 'gate.callTimeoutMs': 'exact', 'gate.laneTimeoutMs': 'exact', 'gate.lookupExtraMs': 'exact', 'gate.markerLookbackMs': 'exact',
     'gate.planMaxAgeMin': 'down', 'gate.maxConsecutiveLosses': 'down', 'gate.lossCooldownMin': 'up', 'gate.maxDailyLosses': 'down', 'gate.maxEntriesPerDay': 'exact',
     'gate.mtfMaxAgeMin': 'down', 'gate.signalMaxAgeBars': 'down', 'gate.signalMaxAgeCeilingMin': 'down', 'gate.futureToleranceMin': 'down', 'gate.minConfluence': 'up',
     'gate.maxCorrelatedPositions': 'down', 'gate.noEntryWindows': 'exact', 'gate.bracketToleranceTicks': 'down', 'gate.bracketSpanToleranceTicks': 'down',

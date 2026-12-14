@@ -23,8 +23,9 @@
  *   scanFlow({ symbols, days, readBars, setClock })   [{ symbol, day, bars }]: the days in order once, setClock(d) then
  *                                          readBars(symbol, d) for each symbol not done yet (day null: no bars)
  *   readFlowDay(run, root, env, { timeoutMs, tmpRoot })   { results } from a scratch server, each call timed out at
- *                                          TIMEOUT_MS (config/replay.json flowCheck.timeoutMs, pinned); the scratch folder
- *                                          removed once the server has exited
+ *                                          TIMEOUT_MS (config/replay.json flowCheck.timeoutMs, pinned); its scratch folder
+ *                                          removed after, best effort (a server still writing may leave it)
+ *   sweepStale(tmpRoot, nowMs)             removes scratch folders older than a day (each check runs it first); never throws
  *   flowServedForRun({ read, log })        ['<symbol> <day>'] checked; throws "replay refused: ..." on a symbol
  *                                          without flow, or a read that fails
  */
@@ -75,8 +76,21 @@ async function scanFlow({ symbols, days, readBars, setClock }) {
   return symbols.map(sym => found.get(sym) || { symbol: sym, day: null, bars: [] });
 }
 
+const SCRATCH = 'fth-flow-served-';
+
+/** Best effort: remove the scratch folders under tmpRoot older than a day (a server that wrote after its check). */
+function sweepStale(tmpRoot, nowMs) {
+  let names;
+  try { names = fs.readdirSync(tmpRoot); } catch (_err) { return; }
+  for (const name of names.filter(n => n.startsWith(SCRATCH))) {
+    const dir = path.join(tmpRoot, name);
+    try { if (nowMs - fs.statSync(dir).mtimeMs > DAY) fs.rmSync(dir, { recursive: true, force: true }); } catch (_err) { /* best effort */ }
+  }
+}
+
 async function readFlowDay(run, root, env, { timeoutMs = TIMEOUT_MS, tmpRoot = os.tmpdir() } = {}) {
-  const scratch = fs.mkdtempSync(path.join(tmpRoot, 'fth-flow-served-'));
+  sweepStale(tmpRoot, Date.now());
+  const scratch = fs.mkdtempSync(path.join(tmpRoot, SCRATCH));
   let adapter = null;
   try {
     fs.mkdirSync(path.join(scratch, 'broker'));
@@ -87,7 +101,7 @@ async function readFlowDay(run, root, env, { timeoutMs = TIMEOUT_MS, tmpRoot = o
     const at = clock => fs.writeFileSync(paths.clockFile, JSON.stringify({ now: clock }));
     at(run.start.toISOString());
     const driven = require('./config').serverEnv({ ...env, FTH_HOME: scratch, FTH_BROKERS_FILE: brokersFile }, run, paths);
-    // Its own call timeout (a cold get_bars can be slow); closed and awaited below before the scratch folder goes.
+    // Its own call timeout (a cold get_bars can be slow): it bounds every call, so a refusal never waits on the server.
     adapter = require('../broker/adapter').openAdapter({ root, env: driven, timeoutMs });
     const a = adapter;
     return await (async () => {
@@ -111,9 +125,9 @@ async function readFlowDay(run, root, env, { timeoutMs = TIMEOUT_MS, tmpRoot = o
       return { results };
     })();
   } finally {
-    // The server writes its state in the scratch folder: it goes only once the server has exited.
-    if (adapter) await adapter.close();
-    fs.rmSync(scratch, { recursive: true, force: true });
+    // Best effort: the server is stopped, never waited for; a folder it writes to after this is swept by a later check.
+    if (adapter) adapter.close();
+    try { fs.rmSync(scratch, { recursive: true, force: true }); } catch (_err) { /* swept later */ }
   }
 }
 
@@ -136,4 +150,4 @@ async function flowServedForRun({ read, log = () => {} }) {
   return checked;
 }
 
-module.exports = { MESSAGE, TIMEOUT_MS, flowProblem, candidateDays, readSpan, scanFlow, readFlowDay, flowServedForRun };
+module.exports = { MESSAGE, TIMEOUT_MS, flowProblem, sweepStale, candidateDays, readSpan, scanFlow, readFlowDay, flowServedForRun };

@@ -2273,9 +2273,9 @@ its reason. Each of the check's own calls has its own timeout
 can be slow). The contract translator in front of the server keeps its own
 cap on its contract lookups (20 s: the gate's call timeout plus
 `gate.lookupExtraMs`), which the 60 s does not raise. Every refusal names the
-opt-out. The scratch server is stopped and awaited before its folder is
-removed: SIGTERM, then SIGKILL after `gate.closeGraceMs` (3 s, pinned), so the
-wait is bounded. A resume never checks again.
+opt-out. The check never waits on the scratch server: it stops it and
+removes its folder as best it can; a folder the server writes to after that is
+left behind, and the next check removes any such folder older than a day. A resume never checks again.
 
 Each attempt's entries are sized as live: the policy's verdict from the
 account's rulebook, never under its floor (`sizing.min_contracts`, in

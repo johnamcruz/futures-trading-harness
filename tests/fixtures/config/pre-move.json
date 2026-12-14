@@ -923,10 +923,6 @@
    "value": 15000,
    "from": "trading/gate-timing.js CALL_TIMEOUT_MS"
   },
-  "gate.closeGraceMs": {
-   "value": 3000,
-   "from": "new in feat/entry-accuracy (review round 7): how long the MCP client's close() waits for a server to exit after SIGTERM, and again after SIGKILL (broker/mcp-client.js): bounded, never unbounded"
-  },
   "gate.laneTimeoutMs": {
    "value": 30000,
    "from": "trading/mcp-gateway.js DEFAULT_LANE_TIMEOUT_MS"

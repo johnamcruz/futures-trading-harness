@@ -121,15 +121,6 @@ test('flow served (R6): the check has its own call timeout, a pinned tunable (co
   assert.strictEqual(FS.TIMEOUT_MS, 60000);
 });
 
-test('flow served (R6): a read that times out refuses, and the scratch folder is gone once the server has exited (even one that writes late)', { timeout: 120000 }, async () => {
-  const w = mockWorld(null, { extraEnv: { MOCK_HANG_BARS: '1', MOCK_LATE_WRITE_MS: '400' } });
-  const tmpRoot = tmpDir();
-  await assert.rejects(FS.flowServedForRun({ read: () => FS.readFlowDay(w.run, w.ROOT, w.env, { timeoutMs: 1500, tmpRoot }) }),
-    /replay refused: the flow check got no answer from the broker in time \(.*no answer in 1\.5 s\).*set flowCheck: "off"/);
-  await new Promise(r => setTimeout(r, 800)); // past the server's late write
-  assert.deepStrictEqual(fs.readdirSync(tmpRoot), [], 'no scratch folder left');
-});
-
 test('flow served (R6, mock dataGaps): a gap day and a flow-less day are never read, and the bars before the day read are never judged', { timeout: 120000 }, async () => {
   const at = (iso, n, flow) => Array.from({ length: n }, (_, i) => ({ t: new Date(Date.parse(iso) + i * 180000).toISOString(), o: 1, h: 2, l: 0, c: 1, v: 5, flow }));
   // Mon 10-04: listed without bars (served anyway, complete); Tue 10-05: listed with bars but no flow (served complete);
@@ -143,18 +134,28 @@ test('flow served (R6, mock dataGaps): a gap day and a flow-less day are never r
   await assert.rejects(FS.flowServedForRun({ read: async () => got }), /\(MNQ 2027-10-06: 10 bars, none with flow\)/);
 });
 
-test('flow served (R7): a server whose handshake times out is waited for before the scratch folder goes', { timeout: 120000 }, async () => {
-  const w = mockWorld(null, { extraEnv: { MOCK_NO_INIT: '1', MOCK_LATE_WRITE_MS: '600' } });
-  const tmpRoot = tmpDir();
-  await assert.rejects(FS.flowServedForRun({ read: () => FS.readFlowDay(w.run, w.ROOT, w.env, { timeoutMs: 1000, tmpRoot }) }), /replay refused: the flow check got no answer from the broker in time/);
-  await new Promise(r => setTimeout(r, 1000)); // past the server's late write
-  assert.deepStrictEqual(fs.readdirSync(tmpRoot), [], 'no scratch folder left');
+test('flow served (R8): a server that never answers get_bars is refused within the check\'s own timeout, never a hang', { timeout: 120000 }, async () => {
+  const w = mockWorld(null, { extraEnv: { MOCK_HANG_BARS: '1', MOCK_LATE_WRITE_MS: '400' } });
+  const t0 = Date.now();
+  await assert.rejects(FS.flowServedForRun({ read: () => FS.readFlowDay(w.run, w.ROOT, w.env, { timeoutMs: 1500, tmpRoot: tmpDir() }) }),
+    /replay refused: the flow check got no answer from the broker in time \(.*no answer in 1\.5 s\).*set flowCheck: "off"/);
+  assert.ok(Date.now() - t0 < 1500 + 5000, `refused after ${Date.now() - t0} ms`);
 });
 
-test('flow served (R7): a hanging read is refused within its timeout plus the close grace', { timeout: 120000 }, async () => {
-  const w = mockWorld(null, { extraEnv: { MOCK_HANG_BARS: '1' } });
-  const grace = require('../../scripts/lib/tunables').runner().gate.closeGraceMs;
-  const t0 = Date.now();
-  await assert.rejects(FS.flowServedForRun({ read: () => FS.readFlowDay(w.run, w.ROOT, w.env, { timeoutMs: 1500, tmpRoot: tmpDir() }) }), /no answer in 1\.5 s/);
-  assert.ok(Date.now() - t0 < 1500 + 2 * grace + 5000, `refused after ${Date.now() - t0} ms`);
+test('flow served (R8): scratch folders are best-effort: one left over a day ago is swept at the next check, others are kept', { timeout: 120000 }, async () => {
+  const root = tmpDir();
+  const DAY = 24 * 3600 * 1000;
+  const mk = (name, ageMs) => { const d = path.join(root, name); fs.mkdirSync(path.join(d, 'broker'), { recursive: true }); const s = (Date.now() - ageMs) / 1000; fs.utimesSync(d, s, s); };
+  mk('fth-flow-served-old', 2 * DAY);
+  mk('fth-flow-served-recent', 60 * 1000);
+  mk('another-old', 2 * DAY);
+  FS.sweepStale(root, Date.now());
+  assert.deepStrictEqual(fs.readdirSync(root).sort(), ['another-old', 'fth-flow-served-recent']);
+  // A folder that can't be removed never fails the sweep.
+  assert.doesNotThrow(() => FS.sweepStale(path.join(root, 'no-such-dir'), Date.now()));
+  // The check sweeps before it reads: an old folder is gone after a read (whatever the read found).
+  mk('fth-flow-served-old2', 2 * DAY);
+  const w = mockWorld({ complete: true });
+  await FS.readFlowDay(w.run, w.ROOT, w.env, { tmpRoot: root });
+  assert.ok(!fs.readdirSync(root).includes('fth-flow-served-old2'));
 });
