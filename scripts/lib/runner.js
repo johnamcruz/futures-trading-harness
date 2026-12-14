@@ -696,18 +696,19 @@ function createRunner(deps) {
    *     with no working stop at all is the trade closed);
    *   - every protective stop on the position is modified to the same level
    *     (several stops: each its own modify); the trail never resizes a stop:
-   *     with stops over the listed position in total (or a size that can't be
-   *     read), only the tightest within its size move (trail.js stopPlan), the
-   *     rest keep their level, never on the late-fill evidence (an oversized
-   *     stop moved to the market flips the position when it fires); with none
-   *     that fits nothing moves; a refused one keeps its level
+   *     with stops over the listed position in total, only the tightest within
+   *     its size move (trail.js stopPlan), the rest keep their level, never on
+   *     the late-fill evidence (an oversized stop moved to the market flips the
+   *     position when it fires); with none that fits nothing moves; with a
+   *     stop's size or the listed size that can't be read (not a number above
+   *     0) nothing moves at all; a refused one keeps its level
    *     and is retried on the next bar, the refusals counted in the state
    *     (`refusals`: a loud warning from the 2nd, in the cycle's record);
    *   - a stop's price is read by its type (bracket-legs.js orderPrice): one
    *     that can't be read, or a trailing stop (its level moves at the
    *     broker), counts for coverage but is never the floor or modified, said
-   *     once; a move deferred bar after bar (stops held over the listed size, or
-   *     an exit with no stop it can move) is counted in the state
+   *     once; a move deferred bar after bar (stops held over the listed size, a
+   *     size that can't be read, or an exit with no stop it can move) is counted in the state
    *     (`deferrals`: an ALERT every keptAlertBars bars, in the cycle's record);
    *   - the level one tick beyond the market is set against a fresh quote at
    *     send time (a long's bid, a short's ask, else the last), bounded by the
@@ -824,10 +825,11 @@ function createRunner(deps) {
     // With no working stop nothing rests: the planned stop is a level the
     // price must not go through either.
     // Several protective stops (a bracket's and another, or one per part of the position): each is a live broker stop and
-    // each is modified (algoTraderAI's per-tranche brackets); the loosest is the resting floor the trail reads.
+    // each is modified (per-tranche brackets); the loosest is the resting floor the trail reads.
     // Each stop's price by its type (orderPrice: unknown is NaN, never 0); a trailing stop is fixed: its level moves at the
     // broker, and the trail never modifies one. Both still count for coverage (stopPlan), and each is said once per trade.
-    const stops = protective.map(o => ({ id: o.id, price: orderPrice(o), size: Number(o.size), fixed: isTrailingStop(o) }));
+    // The size as the broker lists it: stopPlan reads it (one that is not a number above 0 stops every move).
+    const stops = protective.map(o => ({ id: o.id, price: orderPrice(o), size: o.size, fixed: isTrailingStop(o) }));
     const said = new Set((t.unmovableSaid || []).map(String));
     for (const o of stops.filter(x => (x.fixed || !Number.isFinite(x.price)) && !said.has(String(x.id)))) {
       said.add(String(o.id));
@@ -949,7 +951,8 @@ function createRunner(deps) {
       save({ ...trails[item.contractId], deferrals, deferredWhy: why });
       emit('stop_move_deferred', { symbol: item.symbol, contractId: cid, setup: t.setup, resting, target, price: px, peakR, why, deferrals, ...extra });
       if (deferrals % RUN.keptAlertBars === 0) {
-        log(`${item.symbol}: ALERT the stop move has been deferred ${deferrals} bars in a row (${why === 'over' ? 'stops over the listed position: the ones beyond its size keep their level' : 'no stop the trail can move'}): check the broker's orders and positions now; never a market order`, 'error');
+        const said = { over: 'stops over the listed position: the ones beyond its size keep their level', unreadable: "a stop's size or the position's can't be read: every stop keeps its level" }[why] || 'no stop the trail can move';
+        log(`${item.symbol}: ALERT the stop move has been deferred ${deferrals} bars in a row (${said}): check the broker's orders and positions now; never a market order`, 'error');
         emit('stop_deferral_alert', { symbol: item.symbol, contractId: cid, setup: t.setup, why, deferrals });
       }
     };
@@ -1011,9 +1014,19 @@ function createRunner(deps) {
     // (trail.js stopPlan); the rest keep their level, said and counted every bar one is looser than the trail's level (an
     // ALERT every keptAlertBars bars). Never the late-fill evidence: it over-counts, and an oversized stop moved to the
     // market flips the position when it fires. Sizes are the bracket invariant's: never resized or cancelled here.
+    const ids = l => l.map(m => m.id).join(", ");
+    // A stop's size (or the listed size) that can't be read (trail.js stopPlan, unreadable): the coverage can't be told, so
+    // nothing moves (the trail, the time stop and the previous-high exit alike); every looser stop keeps its level, said
+    // with the stop named, deferred and counted (an ALERT every keptAlertBars bars). Never resized, cancelled or closed.
+    if (plan.unreadable && plan.held.length) {
+      const u = plan.unreadable;
+      const what = [...(u.stops.length ? [`the size of stop ${u.stops.join(", ")}`] : []), ...(u.listed ? ["the position's size"] : [])].join(" and ");
+      log(`${item.symbol}: trail: ${what} can't be read (the position lists ${p.size}); no stop moved this bar, stop ${ids(plan.held)} keeps its level (a size read as 0 could move stops for more than the position to the market); the next bar reads again`, "error");
+      deferred("unreadable", { size: p.size, unreadable: u.stops, listedUnreadable: u.listed, held: plan.held.map(m => m.id) });
+      return;
+    }
     if (plan.over && plan.held.length) {
-      const total = stops.reduce((n, o) => n + (Number(o.size) || 0), 0);
-      const ids = l => l.map(m => m.id).join(", ");
+      const total = plan.covered;
       log(`${item.symbol}: trail: stops for ${total} are more than the position (${p.size}); ${moving.length ? `only stop ${ids(moving)} moved (within the position's size)` : "no stop moved or resized this bar (none fits within the position's size)"}, stop ${ids(plan.held)} keeps its level (sizes are the bracket invariant's; an oversized stop moved to the market would flip the position); the next bar reads again`, "error");
       deferred("over", { covered: total, size: Number(p.size), held: plan.held.map(m => m.id) });
       if (!moving.length) return;
@@ -1366,6 +1379,13 @@ function createRunner(deps) {
         // The bracket's own leg first (the server's role), else the oldest: never the stand-alone one beside it.
         const sized = stops.filter(o => Number(o.size) === want).sort((a, b) => (legRole(b) === 'stop') - (legRole(a) === 'stop') || (Date.parse(a.creationTimestamp) || 0) - (Date.parse(b.creationTimestamp) || 0));
         const keep = sized[0];
+        // A row of the kept stop's own id (one order listed twice, the rows differing: bracket-legs.js protectiveStops) is
+        // never cancelled for it: that would cancel the kept stop. Said, nothing cancelled; the next poll reads again.
+        if (keep && stops.some(x => x !== keep && String(x.id) === String(keep.id))) {
+          log(`${item.symbol}: ALERT ${p.contractId}: stop ${keep.id} is listed more than once with different sizes or levels (stops for ${covered} of ${want}): nothing cancelled; the next poll reads again`, 'error');
+          emit('stop_listed_twice', { symbol: item.symbol, contractId: p.contractId, orderId: keep.id, covered, size: want });
+          continue;
+        }
         try {
           if (!keep) throw new Error('no single stop of its size to keep');
           for (const o of stops.filter(x => x !== keep)) await client.cancelOrder(cfg.account, o.id);
@@ -2540,8 +2560,8 @@ function createRunner(deps) {
             cyclesLeft,
             news: newsLine, ...(gammaText ? { gamma: gammaText } : {}), lessons: lessonLines, trades: shownTrades, tradesSummary: summary, ...(tradesRecord ? { tradesRecord } : {}), history: shownHistory.slice(-(multi ? shownHistory.length : 10)), historyLines: historyShown,
             manageOnly, recovered: recover, unavailable,
-            // A stop move the trail deferred bar after bar (trail state `deferrals`: stops held over the listed size, or no
-            // stop it can move), for the cycle's record only: never in the prompt.
+            // A stop move the trail deferred bar after bar (trail state `deferrals`: stops held over the listed size, a size
+            // that can't be read, or no stop it can move), for the cycle's record only: never in the prompt.
             ...((() => { const l = Object.entries((state && state.trails) || {}).filter(([, x]) => x && Number(x.deferrals) > 0).map(([contractId, x]) => ({ contractId, deferrals: Number(x.deferrals), why: x.deferredWhy || null, stop: Number.isFinite(x.stop) ? x.stop : null })); return l.length ? { stopDeferrals: l } : {}; })()),
             // A protective stop the broker kept refusing to move (the trail's consecutive refusals, trail state), for the
             // cycle's record only: never in the prompt.

@@ -23,7 +23,7 @@
  *   stopRefusals (in both, when the runner gave one): a protective stop the broker refused to move on consecutive
  *       bars (the runner's trail state: contract, count, the stop it stays at, whether a bar went through the trail)
  *   stopDeferrals (in both, when the runner gave one): a stop move the trail deferred on consecutive bars (the
- *       runner's trail state: contract, count, why: 'over' or 'unmovable', the stop it stays at)
+ *       runner's trail state: contract, count, why: 'over', 'unreadable' or 'unmovable', the stop it stays at)
  *   desk (in both, when the runner gave one): the roles a full cycle had to launch, those that returned, those
  *       missing and the launches that failed (trading/desk-check.js), so a cycle decided without its desk shows
  *   entry (in both, when the runner ran its entry: runner-entry.js): its outcome (executed, blocked, vetoed,

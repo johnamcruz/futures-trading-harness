@@ -50,3 +50,18 @@ test('protective stops: the opposite side, exactly that contract month; covered 
   assert.strictEqual(coveredSize([], 'MNQ', 1), 0);
   assert.strictEqual(coveredSize(undefined, 'MNQ', 1), 0);
 });
+
+test('protective stops (the review\'s round-5 L4): one order listed twice, row for row the same, is one stop (counted once, never two to trim); rows of one id that differ are both kept', () => {
+  const stop = { id: 9, contractId: 'MNQ', type: 4, side: 1, size: 1, stopPrice: 21490 };
+  const twice = [stop, { ...stop }, { ...stop, id: '9' }];
+  assert.deepStrictEqual(protectiveStops(twice, 'MNQ', 1), [stop]);
+  assert.strictEqual(coveredSize(twice, 'MNQ', 1), 1);
+  // Two orders: both kept.
+  assert.strictEqual(coveredSize([stop, { ...stop, id: 11 }], 'MNQ', 1), 2);
+  // One id, another size or level: both kept (the trail reads them as unreadable; the bracket invariant never cancels the
+  // stop it keeps by its twin).
+  for (const other of [{ size: 2 }, { stopPrice: 21495 }]) assert.strictEqual(protectiveStops([stop, { ...stop, ...other }], 'MNQ', 1).length, 2, JSON.stringify(other));
+  // Rows with no id are never merged.
+  const noId = { contractId: 'MNQ', type: 4, side: 1, size: 1, stopPrice: 21490 };
+  assert.strictEqual(coveredSize([noId, { ...noId }], 'MNQ', 1), 2);
+});

@@ -108,7 +108,7 @@ test('exitStop: one tick beyond the price on the losing side, snapped on the saf
 test('stopPlan: every protective stop looser than the target moves to it; the loosest is the resting floor', () => {
   // Position 2 long, two stops of 1 at 21490 (the review's case): both move to 21518.75.
   const two = stopPlan([{ id: 9, price: 21490, size: 1 }, { id: 11, price: 21490, size: 1 }], { target: 21518.75, size: 2, sign: 1, tickSize: 0.25 });
-  assert.deepStrictEqual(two, { loosest: 21490, move: [{ id: 9, from: 21490 }, { id: 11, from: 21490 }], over: false, held: [] });
+  assert.deepStrictEqual(two, { loosest: 21490, move: [{ id: 9, from: 21490 }, { id: 11, from: 21490 }], over: false, held: [], covered: 2, unreadable: null });
   // One already at the target (a modify that landed last bar): only the laggard moves; the floor is the laggard's.
   const lag = stopPlan([{ id: 9, price: 21518.75, size: 1 }, { id: 11, price: 21490, size: 1 }], { target: 21518.75, size: 2, sign: 1, tickSize: 0.25 });
   assert.deepStrictEqual([lag.loosest, lag.move], [21490, [{ id: 11, from: 21490 }]]);
@@ -118,12 +118,12 @@ test('stopPlan: every protective stop looser than the target moves to it; the lo
   // Less than a tick apart: nothing to move.
   assert.deepStrictEqual(stopPlan([{ id: 9, price: 21500, size: 1 }], { target: 21500.1, size: 1, sign: 1, tickSize: 0.25 }).move, []);
   // No stops: no floor, nothing to move.
-  assert.deepStrictEqual(stopPlan([], { target: 21500, size: 1, sign: 1, tickSize: 0.25 }), { loosest: null, move: [], over: false, held: [] });
+  assert.deepStrictEqual(stopPlan([], { target: 21500, size: 1, sign: 1, tickSize: 0.25 }), { loosest: null, move: [], over: false, held: [], covered: 0, unreadable: null });
 });
 
 test('stopPlan, over: stops bigger than the position in total are flagged; only the tightest stops within the listed size move (the larger first at one level), the rest are held at their level', () => {
   const a = stopPlan([{ id: 9, price: 21490, size: 1 }, { id: 11, price: 21490, size: 2 }], { target: 21500, size: 2, sign: 1, tickSize: 0.25 });
-  assert.deepStrictEqual(a, { loosest: 21490, move: [{ id: 11, from: 21490 }], over: true, held: [{ id: 9, from: 21490 }] });
+  assert.deepStrictEqual(a, { loosest: 21490, move: [{ id: 11, from: 21490 }], over: true, held: [{ id: 9, from: 21490 }], covered: 3, unreadable: null });
   assert.strictEqual(stopPlan([{ id: 9, price: 21490, size: 2 }], { target: 21500, size: 1, sign: 1, tickSize: 0.25 }).over, true);
   // Exactly covered, or under: not over.
   assert.strictEqual(stopPlan([{ id: 9, price: 21490, size: 1 }, { id: 11, price: 21490, size: 1 }], { target: 21500, size: 2, sign: 1, tickSize: 0.25 }).over, false);
@@ -135,10 +135,10 @@ test('stopPlan, over (the review\'s round-4 F1): the stops the trail moves sum t
   // Listed 1, stops of 1 and 2 (late-fill evidence that over-counts may show 2): only the stop of 1 moves (F2: size <
   // shown < total).
   const p = stopPlan([{ id: 9, price: 21490, size: 1 }, { id: 11, price: 21490, size: 2 }], { ...o, target: 21520, size: 1 });
-  assert.deepStrictEqual(p, { loosest: 21490, move: [{ id: 9, from: 21490 }], over: true, held: [{ id: 11, from: 21490 }] });
+  assert.deepStrictEqual(p, { loosest: 21490, move: [{ id: 9, from: 21490 }], over: true, held: [{ id: 11, from: 21490 }], covered: 3, unreadable: null });
   // A single stop bigger than the listed size: nothing fits, nothing moves; it is held (the runner defers).
   const one = stopPlan([{ id: 9, price: 21490, size: 2 }], { ...o, target: 21520, size: 1 });
-  assert.deepStrictEqual(one, { loosest: 21490, move: [], over: true, held: [{ id: 9, from: 21490 }] });
+  assert.deepStrictEqual(one, { loosest: 21490, move: [], over: true, held: [{ id: 9, from: 21490 }], covered: 2, unreadable: null });
   // The boundary: stops summing exactly to the listed size move; the one more contract does not.
   const three = [{ id: 9, price: 21490, size: 1 }, { id: 11, price: 21490, size: 1 }, { id: 12, price: 21490, size: 1 }];
   const t3 = stopPlan(three, { ...o, target: 21520, size: 2 });
@@ -146,42 +146,92 @@ test('stopPlan, over (the review\'s round-4 F1): the stops the trail moves sum t
   // Stable across bars: two stops of 1 on listed 1, 9 moved last bar to 21520. The next target moves 9 again, never 11
   // (a loosest-first pick would move 11 and leave both tightened: 2 over a position of 1). The floor is 9's.
   const next = stopPlan([{ id: 9, price: 21520, size: 1 }, { id: 11, price: 21490, size: 1 }], { ...o, target: 21525, size: 1 });
-  assert.deepStrictEqual(next, { loosest: 21520, move: [{ id: 9, from: 21520 }], over: true, held: [{ id: 11, from: 21490 }] });
+  assert.deepStrictEqual(next, { loosest: 21520, move: [{ id: 9, from: 21520 }], over: true, held: [{ id: 11, from: 21490 }], covered: 2, unreadable: null });
   // A flat bar: 9 already at the target, nothing moves, 11 still held, the floor still 9's.
   const flat = stopPlan([{ id: 9, price: 21520, size: 1 }, { id: 11, price: 21490, size: 1 }], { ...o, target: 21520, size: 1 });
-  assert.deepStrictEqual(flat, { loosest: 21520, move: [], over: true, held: [{ id: 11, from: 21490 }] });
+  assert.deepStrictEqual(flat, { loosest: 21520, move: [], over: true, held: [{ id: 11, from: 21490 }], covered: 2, unreadable: null });
   // A tighter stop that doesn't fit blocks every looser one (it fires first: a looser one moved past it would make more
   // fire before the listed size is out).
   const block = stopPlan([{ id: 9, price: 21495, size: 2 }, { id: 11, price: 21490, size: 1 }], { ...o, target: 21520, size: 1 });
-  assert.deepStrictEqual(block, { loosest: 21490, move: [], over: true, held: [{ id: 9, from: 21495 }, { id: 11, from: 21490 }] });
-  // A stop whose size can't be read never fits.
-  const nan = stopPlan([{ id: 9, price: 21495, size: NaN }, { id: 11, price: 21490, size: 2 }], { ...o, target: 21520, size: 1 });
-  assert.deepStrictEqual([nan.move, nan.held.map(m => m.id)], [[], [9, 11]]);
-  // A size of 0 or less never fits (a negative one would make room for the rest).
-  for (const size of [0, -1]) {
-    const neg = stopPlan([{ id: 9, price: 21495, size }, { id: 11, price: 21490, size: 2 }], { ...o, target: 21520, size: 1 });
-    assert.deepStrictEqual([neg.move, neg.held.map(m => m.id)], [[], [9, 11]], String(size));
-  }
-  // The listed size can't be read (or reads 0): nothing fits, nothing moves, every stop looser than the target held.
-  for (const size of [undefined, NaN, 0, 'x']) {
-    const u = stopPlan([{ id: 9, price: 21490, size: 1 }], { ...o, target: 21520, size });
-    assert.deepStrictEqual(u, { loosest: 21490, move: [], over: true, held: [{ id: 9, from: 21490 }] }, String(size));
-  }
+  assert.deepStrictEqual(block, { loosest: 21490, move: [], over: true, held: [{ id: 9, from: 21495 }, { id: 11, from: 21490 }], covered: 3, unreadable: null });
+  // Sizes that can't be read (a stop's or the listed one): stopPlan, unreadable (its own test).
   // A short: the tightest is the lowest.
   const s = stopPlan([{ id: 9, price: 21510, size: 2 }, { id: 11, price: 21505, size: 1 }], { sign: -1, tickSize: 0.25, target: 21480, size: 1 });
-  assert.deepStrictEqual(s, { loosest: 21505, move: [{ id: 11, from: 21505 }], over: true, held: [{ id: 9, from: 21510 }] });
+  assert.deepStrictEqual(s, { loosest: 21505, move: [{ id: 11, from: 21505 }], over: true, held: [{ id: 9, from: 21510 }], covered: 3, unreadable: null });
 });
 
 test('stopPlan, unknown or fixed stops: an unreadable price (NaN) or a fixed stop (a trailing stop) counts for coverage, never as the floor or a move', () => {
   // A trailing stop of 1 with no level (fixed) and a stop of 1 at 21490 on a position of 1: over (2 > 1). The trailing
   // stop tightens at the broker, so it uses up the listed size: the plain stop is the floor, held, never moved.
   const a = stopPlan([{ id: 9, price: NaN, size: 1, fixed: true }, { id: 11, price: 21490, size: 1 }], { target: 21500, size: 1, sign: 1, tickSize: 0.25 });
-  assert.deepStrictEqual(a, { loosest: 21490, move: [], over: true, held: [{ id: 11, from: 21490 }] });
+  assert.deepStrictEqual(a, { loosest: 21490, move: [], over: true, held: [{ id: 11, from: 21490 }], covered: 2, unreadable: null });
   // A fixed stop with a level is neither moved nor the floor.
   const b = stopPlan([{ id: 9, price: 21480, size: 1, fixed: true }, { id: 11, price: 21490, size: 1 }], { target: 21500, size: 2, sign: 1, tickSize: 0.25 });
-  assert.deepStrictEqual(b, { loosest: 21490, move: [{ id: 11, from: 21490 }], over: false, held: [] });
+  assert.deepStrictEqual(b, { loosest: 21490, move: [{ id: 11, from: 21490 }], over: false, held: [], covered: 2, unreadable: null });
   // Only unknown prices: no floor, nothing to move, still counted for coverage.
-  assert.deepStrictEqual(stopPlan([{ id: 9, price: NaN, size: 2 }], { target: 21500, size: 1, sign: 1, tickSize: 0.25 }), { loosest: null, move: [], over: true, held: [] });
+  assert.deepStrictEqual(stopPlan([{ id: 9, price: NaN, size: 2 }], { target: 21500, size: 1, sign: 1, tickSize: 0.25 }), { loosest: null, move: [], over: true, held: [], covered: 2, unreadable: null });
+});
+
+test('stopPlan, unreadable (the review\'s round-5 F1): a stop\'s size that is not a number above 0 (missing, null, blank, NaN, 0, under 0), or a listed size that is not, moves nothing: every stop looser than the target is held, each one named', () => {
+  const o = { sign: 1, tickSize: 0.25, target: 21520 };
+  // Listed 1, a stop of 1 and a stop whose size can't be read: read as 0 the two would "fit" and both would move (2 stops
+  // tightened over a position of 1: a flip when both fire). Nothing moves; both are held; the unreadable one is named.
+  for (const size of [undefined, null, '', ' ', NaN, 'x', 0, -1, Infinity, true]) {
+    const p = stopPlan([{ id: 9, price: 21490, size: 1 }, { id: 11, price: 21490, size }], { ...o, size: 1 });
+    assert.deepStrictEqual(p, { loosest: 21490, move: [], over: false, held: [{ id: 9, from: 21490 }, { id: 11, from: 21490 }], covered: null, unreadable: { stops: [11], listed: false } }, String(size));
+  }
+  // Under the listed size too (listed 3): any stop's size that can't be read stops the plan.
+  const under = stopPlan([{ id: 9, price: 21490, size: 1 }, { id: 11, price: 21490 }], { ...o, size: 3 });
+  assert.deepStrictEqual([under.move, under.held.map(m => m.id), under.unreadable], [[], [9, 11], { stops: [11], listed: false }]);
+  // A fixed stop (a trailing stop) or one whose price can't be read, with a size that can't be read: the same (it is
+  // part of the coverage the plan reads).
+  for (const odd of [{ id: 12, price: NaN, size: undefined }, { id: 12, price: 21480, size: null, fixed: true }]) {
+    const p = stopPlan([{ id: 9, price: 21490, size: 1 }, odd], { ...o, size: 2 });
+    assert.deepStrictEqual([p.move, p.held.map(m => m.id), p.unreadable], [[], [9], { stops: [12], listed: false }], JSON.stringify(odd));
+  }
+  // A numeric string is a size (the broker's JSON may quote it).
+  assert.deepStrictEqual(stopPlan([{ id: 9, price: 21490, size: '1' }], { ...o, size: 1 }).move, [{ id: 9, from: 21490 }]);
+  // The listed size can't be read (or is not above 0): nothing moves, every stop looser than the target held, said as
+  // the listed size (never as over-coverage).
+  for (const size of [undefined, null, NaN, 0, -1, 'x']) {
+    const u = stopPlan([{ id: 9, price: 21490, size: 1 }], { ...o, size });
+    assert.deepStrictEqual(u, { loosest: 21490, move: [], over: false, held: [{ id: 9, from: 21490 }], covered: null, unreadable: { stops: [], listed: true } }, String(size));
+  }
+  // Nothing looser than the target: nothing held (nothing to defer), still unreadable.
+  const none = stopPlan([{ id: 9, price: 21525, size: 1 }, { id: 11, price: 21525 }], { ...o, size: 1 });
+  assert.deepStrictEqual([none.move, none.held, none.unreadable], [[], [], { stops: [11], listed: false }]);
+  // A short, the same.
+  const s = stopPlan([{ id: 9, price: 21510, size: 1 }, { id: 11, price: 21510, size: null }], { sign: -1, tickSize: 0.25, target: 21480, size: 1 });
+  assert.deepStrictEqual([s.move, s.held.map(m => m.id), s.unreadable], [[], [9, 11], { stops: [11], listed: false }]);
+});
+
+test('stopPlan, over (the review\'s round-5 L1): a stop beyond the listed size that already stands at or past the target is not held (nothing to keep back: no deferral)', () => {
+  const o = { sign: 1, tickSize: 0.25 };
+  // Listed 1, two stops of 1 at 21525, the target 21520: over, 9 trailed, 11 beyond the size but not looser: none held.
+  assert.deepStrictEqual(stopPlan([{ id: 9, price: 21525, size: 1 }, { id: 11, price: 21525, size: 1 }], { ...o, target: 21520, size: 1 }),
+    { loosest: 21525, move: [], over: true, held: [], covered: 2, unreadable: null });
+  // The room taken by a trailing stop: the plain stop at the target is not held either.
+  const f = stopPlan([{ id: 8, price: NaN, size: 1, fixed: true }, { id: 9, price: 21520, size: 1 }], { ...o, target: 21520, size: 1 });
+  assert.deepStrictEqual([f.over, f.move, f.held], [true, [], []]);
+  // A short, the same.
+  const s = stopPlan([{ id: 9, price: 21475, size: 1 }, { id: 11, price: 21475, size: 1 }], { sign: -1, tickSize: 0.25, target: 21480, size: 1 });
+  assert.deepStrictEqual([s.over, s.move, s.held], [true, [], []]);
+});
+
+test('stopPlan, the same stop listed twice (the review\'s round-5 L4): one stop, once (never over-coverage, never two modifies); the same id with another price or size can\'t be read', () => {
+  const o = { sign: 1, tickSize: 0.25, target: 21520 };
+  const dup = stopPlan([{ id: 9, price: 21490, size: 1 }, { id: 9, price: 21490, size: 1 }], { ...o, size: 1 });
+  assert.deepStrictEqual(dup, { loosest: 21490, move: [{ id: 9, from: 21490 }], over: false, held: [], covered: 1, unreadable: null });
+  // An id read as a number once and a string once is one stop.
+  assert.deepStrictEqual(stopPlan([{ id: 9, price: 21490, size: 1 }, { id: '9', price: 21490, size: 1 }], { ...o, size: 1 }).move, [{ id: 9, from: 21490 }]);
+  // Two rows of one id that disagree: unreadable, nothing moves.
+  for (const other of [{ price: 21495, size: 1 }, { price: 21490, size: 2 }, { price: 21490, size: 1, fixed: true }]) {
+    const p = stopPlan([{ id: 9, price: 21490, size: 1 }, { id: 9, ...other }], { ...o, size: 1 });
+    assert.deepStrictEqual([p.move, p.unreadable], [[], { stops: [9], listed: false }], JSON.stringify(other));
+  }
+  // A stop with no id is never merged with another.
+  const noId = stopPlan([{ price: 21490, size: 1 }, { price: 21490, size: 1 }], { ...o, size: 1 });
+  assert.deepStrictEqual([noId.over, noId.covered], [true, 2]);
 });
 
 test('quotePrice: the protective side of a fresh quote (a long\'s bid, a short\'s ask), else its last; null when none is a price', () => {

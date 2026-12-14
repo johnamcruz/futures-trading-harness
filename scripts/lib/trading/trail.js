@@ -57,8 +57,8 @@ function trailStep(trade, bar, plan, tickSize) {
  * Whether a protective stop at `stop` can rest with the market at `price` (a long's sell stop below it, a short's buy stop
  * above it), tick-snapped on the safe side first. One at or through the market would fill at once: a market order in
  * effect, which the live runner never sends to trail (the owner's rule: trailing only modifies the existing stop). The
- * runner keeps the resting stop and retries the move on the next bar (algoTraderAI's _update_broker_trailing_stop: snap,
- * keep the last confirmed level on a failed move, retry).
+ * runner keeps the resting stop and retries the move on the next bar (snap, keep the last confirmed level on a failed
+ * move, retry).
  */
 function canRest(stop, price, sign, tickSize) {
   if (![stop, price, tickSize].every(x => typeof x === 'number' && Number.isFinite(x)) || !(tickSize > 0) || (sign !== 1 && sign !== -1)) return false;
@@ -92,52 +92,74 @@ function exitStop(price, sign, tickSize) {
 }
 
 /**
- * The protective stops' plan for one move to `target` (the live runner's; algoTraderAI's per-tranche brackets: every
- * stop is a live broker stop and each is modified, never a market order). `stops`: [{ id, price, size, fixed }], in the
- * order the account lists them; `price` NaN when unknown, `fixed` for a stop the trail never modifies (a trailing
- * stop). Returns:
- *   loosest  the loosest known, movable stop's price (the resting floor the trail reads), null with none
- *   move     every known, movable stop looser than `target` by a tick or more, [{ id, from }]
- *   over     every stop's size (known price or not, fixed or not) exceeds the position's listed `size` in total, or
- *            that size can't be read (then nothing fits): sizes are the bracket invariant's (runner.js ensureProtected);
- *            the trail never resizes
- *   held     over only: every known, movable stop looser than `target` the trail leaves at its level, [{ id, from }]
+ * The protective stops' plan for one move to `target` (the live runner's; per-tranche brackets: every stop is a live
+ * broker stop and each is modified, never a market order). `stops`: [{ id, price, size, fixed }], in the order the
+ * account lists them; `price` NaN when unknown, `fixed` for a stop the trail never modifies (a trailing stop). A stop
+ * listed twice (one id, the same price, size and kind) is one stop. Returns:
+ *   loosest     the loosest known, movable stop's price (the resting floor the trail reads), null with none
+ *   move        every known, movable stop looser than `target` by a tick or more, [{ id, from }]
+ *   over        every stop's size (known price or not, fixed or not) exceeds the position's listed `size` in total:
+ *               sizes are the bracket invariant's (runner.js ensureProtected); the trail never resizes
+ *   held        over or unreadable: every known, movable stop looser than `target` the trail leaves at its level,
+ *               [{ id, from }]
+ *   covered     the stops' total size, null when unreadable
+ *   unreadable  null, or { stops, listed }: the ids of the stops whose size is not a number above 0 (or that are listed
+ *               twice with different prices, sizes or kinds), and whether the listed size is not a number above 0.
+ *               Then the coverage can't be read: nothing moves (a size read as 0 would let an oversized set of stops
+ *               move to the market, a flip when they fire), every looser stop is held.
  * Over, the trail moves only the tightest stops whose sizes sum to at most the listed size, less what the fixed and
  * unknown-priced stops cover (they may be anywhere; a trailing stop tightens at the broker): an oversized stop moved to
  * the market flips the position when it fires, and the late-fill evidence that may explain the excess over-counts (a
  * fill with no order id counted twice, an exit fill listed after the position read), so it never moves a stop. Tightest
  * first (the larger first at one level, then the account's order) keeps the same stops bar after bar (the ones moved
  * are the tightest); a tighter stop that doesn't fit blocks every looser one (it fires first). The floor is then the
- * loosest of those moved; with none, the loosest of all.
+ * loosest of those moved; with none (or unreadable), the loosest of all.
  */
 function stopPlan(stops, { target, size, sign, tickSize }) {
+  // A size: a number above 0 (a numeric string is one); missing, null, blank, NaN, 0 or under 0 is not.
+  const sizeOf = v => {
+    const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() ? Number(v) : NaN;
+    return Number.isFinite(n) && n > 0 ? n : null;
+  };
+  // One stop per id (a row listed twice); rows of one id that disagree can't be read. A row with no id is its own.
+  const byId = new Map();
+  const all = [];
+  const bad = new Set();
+  for (const o of (stops || []).filter(Boolean)) {
+    const key = o.id === undefined || o.id === null ? null : String(o.id);
+    const seen = key === null ? null : byId.get(key);
+    if (!seen) { if (key !== null) byId.set(key, o); all.push(o); continue; }
+    if (!(Object.is(Number(seen.price), Number(o.price)) && Object.is(sizeOf(seen.size), sizeOf(o.size)) && Boolean(seen.fixed) === Boolean(o.fixed))) bad.add(seen);
+  }
+  for (const o of all) if (sizeOf(o.size) === null) bad.add(o);
   // Floor and moves: the stops with a known price the trail may modify; coverage: every stop (one whose price is
   // unknown, or a fixed one such as a trailing stop, still protects its size).
-  const all = (stops || []).filter(Boolean);
   const list = all.filter(o => !o.fixed && Number.isFinite(o.price));
   const loosestOf = l => (l.length ? l.reduce((m, o) => (sign * (o.price - m) < 0 ? o.price : m), l[0].price) : null);
   const looser = o => Number.isFinite(target) && sign * (target - o.price) >= tickSize - 1e-9;
-  const sizeOf = o => Math.max(0, Number(o.size) || 0); // a size under 0 never offsets another stop's
-  const total = all.reduce((n, o) => n + sizeOf(o), 0);
-  const listed = Number(size);
-  const readable = Number.isFinite(listed) && listed > 0;
-  const over = !readable || total > listed;
+  const listed = sizeOf(size);
+  if (bad.size || listed === null) {
+    const held = list.filter(looser).map(o => ({ id: o.id, from: o.price }));
+    return { loosest: loosestOf(list), move: [], over: false, held, covered: null, unreadable: { stops: all.filter(o => bad.has(o)).map(o => o.id), listed: listed === null } };
+  }
+  const covered = all.reduce((n, o) => n + sizeOf(o.size), 0);
+  const over = covered > listed;
   let trailed = list;
   if (over) {
-    let room = readable ? listed - all.filter(o => !list.includes(o)).reduce((n, o) => n + sizeOf(o), 0) : 0;
-    const order = list.map((o, i) => ({ o, i })).sort((a, b) => sign * (b.o.price - a.o.price) || sizeOf(b.o) - sizeOf(a.o) || a.i - b.i).map(x => x.o);
+    let room = listed - all.filter(o => !list.includes(o)).reduce((n, o) => n + sizeOf(o.size), 0);
+    const order = list.map((o, i) => ({ o, i })).sort((a, b) => sign * (b.o.price - a.o.price) || sizeOf(b.o.size) - sizeOf(a.o.size) || a.i - b.i).map(x => x.o);
     trailed = [];
     let blockedAt = null;
     for (const o of order) {
       if (blockedAt !== null && o.price !== blockedAt) break;
-      const n = Number(o.size);
-      if (Number.isFinite(n) && n > 0 && n <= room) { trailed.push(o); room -= n; } else if (blockedAt === null) blockedAt = o.price;
+      const n = sizeOf(o.size);
+      if (n <= room) { trailed.push(o); room -= n; } else if (blockedAt === null) blockedAt = o.price;
     }
   }
   const loosest = loosestOf(trailed.length ? trailed : list);
   const move = list.filter(o => trailed.includes(o) && looser(o)).map(o => ({ id: o.id, from: o.price }));
   const held = over ? list.filter(o => !trailed.includes(o) && looser(o)).map(o => ({ id: o.id, from: o.price })) : [];
-  return { loosest, move, over, held };
+  return { loosest, move, over, held, covered, unreadable: null };
 }
 
 /**
