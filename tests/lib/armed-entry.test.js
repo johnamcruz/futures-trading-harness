@@ -269,3 +269,21 @@ test('armed entry: armFromOrder takes the record\'s arm (invalidation, expiry, c
   if (withFlow.auth) assert.deepStrictEqual(withFlow.auth.flowCondition, flow);
   assert.match(A.armFromOrder({ ...base, args: { ...args, flowCondition: [{ field: 'k', op: '>', value: 9 }] }, record: { ...record, arm: { kind: 'confirm-stop', flowCondition: flow } } }).problems.join(' '), /the order's flowCondition is not its compose record's arm/);
 });
+
+test('armed entry, shipped values: confirmTicks is 8 (pinned exact); the trigger 8 off the extreme and zone + K (16) past the level are the bounds, met exactly, never over', () => {
+  const tunables = require('../../scripts/lib/tunables');
+  assert.strictEqual(A.PARAMS.confirmTicks, 8);
+  assert.strictEqual(tunables.PINS.runner['armed.confirmTicks'], 8);
+  const P = A.PARAMS;
+  // The push extreme at the far edge of the zone (8 ticks above a long's level): the trigger 16 ticks past the level.
+  const auth = { ...A.authorize(plan({ size: 1 }), { at: now.toISOString(), account: 7, root: 'MNQ' }) };
+  const extreme = 21490 + P.zoneTicks * tick;
+  const o = A.confirmOrder(auth, { extreme, tick, params: P });
+  assert.strictEqual(o.stopPrice, 21490 + (P.zoneTicks + P.confirmTicks) * tick);
+  const order = { side: 'long', size: 1, kind: 'confirm-stop', type: 'stop', stopPrice: o.stopPrice, stopTicks: o.stopTicks, targetTicks: o.targetTicks };
+  const at = { now, price: extreme + tick, push: { extreme }, tick, account: 7, root: 'MNQ', params: P };
+  assert.deepStrictEqual(A.placementProblems(auth, order, at), [], 'trigger exactly 8 off the extreme and 16 past the level: placed');
+  // One tick tighter on either bound refuses it (the bounds bite at the shipped values).
+  assert.match(A.placementProblems(auth, order, { ...at, params: { ...P, triggerFromExtremeTicks: 7 } }).join(' '), /8 ticks from the push extreme, over 7/);
+  assert.match(A.placementProblems(auth, order, { ...at, params: { ...P, chaseTicks: 7 } }).join(' '), /chase: the trigger is 16 ticks past the level .* over its zone plus K \(15\)/);
+});

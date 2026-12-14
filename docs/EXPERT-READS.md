@@ -151,7 +151,8 @@ cycle. The plan is authorized before arrival, and code places it at the reaction
 - **At the touch, by code.** The runner's watcher places the order the plan
   describes once the push's extreme has formed inside the level's zone
   (`watchStep`): a plain stop order (stop-market) at the extreme plus
-  `confirmTicks`, with the plan's stop and target as its broker bracket
+  `confirmTicks` (8, pinned exact: owner, 2026-12-13, on the 2021-2024
+  table in the lessons above), with the plan's stop and target as its broker bracket
   (owner, 2026-12-13: no broker trailing stop). It is placed once and never
   moved. It is only cancelled: at the expiry, when price crosses the
   invalidation or the plan's stop, when the push leaves the zone (the level

@@ -1225,14 +1225,14 @@ test('mock trading, armed entries arm B (on, price confirms): armed through the 
     assert.strictEqual(placed.action, 'place', JSON.stringify(placed));
     const sent = exchange.read(w.state).calls.filter(c => c.tool === 'place_order');
     assert.strictEqual(sent.length, 1);
-    assert.deepStrictEqual([sent[0].args.type, sent[0].args.stopPrice, sent[0].args.stopLossBracket.ticks, 'trailPrice' in sent[0].args], ['stop', 21530.75, 73, false]);
+    assert.deepStrictEqual([sent[0].args.type, sent[0].args.stopPrice, sent[0].args.stopLossBracket.ticks, 'trailPrice' in sent[0].args], ['stop', 21531.75, 77, false]);
     const entryOrder = working(w).find(o => o.type === 4 && o.side === 0);
     assert.ok(entryOrder, 'the stop-entry rests at the broker');
     // 3. A second pass: never a second order, never moved.
     await pass();
     assert.strictEqual(exchange.read(w.state).calls.filter(c => c.tool === 'place_order' || c.tool === 'modify_order').length, 1);
     // 4. The turn: price trades up through the trigger; filled with its bracket stop and target working.
-    exchange.setPrice(w.state, MNQ_ID, 21531);
+    exchange.setPrice(w.state, MNQ_ID, 21532);
     const pos = position(w);
     assert.deepStrictEqual([pos.type, pos.size], [1, 1]);
     const legs = working(w);
@@ -1274,7 +1274,7 @@ test('mock trading, armed entries arm A (off) refuses the arm and sends nothing;
     const runner = gatewayClient({ ...sh.w, env: { ...sh.w.env, FTH_RUNNER_GATEWAY: '1' } });
     const client = { placeArmed: async (_a, args) => { try { return await runner.call('place_order', args); } finally { runner.close(); } }, cancelOrder: async () => {} };
     const r = await AR.armedPass({ home: sh.w.home, client, account: 7, item: { symbol: 'MNQ', contractId: 'MNQ', bars }, orders: [], positions: [], now: new Date('2026-10-07T14:02:30Z'), tick: 0.25 });
-    assert.deepStrictEqual([r.action, r.order.type, r.order.stopPrice], ['shadow', 'stop', 21530.75], 'the same decision as arm B');
+    assert.deepStrictEqual([r.action, r.order.type, r.order.stopPrice], ['shadow', 'stop', 21531.75], 'the same decision as arm B');
     assert.ok(!exchange.read(sh.w.state).calls.some(c => c.tool === 'place_order'), 'shadow sends nothing');
   } finally {
     gw.close();
@@ -1344,9 +1344,9 @@ async function runnerArmedEntry({ arm, flowConfirm = false, beforePlace = null }
     assert.strictEqual(placed.action, 'place', JSON.stringify(placed));
     const orders = exchange.read(w.state).calls.filter(c => c.tool === 'place_order');
     assert.strictEqual(orders.length, 1);
-    assert.deepStrictEqual([orders[0].args.type, orders[0].args.stopPrice, 'flowCondition' in orders[0].args, 'customTag' in orders[0].args && orders[0].args.customTag.startsWith('fth-arm:')], ['stop', 21530.75, false, false]);
+    assert.deepStrictEqual([orders[0].args.type, orders[0].args.stopPrice, 'flowCondition' in orders[0].args, 'customTag' in orders[0].args && orders[0].args.customTag.startsWith('fth-arm:')], ['stop', 21531.75, false, false]);
     // 3. The turn fills it with its bracket; counted, never closed at market.
-    exchange.setPrice(w.state, MNQ_ID, 21531);
+    exchange.setPrice(w.state, MNQ_ID, 21532);
     const pos = position(w);
     assert.deepStrictEqual([pos.type, pos.size], [1, 1]);
     const legs = working(w);

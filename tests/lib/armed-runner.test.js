@@ -39,7 +39,7 @@ test('armed runner: nothing before the push; at the push in the zone the plain s
   const placed = await d.pass([[21500, 21505], [21489, 21494]], 2);
   assert.deepStrictEqual([placed.action, placed.id], ['place', d.auth.id]);
   const [kind, args] = d.calls[0];
-  assert.deepStrictEqual([kind, args.type, args.stopPrice, args.side, args.size, args.customTag, args.stopLossBracket, args.takeProfitBracket], ['place', 'stop', 21490, 'buy', 2, `${AR.TAG}${d.auth.id}`, { ticks: 20, type: 'stop' }, { ticks: 80, type: 'limit' }]);
+  assert.deepStrictEqual([kind, args.type, args.stopPrice, args.side, args.size, args.customTag, args.stopLossBracket, args.takeProfitBracket], ['place', 'stop', 21491, 'buy', 2, `${AR.TAG}${d.auth.id}`, { ticks: 24, type: 'stop' }, { ticks: 76, type: 'limit' }]);
   assert.strictEqual('trailPrice' in args, false);
   assert.match(args.rationale, new RegExp(`^setup:trade_lifecycle long \\[armed\\] ${d.auth.id.replace(/[:.]/g, '\\$&')},`));
   // The push it saw, recorded for the gate.
@@ -122,8 +122,8 @@ test('armed runner: in shadow the same steps run and the would-be order is logge
   const d = day();
   const logs = [];
   const r = await AR.armedPass({ home: d.home, client: { placeArmed: async () => ({ success: true, orderId: null, shadow: true, notSent: true }) }, account: 7, item: { symbol: 'MNQ', contractId: 'MNQ', bars: bars([[21500, 21505], [21489, 21494]]) }, orders: [], positions: [], now: new Date(T0 + 2 * MIN), tick, log: m => logs.push(m) });
-  assert.deepStrictEqual([r.action, r.order.type, r.order.stopPrice], ['shadow', 'stop', 21490]);
-  assert.match(logs.join('\n'), /would place \(shadow, not sent\) the armed entry .*stop 21490, brackets 20\/80 ticks/);
+  assert.deepStrictEqual([r.action, r.order.type, r.order.stopPrice], ['shadow', 'stop', 21491]);
+  assert.match(logs.join('\n'), /would place \(shadow, not sent\) the armed entry .*stop 21491, brackets 24\/76 ticks/);
 });
 
 test('armed runner, broker reply faults: a lost or late reply (the order did go), a refusal or an error (it did not): never a second order on one plan', async () => {
