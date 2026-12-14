@@ -699,9 +699,9 @@ test('a prop run never sizes under the rulebook\'s floor (min_contracts), as the
 });
 
 test('the backtester\'s floor stretch counts the day\'s losing trades, not the loss streak: after a loss, a win the same day never brings the stretch back; the next day does', () => {
-  // Seed 12 over 30 days, a $25 cap (3 MNQ fit at stops of 14 ticks or less, (14 + 1) x $0.50 + $0.74 = $8.24, 3: $24.72;
+  // Seed 13 over 30 days, a $25 cap (3 MNQ fit at stops of 14 ticks or less, (14 + 1) x $0.50 + $0.74 = $8.24, 3: $24.72;
   // wider ones need the stretch), a $1,000 stretch, an account roomy enough to trade every day (no soft or firm stop).
-  const bars = propSeries(30, 12);
+  const bars = propSeries(30, 13);
   const { tradingDayStart } = require('../../scripts/lib/trading/clock');
   const acct = propAccount({ profit_target: 100000, max_loss: 5000, daily_loss_soft: 0, sessions: 60, max_contracts: { MNQ: 100 } });
   const trades = runEngine([propMarket(bars)], [propStrategy()], { ...propEngine, account: acct, sizing: testSizing({ min_contracts: 3, floor_stretch_max_usd: 1000 }), start: Date.parse('2026-01-08T00:00:00Z'), prop: { limits: { capUsd: 25, orderMax: null } } }).trades;
