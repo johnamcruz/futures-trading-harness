@@ -187,7 +187,8 @@ stop-entry trailed by modify_order, a flag on in replay only), this subsection h
   broke), on the kill switch, and outside the sessions. A trigger at or
   through the market is refused (wait, or miss): nothing on this path sends a
   market order. A fill past the plan's stop is left to its bracket stop and
-  counted (`filledPastInvalidation`). A plain limit at the level, for a read
+  counted (`filledPastInvalidation`, tick-resolution fills; bar-resolution ones
+  apart, as a lower bound). A plain limit at the level, for a read
   confirmed before arrival, arms only within `limitReachTicks` (8) of price and
   is placed at once.
 - **At the placement, the gate checks it whole.**

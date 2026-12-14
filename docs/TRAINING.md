@@ -1381,7 +1381,7 @@ last served bar's close; another run's plans in the same home are never
 counted):
 
 - **Armed plans.** How many were armed, placed and filled;
-  `filledPastInvalidation`, the fills at or beyond the plan's stop, or after
+  `filledPastInvalidation`, the tick-resolution fills at or beyond the plan's stop, or after
   a push whose extreme reached it before the turn, left to the bracket stop
   and never closed at market; and the plans cancelled.
   The misses are counted too: plans that expired unused (the confirmation
