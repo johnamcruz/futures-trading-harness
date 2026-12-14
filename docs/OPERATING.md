@@ -706,9 +706,10 @@ The replay's fill model is the replay broker's own setting,
 entry). `touch`, the server's default when unset, fills a resting limit
 when a bar reaches its price. `queue` fills it on a trade through the price,
 or once the size ahead of it at that price has traded, using the store's
-trade tape. Judged replays set `queue`. The setting is part of a run's data
-(its `fingerprintEnv`), so a touch-fill run never pairs with a queue-fill
-run. An unset value and an explicit `touch` are recorded differently, so
+trade tape. Judged replays set `queue`. The setting is part of a run's data:
+the entry's settings are hashed by value into a run's config hash and its
+pairing data (and `fingerprintEnv` records it in each decision's version
+fingerprints), so a touch-fill run never pairs with a queue-fill run. An unset value and an explicit `touch` are recorded differently, so
 keep one spelling across runs you mean to pair. Adding the setting to the
 entry moved the config hash and data digest of every replay run, even with
 it unset. A run recorded before the change can't be resumed (start it again

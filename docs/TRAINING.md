@@ -1375,13 +1375,15 @@ The extreme line also prints the confirmation lag: the median
 reaction's extreme (an upper bound, to the bars' resolution). A run with
 armed entries (`armedEntries` on or shadow; docs/OPERATING.md, "Armed
 entries") adds two lines from its own plans in the store
-(`trading/armed-store.js` `summary`: the plans armed in the run's window
-only, as of its last bar's close; another run's plans in the same home are
-never counted):
+(`trading/armed-store.js` `summary`: only the plans armed in the run's
+window, the manifest's start to end, else its served bars' span, as of its
+last served bar's close; another run's plans in the same home are never
+counted):
 
 - **Armed plans.** How many were armed, placed and filled;
-  `filledPastInvalidation`, the fills at or beyond the plan's stop, left to
-  the bracket stop and never closed at market; and the plans cancelled.
+  `filledPastInvalidation`, the fills at or beyond the plan's stop, or after
+  a push whose extreme reached it before the turn, left to the bracket stop
+  and never closed at market; and the plans cancelled.
   The misses are counted too: plans that expired unused (the confirmation
   never came) and plans placed but never filled.
 - **Armed fills.** The median fill-to-extreme in ticks
