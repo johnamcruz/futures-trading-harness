@@ -96,13 +96,15 @@ test('armed entries, a real day through the replay server\'s queue fill model: a
   const entry = orders.find(o => String(o.customTag || '').startsWith(AR.TAG));
   assert.ok(entry, JSON.stringify(orders));
   // The golden fill: the server's tape settled the stop at the first print through it, 11925.00 (one tick past the trigger)
-  // at 11:08:00.142 ET, stamped at that print; 17 ticks off the push's final extreme (11920.75: the push went on after
-  // the placement, and the order is never moved).
+  // at 11:08:00.142 ET, stamped at that print. By the fill, the push's extreme is 11922.75, the one it was placed on (no
+  // extension): 9 ticks (confirmTicks plus the tick of slippage). Its later low, 11920.75, came after the fill and is
+  // never read (it read 17 before the fill's bars were bounded).
   assert.deepStrictEqual([opening.price, opening.creationTimestamp, entry.fillStamp], [11925, '2023-01-26T16:08:00.142Z', 'trade']);
-  assert.strictEqual(AS.summary(home, { now: new Date(UNTIL) }).fillToExtremeTicks, 17);
+  const by = AS.summary(home, { now: new Date(UNTIL) });
+  assert.deepStrictEqual([by.fillToExtremeTicks.stop, by.fillToTriggerTicks.stop, by.extensionTicks], [9, 1, 0]);
   const sum = AS.summary(home, { now: new Date(UNTIL) });
   assert.deepStrictEqual([sum.filled, sum.filledPastInvalidation, sum.placedUnfilled], [1, 0, 0]);
-  assert.ok(Number.isFinite(sum.fillToExtremeTicks), 'the fill-to-extreme ticks scored');
+  assert.ok(Number.isFinite(sum.fillToExtremeTicks.stop), 'the fill-to-extreme ticks scored');
   // No market order from this path.
   assert.ok(!orders.some(o => Number(o.type) === 2 && !String(o.customTag || '').includes('bracket')), JSON.stringify(orders.map(o => [o.type, o.customTag])));
 });

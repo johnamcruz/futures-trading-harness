@@ -680,6 +680,42 @@ bad size, early close, excessive abstention, wrong stated reason, risk-rule
 rejection). See the `replay` and `replay-scorecard` skills and
 [docs/REASONING-TRADER-DESIGN.md](REASONING-TRADER-DESIGN.md).
 
+### Armed entries
+
+`armedEntries` in the runner config (docs/EXPERT-READS.md step 3) turns on
+the armed entries: a plan the head trader arms in a normal cycle, at a
+cited level, that the runner places as a resting order (a stop-entry off
+the push's extreme, or a limit) when price reacts there, with no model turn
+in between.
+
+| Value | What runs |
+|---|---|
+| absent or `"off"` | nothing new (the default): no plan is armed, and no chase refusal |
+| `"on"` | arming and the runner's placement, the gate's checks on both, and the chase refusal (a limit or market entry more than `armed.chaseTicks` past its cited level is refused) |
+| `"shadow"` | every step as `"on"`, but the gateway sends no armed order |
+| `{ "mode": ..., "flowConfirm": "off" \| "on" }` | the mode as above; `flowConfirm` `"on"` makes the plan's flow condition hold too, so nothing arms until the broker describes at-level values (absent: `"off"`, price confirms alone) |
+
+The same code runs live and in a replay. It is off unless the runner config
+says otherwise, and turning it on for a live account is the owner's choice,
+made in that config. Preflight states the mode for every run, and leads with
+a warning when it is `"on"` against a broker that is not a replay one. Its
+numbers are `armed` in `config/runner.json`.
+
+The replay's fill model is the replay broker's own setting,
+`BACKTESTER_FILL_MODEL` (passed through by its `mcp-configs/brokers.json`
+entry). `touch`, the server's default when unset, fills a resting limit
+when a bar reaches its price. `queue` fills it on a trade through the price,
+or once the size ahead of it at that price has traded, using the store's
+trade tape. Judged replays set `queue`. The setting is part of a run's data:
+the entry's settings are hashed by value into a run's config hash and its
+pairing data (and `fingerprintEnv` records it in each decision's version
+fingerprints), so a touch-fill run never pairs with a queue-fill run. An unset value and an explicit `touch` are recorded differently, so
+keep one spelling across runs you mean to pair. Adding the setting to the
+entry moved the config hash and data digest of every replay run, even with
+it unset. A run recorded before the change can't be resumed (start it again
+under a new `runId`) and doesn't pair with a run recorded after it; the code
+and documents changed in the same change refuse both anyway.
+
 ### Backtesting
 
 `scripts/backtest.js` replays historical bars from Parquet, Excel, CSV, or

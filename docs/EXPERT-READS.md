@@ -8,7 +8,7 @@ it needs to enter accurately, not late"). This document is the plan that the pul
 will do.
 
 - Step 0, an honest replay (built, in review): the replay server's honest-fills pull request (and the harness changes beside it).
-- Step 1, measuring lateness (built, in review): the entry-accuracy pull request (entry accuracy in the trend capture and the
+- Step 1, measuring lateness (built, merged in #401): the entry-accuracy pull request (entry accuracy in the trend capture and the
   replay report).
 - Step 2, gamma in the prompt (built, in review): the gamma pull request; its section below stays in the plan voice until it merges.
 - Step 3, armed entries (built, in review): the armed-entries pull request, described in "The pre-authorized plan" under
@@ -48,7 +48,7 @@ Each lesson below is evidence the design must respect. None is a rule the model 
 | L9 | Intraday dealer-gamma state did not tell continuation from reversal in 2024-25 (hedging matched the tape only in 2021-22) | The gamma skill says plainly that the sign has not predicted follow vs fade recently. Walls and the flip are places to read, not forecasts |
 | L10 | Flow measured against today's normal beats raw size; quoted size can be pulled (spoofing) | Flow and book fields are read relative to the session's own baseline. Book size counts only once it has rested |
 | L11 | Waiting for a bar close after the touch cost money, but entering blind at the touch also lost. In 2024, entries after the first 1-3 minutes did better than at the touch | The entry is at the reaction's EVENT (a sweep absorbed, delta flipping at the level, size refilling): early, but on evidence. The armed order's condition is the read; the fill is the touch or the event |
-| L12 | Entry distance decides the outcome. 2024 replay entries, scored by distance from the cited level: at every cut K from 4 to 24 ticks, fills within K reached 2R before the stop 39-41% of the time (n 60-90), fills beyond K 20-26% (n 45-75): about twice as often | K = 8 (`entryAccuracy.late.ticks`, and `armed.chaseTicks`) is the yardstick every later entry change is judged on, fixed before any run so a looser K can't be shopped for. An entry more than K past its level is refused (`[chase]`): arm at the level or pass |
+| L12 | Entry distance decides the outcome. 2024 replay entries, scored by distance from the cited level: at every cut K from 4 to 24 ticks, fills within K reached 2R before the stop 39-41% of the time (n 60-90), fills beyond K 20-26% (n 45-75): about twice as often | K = 8 (`entryAccuracy.late.ticks`, and `armed.chaseTicks`) is the yardstick every later entry change is judged on, fixed before any run so a looser K can't be shopped for. With `armedEntries` on (or shadow), an entry more than K past its level is refused (`[chase]`, `scripts/lib/trading/order-gate.js:496`): arm at the level or pass. With it off, this rule refuses nothing, and the replay report flags the entry LATE |
 | L13 | A mechanical turn at a level does not pay on its own. 2021-2024 NQ 1m, prior RTH and overnight highs and lows, one long and one short plan per level per day (3993 plans), armed at the first 09:30-15:30 ET close 9-80 ticks off the level, 30 min expiry; the shipped `watchStep` on each closed 1m bar places a stop-entry at the push extreme +- N once, never moved; outcome 2R before price trades back through the zone edge + 1 tick (a bar reaching both counts as a loss). The 2R-first share of fills by N: 2 20.9%, 4 23.5%, 6 26.8%, 8 29.1%, 12 28.9%, 16 28.8%; per year at 8: 2021 33.3%, 2022 25.9%, 2023 31.5%, 2024 22.6%. Break-even at 2R is 33.3% | `confirmTicks` = 8 (pinned exact, owner 2026-12-13): the share rises to 8 and is flat above. No N reaches break-even, so the turn alone is timing, not an edge: the read (flow at the level, the day's context) must carry the trade, and arm C tests whether flow confirmation does. 1m bars understate the triggers a tick-level placement catches |
 
 ## The work, in order
@@ -120,7 +120,7 @@ The broker will hold the resting order and fill it at the touch. The model's lat
 
 The model will write the flow condition in the plan from the broker's described values; the code will only compare values. Until step 4 ships, armed plans will be judged for timing only, and their results not called flow-confirmed.
 
-**A switch, not a fixture.** Flow confirmation is to be a config switch (`armedEntries.flowConfirm`: `off` or `on`), read the same way live and in replay, and recorded in every run's fingerprint. With it off, plans will confirm on price alone: the trailed stop entry fills on the turn, and the flow stays context for the read. It will be judged as arm C against arm B (price only) on the same days, and kept on only if it raises the share of trades reaching 2R, or lowers the losers, without lowering net R or missing too many entries.
+**A switch, not a fixture.** Flow confirmation is a config switch (`armedEntries.flowConfirm`: `off` or `on`), read the same way live and in replay, and recorded in every run's fingerprint. With it off, plans confirm on price alone: the stop-entry off the push's extreme fills on the turn, and the flow stays context for the read. With it on, nothing arms until step 4's at-level values exist. It will be judged as arm C against arm B (price only) on the same days, and kept on only if it raises the share of trades reaching 2R, or lowers the losers, without lowering net R or missing too many entries.
 
 **Pre-authorized plans: how a prepared order is placed with no model turn.**
 
@@ -157,7 +157,7 @@ The reasoning checks will move earlier in time; no check is to be dropped. The c
 - **The replay server's fill model** is checked first (step 0): a limit fills only on a trade through the price or after a queue, and a stop-entry fills with slippage. A paired replay on an optimistic fill model would be fiction.
 - **Flag:** this will ship behind a flag that is on in replay only. Resting orders on a live account are the owner's decision.
 
-#### The pre-authorized plan: why nothing is loosened (PR 2)
+#### The pre-authorized plan: why nothing is loosened
 
 A model turn takes 25-60 s, so the order placed at the reaction cannot wait for a
 cycle. The plan is authorized before arrival, and code places it at the reaction.
@@ -189,7 +189,8 @@ stop-entry trailed by modify_order, a flag on in replay only), this subsection h
   broke), on the kill switch, and outside the sessions. A trigger at or
   through the market is refused (wait, or miss): nothing on this path sends a
   market order. A fill past the plan's stop is left to its bracket stop and
-  counted (`filledPastInvalidation`). A plain limit at the level, for a read
+  counted (`filledPastInvalidation`, tick-resolution fills; bar-resolution ones
+  apart, as a lower bound). A plain limit at the level, for a read
   confirmed before arrival, arms only within `limitReachTicks` (8) of price and
   is placed at once.
 - **At the placement, the gate checks it whole.**
@@ -206,10 +207,20 @@ stop-entry trailed by modify_order, a flag on in replay only), this subsection h
   plan's own rule computes from the tape, and only while the market still
   allows it.
 - **What K measures.** For a limit or market entry, K (8 ticks) is the
-  distance from the cited level (the chase refusal, `[chase]`). For a stop-entry
-  it is the distance from the push extreme. The accuracy target is the median
-  fill-to-extreme of the armed fills, at most K ticks (the scorecard's
-  `fillToExtremeTicks`); R from the extreme is a diagnostic.
+  distance from the cited level (the chase refusal, `[chase]`). For a
+  confirm-stop, the trigger sits `armed.confirmTicks` off the push extreme
+  (and at most `armed.triggerFromExtremeTicks` from it), so it fills at or
+  beyond extreme + confirmTicks by construction. Its accuracy targets
+  (`config/replay.json` `entryAccuracy.armed`, pinned exactly) are these:
+  - the stop-entries' median slippage past their own trigger
+    (`fillToTriggerTicks`), at most 2 ticks, with the limits' printed apart;
+  - the stop-entries' median fill-to-extreme by the fill
+    (`fillToExtremeTicks`; a bar after the fill is never read), against
+    confirmTicks plus 2;
+  - the push's extension past its extreme at the placement
+    (`extensionTicks`), reported with no target.
+
+  R from the extreme is a diagnostic.
 - **Flag, same code everywhere.** `armedEntries` in the runner config: `off`
   (the default), `on`, or `shadow` (every step runs, the gateway sends
   nothing), or `{ "mode", "flowConfirm" }`: arm A off, arm B on with

@@ -21,7 +21,7 @@
     "path/lean cycle": 82530,
     "path/managing a position": 89000,
     "path/worst entry": 103820,
-    "head-cycle-load": 42240,
+    "head-cycle-load": 42300,
     "skill/trader-process": 5470,
     "skill/flow-reading": 11560,
     "skill/take-profit": 3470,
@@ -34,50 +34,45 @@
     "prompt-added/plan": 90
   },
   "approvedGrowth": {
-    "skill/gex-regime": {
-      "base": 3922,
-      "max": 4567,
-      "why": "the owner's 2026-12-13 rulings: gamma read as liquidity and range with one context vote, vanna and charm as the dealer flow, the intraday IV change unknown without its line, the evidence stated; replaces the recorded-only text; the flow reads say no direction shown, never the side; their direction rests on the assumed dealer side; where to read IV (ceiling 4010 -> 4600)"
-    },
     "head-prompt": {
-      "base": 90190,
-      "max": 91026,
-      "why": "feat/arm-level: trade-lifecycle's [chase] refusal and arming (+328); confluence-counting's context row names the gamma line (+38); feat/expert-skills (EXPERT-READS step 5, one owner per fact): trade-lifecycle says when an armed plan replaces the limit at the close (owner of entries), confluence-counting's six votes carry their evidence and chasing points to [chase], decision.md points to [chase], rejection's weight column is labelled a hypothesis; review round 1: the armed sentence says a runner planned entry carries no arm yet, decision.md names the late line; the arm-wiring merge: trade-lifecycle arms through compose_check's arm (kind, confirmed, invalidation, expiresInMin), the runner's planned entry carries it, so the no-arm-yet clause goes (+42)"
+      "base": 90228,
+      "max": 91068,
+      "why": "feat/arm-level (+415, its own entry on that branch): trade-lifecycle teaches the [chase] refusal and how to arm through compose_check (arm: kind, confirmed, invalidation, expiresInMin), and names the chase K by its config key (`config/runner.json` `armed.chaseTicks`); feat/expert-skills (EXPERT-READS step 5, one owner per fact): trade-lifecycle says when an armed plan replaces the limit at the close (owner of entries) and arms through compose_check's arm, confluence-counting's six votes carry their evidence and chasing points to [chase], decision.md points to [chase] and names the late line, rejection's weight column is labelled a hypothesis (+425). Measured on main after #402 (its gamma text is in the base)"
     },
     "role-full/risk-manager": {
-      "base": 97043,
+      "base": 97081,
       "max": 97351,
-      "why": "the gamma context row (+38); feat/expert-skills (EXPERT-READS step 5, one owner per fact): confluence-counting's evidence column and the [chase] pointer (the risk manager embeds it)"
+      "why": "feat/expert-skills (EXPERT-READS step 5, one owner per fact): confluence-counting's evidence column and the [chase] pointer (the risk manager embeds it) (+270). Measured on main after #402 (its gamma context row is in the base)"
     },
     "role-index/risk-manager": {
-      "base": 82931,
+      "base": 82969,
       "max": 83239,
-      "why": "the gamma context row (+38); feat/expert-skills (EXPERT-READS step 5, one owner per fact): confluence-counting's evidence column and the [chase] pointer (the risk manager embeds it)"
+      "why": "feat/expert-skills (EXPERT-READS step 5, one owner per fact): confluence-counting's evidence column and the [chase] pointer (the risk manager embeds it) (+270). Measured on main after #402 (its gamma context row is in the base)"
     },
     "head-cycle-load": {
-      "base": 41411,
-      "max": 42221,
-      "why": "feat/arm-level (+328) and the gamma context row (+38); feat/expert-skills (EXPERT-READS step 5, one owner per fact): trade-lifecycle's armed-entries sentence (when it replaces the limit at the close; the order is order-plan's) and confluence-counting's evidence column and [chase] pointer; review round 1: the armed sentence says a runner planned entry carries no arm yet, decision.md names the late line; the arm-wiring merge as in head-prompt (+42)"
+      "base": 41449,
+      "max": 42263,
+      "why": "feat/arm-level (+415, its own entry on that branch): trade-lifecycle teaches the [chase] refusal and how to arm through compose_check (arm: kind, confirmed, invalidation, expiresInMin), and names the chase K by its config key (`config/runner.json` `armed.chaseTicks`); feat/expert-skills (EXPERT-READS step 5, one owner per fact): trade-lifecycle says when an armed plan replaces the limit at the close (owner of entries) and arms through compose_check's arm, confluence-counting's six votes carry their evidence and chasing points to [chase], decision.md points to [chase] and names the late line (+399). Measured on main after #402 (its gamma text is in the base) (ceiling 42240 -> 42300: the merged stack measures 42263, 23 over)"
     },
     "path/full cycle, no candidate": {
-      "base": 93128,
+      "base": 93136,
       "max": 93316,
-      "why": "the gex-regime catalog line (+10); feat/expert-skills (EXPERT-READS step 5, one owner per fact): trade-lifecycle and confluence-counting as in head-cycle-load, and the order-plan and flow-reading catalog lines (their descriptions name arming and the Tape line)"
+      "why": "feat/expert-skills (EXPERT-READS step 5, one owner per fact): trade-lifecycle and confluence-counting as in head-cycle-load, and the order-plan and flow-reading catalog lines (their descriptions name arming and the Tape line) (+180). Measured on main after #402 (its gex-regime catalog line is in the base)"
     },
     "path/lean cycle": {
-      "base": 81021,
+      "base": 81029,
       "max": 81209,
-      "why": "the gex-regime catalog line (+10); feat/expert-skills (EXPERT-READS step 5, one owner per fact): trade-lifecycle and confluence-counting as in head-cycle-load, and the order-plan and flow-reading catalog lines (their descriptions name arming and the Tape line)"
+      "why": "feat/expert-skills (EXPERT-READS step 5, one owner per fact): trade-lifecycle and confluence-counting as in head-cycle-load, and the order-plan and flow-reading catalog lines (their descriptions name arming and the Tape line) (+180). Measured on main after #402 (its gex-regime catalog line is in the base)"
     },
     "path/managing a position": {
-      "base": 87359,
+      "base": 87367,
       "max": 87547,
-      "why": "the gex-regime catalog line (+10); feat/expert-skills (EXPERT-READS step 5, one owner per fact): trade-lifecycle and confluence-counting as in head-cycle-load, and the order-plan and flow-reading catalog lines (their descriptions name arming and the Tape line)"
+      "why": "feat/expert-skills (EXPERT-READS step 5, one owner per fact): trade-lifecycle and confluence-counting as in head-cycle-load, and the order-plan and flow-reading catalog lines (their descriptions name arming and the Tape line) (+180). Measured on main after #402 (its gex-regime catalog line is in the base)"
     },
     "path/worst entry": {
-      "base": 101917,
+      "base": 101925,
       "max": 102105,
-      "why": "the gex-regime catalog line (+10); feat/expert-skills (EXPERT-READS step 5, one owner per fact): trade-lifecycle and confluence-counting as in head-cycle-load, and the order-plan and flow-reading catalog lines (their descriptions name arming and the Tape line)"
+      "why": "feat/expert-skills (EXPERT-READS step 5, one owner per fact): trade-lifecycle and confluence-counting as in head-cycle-load, and the order-plan and flow-reading catalog lines (their descriptions name arming and the Tape line) (+180). Measured on main after #402 (its gex-regime catalog line is in the base)"
     },
     "role-full/market-structure-analyst": {
       "base": 125210,
