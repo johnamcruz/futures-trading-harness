@@ -239,6 +239,13 @@ test('armed runner, arm C: a working entry is cancelled once flowAgainst holds; 
   complete = true;
   const c = await d.pass(PUSH, 5);
   assert.deepStrictEqual([c.action, c.why], ['cancel', 'the plan\'s flowAgainst holds']);
+  // A reply ending after the clock never cancels a working entry on flow.
+  let lateAsOf = true;
+  const late = flowDay({ against: [{ field: 'a', op: '>', value: 4 }], reply: () => ({ ...levelReply({ a: 9 }), ...(lateAsOf ? { asOf: new Date(T0 + 30 * MIN).toISOString() } : {}) }) });
+  assert.strictEqual((await late.pass(PUSH, 2)).action, 'place');
+  assert.strictEqual(await late.pass(PUSH, 3), null);
+  lateAsOf = false;
+  assert.strictEqual((await late.pass(PUSH, 4)).action, 'cancel');
   // A plan whose price rules cancel it reads nothing first (a slow tape never delays that cancel).
   const dying = flowDay({ against: [{ field: 'a', op: '>', value: 4 }], reply: () => new Promise(() => {}) });
   await dying.pass(PUSH, 2).catch(() => null);
