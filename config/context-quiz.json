@@ -1069,7 +1069,7 @@
       ],
       "text": "You hold a long. The 15m push failed to make a new high and the pushes are fading, but there is no 15m break against. Reversal?",
       "rule": "weakening (two signs), not a reversal without a 15m break",
-      "anchor": "no 15m break -> weakening",
+      "anchor": "Weakening: 2+ signs, one per kind",
       "required": [
         "\\bweaken\\w*\\b|^\\W*no\\b|\\bnot (yet )?(a )?reversal\\b"
       ],
@@ -1188,7 +1188,7 @@
         "pullback-vs-reversal"
       ],
       "text": "Briefing lines (synthetic, 10:48 ET), flat:\n- Bias: long only (4h up, 1h up; short refused).\n- Market state (3m): range: no 3m break printed; 4h+1h up; class trend-up.\n- m15.lastBreak: last CHoCH down at 21481.25 (barsAgo 0); the 15m swing low 21462.50 of the long leg 21462.50 -> 21538.75 is next below.\n- 15m (setup candle, closed 10:45): bearish engulfing, close bottom third; broke below prior RTH high (breakout).\nWhat is the read and the action?\nF1 - a reversal: short on the next 3m bar\nF2 - a deeper discount: long now\nF3 - chop: stand aside for the day\nF4 - the pullback failed, a reversal attempt: wait\nAnswer with ONE of F1-F4.",
-      "rule": "a 15m CHoCH against the side: this pullback failed, a reversal attempt: wait for a new 15m turn the side's way; never counter",
+      "rule": "a 15m CHoCH against the side: this pullback failed, a reversal attempt: wait for a new 15m turn the side's way (narrative context, never the trigger; once it is true, the entry is the flow signal at the marked level with the earliest price evidence); never counter",
       "anchor": "this pullback failed, a reversal attempt: wait for a new 15m turn the side's way",
       "choices": [
         "F1",
@@ -1329,7 +1329,7 @@
         "pullback-vs-reversal"
       ],
       "text": "Briefing lines (synthetic, 10:51 ET), flat:\n- Bias: short only (4h down, 1h down; long refused).\n- Market state (3m): range: no 3m break printed; 4h+1h down; class trend-down.\n- Pullback (15m, short leg 4337.5 -> 4246.25): depth 83% of the leg; 12 bars since the extreme, volume 1.1x the leg's per bar (rising), range 1.2x; swings since the extreme: 15m 4291.75 broken by a close, 1h 4352.5 holds; 15m break against: CHoCH up 4291.75 (3 bars ago), 1h: none.\n- 15m (setup candle, closed 10:45): shooting star, close bottom third; rejected prior VAH (closed back below; long-wick rejection, short side).\nWhat is the read and the action?",
-      "rule": "a 15m CHoCH against (deep, the 15m swing broken by a close): a reversal attempt: wait for a new 15m turn the side's way; the candle at the level alone is no confirmation",
+      "rule": "a 15m CHoCH against (deep, the 15m swing broken by a close): a reversal attempt: wait for a new 15m turn the side's way (narrative context, never the trigger; once it is true, the entry is the flow signal at the marked level with the earliest price evidence); the candle at the level alone is no confirmation",
       "anchor": "a candle at the level is no confirmation alone",
       "choices": [
         "the pullback is over: short at this candle's close",

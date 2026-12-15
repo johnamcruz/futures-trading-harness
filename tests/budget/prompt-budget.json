@@ -66,8 +66,8 @@
     },
     "role-full/risk-manager": {
       "base": 97351,
-      "max": 97468,
-      "why": "feat/flow-first (the owner, 2026-12-14: flow is the read at a marked level, price only confirms it, at its earliest): the skills the role embeds: trader-process carries the entry filter, confluence-counting sets the size after it, invalidation's and strategy-library's lines point to the filter (measured: +117 bytes over main, the max)"
+      "max": 97504,
+      "why": "feat/flow-first (the owner, 2026-12-14: flow is the read at a marked level, price only confirms it, at its earliest): the skills the role embeds: trader-process carries the entry filter, confluence-counting sets the size after it, invalidation's and strategy-library's lines point to the filter Then the re-review (2026-12-14): the 15m read in one wording (htf-to-ltf, trade-lifecycle), and the worked examples priced within K of the prior VAH with their flow read (trade-lifecycle, trade-session, invalidation, confluence-counting). (measured: +153 bytes over main, the max)"
     },
     "role-full/strategy-researcher": {
       "base": 25768,
@@ -76,8 +76,8 @@
     },
     "role-index/risk-manager": {
       "base": 83239,
-      "max": 83356,
-      "why": "feat/flow-first (the owner, 2026-12-14: flow is the read at a marked level, price only confirms it, at its earliest): the skills the role embeds: trader-process carries the entry filter, confluence-counting sets the size after it, invalidation's and strategy-library's lines point to the filter (measured: +117 bytes over main, the max)"
+      "max": 83392,
+      "why": "feat/flow-first (the owner, 2026-12-14: flow is the read at a marked level, price only confirms it, at its earliest): the skills the role embeds: trader-process carries the entry filter, confluence-counting sets the size after it, invalidation's and strategy-library's lines point to the filter Then the re-review (2026-12-14): the 15m read in one wording (htf-to-ltf, trade-lifecycle), and the worked examples priced within K of the prior VAH with their flow read (trade-lifecycle, trade-session, invalidation, confluence-counting). (measured: +153 bytes over main, the max)"
     },
     "role-index/strategy-researcher": {
       "base": 25768,
@@ -91,18 +91,23 @@
     },
     "path/full cycle, no candidate": {
       "base": 93316,
-      "max": 93356,
-      "why": "feat/flow-first (the owner, 2026-12-14: flow is the read at a marked level, price only confirms it, at its earliest): the cycle's embedded flow-reading section (the signals, the speed rule) and the decision rule, net of the removed waits (measured: +40 bytes over main, the max)"
+      "max": 93458,
+      "why": "feat/flow-first (the owner, 2026-12-14: flow is the read at a marked level, price only confirms it, at its earliest): the cycle's embedded flow-reading section (the signals, the speed rule) and the decision rule, net of the removed waits Then the re-review (2026-12-14): the 15m read in one wording (htf-to-ltf, trade-lifecycle), and the worked examples priced within K of the prior VAH with their flow read (trade-lifecycle, trade-session, invalidation, confluence-counting). (measured: +142 bytes over main, the max)"
     },
     "path/worst entry": {
       "base": 102105,
-      "max": 102145,
-      "why": "feat/flow-first (the owner, 2026-12-14: flow is the read at a marked level, price only confirms it, at its earliest): the cycle's embedded flow-reading section (the signals, the speed rule) and the decision rule, net of the removed waits (measured: +40 bytes over main, the max)"
+      "max": 102247,
+      "why": "feat/flow-first (the owner, 2026-12-14: flow is the read at a marked level, price only confirms it, at its earliest): the cycle's embedded flow-reading section (the signals, the speed rule) and the decision rule, net of the removed waits Then the re-review (2026-12-14): the 15m read in one wording (htf-to-ltf, trade-lifecycle), and the worked examples priced within K of the prior VAH with their flow read (trade-lifecycle, trade-session, invalidation, confluence-counting). (measured: +142 bytes over main, the max)"
     },
     "section/flow-reading": {
       "base": 1413,
       "max": 1987,
       "why": "feat/flow-first (the owner, 2026-12-14: flow is the read at a marked level, price only confirms it, at its earliest): the reading order embedded in a cycle (main's section was cut by feat/expert-skills; this branch's reading order adds the signals, step 5, and the speed rule, step 7) (measured: +574 bytes over main, the max)"
+    },
+    "head-prompt": {
+      "base": 91037,
+      "max": 91278,
+      "why": "feat/flow-first (the owner, 2026-12-14: flow is the read at a marked level, price only confirms it): the head prompt's skills state the 15m read in one wording (htf-to-ltf, trade-lifecycle: narrative context and compose_check's precondition, never the trigger; the entry is the flow signal at the marked level with the earliest price evidence), and their worked examples are priced within K of the prior VAH with their flow read (trade-lifecycle, trade-session, invalidation, confluence-counting) (measured: +241 bytes over main, the max)"
     }
   },
   "retired": {}

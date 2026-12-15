@@ -142,5 +142,6 @@ Loser: at the prior VAL 21480.00, on the 15m close a hammer (L 21474.50, C 21481
   long at 21481.50, stop 21474.25 (7.25 pts = 29 ticks, $14.50 on 1 MNQ);
   closes below the VAL. -29 ticks, -$14.50. `mistake:weak-flow`
 Side, then the trend rule: a 15m long-wick rejection of the prior RTH high is the short side:
-  with the 4h and 1h down -> may be taken; up -> refused, still a short. The low: the mirror.
+  with the 4h and 1h down, context (the flow at the high decides); up: refused.
+  The low: the mirror.
 ```

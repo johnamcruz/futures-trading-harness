@@ -32,7 +32,7 @@ Confirm (the close has come):
 
 ## Examples
 
-- Plan: `SCENARIO 1: P1 "15m rejected prior vah up" → TAKE if the 15m closes back above the prior VAH | PASS if it closes below it; reads: "15m rejected prior vah up"; why: the level held`. The briefing lists "15m rejected prior vah up" at the close: confirm, compose_check with the at-close reads.
+- Plan: `SCENARIO 1: P1 "15m rejected prior vah up" → TAKE if the 15m closes back above the prior VAH | PASS if it closes below it; reads: "15m rejected prior vah up"; why: the level held`. The briefing lists "15m rejected prior vah up" at the close and the Tape line shows sellers absorbed at the VAH: confirm (the close only confirms), compose_check with the at-close reads.
 - Same plan, the 15m closes below the prior VAH: pass ("TAKE not met"), though the plan said take: the plan is not evidence.
-- Standing scenario 2 ("15m rejected prior poc up"), the flow read at the prior POC holding: confirm (the closing 3m only confirms), compose_check with the at-close reads; refused (R:R): pass.
+- Standing scenario 2 ("15m rejected prior poc up"), sellers absorbed at the prior POC (the Tape line): confirm (the closing 3m only confirms), compose_check with the at-close reads; refused (R:R): pass.
 - Plan listed a long, the Bias line says short only: no trade.

@@ -32,13 +32,14 @@ From the highest timeframe down, for each side (`m15.alignment`; read
 **The side rule** (side only; the class is the Market state line's; in
 an attempt): each trending 4h or 1h your way, neither against; both ranging: the 15m and `Trend declared?` your way;
 else no trade. A CHoCH against the bias is context, never a way in.
-The 15m (or higher) reaction or break the bias's way is narrative and
-compose's setup read; the flow signal at the level is the entry, price
-confirms it (`trader-process` step 6): no structure close, no 3m BOS, CISD or turn to wait for (waiting cost R). A 15m break far past
+The 15m read is narrative context and, until the entry-check code change,
+compose_check's precondition in a prop attempt; it never triggers the entry.
+Once it is true, the entry is the flow signal at the marked level with the
+earliest price evidence: no further structure close to wait for. No 3m BOS,
+CISD or turn either (`trader-process` step 6; waiting cost R). A 15m break far past
 value (RTH VWAP or EMA20 beyond about ±0.5): late, not an entry.
 **Pullback** (`pullback-vs-reversal`): BOS or CISD the side's way
-confirms the narrative, CHoCH or CISD against warns; the entry is step 6's,
-never a wait for a 15m turn or a 3m break. In a trade, 15m BOS: hold. A
+confirms the narrative, CHoCH or CISD against warns. In a trade, 15m BOS: hold. A
 CHoCH or CISD against (3m: the watch restarts; 15m: a reversal attempt): wait.
 Not in a prop attempt: the trend rule alone (both ranging, the 15m's
 side; no trend anywhere, both sides).
@@ -60,9 +61,9 @@ levels it met: the `candle-reading` skill. Top down: `top-down-entry`.
 
 ```text
 4h UP, 1h UP, 15m DOWN, a Pullback line: at the prior VAH 21600.25 sellers absorbed (the
-signal), the 15m read true (`15m rejected prior vah up`); the first 3m close back above it: the
-entry; target trail.
-4h UP, 1h UP, no Pullback line: buyers' initiative at a 1h level, the 15m closed up: the
-entry, a limit at its close, the next 3m bar; no 3m BOS or CISD to wait for.
+  signal), the 15m read true (`15m rejected prior vah up`); the first 3m close back above it: the
+  entry; target trail.
+4h UP, 1h UP, no Pullback line: at a 1h level 21650.00 the Tape line shows buyers' initiative:
+  the entry is the first 3m close past it within K (21651.50, 6 ticks), never a 15m close.
 4h UP, 1h DOWN: no side, no entry. 4h and 1h RANGE, 15m DOWN, declared short: short only.
 ```

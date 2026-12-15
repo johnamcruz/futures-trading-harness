@@ -91,7 +91,7 @@ test('layer teaching: the head trader\'s skills say each layer the one way', () 
     ['never counter', 'bias'],
     ['the flow at a marked level is the read', 'setup'],
     ['never a later BOS, CHoCH or CISD', 'entry timing'],
-    ['no 3m BOS, CISD or turn to wait for', 'entry timing'],
+    ['no further structure close to wait for', 'entry timing'],
     ['compose places it one tick beyond the level your stop read names', 'stop'],
     ['the 2R mark that arms the trail, not the exit', 'exit'],
     ['In a prop attempt nothing halves', 'size'],
@@ -107,11 +107,11 @@ test('layer teaching: every home of the entry timing points to the speed rule (t
   const homes = [
     ['skills/trader-process/SKILL.md', /\*\*Entry\.\*\* The earliest price evidence the signal's way \(`flow-reading` step 7\) → `compose_check` now; never a later BOS, CHoCH or CISD\./],
     ['skills/flow-reading/SKILL.md', /on the earliest price evidence its way\*\*: price leaving the level[^.]*never a wait for a BOS, CHoCH or CISD/],
-    ['skills/htf-to-ltf/SKILL.md', /the flow signal at the level is the entry, price confirms it \(`trader-process` step 6\): no structure close, no 3m BOS, CISD or turn to wait for \(waiting cost R\)/],
+    ['skills/htf-to-ltf/SKILL.md', /the entry is the flow signal at the marked level with the earliest price evidence: no further structure close to wait for\. No 3m BOS, CISD or turn either \(`trader-process` step 6; waiting cost R\)/],
     ['skills/rejection/SKILL.md', /\*\*6 Entry\*\*: `trader-process` step 6/],
     ['skills/breakout/SKILL.md', /\*\*6 Entry\*\*: `trader-process` step 6/],
     ['skills/top-down-entry/SKILL.md', /\*\*Entry: the earliest price evidence\.\*\* The flow's way \(`trader-process` step 6\)/],
-    ['skills/trade-lifecycle/SKILL.md', /optional: no structure close to wait for; the earliest price evidence \(`flow-reading` step 7\) confirms\./],
+    ['skills/trade-lifecycle/SKILL.md', /optional\. The 15m read is narrative context and, until the entry-check code change, compose_check's precondition in a prop attempt; it never triggers the entry\. Once it is true, the entry is the flow signal at the marked level with the earliest price evidence: no further structure close to wait for \(`flow-reading` step 7\)\./],
     ['skills/confluence-counting/SKILL.md', /→ call `compose_check`\. Its timing: `trader-process` step 6\./],
     ['rules/trading/decision.md', /→ call `compose_check` \(`trader-process` step 6; never wait for a BOS, CHoCH or CISD\)\./],
     ['skills/cisd/SKILL.md', /ends it; the entry: the flow there and the earliest price evidence \(`trader-process`\)/],
@@ -138,7 +138,7 @@ test('layer teaching: the 15m turn is narrative and compose\'s read, stated with
   // README's Setup row (merged from #407, updated here): the flow signal at a marked level is the setup; the 15m turn is
   // narrative and compose's 15m read, with "strong" on the CISD.
   const readme = flat(fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8'));
-  assert.ok(readme.includes("| Setup | A flow signal the side's way at a marked level (`flow-reading`). The 15m pullback turning (a live strong 15m CISD, a 15m BOS, a 15m CHoCH back, or a 15m reaction at the level) is narrative and compose's 15m setup read. |"), 'README: the Setup row');
+  assert.ok(readme.includes("| Setup | A flow signal the side's way at a marked level (`flow-reading`). The 15m pullback turning (a live strong 15m CISD, a 15m BOS, a 15m CHoCH back, or a 15m reaction at the level): The 15m read is narrative context and, until the entry-check code change, compose_check's precondition in a prop attempt; it never triggers the entry. Once it is true, the entry is the flow signal at the marked level with the earliest price evidence: no further structure close to wait for. |"), 'README: the Setup row');
   assert.doesNotMatch(readme, /one vote|never decisive on its own|the default entry is a confirming 3m close/, 'README: no old-order sentence');
   assert.match(read('pullback-vs-reversal'), /5\. A 3m CHoCH back the side's way: the 3m counter-move ended \(narrative\)\./);
 });

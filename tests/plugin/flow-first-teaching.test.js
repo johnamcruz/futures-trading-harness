@@ -77,12 +77,18 @@ test('the structure skills are confirmation: none presents a CISD, BOS or CHoCH 
 // other side stepping in, the flip or divergence, or initiative read on the Tape line or the nets; bar volume alone (a
 // volume multiple beside "initiative") is no signal. Every Loser carries that read (a well-structured trade that lost:
 // no mistake) or names its process error with trade-review's tag.
-const SIGNAL = /absorbed|exhaust|stepp(?:ed|ing) in|the flip|divergence/i;
-const INITIATIVE = /initiative/i;
+// A positive read names who traded and what they did (the re-review: a bare keyword, or a negated or empty read such as
+// "nothing absorbed", "no exhaustion" or "unknown", is no read).
+const NEGATED = /\b(?:no|nothing|not|never|without|unknown)\b[^.;,]*?(?:absorb\w*|exhaust\w*|stepp(?:ed|ing) in|flip|divergence|initiative)/gi;
+const SIGNAL = /\b(?:buyers|sellers)\W{0,2}\s?(?:absorbed|stepped in|exhausted)|\b(?:buyers|sellers) trade into it[^.]*absorbed|the Tape line[^.;]*absorbed|\bthe flip\b|\(divergence\)|a (?:lower low on a higher|higher high on a lower) (?:running )?value/i;
+const INITIATIVE = /\b(?:buyers|sellers)'? initiative/i;
 const DESCRIBED = /the Tape line|\bTape:|\bnets [+-]?\d/i;
-const flowRead = p => SIGNAL.test(p) || (INITIATIVE.test(p) && DESCRIBED.test(p));
+const flowRead = p => { const q = p.replace(NEGATED, ''); return SIGNAL.test(q) || (INITIATIVE.test(q) && DESCRIBED.test(q)); };
 const TAG = /`mistake:(?:no-narrative|off-level|weak-flow)`/;
-const ENTRY = /^Take:|-> take\b|-> enter\b|-> full\b/;
+// An entry is a Take or any line that enters: "-> take|enter|full", "-> long|short" (not a position report), "the entry",
+// "may be taken", "confirm" (a prepared plan); a skip, pass, wait or loser line is not one.
+const ENTRY = /^Take:|-> (?:take|enter|full)\b|-> (?:long|short)\b(?! \d)|\bthe entry(?:[:,]| is\b)|\bmay be taken\b|\b[Cc]onfirm(?:[:,]| \()/;
+const NOT_ENTRY = /^(?:Skip|Pass|Wait|Pause|Open|Chop|Serious|Loser):|-> (?:pass|skip|wait)\b|: skip\b|\b(?:below|above|toward|from) the entry\b/;
 const blocksOf = text => (text.split('## Examples')[1] || '').split(/\n(?=\S)/).map(flat);
 const SKILL_DIRS = () => fs.readdirSync(path.join(ROOT, 'skills')).filter(d => fs.existsSync(path.join(ROOT, 'skills', d, 'SKILL.md')));
 const raw = s => fs.readFileSync(path.join(ROOT, 'skills', s, 'SKILL.md'), 'utf8');
@@ -95,7 +101,7 @@ function examplesProblems(texts) {
   for (const [s, text] of Object.entries(texts)) {
     for (const p of blocksOf(text)) {
       if (/^Loser:/.test(p)) { losers += 1; if (!flowRead(p) && !TAG.test(p)) bad.push(`${s}: loser without a flow read or a process-error tag: ${p.slice(0, 90)}`); continue; }
-      if (ENTRY.test(p)) { entries += 1; if (!flowRead(p)) bad.push(`${s}: entry without a flow read at its level: ${p.slice(0, 90)}`); }
+      if (ENTRY.test(p) && !NOT_ENTRY.test(p)) { entries += 1; if (!flowRead(p)) bad.push(`${s}: entry without a flow read at its level: ${p.slice(0, 90)}`); }
     }
     // A PLAN example deciding take: its fence carries the flow read (trader-process's line 4).
     for (const fence of text.split('```text').slice(1).map(x => flat(x.split('```')[0]))) {
@@ -119,11 +125,16 @@ test('every worked entry and every Loser in every skill: a flow read at its leve
   assert.strictEqual(one('Loser: long at 21503.25, stop 21499.00; it stalled: -17 ticks, -$8.50.'), 1);
   assert.strictEqual(one('Loser: long at 21503.25, stop 21499.00; it stalled: -17 ticks, -$8.50. `mistake:weak-flow`'), 0);
   assert.strictEqual(one('PLAN:\n4 Setup: long, 15m rejected prior vah up\n8 Decision: take - full, compose_check OK'), 1);
+  // A negated or bare read is none; the new entry forms are caught.
+  assert.strictEqual(one('Take: at the prior VAL 21480.00 nothing absorbed, no exhaustion; the 15m rejected it. Filter passed -> take.'), 1);
+  assert.strictEqual(one('Take: at the prior VAL 21480.00, absorbed; the 15m rejected it. Filter passed -> take.'), 1);
+  assert.strictEqual(one('A 15m rejection of the prior RTH high with the 4h and 1h down -> may be taken.'), 1);
+  assert.strictEqual(one('- The briefing lists "15m rejected prior vah up" at the close: confirm, compose_check with the at-close reads.'), 1);
 });
 
 // K (armed.chaseTicks, config/runner.json): past K ticks from the level is a missed entry, so every worked entry sits within K
-// of its cited level. Each entry example with both prices stated is listed here, its level and its entry as the text gives
-// them; the list is complete (every Take or Loser stating a level price and an entry price is in it or excused).
+// of its cited level. Each example stating an entry price is listed (its level and entry as the text gives them) or
+// excused by its own id (skill and opening words), with the reason; a new example stating an entry price fails until it is.
 const K_EXAMPLES = [
   ['breakout', 'Take', 21385.00, 21383.25], ['breakout', 'Loser', 21614.75, 21616.50],
   ['breakout-vs-fakeout', 'Take', 21615.00, 21616.50],
@@ -136,36 +147,72 @@ const K_EXAMPLES = [
   ['pullback-vs-reversal', 'Take', 21500.00, 21501.50], ['pullback-vs-reversal', 'Loser', 21500.00, 21501.75],
   ['rejection', 'Take', 21535.00, 21536.75], ['rejection', 'Loser', 21535.00, 21536.75],
   ['absorption', 'Loser', 21480.50, 21480.75],
+  ['invalidation', 'Take', 21538.50, 21540.25], ['invalidation', 'Loser', 21538.50, 21540.25],
+  ['confluence-counting', 'Loser', 21538.50, 21540.25],
+  ['htf-to-ltf', '4h UP, 1h UP, no Pullback line', 21650.00, 21651.50],
 ];
-test('K: every worked entry sits within armed.chaseTicks of its cited level (tick-correct); past K is a miss', () => {
-  const K = require('../../scripts/lib/tunables').runner().armed.chaseTicks;
+// Excused, one example each: [skill, its opening words, why].
+const K_EXCUSED = [
+  ['invalidation', 'Skip: long at 21540.25', 'a skip: the stop under the floor, no entry'],
+  ['fair-value-gaps', 'Loser: long at 21503.25', 'no level price beside the entry (the gap edge ahead is the target): a weak-flow mistake'],
+  ['fib-retracement', 'Loser:', 'enters inside the zone, no level price beside it: an anticipation mistake'],
+  ['momentum-and-volume', 'Loser: momentum up', 'no level price (a weak-flow mistake)'],
+  ['trend-vs-range', 'Loser: not yet declared', 'no level price (a no-narrative mistake)'],
+  ['bos-vs-choch', 'Loser: 4h up, 1h ranging', 'a counter-trend short, no level price (a no-narrative mistake)'],
+  ['breakout-vs-fakeout', 'Loser: read acceptance', 'no level price beside the entry (a weak-flow mistake)'],
+  ['momentum-and-volume', 'Take: bar H 21510.00', 'the IB high is named, not priced; the bar is the read'],
+];
+const ENTRY_PRICE = /\b(?:long|short) at (\d{5}\.\d\d)|\blimit (?:at )?(\d{5}\.\d\d)|\bclose[sd]? (?:back above |back below )?(\d{5}\.\d\d)|\bclosed (\d{5}\.\d\d)|, (\d{5}\.\d\d)(?: \([^)]*\))? -> enter|\bpast it within K \((\d{5}\.\d\d)/;
+function kProblems(texts, K) {
+  const bad = [];
   for (const [s, kind, level, entry] of K_EXAMPLES) {
-    const p = blocksOf(raw(s)).filter(b => b.startsWith(`${kind}:`)).find(b => b.includes(level.toFixed(2)) && b.includes(entry.toFixed(2)));
-    assert.ok(p, `${s} ${kind}: ${level.toFixed(2)} and ${entry.toFixed(2)} are in one example`);
+    const p = (texts[s] ? blocksOf(texts[s]) : []).find(b => b.startsWith(kind) && b.includes(level.toFixed(2)) && b.includes(entry.toFixed(2)));
+    if (!p) { bad.push(`${s} ${kind}: ${level.toFixed(2)} and ${entry.toFixed(2)} are not in one example`); continue; }
+    if (!Number.isInteger(level / 0.25) || !Number.isInteger(entry / 0.25)) bad.push(`${s}: not tick prices`);
     const ticks = Math.round(Math.abs(entry - level) / 0.25);
-    assert.ok(Number.isInteger(level / 0.25) && Number.isInteger(entry / 0.25), `${s}: tick prices`);
-    assert.ok(ticks <= K, `${s} ${kind}: ${ticks} ticks from ${level.toFixed(2)}, past K=${K}`);
+    if (ticks > K) bad.push(`${s} ${kind}: ${ticks} ticks from ${level.toFixed(2)}, past K=${K}`);
   }
-  // Every entry example stating an entry ("long at", "short at", "limit", "closes"/"close" a price) is listed or excused.
-  const EXCUSED = {
-    'invalidation': 'a stop example: its level is the 15m low, not an entry level',
-    'confluence-counting': 'a size example: no level price',
-    'fair-value-gaps': 'its Loser states no level price (the gap edge ahead is the target)',
-    'fib-retracement': 'its Loser enters inside the zone (no level price stated beside it)',
-    'momentum-and-volume': 'no level price (the IB high is named, not priced)',
-    'trend-vs-range': 'no level price',
-    'bos-vs-choch': 'its Loser is a counter-trend short (`mistake:no-narrative`), no level price',
-    'breakout-vs-fakeout': 'its Loser states no level price',
-    'absorption': 'its Take states no entry price',
-    'pullback-vs-reversal': 'the other entries state no entry price',
-    'cisd': 'listed',
-  };
-  for (const s of SKILL_DIRS()) {
-    for (const p of blocksOf(raw(s)).filter(b => /^(Take|Loser):/.test(b) && /\b(?:long|short) at \d{5}\.\d\d|\blimit (?:at )?\d{5}\.\d\d|\bcloses? \d{5}\.\d\d/.test(b))) {
-      const listed = K_EXAMPLES.some(([x, kind, , entry]) => x === s && p.startsWith(`${kind}:`) && p.includes(entry.toFixed(2)));
-      assert.ok(listed || EXCUSED[s], `${s}: an entry example not in K_EXAMPLES: ${p.slice(0, 80)}`);
+  for (const [s, text] of Object.entries(texts)) {
+    for (const p of blocksOf(text)) {
+      if (!/^(?:Take|Loser|Skip|Close|Down)\b|^4h UP, 1h UP/.test(p) || !ENTRY_PRICE.test(p)) continue;
+      if (/^Skip:/.test(p) && !K_EXCUSED.some(([x, o]) => x === s && p.startsWith(o))) continue;
+      const listed = K_EXAMPLES.some(([x, kind, level, entry]) => x === s && p.startsWith(kind) && p.includes(level.toFixed(2)) && p.includes(entry.toFixed(2)));
+      const excused = K_EXCUSED.some(([x, o]) => x === s && p.startsWith(o));
+      if (!listed && !excused) bad.push(`${s}: an entry example with no K check: ${p.slice(0, 70)}`);
     }
   }
-  // The check sees what it is for: 9 ticks is past K.
-  assert.ok(Math.round(Math.abs(21482.25 - 21480.00) / 0.25) > K);
+  return bad;
+}
+test('K: every worked entry sits within armed.chaseTicks of its cited level (tick-correct); every entry example is checked or excused by its own id', () => {
+  const K = require('../../scripts/lib/tunables').runner().armed.chaseTicks;
+  const texts = Object.fromEntries(SKILL_DIRS().map(s => [s, raw(s)]));
+  assert.deepStrictEqual(kProblems(texts, K), []);
+  for (const [s, o, why] of K_EXCUSED) assert.ok(why && blocksOf(texts[s]).some(b => b.startsWith(o)), `excused ${s} "${o}" is still there`);
+  // The reviewer's mutation: a 40-tick take added to cisd fails (it is checked by no entry, so it is caught).
+  const FENCE = '```';
+  const mutated = { ...texts, cisd: texts.cisd.replace(FENCE + 'text\n', FENCE + 'text\nTake: at the prior VAL 21480.00 sellers absorbed; long at 21490.00. Filter passed -> take.\n') };
+  assert.ok(kProblems(mutated, K).some(p => /^cisd: an entry example with no K check/.test(p)), 'an unchecked entry example is caught');
+  assert.ok(Math.round(Math.abs(21490.00 - 21480.00) / 0.25) > K);
+});
+
+// The re-review (F1): one wording for the 15m read in every home that states it, so no home lets the model wait for a
+// structure close or trigger on the 15m read.
+const READ_15M = "The 15m read is narrative context and, until the entry-check code change, compose_check's precondition in a prop attempt; it never triggers the entry. Once it is true, the entry is the flow signal at the marked level with the earliest price evidence: no further structure close to wait for.";
+test('the 15m read: one wording in every home (htf-to-ltf, trade-lifecycle, README); pullback-vs-reversal\'s turn is context and its entries a flow signal within K', () => {
+  for (const f of ['skills/htf-to-ltf/SKILL.md', 'skills/trade-lifecycle/SKILL.md', 'README.md']) {
+    const t = flat(fs.readFileSync(path.join(ROOT, f), 'utf8'));
+    assert.ok(t.includes(READ_15M.replace(/\.$/, '')), f);
+  }
+  const pvr = read('pullback-vs-reversal');
+  assert.ok(pvr.includes('attempt: wait for a new 15m turn the side\'s way (step 4; context, never the trigger: `htf-to-ltf`)'), 'step 8: the 15m turn is context');
+  for (const p of blocksOf(fs.readFileSync(path.join(ROOT, 'skills', 'pullback-vs-reversal', 'SKILL.md'), 'utf8')).filter(b => /-> enter\b/.test(b))) {
+    assert.match(p, /15m turn: [^;]*\(context\)/, `the 15m turn is context: ${p.slice(0, 60)}`);
+    assert.ok(flowRead(p), p.slice(0, 60));
+  }
+});
+
+test('mtf-entry says at its top that its 3m triggers are replay-only legacy, scheduled for deletion, never a live entry (the re-review F8)', () => {
+  const t = read('mtf-entry');
+  const top = t.slice(0, t.indexOf('## How It Works'));
+  assert.ok(top.includes('Replay-only legacy, scheduled for deletion: its 3m triggers are never a live entry; enter only by the entry filter (`trader-process`).'));
 });

@@ -265,7 +265,7 @@ unknown: no per-price volume
 ```text
 Cycle 10:21 ET MNQ: flat. Structure long (high), trend long (medium), volume
 long (rel-vol 1.6x), no events until 14:00. compose_check long OK. Plan (numbers
-from the record): limit long 21540.25, stop 21512.50 (111 ticks = $55.50),
+from the record): limit long 21540.25 (VAH 21538.50, sellers absorbed), stop 21512.50 (111 ticks = $55.50),
 target trail (the 2R mark 21595.75, 222 ticks, arms it), 1 MNQ.
 Verdict APPROVE. Executed with stop and target brackets, stop working.
 ```

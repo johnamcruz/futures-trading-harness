@@ -86,7 +86,7 @@ never the composed setup read (`compose_check` takes a live strong one):
    hold. After a failed pullback, a later 15m BOS is a new broken level:
    its own pullback and steps 4-6 are the entry, never the BOS bar itself.
 8. A 15m CHoCH or CISD against → this pullback failed, a reversal
-   attempt: wait for a new 15m turn the side's way (step 4); in a trade: the
+   attempt: wait for a new 15m turn the side's way (step 4; context, never the trigger: `htf-to-ltf`); in a trade: the
    Trade read (`manage-position`); never counter. A 3m CHoCH or CISD
    against inside it: the watch restarts. Most of the leg given back, or
    its 15m swing broken by a close: against in the count; a candle at the
@@ -136,20 +136,19 @@ engulfing the impulse: unmeasured. Taught as the read, no edge shown.
 ## Examples
 
 ```text
-Take: long (4h, 1h up); 15m pullback to the broken prior RTH high 21500.00, inside candles, V
-  falling, swing 21462.50 holds; sellers absorbed there (the signal); 15m turn: CISD up, strong;
-  the 3m close back above it, 21501.50 -> enter, a limit there.
+Take: long (4h, 1h up); 15m pullback to the broken prior RTH high 21500.00, swing 21462.50
+  holds; 15m turn: CISD up, strong (context); sellers absorbed there
+  (the signal); the 3m close back above it, 21501.50 -> enter, a limit there.
 Pass: long; 15m pullback to 21500.00; 15m turn: CISD up, weak; no signal printed -> pass.
 Wait: long; 15m pullback to 21500.00; 15m turn: none, a 15m CHoCH down -> wait; no short.
 Close: long; the pullback stopped at 21502.25 (no touch); 15m turn: rejected the RTH VWAP 21502.50
-  up (long-wick, still the last 15m); buyers stepped in there -> enter: the lines hold.
+  up (context); buyers stepped in there (the signal) -> enter: the lines hold.
 Pause: 4h, 1h up; after the 15m break up, 15m transition, inside candles, swing holds; the
   Market state line prints the pullback -> class trend-up (the line's).
 Skip: 15m, then 1h CHoCH down, the 1h ranging; 15m swing low broken; wide down bars, rising V:
   reversal attempt. A long: the 1h CHoCH against is decisive (`confluence-counting`) -> pass.
-Loser: absorbed at 21500.00; long at 21501.75, stop 21493.75 (8.00 pts = 32 ticks, $16.00 on 1 MNQ); a 15m close
+Loser: sellers absorbed at 21500.00; long at 21501.75, stop 21493.75 (8.00 pts = 32 ticks, $16.00 on 1 MNQ); a 15m close
   back below 21500.00, then a 15m CHoCH down: failed, stopped: -32 ticks, -$16.00. Wait; no short.
 Down: short (4h, 1h down); 15m pullback to the broken prior RTH low 21400.00; buyers absorbed
-  there; 15m turn: CISD down, strong; the 3m close back below it -> enter, a limit there.
-Open: 15m push FAILED, pushes fading, no 15m break -> weakening.
+  there; 15m turn: CISD down, strong (context); the 3m close back below it -> enter, a limit there.
 ```

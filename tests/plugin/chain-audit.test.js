@@ -61,10 +61,10 @@ test('skills: the side rule, the setup frame and the entry frame are stated as t
   const htf = flat(read('skills/htf-to-ltf/SKILL.md'));
   assert.ok(htf.includes(`each trending ${CHAIN.bias[0]} or ${CHAIN.bias[1]} your way, neither against`), 'htf-to-ltf: the bias frames');
   // feat/flow-first: the 15m (or higher) read is narrative and compose's setup read (code holds that frame); the entry is the earliest price evidence.
-  assert.ok(htf.includes(`The ${CHAIN.setup} (or higher) reaction or break the bias's way is narrative and compose's setup read`), 'htf-to-ltf: the setup frame');
-  assert.ok(htf.includes(`no structure close, no ${CHAIN.entry} BOS, CISD or turn to wait for`), 'htf-to-ltf: the entry frame');
+  assert.ok(htf.includes(`The ${CHAIN.setup} read is narrative context and, until the entry-check code change, compose_check's precondition in a prop attempt`), 'htf-to-ltf: the setup frame');
+  assert.ok(htf.includes(`No ${CHAIN.entry} BOS, CISD or turn either`), 'htf-to-ltf: the entry frame');
   const tl = flat(read('skills/trade-lifecycle/SKILL.md'));
-  assert.ok(tl.includes(`in an attempt the ${CHAIN.setup} or higher (price only confirms)`), 'trade-lifecycle: the setup row');
+  assert.ok(tl.includes(`in an attempt the ${CHAIN.setup} or higher; or a Setups-line`), 'trade-lifecycle: the setup row');
   // No skill tells the model a frame under the setup frame sets the side.
   for (const s of fs.readdirSync(path.join(ROOT, 'skills'))) {
     const f = path.join('skills', s, 'SKILL.md');

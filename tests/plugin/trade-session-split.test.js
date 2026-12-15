@@ -372,6 +372,8 @@ const LATE = [
     reason: REASON_FLOW_FIRST },
   { from: "**Confluence.** A composed setup's: the count of `confluence-counting`.", to: "**Confluence.** A composed setup's: the count of `confluence-counting` (its size).", reason: REASON_FLOW_FIRST },
   { from: "It orders the thinking and adds no filter.", to: "Its entry filter ends an entry at the first No.", reason: REASON_FLOW_FIRST },
+  { from: "from the record): limit long 21540.25, stop 21512.50 (111 ticks = $55.50),", to: "from the record): limit long 21540.25 (VAH 21538.50, sellers absorbed), stop 21512.50 (111 ticks = $55.50),",
+    reason: `${REASON_FLOW_FIRST}; the re-review: the example's entry within K of its priced level, with its flow read` },
 ];
 const LATE_STALE = (() => {
   const r = withLate(ALLOWED, LATE, units(require('fs').readFileSync(require('path').join(__dirname, '..', '..', BEFORE), 'utf8')));

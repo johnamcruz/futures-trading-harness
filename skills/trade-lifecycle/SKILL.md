@@ -18,14 +18,13 @@ description: Use before a trade_lifecycle entry - compose the trade as reads wit
    way (the against stay in the count), and your size. The standard plan
    says OK → compose with its reads. The record is for this bar and side;
    it expires `valid_bars` base bars after its bar's close.
-   At the setup's close a stall or a reaction against is no confirmation. The limit rests `valid_bars`: a later bar fills it or it expires.
 
    | Step | The read, your side's way | The skill for the fact |
    | --- | --- | --- |
    | bias | the side rule gives the side (`htf-to-ltf`): `15m down`, `1h bos up`, `trend long allowed`, regime, prior RTH range, read, day type; never against it (never counter) | `multi-timeframe-analysis`, `trend-vs-range`, `daily-bias`, `bos-vs-choch` |
    | location | the pullback into a key level: `at <level>`, `at 15m fvg`, `vwap above`, `value below` | `levels-and-reactions`, `vwap-volume-profile`, `fair-value-gaps`, `compression` |
-   | setup | the reaction ending it, the trend's way, on a closed candle above the base: `15m rejected prior vah up`, a gap edge, pattern, `15m cisd down`, a breakout, `15m compression break up`; in an attempt the 15m or higher (price only confirms); or a Setups-line setup, filtered as any: `momentum_continuation fired up` (S2; then `3m momentum up`, `stop 3m low <price>`, `target 2r`: the 2R mark that arms the trail, not the exit; market) | `rejection`, `breakout`, `fair-value-gaps`, `pullback-vs-reversal`, `breakout-vs-fakeout`, `cisd`, `candle-reading`, `compression` |
-   | entry | optional: no structure close to wait for; the earliest price evidence (`flow-reading` step 7) confirms. A 3m read stated must be true its way: `3m close top`, `3m momentum up` | `candle-reading`, `momentum-and-volume`, `absorption` |
+   | setup | the reaction ending it, the trend's way, on a closed candle above the base: `15m rejected prior vah up`, a gap edge, pattern, `15m cisd down`, a breakout, `15m compression break up`; in an attempt the 15m or higher; or a Setups-line setup, filtered as any: `momentum_continuation fired up` (S2; then `3m momentum up`, `stop 3m low <price>`, `target 2r`: the 2R mark that arms the trail, not the exit; market) | `rejection`, `breakout`, `fair-value-gaps`, `pullback-vs-reversal`, `breakout-vs-fakeout`, `cisd`, `candle-reading`, `compression` |
+   | entry | optional. The 15m read is narrative context and, until the entry-check code change, compose_check's precondition in a prop attempt; it never triggers the entry. Once it is true, the entry is the flow signal at the marked level with the earliest price evidence: no further structure close to wait for (`flow-reading` step 7). A 3m read stated must be true its way: `3m close top`, `3m momentum up` | `candle-reading`, `momentum-and-volume`, `absorption` |
    | stop | the stop (compose's): one tick beyond the level you name: the trigger's invalidation, a BOS or CISD of this bar (`stop 3m bos <price>`: its protected swing; `stop 3m cisd <price>`: its leg origin), else `stop 15m low <price>` (short: high), `stop swing low <price>`, `stop 15m box low <price>`; under the floor refused, never widened | `invalidation` |
    | target | `target trail`: the 2R mark that arms the trail, not the exit (a level ahead is context). Not in a prop attempt, on a side the side rule doesn't give: the first level at 2R or more (`target <level> <price>`), or `target 2r` | `take-profit` |
    | size | Size in a prop attempt: the full ceiling size, the code's number. Never less on a healthy account. Phase 2 cuts only on a pacing rule. Fewer than 3 (`min_contracts`) at the stop: skip | `position-sizing`, `prop-challenge-pacing`, `prop-pacing-judgment` |
@@ -104,6 +103,7 @@ compose_check {"symbol": "MNQ", "side": "long", "size": 5, "reads": [
 {"step": "entry", "skill": "candle-reading", "read": "3m close top"},
 {"step": "stop", "skill": "invalidation", "read": "stop 15m low 21512.75"},
 {"step": "target", "skill": "take-profit", "read": "target trail"}]}
+(filter: sellers absorbed at VAH 21538.50; the entry 7 ticks past it)
 -> ok, entry 21540.25, stop 111 ticks ($277.50), target 222 ticks (the 2R mark that arms the trail).
 -> place_order MNQ buy 5 limit 21540.25, stopLossBracket.ticks 111,
    takeProfitBracket.ticks 222, rationale "setup:trade_lifecycle long ...".

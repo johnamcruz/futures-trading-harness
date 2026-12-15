@@ -104,7 +104,7 @@ const PINS = {
     'Far past the level, no retest: late, not an entry; wait for the next pullback.',
     'Unfilled or run away: no chase.',
     'A 15m BOS the side\'s way after the entry: continuation confirmed → hold.',
-    'A 15m CHoCH or CISD against → this pullback failed, a reversal attempt: wait for a new 15m turn the side\'s way (step 4)',
+    'A 15m CHoCH or CISD against → this pullback failed, a reversal attempt: wait for a new 15m turn the side\'s way (step 4; context, never the trigger: `htf-to-ltf`)',
     'A 15m `range` or `transition` here is the pause, not chop.',
     "Three lines hold, whatever the count: the 4h + 1h side; a 15m CHoCH or CISD against → wait; the entry needs a flow signal at the level and a true 15m setup read the side's way (`compose_check` requires the 15m read).",
     'Counter candles that don\'t engulf it: a pullback forming, not a reversal (a 15m CISD or CHoCH against overrides: wait, whatever the depth or the engulfing read); a counter candle engulfing it reads as a CHoCH against: wait.',
@@ -776,7 +776,7 @@ test('basics skills: the fib numbers have one home: fib-retracement states the c
   }
   for (const k of ['displacement', 'engulfing']) assert.ok(keys.has(k), k);
   // fib-retracement stays generic: no displacement-strength rules (they are the cisd skill's).
-  assert.doesNotMatch(text, /displacement|engulf|doji|\bstrong\b|\bweak\b/i, 'fib-retracement names no displacement rule');
+  assert.doesNotMatch(text, /displacement|engulf|doji|\bstrong\b|\bweak\b(?!-flow)/i, 'fib-retracement names no displacement rule');
   assert.match(flat(read(file('cisd'))), /strong/);
   // pullback-vs-reversal points to both in a few words.
   assert.match(flat(read(file('pullback-vs-reversal'))), /A CISD \(`cisd`\) is an earlier sign than the CHoCH; depth in fib terms: `fib-retracement`\./);

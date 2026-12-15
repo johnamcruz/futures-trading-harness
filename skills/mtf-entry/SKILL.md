@@ -11,8 +11,8 @@ description: An MTF entry arm (replay only) - select among code-surfaced valid p
   `config/runner.json` `mtfEntry`). Read with `bos-vs-choch` (the MTF lines) and
   `pullback-vs-reversal`.
 - No candidate lines: this skill does not apply; today's entry rules do.
-- A candidate is a confirmation: enter only with a flow signal at a marked
-  level (`trader-process`).
+- Replay-only legacy, scheduled for deletion: its 3m triggers are never a
+  live entry; enter only by the entry filter (`trader-process`).
 
 ## How It Works
 
