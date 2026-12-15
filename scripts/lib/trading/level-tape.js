@@ -24,7 +24,8 @@
  *                                           window's bars never came within the server's band of it (bar highs and lows:
  *                                           price, no value read); "unknown (<why>)" for a failed, incomplete or empty
  *                                           read; null when the tape has no entry for it (never silent on an asked level)
- *   tapeWordsLine(tape)                     the broker's words for the keys printed, once; null when none printed
+ *   tapeWordsLine(tape)                     the broker's words for its level keys (what a flow condition may name), once,
+ *                                           whenever a Tape line prints; null when none does
  *   tapeShown(tape)                         whether any Tape line prints (words and an asked level)
  *   readLevelDocs(home) / writeLevelDocs(home, docs) / clearLevelDocs(home)   the words the runner read, kept for the gateway (its arm reads
  *                                           the described keys from here; none: an arm naming a flow condition is refused)
@@ -108,10 +109,13 @@ function tapeLineFor(tape, s, { et = x => x } = {}) {
   return `- Tape at ${where} (the broker's values, ${et(tape.since)}-${et(tape.asOf)} ET): ${keys.map(k => `${k} ${shown(e.values[k])}`).join('; ')}.`;
 }
 
-/** The broker's words for the keys the Tape lines print, once; null when no line printed values. */
+/**
+ * The broker's words for its level keys, once, whenever a Tape line prints (values, no trades near, or unknown): they are
+ * the keys an armed plan's flow condition may name, so a cycle whose lines carry no values still has them. null: no line.
+ */
 function tapeWordsLine(tape) {
   if (!usable(tape)) return null;
-  const keys = [...new Set(tape.levels.filter(e => isObj(e) && e.complete === true && !untraded(tape, e)).flatMap(e => keysOf(tape, e)))];
+  const keys = Object.keys(tape.words).filter(k => isObj(tape.words[k]) && typeof tape.words[k].meaning === 'string');
   return keys.length ? `- Tape words (the broker's): ${keys.map(k => `${k}: ${tape.words[k].meaning}`).join(' | ')}` : null;
 }
 

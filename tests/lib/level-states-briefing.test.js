@@ -260,7 +260,7 @@ test('a quiet hold at a developing level (session VAH) carries its probe bar\'s 
 });
 
 test('the tape window: the last levelStates.maxAgeBars bars to this close; its levels are the Level lines within the armed reach, nearest first, each with how near those bars came', () => {
-  const b = described(675); // four Level lines within reach of price at this bar
+  const b = described(680); // Level lines within reach of price at this bar, one whose reach depends on the window's first bar
   const m3 = b.sections.m3.data;
   const w = m3.tapeWindow;
   const R = T.runner().armed.maxDistanceTicks;
@@ -271,5 +271,13 @@ test('the tape window: the last levelStates.maxAgeBars bars to this close; its l
   for (const l of w.levels) assert.ok(inReach.some(s => s.name === l.name && s.price === l.price && s.reachTicks === l.reachTicks), l.name);
   for (let i = 1; i < w.levels.length; i += 1) assert.ok(Math.abs(w.levels[i].price - b.price) >= Math.abs(w.levels[i - 1].price - b.price));
   assert.ok(m3.levelStates.every(s => Number.isInteger(s.reachTicks) && s.reachTicks >= 0), 'every state carries its reach');
+  // The window and every reach are read from the same bar: the first of the last maxAgeBars bars of the session.
+  const bars = BROKER.slice(0, 680);
+  const from = Math.max(LS.spanStart(bars), bars.length - T.analysis().levelStates.maxAgeBars);
+  assert.ok(from > LS.spanStart(bars) && from < bars.length - 1, 'the fixture bites: the look-back is inside the session, more than one bar');
+  assert.strictEqual(w.since, bars[from].t);
+  for (const st of m3.levelStates) assert.strictEqual(st.reachTicks, LS.closestTicks(bars, st.price, 0.25, from), st.name);
+  // The reach differs on a later or earlier start for at least one level (so a mismatched index is caught).
+  assert.ok(m3.levelStates.some(st => LS.closestTicks(bars, st.price, 0.25, from + 1) !== st.reachTicks), 'the reach depends on the first bar of the window');
   assert.ok(!/tapeWindow/.test(B.renderBriefing(b, { now: NOW }).split('Detail by timeframe:')[1]), 'never in the detail');
 });

@@ -216,8 +216,8 @@ const RUNNER = {
     idleMs: int(1), resyncsBeforeReroll: int(1), lookupRetryMs: ms(), maxRetryMs: int(1), closeSettleMs: ms(), fillGraceMs: ms(), accountReadMs: int(1),
     closeRetryMs: ms(), closeTries: int(1), premarketRetryMs: list(int(1), { min: 1 }), composedWatchMs: ms(), wakeEarlyMs: ms(), minManagedRiskTicks: nonneg(),
     runnerCloseToleranceMs: ms(), calendarWarnDays: int(0), killGraceMs: ms(), exitKillGraceMs: ms(), probeTimeoutMs: int(1), preflightSampleBars: int(1), keptAlertBars: int(1),
-    // The runner's get_level_flow reads (runner-wiring.js tapeRecorder, the Tape lines; armed-runner.js flowFor, an armed
-    // plan's flow condition): their own wait, apart from the calls' common gate.callTimeoutMs (a cold replay read outlasted that one; the payload audit, 2026-12-14).
+    // The briefing's Tape read (runner-wiring.js tapeRecorder, before a cycle; never a risk or housekeeping read: an armed
+    // plan's flow read keeps the common one): its own wait, apart from the calls' common gate.callTimeoutMs (a cold replay read outlasted that one; the payload audit, 2026-12-14).
     levelFlowTimeoutMs: ms(),
   },
   prompt: {

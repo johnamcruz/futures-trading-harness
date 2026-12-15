@@ -170,7 +170,7 @@ test('volume analyst: the skill is embedded in both modes, the step only referen
   has(AGENT, '`bar-briefing`, `flow-reading`, `levels-and-reactions`');
   for (const pin of [
     '7. Flow and the tape (the `flow-reading` skill, embedded: its reading order, and the profile read of `vwap-volume-profile`): you are the desk\'s tape reader for the marked levels in reach (each `Tape` line\'s level).',
-    'the reaction on the `Tape` line (by the broker\'s words), whether price accepted or rejected it, what the described bar values show there (each with its bar and time), the skill\'s signal (or none), the flip status (flip, divergence without a flip, or none), and what is `unknown`:',
+    'the reaction on its `Tape` line (by the broker\'s words), whether price accepted or rejected it, what the described bar values show there (each with its bar and time), the skill\'s signal (or none), the flip status (flip, divergence without a flip, or none), and what is `unknown`:',
     'a measurement the briefing does not describe or leaves null, or a `Tape` line saying `unknown`. Reads, never advice or a trigger.',
     '## Output (keep it under 335 words)',
     'Flow: location <level, why>; arrival <read>; tape <per value: value, read | none>; price <accepted|rejected|none>; flow <per measurement: value, bar, read>; class <the skill\'s signal, or none>; flip <flip|divergence only|none>; unknown: <list>',

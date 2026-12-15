@@ -156,7 +156,7 @@ function createRunner(deps) {
     recordSignals = () => {},
     // The bar briefing (trading/briefing.js): the analysis by timeframe, reused until each part expires.
     recordBriefing = () => {},
-    // The tape at the level price is at or approaching, kept on the item's briefing (runner-wiring.js tapeRecorder).
+    // The tape at the marked levels in reach, kept on the item's briefing (runner-wiring.js tapeRecorder).
     recordTape = async () => null,
     // A symbol's current bar briefing as recorded (the situational skills read it: situational-skills.js), or null.
     briefingFor = () => null,

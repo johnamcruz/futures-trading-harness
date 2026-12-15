@@ -226,8 +226,9 @@ test('armed runner, arm C: placed only while flowCondition holds on a complete r
   const no = flowDay({ condition: [{ field: 'a', op: '>=', value: 5 }], reply: levelReply({ a: 3 }) });
   assert.strictEqual(await no.pass(PUSH, 2), null);
   assert.deepStrictEqual(no.calls, []);
-  // Its own wait (config/runner.json runner.levelFlowTimeoutMs): a cold first read in a fresh replay process outlasts the common one.
-  assert.deepStrictEqual(no.reads[0], ['MNQ', { prices: [21490], since: no.auth.at }, { timeoutMs: require('../../scripts/lib/tunables').runner().runner.levelFlowTimeoutMs }]);
+  // The adapter's default wait (gate.callTimeoutMs), never the briefing Tape read's longer one: this read runs in housekeeping,
+  // before the protection steps, and must never hold them longer than any other call (no third argument).
+  assert.deepStrictEqual(no.reads[0], ['MNQ', { prices: [21490], since: no.auth.at }, undefined]);
   const yes = flowDay({ condition: [{ field: 'a', op: '>=', value: 5 }, { field: 'b', op: '==', value: 'above' }], reply: levelReply({ a: 5, b: 'above' }) });
   assert.strictEqual((await yes.pass(PUSH, 2)).action, 'place');
   // Incomplete, failed, or a field the broker doesn't describe: nothing placed.

@@ -52,7 +52,8 @@ const CISD = { '15m': { dir: 'bullish', status: 'touched', displacement: 'strong
 const DECLARED = { long: { vwapAtr: 1, ema20Atr: 1, overnight: 'inside', dayMoveAtr: 1, regime: 'with' }, short: { vwapAtr: -1, ema20Atr: -1, overnight: 'inside', dayMoveAtr: -1, regime: 'against' } };
 
 /** Per table entry: a situation where its fact is present, and the same without it. */
-const TAPE = { level: { name: 'prior val', price: 21480 }, since: '2026-10-07T14:30:00Z', asOf: '2026-10-07T14:31:30Z', complete: true, values: { k: 3 }, words: { k: { meaning: 'the broker words' } } };
+// The runner's tape (level-tape.js tapeOf): one entry per marked level in reach, each with its values or its reason.
+const TAPE = { since: '2026-10-07T14:30:00Z', asOf: '2026-10-07T14:31:30Z', bandTicks: 2, words: { k: { meaning: 'the broker words' } }, levels: [{ name: 'prior val', price: 21480, reachTicks: 0, complete: true, values: { k: 3 }, note: null }] };
 const FIXTURES = {
   open: { present: { state: OPEN }, absent: { state: FLAT } },
   working: { present: { state: { ...FLAT, entryLines: ['entry MNQ buy 1 @ 21490 (stop 21480, target 21510)'] } }, absent: { state: FLAT } },
@@ -73,8 +74,9 @@ const FIXTURES = {
   // The briefing carries described broker bar fields (brokerFields.shown): flow-reading's reading order, flat with entries allowed or with a position open.
   flow: { present: { state: FLAT, briefings: [brief({ brokerFields: { paths: ['a.b'], bars: [], shown: [{ path: 'a.b', meaning: 'm', values: [1] }] } })] }, absent: { state: FLAT, briefings: [brief({ brokerFields: { paths: ['a.b'], bars: [] } })] } },
   'flow-open': { present: { state: OPEN, briefings: [brief({ brokerFields: { paths: ['a.b'], bars: [], shown: [{ path: 'a.b', meaning: 'm', values: [1] }] } })] }, absent: { state: OPEN, briefings: [brief({})] } },
-  // The Tape line (the runner's tape step, beside the sections): a printed one embeds the flow section; an incomplete one nothing.
-  tape: { present: { state: FLAT, briefings: [{ ...brief({}), tape: TAPE }] }, absent: { state: FLAT, briefings: [{ ...brief({}), tape: { ...TAPE, complete: false } }] } },
+  // The Tape lines (the runner's tape step): a printed one (values, no trades near, or unknown) embeds the flow section (the
+  // whole skill when it fits); a server without words prints none, and embeds nothing.
+  tape: { present: { state: FLAT, briefings: [{ ...brief({}), tape: TAPE }] }, absent: { state: FLAT, briefings: [{ ...brief({}), tape: { ...TAPE, words: null } }] } },
   'tape-open': { present: { state: OPEN, briefings: [{ ...brief({}), tape: TAPE }] }, absent: { state: OPEN, briefings: [brief({})] } },
   vwap: { present: { state: FLAT, briefings: [brief({ vwap: { side: 'above' } })] }, absent: { state: FLAT, briefings: [brief({})] } },
   declared: { present: { state: FLAT, briefings: [brief({ declared: DECLARED })] }, absent: { state: FLAT, briefings: [brief({})] } },

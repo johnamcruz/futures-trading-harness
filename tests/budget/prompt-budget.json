@@ -106,8 +106,8 @@
     },
     "skill/flow-reading": {
       "base": 7742,
-      "max": 7808,
-      "why": "feat/payload-cause-first (the payload audit 2026-12-14): the skill that teaches the Tape line says what it now is: one under each marked level in reach, its values over the window it names, `no trades near` a level (no test there), and `unknown` with why for a failed or incomplete read, in place of one line for the level price is at or approaching since the bar opened (measured: +66 bytes over main, the max)"
+      "max": 7809,
+      "why": "feat/payload-cause-first (the payload audit 2026-12-14): the skill that teaches the Tape line says what it now is: one under each marked level in reach, its values over the window it names, `no trades near` a level (no test there), and `unknown` with why for a failed or incomplete read, in place of one line for the level price is at or approaching since the bar opened and its trigger list names the Tape lines (measured: +67 bytes over main, the max)"
     }
   },
   "retired": {}

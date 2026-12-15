@@ -9,7 +9,7 @@ description: Use when the briefing prints who traded aggressively (bars, the Tap
 
 - The briefing prints values the broker describes as who traded
   aggressively: the `Broker bar fields` line (`broker-bar-fields`), a
-  `Level` line, the `Swings` line, the `Session path` line, the `Tape` line.
+  `Level` line, the `Swings` line, the `Session path` line, the `Tape` lines.
 - Price is approaching a marked level (`levels-and-reactions`): prepare the
   read before it arrives.
 
