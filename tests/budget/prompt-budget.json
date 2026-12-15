@@ -56,8 +56,8 @@
     },
     "role-full/volume-liquidity-analyst": {
       "base": 65709,
-      "max": 65861,
-      "why": "feat/payload-cause-first (the owner: the flow at the marked level is the read, price its effect and earliest confirmation; the payload audit 2026-12-14): the briefing summary runs cause before effect and the skills that describe it say so: bar-briefing's summary description in the new order (each Level with its Tape line, the broker bar fields, Swings and Session path, then price, structure last; the setups to check no longer the headline), embedded by this role (measured: +152 bytes over main, the max)"
+      "max": 65934,
+      "why": "feat/payload-cause-first (the owner: the flow at the marked level is the read, price its effect and earliest confirmation; the payload audit 2026-12-14): the briefing summary runs cause before effect and the skills that describe it say so: bar-briefing's summary description in the new order (each Level with its Tape line, the broker bar fields, Swings and Session path, then price, structure last; the setups to check no longer the headline), embedded by this role Then flow-reading (embedded by this role) and the volume analyst's own step 7 say what the Tape lines now are: one under each marked level in reach, over the window it names, `no trades near` a level (no test there), `unknown` and why for a failed read; the analyst reads each Tape line's level (measured: +225 bytes over main, the max)."
     },
     "role-index/market-structure-analyst": {
       "base": 54670,
@@ -76,8 +76,8 @@
     },
     "role-index/volume-liquidity-analyst": {
       "base": 46278,
-      "max": 46430,
-      "why": "feat/payload-cause-first (the owner: the flow at the marked level is the read, price its effect and earliest confirmation; the payload audit 2026-12-14): the briefing summary runs cause before effect and the skills that describe it say so: bar-briefing's summary description in the new order (each Level with its Tape line, the broker bar fields, Swings and Session path, then price, structure last; the setups to check no longer the headline), embedded by this role (measured: +152 bytes over main, the max)"
+      "max": 46503,
+      "why": "feat/payload-cause-first (the owner: the flow at the marked level is the read, price its effect and earliest confirmation; the payload audit 2026-12-14): the briefing summary runs cause before effect and the skills that describe it say so: bar-briefing's summary description in the new order (each Level with its Tape line, the broker bar fields, Swings and Session path, then price, structure last; the setups to check no longer the headline), embedded by this role Then flow-reading (embedded by this role) and the volume analyst's own step 7 say what the Tape lines now are: one under each marked level in reach, over the window it names, `no trades near` a level (no test there), `unknown` and why for a failed read; the analyst reads each Tape line's level (measured: +225 bytes over main, the max)."
     },
     "path/full cycle, no candidate": {
       "base": 93455,
@@ -103,6 +103,11 @@
       "base": 41665,
       "max": 41676,
       "why": "feat/payload-cause-first (the owner: the flow at the marked level is the read, price its effect and earliest confirmation; the payload audit 2026-12-14): trade-session, which the cycle loads, describes the briefing in the new order in its step 2 (each Level with its Tape line, the bar flow, then price, structure last; the setups to check no longer named) (measured: +11 bytes over main, the max)"
+    },
+    "skill/flow-reading": {
+      "base": 7742,
+      "max": 7808,
+      "why": "feat/payload-cause-first (the payload audit 2026-12-14): the skill that teaches the Tape line says what it now is: one under each marked level in reach, its values over the window it names, `no trades near` a level (no test there), and `unknown` with why for a failed or incomplete read, in place of one line for the level price is at or approaching since the bar opened (measured: +66 bytes over main, the max)"
     }
   },
   "retired": {}

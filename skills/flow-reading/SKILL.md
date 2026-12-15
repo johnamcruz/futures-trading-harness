@@ -85,8 +85,9 @@ the bar its state names (while recent) and "this bar" when the latest
 closed bar is at or within reach of the level; `Swings`, each swing's own
 bar, `->` joining this session's, `|` its start, the latest bar apart;
 `Session path`, the first values at each quarter hour (the last eight),
-the latest bar apart; `Tape`, the level price is at or approaching, its
-values since the bar opened, then the words.
+the latest bar apart; `Tape`, under each marked level in reach, its values
+over the window it names (`no trades near` it: no test there), then the
+words once.
 
 **The bar measurements**:
 
@@ -117,8 +118,8 @@ values since the bar opened, then the words.
 - **Completeness**: an incomplete bar's flow values are null and say
   nothing.
 
-**The tape at the level** (the `Tape` line; only a complete read prints; a
-key without words is unknown):
+**The tape at the level** (each `Tape` line; a failed or incomplete read
+says `unknown` and why; a key without words is unknown):
 
 - **Traded at and near the level, by side**: the aggression into it;
   little traded is no test yet.
