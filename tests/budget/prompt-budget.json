@@ -36,8 +36,8 @@
   "approvedGrowth": {
     "role-full/volume-liquidity-analyst": {
       "base": 65709,
-      "max": 67428,
-      "why": "feat/absorption-types (the owner, 2026-12-14: \"Let's add these concepts to absorption skill\"; an order flow book, Ch. 6, Confirmation): absorption's three types (at an extreme, on a pullback, two-sided), the concept as the measure of the result, one worked Take per type (Type 2 a full compose with its nets); exhaustion's deteriorating impulse; momentum-and-volume's healthy impulse. This role embeds absorption, exhaustion and momentum-and-volume in full, each within its byte cap. (measured against main after #409: +1719 bytes, the max; under the 67750 ceiling)"
+      "max": 67718,
+      "why": "feat/absorption-types (the owner, 2026-12-14: \"Let's add these concepts to absorption skill\"; an order flow book, Ch. 6, Confirmation): absorption's three types (at an extreme, on a pullback, two-sided), the concept as the measure of the result, one worked Take per type (Type 2 a full compose with its nets); exhaustion's deteriorating impulse; momentum-and-volume's healthy impulse. This role embeds absorption, exhaustion and momentum-and-volume in full, each within its byte cap. Then Ch. 6 §4 (imbalances): flow-reading's Footprint data reads an imbalance by its ratio and its volume together (real displaces in proportion: initiative; noise: no signal), net of restatements cut in flow-reading and exhaustion. (measured against main after #409: +2009 bytes, the max; under the 67750 ceiling)"
     },
     "role-full/trend-momentum-analyst": {
       "base": 83247,
@@ -48,6 +48,16 @@
       "base": 124490,
       "max": 124514,
       "why": "feat/absorption-types (the owner, 2026-12-14: \"Let's add these concepts to absorption skill\"; an order flow book, Ch. 6, Confirmation): compression's one-line link to its flow read (two-sided absorption: absorption Type 3); the role embeds compression in full. (measured: +24 bytes over main, the max)"
+    },
+    "role-index/volume-liquidity-analyst": {
+      "base": 46278,
+      "max": 46686,
+      "why": "feat/absorption-types, Ch. 6 §4 \"Imbalances: the microstructure of urgency\" (the owner, 2026-12-14): flow-reading's Footprint data reads an imbalance (the diagonal) by its ratio and its volume together: real when price displaces in proportion (initiative, momentum-and-volume), a high ratio on little volume noise (no signal), the ratio only drawing the eye; net of the largest print's repeated \"(big orders are split)\". The role embeds flow-reading. (measured: +408 bytes over main, the max)"
+    },
+    "skill/flow-reading": {
+      "base": 7742,
+      "max": 8150,
+      "why": "feat/absorption-types, Ch. 6 §4 \"Imbalances: the microstructure of urgency\" (the owner, 2026-12-14): flow-reading's Footprint data reads an imbalance (the diagonal) by its ratio and its volume together: real when price displaces in proportion (initiative, momentum-and-volume), a high ratio on little volume noise (no signal), the ratio only drawing the eye; net of the largest print's repeated \"(big orders are split)\". (measured: +408 bytes over main, the max; under the 11560 ceiling)"
     }
   },
   "retired": {}

@@ -102,3 +102,19 @@ test('the Loser names the Tape line as the source of its read; momentum-and-volu
   assert.ok(examples().find(b => b.startsWith('Loser')).includes('sellers absorbed at 21480.50 (the Tape line)'));
   has(read('momentum-and-volume'), 'no close or momentum read its way; the priority order leaves it to judgement: skip.');
 });
+
+// Ch. 6 §4, "Imbalances: the microstructure of urgency" (the owner, 2026-12-14): the measurement's meaning is flow-reading's
+// (the one skill that may name it); a real one is initiative (momentum-and-volume, pointed to), a noise one no signal.
+test('flow-reading: an imbalance is read by its ratio and its volume together; real displaces in proportion (initiative), noise is no signal', () => {
+  const t = read('flow-reading');
+  const at = t.indexOf('**Footprint data**');
+  const fp = t.slice(at, t.indexOf('- **Large buy/sell prints**', at));
+  has(fp, 'the diagonal: the ask at a price against the bid one below, or the mirror');
+  has(fp, 'Ratio and volume together, never one alone:');
+  has(fp, 'real when price displaces in proportion (initiative, `momentum-and-volume`)');
+  has(fp, 'a high ratio on little volume (10:1 on 12 contracts) is noise: no signal');
+  has(fp, 'a 3:1 on 300 contracts at a marked level is read');
+  has(fp, 'The ratio only draws the eye; the volume and the context decide.');
+  // One owner: no other skill names the measurement (the order-flow terms guard holds it too).
+  for (const s of ['momentum-and-volume', 'absorption', 'exhaustion']) assert.doesNotMatch(read(s), /imbalance|10:1|draws the eye/i, s);
+});

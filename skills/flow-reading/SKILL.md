@@ -105,7 +105,14 @@ values since the bar opened, then the words.
   agree.
 - **Footprint data** (per-price summary of the bar): stacked runs (3 or
   more in a row is stacked, unless the words state another convention; a
-  take never needs a run of 3) and the bar's own POC; short runs are noise. With price: runs
+  take never needs a run of 3) and the bar's own POC; short runs are noise.
+  Each run cell is an imbalance (the diagonal: the ask at a price against
+  the bid one below, or the mirror). Ratio and volume together,
+  never one alone: real when price displaces in proportion (initiative,
+  `momentum-and-volume`); a high ratio on little volume (10:1 on 12
+  contracts) is noise: no signal; a 3:1 on 300 contracts at a marked level
+  is read. The ratio only draws the eye; the volume and the context decide.
+  With price: runs
   the move's way at its level confirm it, their zone a level to watch (a
   hint, never a trigger); runs against weigh against. The zone's prices are
   not described: never claim a per-price cell or a zero print.
@@ -128,7 +135,7 @@ key without words is unknown):
 - **Resting size, added, pulled, refilled**: who defends it; it counts once
   it rests and trades, never on display alone (spoofed).
 - **The largest print**: one print, its side and price, against the
-  session's mean print; a hint only (big orders are split).
+  session's mean print; a hint only.
 - **The last 30 and 60 seconds' net**: the side pressing now; fading or
   turning against the push is the reaction's event.
 - **Against normal**: size and net against the normal the words give; a

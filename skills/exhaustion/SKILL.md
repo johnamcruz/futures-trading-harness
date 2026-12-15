@@ -14,7 +14,6 @@ description: Use when a push fades at a level or the other side takes over.
 
 The flow signal at a marked level (`flow-reading` step 5); price confirms it
 (step 7); off a marked level, a level to watch. The values' meaning is `flow-reading`'s.
-Thresholds are hypotheses; a missing field is `unknown`.
 
 - **Exhaustion**: aggression spikes then fades at an extension → a new
   extreme the running value or the bar's net does not back, or the `Tape`
@@ -26,8 +25,7 @@ Thresholds are hypotheses; a missing field is `unknown`.
   volume (`m3.participation`) after an extended move → evidence against
   more of that move.
 - **The other side steps in**: the net turns against the push at the level.
-- **The swings line**: compare a running value only between swings of this
-  session (null or a restart is no read). A higher high on a lower running
+- **The swings line** (this session's, `flow-reading`): a higher high on a lower running
   value is a move that value does not back, a warning near highs; a lower
   low on a higher value, the same near lows. That is the delta divergence.
   The flip: the net turning to the buyers after the divergence, at the
