@@ -165,7 +165,7 @@ test('statesFor: the config\'s levels only, the nearest maxLevels to price, one 
 });
 
 test('a level\'s side comes only from the config: an unlisted name gets no state', () => {
-  assert.deepStrictEqual(LS.statesFor([['round number', 21400], ['prior POC', 21400]], { price: 21400 }), []);
+  assert.deepStrictEqual(LS.statesFor([['round number', 21400], ['prior RTH close', 21400]], { price: 21400 }), []);
 });
 
 test('lines: one per state, the side named (a high: above it, closed back below it; a low: the mirror), the probe bar\'s fields only when given', () => {

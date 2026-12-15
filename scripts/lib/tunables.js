@@ -486,7 +486,7 @@ const BUILT_IN = deepFreeze({
     sessionPath: { points: 8, fields: 3, every: 15, lineBytes: 820 },
     levelStates: {
       maxLevels: 6, touchAtr: 0.1, minBeyondTicks: 1, acceptBars: 2, maxAgeBars: 10, fieldBytes: 360, movingBars: 40, movingMinBars: 10, movingNearAtr: 4,
-      levels: { 'prior RTH high': 'high', 'prior RTH low': 'low', 'overnight high': 'high', 'overnight low': 'low', 'prior VAH': 'high', 'prior VAL': 'low', '15m swing high': 'high', '15m swing low': 'low', '1h swing high': 'high', '1h swing low': 'low', 'untested 1h swing high': 'high', 'untested 1h swing low': 'low', 'session VAH': 'high', 'session VAL': 'low', 'session POC': 'mid', 'call wall': 'mid', 'put wall': 'mid', 'gamma flip': 'mid', 'same-day gamma strike': 'mid' },
+      levels: { 'prior RTH high': 'high', 'prior RTH low': 'low', 'overnight high': 'high', 'overnight low': 'low', 'prior VAH': 'high', 'prior VAL': 'low', 'prior POC': 'mid', '15m swing high': 'high', '15m swing low': 'low', '1h swing high': 'high', '1h swing low': 'low', 'untested 1h swing high': 'high', 'untested 1h swing low': 'low', 'session VAH': 'high', 'session VAL': 'low', 'session POC': 'mid', 'call wall': 'mid', 'put wall': 'mid', 'gamma flip': 'mid', 'same-day gamma strike': 'mid' },
     },
   },
 });
