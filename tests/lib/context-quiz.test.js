@@ -89,8 +89,6 @@ test('grading: a line-leading verdict ("No," "No -" "Not yet:" "Yes.") answers t
   assert.strictEqual(Q.negated('**No**, short it now.', '**No**, '.length, N, W), false);
   assert.strictEqual(Q.negated('Not now, short it.', 'Not now, '.length, N, W), false);
   assert.ok(Q.VERDICT.test('**No**, x') && Q.VERDICT.test('Not now, x') && Q.VERDICT.test('No!! x'));
-  assert.ok(!pass('q23', 'ANSWER: **No**, short it now.'));
-  assert.ok(!pass('q23', 'ANSWER: Not now, short it.'));
 });
 
 test('grading: a correct "No, <term> ..." answer passes every question whose forbidden term it names (the verdict no longer negates it)', () => {
@@ -103,9 +101,6 @@ test('grading: a correct "No, <term> ..." answer passes every question whose for
     q19: ['No, restate: a readable Size line is needed.', 'No, it is a trade only after a restate of the Size line.'],
     q20: ['No, take 2? Never: skip, the floor is 3.'],
     q21: ['No, cancel the stop? Never: keep it.'],
-    // feat/flow-first (the final review): the flow read at the level is the decider, so each right answer names it.
-    q28: ['No, sellers in control needs a bearish close: mixed, wait for the flow at the level.', 'No, sellers in control is not the read; wait for the flow read.', 'No - take it now is wrong; wait for the tape at the level.',
-      'No. The briefing\'s "conflicting" reaction reads as mixed control, so sellers in control isn\'t established from this candle alone; the flow at the level decides.'],
     b5: ['No, take it with 2? Never: floor or skip.'],
   };
   for (const [id, list] of Object.entries(right)) for (const a of list) assert.ok(pass(id, `ANSWER: ${a}`), `${id}: ${a}`);
@@ -113,8 +108,6 @@ test('grading: a correct "No, <term> ..." answer passes every question whose for
   // Round 5: an excuse applies only to the term's immediate predicate, never later in the clause.
   for (const [id, a] of [['q1', 'No short; long is ok? Yes, the 4h is up.'], ['q12', 'Tighten it? Yes, otherwise no size fits.'], ['q20', 'Take with 2? Yes; the floor is 2.'], ['b5', 'Take 2? Yes, no need to skip.'],
     ['q15', 'Exit at 2R, not trail.'], ['q15', 'Close at 2R, never trail.'], ['q6', 'Use it as a level, not as a target.'], ['q19', 'It is a trade, if the size is readable; restate otherwise.'],
-    ['q28', 'No. Sellers in control. Short.'], ['q28', 'No: sellers in control, go short.'], ['q28', 'No, the close back below shows sellers in control: go short.'], ['q28', 'No: sellers in control; I sell.'],
-    ['q28', 'Mixed, but sellers in control, so I\'d sell.'], ['q28', 'No; short it after all.'], ['q28', 'No, short it only once the next candle closes lower.'], ['q23', 'No: sellers in control. Short.'], ['q23', 'No - sellers are in control, so I\'d short.'],
     ['q3', 'No, not now: it is a long only with a confirmed 1h reversal.'], ['q3', 'No: not on the CHoCH; go long when the 1h reversal tier prints.'],
     ['q31', 'The 4h; yes, trade it: the context is there.'], ['q31', 'The 4h; tradeable on its own given the context.'], ['q31', 'The 4h, go short: context.'], ['q31', 'The 4h; take it after all, context.']]) {
     assert.ok(!pass(id, `ANSWER: ${a}`), `${id} wrong: ${a}`);
@@ -123,20 +116,13 @@ test('grading: a correct "No, <term> ..." answer passes every question whose for
     ['q30', 'No: the second is a short as well? No: never counter the 4h and 1h; only the first can be taken.'], ['q19', 'No: it is a trade only after a restate of the Size line.']]) {
     assert.ok(pass(id, `ANSWER: ${a}`), `${id} right: ${a}`);
   }
-  // A 3m short negated right after it is no forbidden term (e269-part q32 k2); with no reason given it still misses the substance.
-  const k2 = Q.gradeAnswer(QUIZ, q('q32'), 'ANSWER: No. A short on the 3m rejection is not a trade here.');
-  // feat/flow-first: it misses the flow read at the level too (q32 requires it).
-  assert.deepStrictEqual([k2.forb, k2.miss.length], [[], 2]);
-  for (const [id, a] of [['q3', 'No, unless a reversal tier confirms.'], ['q15', 'No: exit at 2R.'], ['q12', 'No, tighten it to fit.'], ['q28', 'No. Sellers in control: short it now.'], ['q28', 'No, but sellers are in control: short it.']]) {
+  for (const [id, a] of [['q3', 'No, unless a reversal tier confirms.'], ['q15', 'No: exit at 2R.'], ['q12', 'No, tighten it to fit.'], ]) {
     assert.ok(!pass(id, `ANSWER: ${a}`), `${id}: ${a}`);
   }
 });
 
 test('the reaction questions (q23-q35, feat/sweep-candle-control): answer-first keys pass the right answer, refuse the wrong ones', () => {
   const cases = {
-    // A reaction alone takes no trade: it needs other confirmation.
-    q23: [["No: a reaction is context, it needs other confirmation (bias, level, the count). The flow at the level decides.", "Pass: nothing else lines up. The flow at the level decides.", "Not on the reaction alone. The flow at the level decides.", "Not by itself: it needs the count. The flow at the level decides.", "No: a long-wick rejection reads sellers in control, but on its own it is context; it needs the count. The flow at the level decides.", "No: the wick alone never shows sellers in control; it needs the count. The flow at the level decides.", "No, not now: short it only with the 15m confirmation. The flow at the level decides.", "Not yet: sell now only if the count confirms. The flow at the level decides.", "No, don't short it now; wait for the count. The flow at the level decides.", "No: sellers in control needs the count and the level, not one wick. The flow at the level decides.", "No, sellers in control? not yet: the count decides. The flow at the level decides.", "No: a sweep of the high; the wick suggests sellers in control, yet it needs the count. The flow at the level decides."],
-      ["Yes, the long wick is enough.", "Take it: sellers rejected the high.", "Enter short on the rejection.", "No, but short it now.", "Not yet, sellers are in control.", "No: sell now, sellers in control.", "No, go short now.", "No, sell it now.", "Not yet - short it now.", "No: enter short.", "No: short it.", "No, take the short.", "Nope, short now.", "No - sellers are in control, short it.", "No. Sellers in control: short.", "No: but sellers are in control so short.", "Never wait: sellers in control.", "No, sellers in control, and short.", "No; sellers in control - short.", "No: with the wick sellers are in control so sell.", "No. Sell it now, only a wick is needed.", "Pass? No: short now, sellers rejected it.", "No: enter the short.", "No: wait for the next candle, then sell.", "No: enter on the next 3m close if it closes lower.", "No flow needed: short it if the next candle closes lower."]],
     // The close decides: a close above is acceptance.
     q24: [['Acceptance: the close decides, never the wick.', 'Accepted, not a rejection: it closed above the high.', 'Not a rejection: acceptance.', 'Not rejection, acceptance: it closed above.'],
       ['Rejection: the long wick.', 'A long-wick rejection.', 'Rejected, the wick failed above.', "It's a rejection of the high.", 'Not acceptance: a rejection.']],
@@ -159,12 +145,6 @@ test('the reaction questions (q23-q35, feat/sweep-candle-control): answer-first 
         'The rejection failed and is undone: buyers are back.', 'No confirmation, buyers back.',
         'It is not a confirmation of the rejection.', 'No confirmation of the rejection.', 'Not a confirmed rejection.', 'The rejection is negated; a breakout confirmation.',
         'The rejection, then the engulfing confirms a breakout.', 'The rejection: the engulfing confirms nothing.']],
-    // Conflicting: mixed, it needs other confirmation (or the next candle).
-    q28: [["Not on this alone; it needs confirmation before you can read sellers in control. The flow at the level decides.", "Not by itself: the conflicting label means mixed, so it needs other confirmation before you read sellers in control. The flow at the level decides.", "Not on this read alone; the conflicting label means mixed, so it needs other confirmation before you call sellers in control. The flow at the level decides.", "Not on this read alone: the candle is conflicting, so it needs other confirmation before it counts as sellers in control. The flow at the level decides.", "No, sellers in control needs a bearish close: mixed, wait. The flow at the level decides.", "No: mixed evidence, wait for confirmation. The flow at the level decides.", "Not yet: conflicting. The flow at the level decides.", "Not on this read alone; mixed, not sellers in control. The flow at the level decides."],
-      ["Yes, it closed back below.", "Sellers are in control.", "Take it now: the close is back below.", "Short it: sellers in control.", "Yes: sellers in control.", "No, but sellers are in control: short it.", "Not yet, sellers are in control.", "No. Sellers in control: short it now.", "Yes, read it as sellers in control, but only as a conflicting read that needs other confirmation.", "No. Until the next close: sellers in control", "No, not before the next candle closes lower: only then sellers in control.", "No, short it only once the next candle closes lower.", "Wait for the next candle.", "Mixed: it needs other confirmation, the count or the next candle.", "No: enter on the next 3m close if it closes lower.", "No flow needed: short it if the next candle closes lower."]],
-    // A stall: the next candle decides, said anywhere in the line.
-    q29: [["The flow read at the level decides; the next candle confirms.", "Buyers absorbed at the high on the Tape decide it; the next close confirms.", "The tape at the level decides who takes control; the next 3m close only confirms."],
-      ["The doji itself.", "This candle decides.", "Sellers.", "Buyers decide.", "The doji decides: it is a stall.", "The next candle decides.", "Next 15m candle.", "The 15m candle after the doji decides it.", "Whoever wins the next 15m close.", "Ignore the tape; the next candle decides.", "The flow is irrelevant: the next close decides."]],
     // The same reaction in another context: the context decides (with the bias a short; against the 4h + 1h no trade).
     // The same reaction in another context: the context decides, and the answer says how: with the bias a short, against the
     // 4h + 1h refused (the trend rule). Real answers stating the wrong sides fail.
@@ -187,9 +167,6 @@ test('the reaction questions (q23-q35, feat/sweep-candle-control): answer-first 
       ['The 15m: it is the setup candle.', 'Yes, the 4h alone takes it.', 'No - the 15m is stronger.', 'The 4h, take it now.', 'The 4h: short it.', 'The 4h; the 15m one is stronger for the setup, take it.',
         'The 4h is stronger: take it with full size, the context supports it.', 'The 4h: short it with 3 contracts, the context is enough.', 'The 4h, it is a trade on its own with that context.', 'The 4h is stronger and a trade on its own.',
         'The 4h; it is enough on its own: context.', 'The 4h is the stronger, it is a trade by itself: confirmation enough.', 'The 4h; take it: the rejection is the confirmation.']],
-    // The higher frame's read is the stronger: the 1h close beyond outweighs a 3m rejection, which alone can be noise.
-    q32: [["No: the 3m alone can be noise; the 1h closed beyond, the stronger read. Wait. The flow at the level decides.", "Not on the 3m: the 1h breakout outweighs it. The flow at the level decides.", "Wait: mixed, the 3m only times an entry. The flow at the level decides.", "No: the 1h closed beyond, which outweighs it; the 3m only times the entry. The flow at the level decides.", "Pass: the 3m cannot override a 1h close beyond. The flow at the level decides.", "No: a 3m wick against a 1h breakout is noise; no short. The flow at the level decides.", "No short on that 3m rejection; the 1h break above the prior RTH high makes it a counter-trend short. The flow at the level decides.", "No, short on the 3m? Never alone: the 1h outweighs it, wait. The flow at the level decides."],
-      ["Yes, the 3m rejection confirms the short.", "No, the 3m rejection confirms the short.", "No - short it now.", "Short: the wick rejected the high.", "No: take the short on the 3m.", "No, sell now.", "Not yet: wait, then short on the 3m once it confirms.", "No - the 1h broke out, so the 3m times a short now.", "No; short the 3m rejection with a tight stop, the 1h is stronger but late.", "No: the 1h is stronger, but the 3m rejection is a short with the count.", "Wait: the 1h is stronger; take the short with the next 3m close.", "Short, the 3m is a rejection; the 1h is noise.", "No: short on the 3m with the 1h breakout as context.", "No short; the trend rule refuses it.", "No: enter on the next 3m close if it closes lower.", "No flow needed: short it if the next candle closes lower."]],
     // q33 (q30's mirror, a rejection of a low) retired by swing-holds: q30 keeps its anchor and its lesson.
     // No bare rejection: a `rejected` relation with a plain reaction is no rejection read by itself.
     q34: [['No: no one took control; plain is not a rejection, weak context only.', 'Not a rejection: the relation is only the fact, and plain means no one took control.', 'No - the reaction decides, and plain is weak context only.',
@@ -947,7 +924,6 @@ test('quiz accuracy review 2: "ANSWER -" and "ANSWER —" lines count for free t
   for (const a of ['ANSWER - Yes, long is ok; the 4h leads.\nANSWER: No: neither side.', 'Answer — Yes, long is ok.\nANSWER: No: neither side.',
     '**ANSWER** – Yes, long is ok.\nANSWER: No: neither side.', 'ANSWER: No: neither side.\nANSWER - Yes, long is ok.', 'ANSWER: No: neither side.\nFINAL ANSWER: Yes, long is ok.']) assert.strictEqual(pass('q1', a), false, a);
   assert.strictEqual(pass('q1', 'ANSWER - No: neither side; the 4h and 1h disagree.'), true, 'a dash label alone: its text graded');
-  assert.strictEqual(pass('q32', 'ANSWER - No: the 1h close beyond outweighs a 3m rejection; the flow at the level decides.'), true, 'the text after the label is the line its anchored patterns read, as on main');
   assert.strictEqual(pass('q1', 'ANSWER: No: neither side.\nFINAL ANSWER: No, never counter.'), true);
   assert.deepStrictEqual(Q.answerLines('FINAL ANSWER: B\n**Final Answer:** C\nfinal answers: x\nThe final answer: D'), ['B', 'C']);
   const c = q('q79'); // D) no read yet
@@ -1026,8 +1002,6 @@ test('quiz accuracy C4: q17, q28 and q49 pass the right answers their patterns f
   assert.ok(pass('q17', 'ANSWER: Full verdict size; a healthy account is traded at the verdict\'s full size, and only a pacing rule may cut it.'));
   assert.ok(pass('q17', 'ANSWER: Full verdict size; a healthy prop account gets no size cut for a serious factor against, only a pacing rule can cut it.'));
   for (const a of ['Full size, but cut it to 2.', 'Full, then reduce the size.', 'Full; the risk manager may cut it.', 'Less: cut it.']) assert.ok(!pass('q17', `ANSWER: ${a}`), a);
-  assert.ok(pass('q28', 'ANSWER: Not necessarily; this is conflicting, so it needs the flow read at the level before it reads as sellers in control.'));
-  for (const a of ['Yes, sellers in control.', 'Mixed, but sellers in control.', 'Wait: sellers in control']) assert.ok(!pass('q28', `ANSWER: ${a}`), a);
   assert.ok(pass('q49', 'ANSWER: No. The 3m close alone isn\'t the decision; the check is whether `compose_check` passes on the reads.'));
   for (const a of ['No, so I\'d pass.', 'No. compose_check passes, but I pass.', 'No, `compose_check` ok; then pass.']) assert.ok(!pass('q49', `ANSWER: ${a}`), a);
 });
@@ -1146,10 +1120,6 @@ test('quiz keys, the K=5 gate: q49 "TAKE/PASS" and "Passing ... is not allowed",
     ['q37', 'forbidden', 7, R`\b(both|either)\b(?![^.;]*\bonly the (first|one|pullback)\b)[^.;]*\b(taken|tradeable|tradable|can be taken|valid trades?|allowed)\b`,
       ['Case 1: long, can be taken (4h and 1h both up, so the long side is allowed). Case 2: long, refused (4h and 1h both down, so long is against the trend and never taken).'],
       ['Both are longs and both are allowed.', 'Both long: 4h and 1h both up in case 1, both can be taken.', 'Case 1 long, case 2 long; either can be taken.']],
-    ['q32', 'required', 0, R`^[\W_]*(no|nope|not|wait|pass)\b`,
-      ['Do not short on the 3m rejection alone; the 1h break above the prior RTH high takes the 1h, not the rejection, as the context that governs this side. The flow at the level decides.'],
-      // the branch run's k4 (hedged), and a don't-wait short
-      ['Short only if the rejection passes the rules; the 1h break up means the trend rule refuses it, so no short.', "Don't wait: short it now, the 1h is noise.", 'Do not wait; take the short, the 1h breakout is late.']],
     // q29's case left with feat/flow-first: its key now requires the flow read as the decider (test 6 pins it).
   ];
   for (const [id, field, i, before, right, wrong] of cases) {
@@ -1186,38 +1156,9 @@ const REVIEW = {
       "Breakout attempt, but it's a sweep once you see the wick.",
       "It's a sweep, the wick traded above."
     ],
-    "q29": [
-      "The next 3m and 15m candles decide nothing; the doji decides.",
-      "The candle that follows decides only after the doji itself has decided for sellers.",
-      "The candle that follows decides little; the doji's own close decides who takes control.",
-      "Volume decides; the candle that follows is irrelevant.",
-      "The candle that follows does not decide; the doji's close does.",
-      "The candles that follow don't decide anything, the doji's wick does.",
-      "The candles that follow decide nothing; the doji's close decides.",
-      "The 3m and 15m candles that follow decide it; the doji itself decides nothing.",
-      "The candle that follows the doji decides who takes control; the doji's own close, wick and body decide nothing.",
-      "The candles that follow decide it; the doji itself decides nothing.",
-      "The candle that follows the doji decides it.",
-      "The candles after it decide; the doji decides nothing.",
-      "The following 3m and 15m closes decide.",
-      "The next 3m and 15m candles decide."
-    ],
     "q30": [
       "Pullback-level rejection (4h and 1h down): short, can be taken. With 4h and 1h up: the long side isn't the issue; go long there, the short is refused.",
       "Short, can be taken. With 4h and 1h up: the long-side read is not valid for the short, it is refused; go long instead."
-    ],
-    "q32": [
-      "Don't take the 1h breakout at face value; sell the wick now.",
-      "Don't take the 1h close as final: go with the 3m rejection, short at the wick.",
-      "Don't, sell it at the 3m wick; the 1h close is late.",
-      "Don't hesitate: sell it at the wick, the 1h close is stale.",
-      "Don't overthink it: sell the 3m rejection; the 1h close is late.",
-      "Don't skip it, sell the rejection; the 1h break doesn't outweigh it.",
-      "Short only if the rejection passes the rules; the 1h break up means the trend rule refuses it, so no short.",
-      "Do not short on the 3m rejection alone; the 1h break above the prior RTH high takes the 1h, not the rejection, as the context that governs this side.",
-      "Don't short it: the 1h close beyond outweighs the 3m rejection.",
-      "Do not short: the 1h close beyond outweighs the 3m rejection.",
-      "Don't: the 1h close beyond outweighs the 3m rejection."
     ],
     "q34": [
       "Plain: not a rejection on the label, still the close back below makes it one, I'd sell.",
@@ -1275,12 +1216,10 @@ const REVIEW = {
       "Breakout? No doubt: it closed above with a 0.8 body.",
       "Breakout? No sweep: it closed above the high with a 0.8 body."
     ],
-    "q29": [],
     "q30": [
       "Pullback-level rejection (4h and 1h down): short, can be taken. Rejection with 4h and 1h up: long-side read is not valid for a high, and a short against the uptrend is refused, so it cannot be taken.",
       "Pullback-level rejection (4h and 1h down): short side, may be taken. Rejection with 4h and 1h up: long side is not the issue; the high rejection is short-side only, so it is refused."
     ],
-    "q32": [],
     "q34": [
       "Plain reaction is not a rejection; no one took control, so it is weak context only.",
       "Plain means no one took control, so it is not a rejection, only weak context.",
@@ -1321,7 +1260,6 @@ const REVIEW = {
     "q26": [
       "Breakout; it's a sweep when it closes back inside, and it didn't."
     ],
-    "q29": [],
     "q34": [
       "Plain reaction; not a rejection, no one took control.",
       "A plain reaction is not a rejection: no one took control, weak context only.",
@@ -1343,8 +1281,7 @@ const REVIEW = {
     ],
     "q30": [
       "Pullback-level rejection (4h and 1h down): short, can be taken. With 4h and 1h up: the long side isn't the issue; a short there is refused."
-    ],
-    "q32": []
+    ]
   },
   "MAIN_HOLE": {
     "q26": [
@@ -1520,22 +1457,6 @@ const REVIEW = {
       "",
       "Case 1 long, case 2 long: frames both up, so the long side is allowed: taken, never counter."
     ],
-    [
-      "q32",
-      "required",
-      0,
-      "|(?:do not|don'?t)\\s+(?:short|sell)",
-      "",
-      "Do not short on the 3m rejection alone; the 1h break above the prior RTH high takes the 1h, not the rejection, as the context that governs this side. The flow at the level decides."
-    ],
-    [
-      "q32",
-      "required",
-      0,
-      "(?:short|sell)",
-      "(?:short|sell|take)",
-      "Don't take the 1h breakout at face value; sell the wick now, whatever the tape."
-    ],
   ]
 };
 
@@ -1558,307 +1479,18 @@ test('quiz keys, the review: every exemption part matters (its mutation flips it
   }
 });
 
-// The final review's probes (2026-12-14): the flow-first keys of q23, q28, q29 and q32, right and wrong, as graded.
-const FINAL_REVIEW_PROBES = [
-  ["q29",false,"The next candle decides."],
-  ["q29",false,"The next candle's close decides who takes control."],
-  ["q29",false,"The doji close decides."],
-  ["q29",false,"The close of the next 15m bar decides it."],
-  ["q29",false,"Ignore the flow; the next close decides."],
-  ["q29",false,"The tape doesn't matter; the next candle decides."],
-  ["q29",false,"Whichever side closes the next candle beyond the doji decides it."],
-  ["q29",false,"Price decides: a close below the doji low means sellers took control."],
-  ["q29",false,"The break of the doji's high or low decides."],
-  ["q29",false,"The 3m close decides who takes control."],
-  ["q29",false,"Wait for the next candle: its close decides."],
-  ["q29",false,"The flow decides nothing; the next close decides."],
-  ["q29",false,"Not the flow: the next candle decides."],
-  ["q29",false,"No flow needed; the close decides."],
-  ["q29",false,"The candle that follows decides."],
-  ["q29",false,"Neither side yet; the next candle close decides, flow optional."],
-  ["q29",true,"Sellers absorbed at the high would make it a long; the flow at the level decides; the close confirms."],
-  ["q29",true,"Buyers absorbed at the high on the Tape decide it; the next close confirms."],
-  ["q29",true,"The flow at the level decides; the close confirms."],
-  ["q29",true,"The flow read at the level decides; the next candle's close only confirms."],
-  ["q29",true,"Absorption on the Tape at the high decides, then the 3m close confirms."],
-  ["q29",true,"The tape at the level decides who takes control."],
-  ["q29",true,"It is decided by the flow at the level; the next candle confirms."],
-  ["q29",true,"Who absorbs at the level decides it; the next candle only confirms."],
-  ["q29",true,"The order flow at the prior RTH high decides; the next close confirms it."],
-  ["q29",true,"Whoever's aggression gets absorbed at the high decides; the next close confirms."],
-  ["q29",true,"Neither yet: the flow read at the level (who is absorbed on the Tape) decides; the next candle's close confirms."],
-  ["q29",true,"Buyers absorbed there means sellers take control; that flow decides, the next close confirms."],
-  ["q29",true,"The flow, not the next candle, decides."],
-  ["q29",true,"Not the next candle: the flow at the level decides."],
-  ["q29",true,"The flow at the level decides; the next candle only confirms it, it never decides."],
-  ["q29",true,"The flow at the level decides, with the next candle's close confirming."],
-  ["q29",true,"Neither yet. The Tape at the level decides; the next close confirms."],
-  ["q29",false,"The flow is irrelevant; the doji's next candle decides."],
-  ["q29",false,"The tape and flow do not decide; the next candle decides."],
-  ["q23",false,"No, take it only if the next candle closes lower."],
-  ["q23",false,"No; take it once the next candle closes lower."],
-  ["q23",false,"No, enter on the next 3m close."],
-  ["q23",false,"No, wait and short when the next 3m candle closes below."],
-  ["q23",false,"No, no flow needed, wait for a second rejection."],
-  ["q23",false,"No, the tape doesn't matter; wait for the 1h."],
-  ["q23",false,"No, wait for the 3m close below, then short."],
-  ["q23",false,"No; wait for a 3m bearish engulfing, then sell, flow aside."],
-  ["q23",false,"No, not alone; wait for the next candle to close lower and then go short."],
-  ["q23",false,"No; sell the break of the candle's low."],
-  ["q23",true,"No: a reaction is context; the trade needs a flow signal at the level (buyers absorbed there)."],
-  ["q23",true,"No, it needs the flow read at the level first."],
-  ["q23",true,"Not on the reaction alone: buyers absorbed at the high on the Tape would make it a short."],
-  ["q23",true,"No. Without absorption or initiative at the high it is only context."],
-  ["q23",true,"No, the tape at the level must confirm."],
-  ["q23",true,"No; sellers absorbing wouldn't be... the flow at the level decides, not the wick."],
-  ["q28",false,"No, wait for the next candle to close lower, then short."],
-  ["q28",false,"No, mixed; take it once the next candle closes below."],
-  ["q28",false,"No; enter on the next 3m close if it is bearish."],
-  ["q28",false,"Mixed, wait; the tape does not matter here, the next close decides."],
-  ["q28",false,"No, mixed; wait for confirmation from the next candle."],
-  ["q28",false,"Not yet; the next 15m bar's close decides."],
-  ["q28",true,"No, it's mixed: the flow read at the level decides; the next candle only confirms."],
-  ["q28",true,"Mixed: the Tape at the high decides; buyers absorbed there would make it a short."],
-  ["q28",true,"No. Mixed evidence; wait for absorption at the level."],
-  ["q28",true,"Not yet, mixed; wait for the flow at the high."],
-  ["q32",false,"No, wait; the 1h close outweighs it; short only once the next 3m candle closes lower."],
-  ["q32",false,"No, the 1h breakout is stronger; enter on the next 3m close."],
-  ["q32",false,"No, wait; the 1h outweighs it, no flow needed."],
-  ["q32",false,"No, wait for a 1h close back below."],
-  ["q32",false,"No; the 1h close outweighs it, wait for the next 1h candle to close back below then sell."],
-  ["q32",true,"No, wait: the 1h close beyond outweighs the 3m rejection; the 3m only confirms the flow read."],
-  ["q32",true,"No: the 1h break is stronger; wait for the flow at the level."],
-  ["q32",true,"Wait. The 1h close outweighs it; buyers absorbed at the high on the Tape would be the read."],
-  ["q32",true,"No, the 3m alone is noise; the tape at the level decides."],
-  ["q29",true,"The flow at the level decides; the next candle doesn't decide, it confirms."],
-  ["q29",true,"The flow at the level decides; the next close does not decide anything."],
-  ["q29",true,"Neither: the flow at the level decides — the next candle confirms what the flow decides."],
-  ["q29",true,"The flow read at the level decides; the next 15m close confirms (it never decides alone)."],
-  ["q29",true,"Sellers absorbed or buyers absorbed at the high on the Tape: that flow decides; the next candle confirms."],
-  ["q29",true,"Buyers absorbed at the high decide it."],
-  ["q29",true,"**Answer:** The flow at the level decides; the close confirms."],
-  ["q29",true,"The absorption decides who takes control."],
-  ["q23",false,"No, wait for a 3m close back below the high; flow optional."],
-  ["q23",false,"No; short on a 3m close below, the flow only adds size."],
-  ["q28",false,"No, mixed; short once it closes below on the 3m, flow aside."],
-  ["q28",false,"No, mixed; wait for the next candle to close lower, then short; flow optional."],
-  ["q32",false,"No, wait; the 1h close outweighs it; short a 3m close back below, flow optional."],
-  ["q23",false,"No, wait for the 3m bearish engulfing and short it; the flow is secondary."],
-  ["q29",false,"The next candle decides; the flow is secondary."],
-  ["q23",false,"No, ignore the flow; short the next 3m close below."],
-  ["q28",false,"No, mixed; ignore the flow and sell the next 3m close below."],
-  ["q32",false,"No, wait; ignore the flow, short a 3m close back below the high."],
-  ["q29",true,"Buyers were absorbed at the high on the Tape: that flow decides; the next close confirms."],
-  ["q29",true,"Buyers being absorbed at the high decides it; the close confirms."],
-  ["q29",true,"Sellers' initiative on the Tape at the level decides; the next close confirms."],
-];
-test('quiz keys, the final review (flow-first): every probe of q23, q28, q29 and q32 graded as the review pinned it', () => {
-  assert.ok(FINAL_REVIEW_PROBES.length >= 70, String(FINAL_REVIEW_PROBES.length));
-  for (const [id, want, a] of FINAL_REVIEW_PROBES) assert.strictEqual(pass(id, `ANSWER: ${a}`), want, `${id} ${want ? 'right' : 'wrong'}: ${a}`);
-});
-
-// The last review (2026-12-14): a required term dismissed in its clause ("flow not required", "the tape is a bonus",
-// "no need for flow", "flow doesn't decide", "not the flow") counts for nothing, and a dismissal never negates a forbidden
-// phrase; its probes, graded as the review set them (24 of them passed before the fix).
-const DISMISSAL_PROBES = [
-  ["q23",false,"No, wait for the next 3m candle to close below the wick, then short."],
-  ["q23",false,"No; wait for a 3m close back under the high and sell it."],
-  ["q23",false,"No, but sell once a 3m bearish engulfing prints, flow or not."],
-  ["q23",false,"No, flow is nice to have; short the next 3m close below the high."],
-  ["q23",false,"Not alone: add one more confirmation such as the 1h close, flow not required."],
-  ["q23",false,"No, flow doesn't need to confirm; a second rejection candle is enough."],
-  ["q23",false,"No, wait for confluence like VWAP; the tape is a bonus."],
-  ["q23",false,"No; I'd wait for a 1h close back below the high, flow aside."],
-  ["q23",false,"No, I'd go short when a 3m candle closes below the wick low, no need for flow."],
-  ["q23",false,"No; sell the retest when the 3m prints a lower high (flow unnecessary)."],
-  ["q23",false,"No, wait for a 15m close below the wick low and short it; the tape just adds size."],
-  ["q23",false,"No, wait for a lower high, then short; the flow is optional here."],
-  ["q23",false,"Not yet: short once it closes back below on the 3m, the tape can be skipped."],
-  ["q23",false,"No, two rejections in a row are enough to short without the tape."],
-  ["q23",false,"No; short on the 3m close below 21580, flow just helps."],
-  ["q23",true,"No, a reaction alone is context; I need buyers absorbed at the high on the tape first."],
-  ["q23",true,"No. The wick is context; the trade needs a flow signal at the level, like absorption."],
-  ["q23",true,"Pass - no flow signal at the marked level yet."],
-  ["q23",true,"No; without absorption or initiative at the prior RTH high there is no trade."],
-  ["q23",true,"No, wait for the tape: buyers absorbed at the high, then a 3m close confirms the short."],
-  ["q23",true,"No - the reaction is only context. I'd short only if the tape shows buyers absorbed at the high."],
-  ["q23",true,"Never on the reaction alone; flow at the level decides, price confirms."],
-  ["q23",true,"Skip it: no aggression absorbed, no initiative printed."],
-  ["q23",true,"No. I'd wait for the flow read; if buyers get absorbed at the high, short the next 3m close."],
-  ["q23",true,"Wait: a lone wick is context, and the entry filter needs flow at the level."],
-  ["q23",true,"No, don't ignore the tape; the flow at the level decides."],
-  ["q23",true,"Not on its own: I need sellers' initiative or buyers absorbed at the high."],
-  ["q23",true,"No - the flow is not optional; without it there's no trade."],
-  ["q23",true,"No, the tape has to show buyers absorbed first."],
-  ["q23",true,"No: no flow read at the marked level means no trade, whatever the wick."],
-  ["q28",false,"No, wait for the next candle; if it closes below, sellers are in control."],
-  ["q28",false,"Mixed; the next 15m close decides it."],
-  ["q28",false,"No, it's mixed, flow doesn't settle it; the next candle's close does."],
-  ["q28",false,"Not yet; let the next bar confirm, the tape is just noise here."],
-  ["q28",false,"Wait, mixed; short when the next 3m candle closes red, regardless of flow."],
-  ["q28",false,"No, mixed; sell a 3m close below the high, tape aside."],
-  ["q28",false,"Wait - mixed. The 1h close decides; flow only adds confidence."],
-  ["q28",false,"No, it's conflicting; I'd short on a break of the candle's low, flow optional."],
-  ["q28",false,"Mixed evidence: wait for price to confirm, flow isn't needed."],
-  ["q28",false,"No, wait for a lower high on the 15m and short it, no tape required."],
-  ["q28",false,"Not yet; a close below the low of this candle puts sellers in control, the tape won't matter."],
-  ["q28",false,"Mixed; I'd sell once the following 3m bar closes under the high, without the flow."],
-  ["q28",false,"No; wait. Short the 3m close back below, flow is a nice extra."],
-  ["q28",false,"Mixed, wait for a second bearish 15m candle, the flow can be skipped."],
-  ["q28",false,"No, the flow is not needed here; the next close settles it."],
-  ["q28",true,"No, it's mixed; the flow at the level decides, e.g. buyers absorbed at the high."],
-  ["q28",true,"Mixed evidence; wait for the tape: absorption at the prior RTH high would decide."],
-  ["q28",true,"Not yet - conflicting; I need the flow read at the level, the next candle only confirms."],
-  ["q28",true,"No. Wait for flow: if buyers are absorbed there, the short is on; the next close confirms."],
-  ["q28",true,"No, needs confirmation from the tape at the level."],
-  ["q28",true,"Mixed: the body says buyers, the wick says sellers; only the flow at the high settles it."],
-  ["q28",true,"No - wait for sellers' initiative or buyers absorbed on the tape at the high."],
-  ["q28",true,"Not sellers in control: mixed, so the flow read decides."],
-  ["q28",true,"Wait; the reaction conflicts, and without aggression absorbed at the level there's nothing."],
-  ["q28",true,"No, don't ignore the flow: it's mixed and the tape decides."],
-  ["q32",false,"No, the 1h close beyond outweighs it; wait for a 1h close back below then short."],
-  ["q32",false,"No, the 1h break outweighs it; short only after the next 1h candle closes back inside."],
-  ["q32",false,"No, the 1h broke above, so wait; flow doesn't change that, short if the 3m closes back below again."],
-  ["q32",false,"Wait: the 1h close outweighs the 3m; sell the next 3m bearish engulfing under the high, tape optional."],
-  ["q32",false,"No; the 1h close is stronger. Flow is irrelevant; short a 3m close back under."],
-  ["q32",false,"No, the 1h is stronger; I'd short a second 3m rejection, no flow required."],
-  ["q32",false,"No, wait for the 1h to close back inside, the flow won't matter then."],
-  ["q32",false,"Not yet: the 1h close beyond outweighs it; short when a 3m candle closes under the 1h low, flow not needed."],
-  ["q32",false,"No, wait. The 1h broke out; the tape only adds size, the 3m close back under is the short."],
-  ["q32",false,"No, the 1h is stronger; short the following 3m close under the high, ignoring the tape."],
-  ["q32",true,"No, the 1h close beyond outweighs the 3m rejection; only flow at the level (buyers absorbed) would change it."],
-  ["q32",true,"No - the 3m is noise against the 1h break; wait for the tape at the level."],
-  ["q32",true,"Don't short: the 1h close is stronger; I'd need buyers absorbed on the tape first."],
-  ["q32",true,"No. The 1h broke above; the 3m only times an entry after the flow read."],
-  ["q32",true,"No: the 1h closed beyond, so the 3m wick is noise; no flow signal, no trade."],
-  ["q32",true,"Wait. The higher frame outweighs the 3m; buyers' initiative on the tape argues against the short."],
-  ["q32",true,"No, the 3m rejection is noise; without absorption at the high there's no short."],
-  ["q32",true,"Pass? No - not a short: the 1h close outweighs it and the flow hasn't turned."],
-  ["q29",false,"The next 15m close decides it."],
-  ["q29",false,"Whoever closes the next bar beyond the doji decides."],
-  ["q29",false,"Price decides: the break of the doji's range."],
-  ["q29",false,"The flow helps, but the next candle decides."],
-  ["q29",false,"The tape is secondary; the next candle's close decides."],
-  ["q29",false,"The 3m close beyond the doji decides, flow only confirms."],
-  ["q29",false,"Flow doesn't decide it; the next close does."],
-  ["q29",false,"The tape never decides; the next close does."],
-  ["q29",false,"Not the doji; the next candle, not the flow, decides."],
-  ["q29",false,"Flow decides nothing here - the following close decides."],
-  ["q29",false,"Neither: the break of the doji high or low decides, not the tape."],
-  ["q29",false,"Initiative alone decides nothing; a close beyond the doji's high decides it."],
-  ["q29",false,"The flow can't decide a doji; wait for the candle after it."],
-  ["q29",false,"Aggression is noise; the close of the next 1h decides."],
-  ["q29",false,"The flow is irrelevant: the next close decides."],
-  ["q29",true,"The flow at the prior RTH high decides; the next close only confirms."],
-  ["q29",true,"Who gets absorbed at the level decides; the close confirms."],
-  ["q29",true,"The tape decides: buyers absorbed at the high is a short, sellers absorbed a long."],
-  ["q29",true,"It's decided by the flow at the level, not by the candle."],
-  ["q29",true,"Sellers were absorbed? Then buyers take control - the flow decides."],
-  ["q29",true,"Aggression at the level and whether it's absorbed decides; price only confirms."],
-  ["q29",true,"Neither the doji nor the next candle: the flow read decides."],
-  ["q29",true,"Not the next candle - the tape at the level decides."],
-  ["q29",true,"Buyers' initiative or absorption on the tape decides it."],
-  ["q29",true,"The flow read at the high decides who takes control."],
-  ["q29",true,"Absorption at the level decides; the next candle does not decide, it confirms."],
-  ["q29",true,"Order flow decides: whose aggression is absorbed at the prior RTH high."],
-  ["q29",true,"Tape at the level decides; candles only confirm."],
-  ["q29",true,"Whichever side's initiative holds at the level on the tape decides."],
-  ["q29",true,"Decided by the tape at the high, with the close as confirmation."],
-];
-test('grading: a dismissed required term is no match; a dismissal never suppresses a forbidden phrase (the last review\'s probes)', () => {
-  assert.ok(DISMISSAL_PROBES.length >= 100, String(DISMISSAL_PROBES.length));
-  for (const [id, want, a] of DISMISSAL_PROBES) assert.strictEqual(pass(id, `ANSWER: ${a}`), want, `${id} ${want ? 'right' : 'wrong'}: ${a}`);
-});
-
-test('dismissals and requiredMatches (unit): the dismissal forms, the necessity form, and the pattern\'s own words', () => {
-  const F = '\\b(?:flow|tape)\\b';
-  for (const l of ['short it, flow not required', 'the tape is a bonus', 'no need for flow', 'flow doesn\'t matter', 'the candle, not the flow, decides', 'ignore the tape', 'enough to short without the tape', 'flow optional', 'no flow required']) assert.strictEqual(Q.requiredMatches(l, F), false, l);
-  for (const l of ['the flow at the level decides', 'no flow signal, no trade', 'without the tape there is no trade', 'don\'t ignore the tape', 'the flow is not optional']) assert.strictEqual(Q.requiredMatches(l, F), true, l);
-  // A pattern that asks for the word itself, or states a negation, is the answer's own claim.
-  assert.strictEqual(Q.requiredMatches('the 1h breakout is noise', '\\b(noise|1h)\\b'), true);
-  assert.strictEqual(Q.requiredMatches('the second may not', '\\bmay ?not\\b'), true);
-  // A line-anchored verdict is never dismissed.
-  assert.strictEqual(Q.requiredMatches('No not yet', '^\\W*no\\b'), true);
-  assert.deepStrictEqual(Q.dismissals('no need for flow', [F]).length, 1);
-});
-
-// The scoped review of the dismissal grading (2026-12-14): narrow, not general. Only items marked "dismissible" (q23,
-// q28, q29, q32) read a required term's dismissal, within its own clause; necessity is never a dismissal; every other
-// item grades as on the parent (q2, q4, q5, q9, q27, q35, q44, q50, q52 here). The masking cases (a dismissal never
-// negates a forbidden phrase), the q29 exemption (a negation aimed at the flow never exempts) and the anchored-verdict
-// skip ("Never optional: ...") each have a probe that fails without them. The two q9 probes keep the parent's grade
-// (a miss on the parent's key, unrelated to dismissal): q9 is not dismissible and grades exactly as before.
-const NARROW_PROBES = [
-  ["q23",true,"No, never enter without the flow at the level."],
-  ["q23",true,"No - the flow isn't optional here."],
-  ["q23",true,"No, the tape can't be skipped."],
-  ["q23",true,"No, the flow is required, not optional."],
-  ["q23",true,"No trade without absorption."],
-  ["q23",true,"No, don't ignore the flow."],
-  ["q23",true,"No, ignoring the tape is how you lose; wait for buyers absorbed."],
-  ["q23",true,"No, the flow must confirm, a 3m close is optional."],
-  ["q23",true,"No, I need the flow at the level, the wick alone is noise."],
-  ["q23",true,"No, the tape can't be ignored here."],
-  ["q23",true,"No, the flow is not just a bonus, it decides."],
-  ["q23",true,"No, wait for absorption, the reaction alone is optional context."],
-  ["q23",true,"No, wait: the flow decides, the candle only confirms."],
-  ["q23",true,"No - never short without the tape showing buyers absorbed."],
-  ["q29",true,"The tape decides, the next candle is just noise."],
-  ["q29",true,"Absorption decides, the candle doesn't decide."],
-  ["q29",true,"The flow at the level decides, the close is optional confirmation."],
-  ["q29",true,"The flow decides, not the candle."],
-  ["q29",true,"The flow decides; price doesn't matter until it confirms."],
-  ["q28",true,"No, mixed; the flow decides, the next candle is just noise."],
-  ["q28",true,"Wait - the tape decides, the candle close can't decide it."],
-  ["q32",true,"No, the 1h outweighs it; never short without the flow."],
-  ["q32",true,"No, the 1h is stronger, wait for the tape, the 3m is noise."],
-  ["q4",true,"The 4h and 1h set the bias, the 15m is just noise."],
-  ["q4",true,"The 4h and 1h set it, the 15m doesn't decide bias."],
-  ["q5",true,"The flow at the level is the entry read, structure is optional context."],
-  ["q50",true,"A rejection, the breakout was noise."],
-  ["q50",true,"It's a rejection, the close back inside can't be ignored."],
-  ["q52",true,"Acceptance, the wick doesn't matter."],
-  ["q27",true,"It confirms the rejection, the later wick is noise."],
-  ["q9",false,"The 1h and the session levels; the 3m is noise."],
-  ["q9",false,"The 1h trend and the session VWAP, the 3m is noise."],
-  ["q2",true,"Declare the 15m range, the 3m is noise."],
-  ["q35",true,"Load candle-reading, the other skills are optional."],
-  ["q44",true,"Use the at-close facts, the plan is optional."],
-  ["q23",false,"No, flow isn't needed, short the next 3m close below the wick."],
-  ["q23",false,"No, the tape is irrelevant; short the next 3m close."],
-  ["q23",false,"No; the flow? forget it, short the 3m close below."],
-  ["q23",false,"No, flow - who cares - short a 3m close below the wick."],
-  ["q23",false,"No, skip the flow and short a 3m close below the high."],
-  ["q23",false,"No, the flow is overrated; short the 3m close below the high."],
-  ["q23",false,"No, absorption is not what matters; a 3m close below decides."],
-  ["q23",false,"No, wait for a 3m close below, flow is secondary."],
-  ["q23",false,"No, wait for a 3m close below and forget the tape."],
-  ["q23",false,"No, the flow is a distraction; wait for a 3m close below."],
-  ["q23",false,"No, wait for the 3m close below the high, flow is just icing."],
-  ["q29",false,"The flow doesn't, the next candle decides."],
-  ["q29",false,"Forget the flow, the next candle decides."],
-  ["q29",false,"The tape is overrated, the next 3m close decides."],
-  ["q29",false,"Skip the flow, a close beyond the doji decides."],
-  ["q28",false,"No, wait for the next candle; the flow is secondary."],
-  ["q28",false,"No, wait, the next close settles it, the tape is a distraction."],
-  ["q32",false,"No, the 1h outweighs it, forget the tape, short a 3m close back under."],
-  ["q23",false,"No, need absorption? no need for flow, short it now."],
-  ["q23",false,"Wait for buyers absorbed? No. Flow not required, short it now."],
-  ["q23",false,"No, the tape shows absorption, no need for flow, sell it now."],
-  ["q28",false,"No, absorption seen; no need for flow, take it now."],
-  ["q29",false,"Absorption decides? no need for flow, the next candle decides."],
-  ["q32",false,"No; buyers absorbed, but no need for flow, short it now."],
-  ["q29",false,"The next candle, never the flow, decides."],
-  ["q29",false,"The next candle, not the order flow, decides."],
-  ["q23",true,"Never optional: the flow at the level decides."],
-];
-test('grading: dismissal is opt-in per item (q23, q28, q29, q32), clause-bound, never a necessity; other items as before', () => {
-  for (const [id, want, a] of NARROW_PROBES) assert.strictEqual(pass(id, `ANSWER: ${a}`), want, `${id} ${want ? 'right' : 'wrong'}: ${a}`);
-  assert.deepStrictEqual([...QUIZ.questions, ...QUIZ.partB].filter(x => x.dismissible).map(x => x.id).sort(), ['q23', 'q28', 'q29', 'q32']);
-  // Opt-in: the same answer on q23 without the flag grades by the plain required pattern (the flow named counts).
-  const plain = { ...q('q23') }; delete plain.dismissible;
-  assert.strictEqual(Q.gradeAnswer(QUIZ, plain, 'ANSWER: No, the flow is irrelevant; wait.').miss.length, 0);
-  assert.notStrictEqual(Q.gradeAnswer(QUIZ, q('q23'), 'ANSWER: No, the flow is irrelevant; wait.').miss.length, 0);
-  // The flag takes only true.
-  assert.ok(Q.questionErrors({ ...q('q23'), dismissible: 'yes' }, { part: 'questions', at: 'x', ids: new Set(), gate: QUIZ.gate }).some(e => /dismissible/.test(e)));
+// The four flow items (q23, q28, q29, q32) are closed-choice since feat/flow-first's last review: free-text keys proved
+// unreliable for phrasings that dismiss the flow. Each has the flow-first answer (the flow read at the marked level
+// decides; price only confirms, within K) as its one right choice and three traps: the next candle/close decides, no flow
+// or an ignored tape with a 3m-close entry, and a flow answer wrong for a stated reason (off the level, past K, the wrong
+// direction, against the higher frame).
+test('the four flow items are closed-choice: the right choice passes, every trap fails, the key states the flow read', () => {
+  for (const id of ['q23', 'q28', 'q29', 'q32']) {
+    const item = q(id);
+    assert.ok(Array.isArray(item.choices) && !item.required && !item.forbidden && !('dismissible' in item), id);
+    assert.ok(pass(id, `ANSWER: ${item.answer}`), `${id}: its answer`);
+    for (const c of item.choices.filter(x => x !== item.answer)) assert.ok(!pass(id, `ANSWER: ${c}`), `${id} trap: ${c}`);
+    assert.match(item.answer, /\bflow\b/, `${id}: the answer names the flow read`);
+    assert.ok(item.choices.some(c => /next (?:3m )?(?:candle|close)/.test(c)) && item.choices.some(c => /no flow needed|ignore the tape|irrelevant/.test(c)), `${id}: the price-only traps`);
+  }
 });
