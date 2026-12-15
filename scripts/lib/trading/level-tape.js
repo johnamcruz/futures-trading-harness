@@ -38,7 +38,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { barFieldDocsOf, TEXT_MAX } = require('./broker-fields');
+const { barFieldDocsOf, TEXT_MAX, MAX_BYTES } = require('./broker-fields');
 
 const OWN = new Set(['price', 'levelPrice']);
 const isObj = x => Boolean(x) && typeof x === 'object' && !Array.isArray(x);
@@ -100,13 +100,21 @@ function normalOf(result, since = null) {
   const n = result.normal;
   if (n === null) return { unknown: 'null' };
   if (!isObj(n)) return { unknown: 'not printable' };
-  const from = Date.parse(n.from);
+  if (!Object.keys(n).length) return { unknown: 'empty' };
+  const from = isoTime(n.from) ? Date.parse(n.from) : NaN;
   if (since !== null && Number.isFinite(from) && from > Date.parse(since)) return { unknown: { startsAt: n.from } };
-  const values = Object.entries(n).filter(([k]) => k.length <= TEXT_MAX).map(([k, v]) => [oneLine(k), k === 'from'
-    ? (typeof v === 'string' && Number.isFinite(Date.parse(v)) ? v : { unknown: v === null ? 'null' : 'unreadable time' })
+  const values = Object.entries(n).filter(([k]) => k.length <= TEXT_MAX).map(([k, v]) => [k, k === 'from'
+    ? (isoTime(v) ? v : { unknown: v === null ? 'null' : 'unreadable time' })
     : v === null ? { unknown: 'null' } : finite(v) || (typeof v === 'string' && v.length <= TEXT_MAX) ? (typeof v === 'string' ? oneLine(v) : v) : { unknown: 'not printable' }]);
   return { values };
 }
+
+/** An ISO time string (`YYYY-MM-DDTHH:MM...`) that parses: the one form a served `from` is read in. */
+function isoTime(v) { return typeof v === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(v) && Number.isFinite(Date.parse(v)); }
+// A served string or key as printed: quoted (JSON), so it can't read as the harness's own text (unknown (null)) or restructure
+// the line; a plain word key prints bare.
+const served = v => (typeof v === 'string' ? JSON.stringify(v) : String(v));
+const keyText = k => (/^[A-Za-z0-9_.]+$/.test(k) ? k : JSON.stringify(k));
 
 /** The tape of one get_level_flow reply for `levels`: each level's values (valuesOf) or its reason; `bandTicks` as the server echoes it. */
 function tapeOf(result, levels, { tick, since = null, until = null, now = null, words = null } = {}) {
@@ -125,7 +133,7 @@ function tapeFailed(levels, why, { since = null, words = null } = {}) {
 }
 
 // Never silent: a null value, or a described key the entry does not carry, is unknown with why.
-const shown = (e, k) => ((e.unprintable || []).includes(k) ? 'unknown (not printable)' : !Object.hasOwn(e.values || {}, k) ? 'unknown (not served)' : e.values[k] === null ? 'unknown (null)' : String(e.values[k]));
+const shown = (e, k) => ((e.unprintable || []).includes(k) ? 'unknown (not printable)' : !Object.hasOwn(e.values || {}, k) ? 'unknown (not served)' : e.values[k] === null ? 'unknown (null)' : served(e.values[k]));
 const keysOf = tape => Object.keys(tape.words).filter(k => isObj(tape.words[k]) && typeof tape.words[k].meaning === 'string');
 // The window's end as of which the values are: to the minute, or to the second when the server ended it off the minute
 // (asOf is never later than 2 s before the server's now), so an earlier end never reads as the bar's close.
@@ -158,9 +166,16 @@ function tapeWordsLine(tape, { et = x => x } = {}) {
   // The reply's baseline as served (the interface's keys, its values; the level keys' words say which one each ratio is over), or
   // unknown with why. Only with a read that gave values.
   const n = isObj(tape.normal) ? tape.normal : null;
-  const val = (k, v) => (isObj(v) && v.unknown ? 'unknown (' + v.unknown + ')' : k === 'from' ? `${et(v)} ET` : String(v));
+  const val = (k, v) => (isObj(v) && v.unknown ? 'unknown (' + v.unknown + ')' : k === 'from' ? `${et(v)} ET` : served(v));
+  // Whole entries within prompt.brokerFieldsBytes, the rest counted (a server's thousand keys never flood the line).
+  const normalText = values => {
+    const parts = values.map(([k, v]) => `${keyText(k)} ${val(k, v)}`);
+    let j = 0;
+    while (j < parts.length && Buffer.byteLength(`${parts.slice(0, j + 1).join(', ')}${j + 1 < parts.length ? `, +${parts.length - j - 1} more not shown` : ''}`) <= MAX_BYTES) j += 1;
+    return `${parts.slice(0, j).join(', ')}${j < parts.length ? `${j ? ', ' : ''}+${parts.length - j} more not shown` : ''}`;
+  };
   const normal = !n || !tape.levels.some(e => e.complete === true) ? ''
-    : n.values ? `; its normal: ${n.values.map(([k, v]) => `${k} ${val(k, v)}`).join(', ')}`
+    : n.values ? `; its normal: ${normalText(n.values)}`
       : isObj(n.unknown) ? `; its normal: unknown (it starts ${et(n.unknown.startsAt)} ET, after the window's start)`
         : `; its normal: unknown (${n.unknown})`;
   return `- Tape words (the broker's${normal}): ${keys.map(k => `${k}: ${tape.words[k].meaning}`).join(' | ')}`;

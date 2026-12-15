@@ -163,6 +163,7 @@ function seriesText(values, { join = '/', label = () => '' } = {}) {
 function namedList(items, max = TEXT_MAX) {
   const names = [];
   for (const x of items) { if (Buffer.byteLength([...names, x].join('; ')) > max) break; names.push(x); }
+  if (!names.length) return `not shown (${items.length})`; // no name fits: the count alone, never an empty list
   return `not shown (${items.length}): ${names.join('; ')}${items.length > names.length ? `; +${items.length - names.length} more` : ''}`;
 }
 // A described field's label as both lines print it: its path, and the divisor the server named.

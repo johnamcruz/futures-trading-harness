@@ -28,6 +28,8 @@ test('broker-bar-fields: the sections in order, small, no meaning of its own, no
     'The broker computes them; the harness passes them through untouched and gives them no meaning.',
     'The harness states no meaning and neither does this skill.',
     'Never guess a meaning from a name, and never work one out from OHLCV.',
+    'A field with no meaning printed is `unknown`.',
+    '`all N described fields unknown (<why>)`: every field on every bar, one shared why;',
     '`Broker bar fields as the broker describes them`',
     'Reading the values that say who traded aggressively: `flow-reading`.',
   ]) assert.ok(f.includes(pin), pin);

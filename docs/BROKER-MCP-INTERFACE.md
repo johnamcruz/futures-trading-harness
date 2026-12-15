@@ -349,9 +349,12 @@ Result:
   values. Each line names its window, `since` to the result's `asOf` (to the
   second when `asOf` is not on the minute); the words line prints the
   reply's `normal` as served: every key it serves, in its order, with its
-  value (`from` as a time, or `unknown (unreadable time)`), or
-  `unknown (<why>)` for the whole (not served, null, or starting after the
-  window's start); each ratio's words say which baseline it is over. A null value, a described key the
+  value (`from` as a time when it is an ISO time, else `unknown (unreadable
+  time)`), whole entries within `prompt.brokerFieldsBytes` and the rest
+  counted, or `unknown (<why>)` for the whole (not served, null, empty, or
+  starting after the window's start); each ratio's words say which baseline
+  it is over. A served string (a value, or a key that is not a plain word)
+  prints quoted, so it never reads as the harness's own text. A null value, a described key the
   entry lacks, or a value too long to print, prints as `unknown (<why>)`. A reply whose `asOf` is after `until` (the bar's
   close) is never read. An armed plan's flow condition reads the values at its level since
   its arm. A failed or incomplete read gives no values: each level's line says

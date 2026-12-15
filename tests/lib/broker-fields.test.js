@@ -416,3 +416,23 @@ test('round 2 F: a served value shaped like the harness\'s unknown never passes 
   assert.strictEqual(R2.isUnknown(forged), false, 'a plain served object is not the harness\'s marker');
   assert.strictEqual(R2.isUnknown(R2.unknownOf('null')), true);
 });
+
+test('round 3: the production round trip (write the briefing file, read it, render) keeps the harness\'s unknown as unknown (null), never a JSON object', () => {
+  const { tmpDir } = require('../helpers');
+  const home = tmpDir();
+  const docs = { 'flow.delta': { meaning: 'net' }, 'flow.cvd': { meaning: 'sum' } };
+  const bars = BROKER.slice(0, 400).map((b, i) => (i >= 397 ? { ...b, flow: { ...b.flow, delta: 5, cvd: null } } : b));
+  const built = B.buildBriefing({ symbol: 'MNQ', bars, minutes: 3, blackouts: { items: [] }, barFieldDocs: docs });
+  B.writeBriefing(home, built);
+  const back = B.readBriefing(home, 'MNQ');
+  const line = B.renderBriefing(back, { now: new Date(back.closedAt) }).split('\n').find(l => l.startsWith('- Broker bar fields'));
+  assert.ok(line.includes('flow.cvd unknown (null)'), line);
+  assert.doesNotMatch(line, /\{"unknown"/, 'never the marker as JSON');
+});
+
+test('round 3: no left-out name fits: just the count, never an empty list', () => {
+  const left = ['f.0: '.padEnd(400, 'x'), 'f.1: '.padEnd(400, 'y'), 'f.2: '.padEnd(400, 'z')];
+  const line = brokerFieldsText(brokerFieldsAt([cxBar(0, { delta: 1 })], 0, { last: 1, leftOut: left }));
+  assert.ok(line.endsWith('; not shown (3).'), line);
+  assert.doesNotMatch(line, /not shown \(\d+\): ;/);
+});

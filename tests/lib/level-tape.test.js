@@ -52,11 +52,11 @@ test('tapeOf and the lines: each level\'s own line (values, no trades near it, o
   const r = result({ bandTicks: 2 });
   const tape = LT.tapeOf(r, levels, { tick: 0.25, since: '2026-10-07T13:57:00.000Z', now: new Date('2026-10-07T14:00:01Z'), words });
   const line = (name, price) => LT.tapeLineFor(tape, { name, price });
-  assert.strictEqual(line('opening range low', 21530), '- Tape at opening range low 21530 (the broker\'s values, 2026-10-07T13:57:00.000Z-2026-10-07T14:00:00.000Z ET): a 7; b above.');
+  assert.strictEqual(line('opening range low', 21530), '- Tape at opening range low 21530 (the broker\'s values, 2026-10-07T13:57:00.000Z-2026-10-07T14:00:00.000Z ET): a 7; b "above".');
   assert.strictEqual(line('prior VAH', 21540), '- Tape at prior VAH 21540 (2026-10-07T13:57:00.000Z-2026-10-07T14:00:00.000Z ET): no trades near prior VAH 21540 (no bar of the window came within the broker\'s band of 2 ticks of it; the closest was 9 ticks away).');
   // At the band's edge (the closest bar exactly bandTicks away) a trade was within the band: the values print.
   const edge = LT.tapeOf(r, [{ name: 'prior VAH', price: 21540, reachTicks: 2 }], { tick: 0.25, since: '2026-10-07T13:57:00.000Z', now: new Date('2026-10-07T14:00:01Z'), words });
-  assert.match(LT.tapeLineFor(edge, { name: 'prior VAH', price: 21540 }), /broker's values.*: a 1; b below\.$/);
+  assert.match(LT.tapeLineFor(edge, { name: 'prior VAH', price: 21540 }), /broker's values.*: a 1; b "below"\.$/);
   assert.match(LT.tapeLineFor(LT.tapeOf(r, [{ name: 'prior VAH', price: 21540, reachTicks: 3 }], { tick: 0.25, since: '2026-10-07T13:57:00.000Z', words }), { name: 'prior VAH', price: 21540 }), /no trades near/, 'one tick past it: none');
   assert.strictEqual(line('gone', 21550), '- Tape at gone 21550: unknown (no entry for 21550).');
   assert.strictEqual(line('prior VAH', 21541), null, 'another price: not this level\'s');
@@ -65,7 +65,7 @@ test('tapeOf and the lines: each level\'s own line (values, no trades near it, o
   assert.strictEqual(LT.tapeShown(tape), true);
   // The band unknown (a server that echoes none): the values print as they are, never "no trades".
   const noBand = LT.tapeOf(result(), levels, { tick: 0.25, words });
-  assert.match(LT.tapeLineFor(noBand, { name: 'prior VAH', price: 21540 }), /broker's values.*: a 1; b below\.$/);
+  assert.match(LT.tapeLineFor(noBand, { name: 'prior VAH', price: 21540 }), /broker's values.*: a 1; b "below"\.$/);
   // A described key the entry lacks entirely: unknown, never a blank line.
   const bare = LT.tapeOf(result({ levels: [{ price: 21530, levelPrice: 21530, z: 1 }] }), levels.slice(0, 1), { tick: 0.25, words });
   assert.strictEqual(LT.tapeLineFor(bare, { name: 'opening range low', price: 21530 }), '- Tape at opening range low 21530: unknown (no described value).');
@@ -122,7 +122,7 @@ test('the runner\'s tape step: one read for every level in reach over the briefi
   const lines = renderBriefing(readBriefing(home, 'MNQ'), { now: new Date('2026-10-07T14:00:00Z') }).split('\n').filter(l => /^- (Tape|Level)/.test(l));
   assert.deepStrictEqual(lines, [
     '- Level opening range low 21530 (1 below): untouched (no bar within reach in 10 bars of the session).',
-    '- Tape at opening range low 21530 (the broker\'s values, 09:30-10:00 ET): a 7; b above.',
+    '- Tape at opening range low 21530 (the broker\'s values, 09:30-10:00 ET): a 7; b "above".',
     '- Level prior VAH 21540 (9 above): untouched (no bar within reach in 10 bars of the session).',
     '- Tape at prior VAH 21540 (09:30-10:00 ET): no trades near prior VAH 21540 (no bar of the window came within the broker\'s band of 2 ticks of it; the closest was 12 ticks away).',
     '- Level far 21600 (69 above): untouched (no bar within reach in 10 bars of the session).',
@@ -184,7 +184,7 @@ test('never silent: a null value is unknown (null), a described key the entry la
   const bare = LT.tapeOf(result({ normal, levels: [{ price: 21530, levelPrice: 21530, a: 1 }] }), levels, { tick: 0.25, since: '2026-10-07T13:57:00.000Z', words });
   assert.match(LT.tapeLineFor(bare, levels[0]), /a 1; b unknown \(not served\)\.$/);
   // The baseline as the server served it: the interface's keys and values, no meaning of the harness's.
-  assert.strictEqual(LT.tapeWordsLine(tape, { et: x => `et(${x})` }), "- Tape words (the broker's; its normal: basis session, from et(2026-10-06T22:00:00.000Z) ET, minutes 958, volumePerMin 300, absDeltaPerMin 40, meanPrint 1.21, restingPerLevel unknown (null)): a: a count at the price | b: where price came from");
+  assert.strictEqual(LT.tapeWordsLine(tape, { et: x => `et(${x})` }), "- Tape words (the broker's; its normal: basis \"session\", from et(2026-10-06T22:00:00.000Z) ET, minutes 958, volumePerMin 300, absDeltaPerMin 40, meanPrint 1.21, restingPerLevel unknown (null)): a: a count at the price | b: where price came from");
   const nul = LT.tapeOf(result({ normal: null }), levels, { tick: 0.25, words });
   assert.match(LT.tapeWordsLine(nul), /\(the broker's; its normal: unknown \(null\)\)/);
   // A baseline whose first minute is after the window's start is not a baseline before it: unknown, with why.
@@ -213,8 +213,30 @@ test('round 2 D: the reply\'s normal prints every key it serves, as served, in i
   const levels = [{ name: 'prior VAL', price: 21530, reachTicks: 0 }];
   const normal = { minutes: 958, basis: 'session', extraKey: 4.5, from: '2026-10-06T22:00:00.000Z', blob: { a: 1 } };
   const tape = LT.tapeOf(result({ normal }), levels, { tick: 0.25, since: '2026-10-07T13:57:00.000Z', words });
-  assert.strictEqual(LT.tapeWordsLine(tape, { et: x => `et(${x})` }).split('): ')[0], "- Tape words (the broker's; its normal: minutes 958, basis session, extraKey 4.5, from et(2026-10-06T22:00:00.000Z) ET, blob unknown (not printable)");
+  assert.strictEqual(LT.tapeWordsLine(tape, { et: x => `et(${x})` }).split('): ')[0], "- Tape words (the broker's; its normal: minutes 958, basis \"session\", extraKey 4.5, from et(2026-10-06T22:00:00.000Z) ET, blob unknown (not printable)");
   const bad = LT.tapeOf(result({ normal: { from: 'yesterday', minutes: 3 } }), levels, { tick: 0.25, since: '2026-10-07T13:57:00.000Z', words });
   assert.match(LT.tapeWordsLine(bad), /its normal: from unknown \(unreadable time\), minutes 3\)/);
   assert.doesNotMatch(LT.tapeWordsLine(bad), /not served/, 'no key the server did not serve');
+});
+
+test('round 3: the served normal is capped at prompt.brokerFieldsBytes (the rest counted), served strings and odd keys are quoted, an empty normal is unknown (empty), a non-ISO from is unreadable', () => {
+  const levels = [{ name: 'prior VAL', price: 21530, reachTicks: 0 }];
+  const since = '2026-10-07T13:57:00.000Z';
+  const cap = require('../../scripts/lib/tunables').runner().prompt.brokerFieldsBytes;
+  const big = Object.fromEntries(Array.from({ length: 1000 }, (_x, k) => [`k${k}`, k]));
+  const line = LT.tapeWordsLine(LT.tapeOf(result({ normal: big }), levels, { tick: 0.25, since, words }));
+  const clause = /its normal: (.*?)\): a: /.exec(line)[1];
+  assert.ok(Buffer.byteLength(clause) <= cap, `${Buffer.byteLength(clause)} bytes`);
+  assert.match(clause, /; \+\d+ more not shown$|, \+\d+ more not shown$/);
+  const n = Number(/\+(\d+) more not shown$/.exec(clause)[1]);
+  assert.strictEqual(n + clause.split(', ').length - 1, 1000, 'every key printed or counted');
+  // A served string that looks like the harness's unknown, and a key that would restructure the line, are quoted.
+  const odd = LT.tapeWordsLine(LT.tapeOf(result({ normal: { basis: 'unknown (null)', 'a, b': 1 }, levels: [{ price: 21530, levelPrice: 21530, a: 'unknown (null)' }] }), levels, { tick: 0.25, since, words }));
+  assert.ok(odd.includes('its normal: basis "unknown (null)", "a, b" 1)'), odd);
+  const tl = LT.tapeLineFor(LT.tapeOf(result({ levels: [{ price: 21530, levelPrice: 21530, a: 'unknown (null)' }] }), levels, { tick: 0.25, since, words }), levels[0]);
+  assert.ok(tl.includes('a "unknown (null)"'), tl);
+  assert.match(LT.tapeWordsLine(LT.tapeOf(result({ normal: {} }), levels, { tick: 0.25, since, words })), /its normal: unknown \(empty\)\)/);
+  const num = LT.tapeWordsLine(LT.tapeOf(result({ normal: { from: 99999, minutes: 3 } }), levels, { tick: 0.25, since, words }));
+  assert.match(num, /its normal: from unknown \(unreadable time\), minutes 3\)/);
+  assert.doesNotMatch(num, /after the window/);
 });
