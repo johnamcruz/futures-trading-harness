@@ -89,8 +89,8 @@ const anyFvgRetest = m3 => Object.values(isObj(m3.fvgs) ? m3.fvgs : {}).some(lis
 const STAGES = Object.freeze(['management', 'bias', 'location', 'flow', 'structure', 'account', 'setup', 'entry', 'risk']);
 // The briefing carries described broker bar fields (the server's own words: brokerFields.shown, broker-fields.js): generic, no field named.
 const flowDescribed = b => { const f = (m3Of(b) || {}).brokerFields; return isObj(f) && nonEmpty(f.shown); };
-// The briefing prints a Tape line (the broker's values and words at a level, level-tape.js tapeLines: the same rule that prints it).
-const tapeShown = b => isObj(b) && require('./trading/level-tape').tapeLines(b.tape).length > 0;
+// The briefing prints a Tape line (at a marked level: the broker's values, no trades near it, or unknown; level-tape.js tapeShown, the rule that prints it).
+const tapeShown = b => isObj(b) && require('./trading/level-tape').tapeShown(b.tape);
 const listed = b => nonEmpty(reactionsOf(b)) || nonEmpty(checksOf(b)) || nonEmpty(m3Of(b).candidates);
 /**
  * The table: each fact (`when`, on { open, state, briefings, flat }), the briefing fields it reads (`facts`: m3 keys, or
@@ -128,17 +128,20 @@ const TABLE = Object.freeze([
   // stage (after the day's bias and location, before the structure skills: it is small, and who is in control is read before the structure; it can
   // cost a structure skill its room, never the reverse). A section, not the whole skill; the full skill is read with a lookup. In a managed cycle and,
   // flat with entries allowed, an entry cycle. Embedded, never required.
+  // The Tape lines at the marked levels (the flow at the level: the read itself), keyed on the flow facts (a Tape line prints:
+  // values, no trades near, or unknown), never on a setup listed: the flow section (its Reading order) always, upgraded to the
+  // whole flow-reading skill only when that fits (choose: `upgrade`; a failed upgrade never costs the section nor closes the
+  // budget). Listed before the bar fields' entries: once the whole skill is embedded, its section is not embedded again.
+  { id: 'tape-open', stage: 'flow', facts: ['tape'], section: 'flow', upgrade: 'flow-reading', why: 'the briefing prints a Tape line at a level (a position is open)', when: c => c.open && c.briefings.some(tapeShown) },
+  { id: 'tape', stage: 'flow', facts: ['tape'], section: 'flow', upgrade: 'flow-reading', why: 'the briefing prints a Tape line at a level', when: c => c.flat.some(tapeShown) },
   { id: 'flow-open', stage: 'flow', facts: ['brokerFields'], section: 'flow', why: 'the briefing carries described broker bar fields (a position is open)', when: c => c.open && c.briefings.some(flowDescribed) },
   { id: 'flow', stage: 'flow', facts: ['brokerFields'], section: 'flow', why: 'the briefing carries described broker bar fields', when: c => c.flat.some(flowDescribed) },
-  // The Tape line at a level: the same reading order (its reaction step reads that line), with or without described bar fields.
-  { id: 'tape-open', stage: 'flow', facts: ['tape'], section: 'flow', why: 'the briefing prints a Tape line at a level (a position is open)', when: c => c.open && c.briefings.some(tapeShown) },
-  { id: 'tape', stage: 'flow', facts: ['tape'], section: 'flow', why: 'the briefing prints a Tape line at a level', when: c => c.flat.some(tapeShown) },
 ].map(e => Object.freeze({ ...e, facts: Object.freeze(e.facts), ...(e.skills ? { skills: Object.freeze(e.skills) } : {}) })));
 const SECTIONS = Object.freeze({
   declared: Object.freeze({ skill: S.bias.regime, heading: '**Declared yet?**', intro: 'For the Trend declared? line, from your `trend-vs-range` skill' }),
   flow: Object.freeze({ skill: 'flow-reading', heading: '**Reading order**', intro: 'For the broker bar field lines and the Tape line of the briefing, the reading order from your `flow-reading` skill' }),
 });
-const SKILLS = Object.freeze([...new Set(TABLE.flatMap(e => e.skills || []))]);
+const SKILLS = Object.freeze([...new Set(TABLE.flatMap(e => [...(e.skills || []), ...(e.upgrade ? [e.upgrade] : [])]))]);
 const CA = require('./cycle-skills-attest');
 const BUDGET = () => require('./tunables').runner().prompt.situationalSkillBytes; // config/runner.json
 
@@ -182,10 +185,10 @@ function choose(root, facts, { budget = BUDGET(), loaded = [], hard = Infinity }
   const ordered = [...facts].sort((a, b) => STAGES.indexOf(a.stage) - STAGES.indexOf(b.stage));
   for (const f of ordered) {
     let used = false;
-    if (f.section) {
-      const text = sectionOf(root, SECTIONS[f.section]);
-      if (!text || out.sections.includes(f.section)) continue;
-      const n = Buffer.byteLength(text);
+    // Its whole skill embedded this cycle (the Tape lines' flow-reading): the section is in it, never twice.
+    const sectionText = f.section && !out.sections.includes(f.section) && !out.skills.includes(SECTIONS[f.section].skill) ? sectionOf(root, SECTIONS[f.section]) : null;
+    if (sectionText) {
+      const n = Buffer.byteLength(sectionText);
       if (!full && out.bytes - mustBytes + n <= budget) { out.sections.push(f.section); out.order.push(`section:${f.section}`); out.bytes += n; used = true; } else { full = true; out.over.push(SECTIONS[f.section].skill); }
     }
     for (const name of f.skills || []) {
@@ -198,6 +201,20 @@ function choose(root, facts, { budget = BUDGET(), loaded = [], hard = Infinity }
       if (ok) { out.skills.push(name); out.order.push(name); out.bytes += n; if (must.has(name)) mustBytes += n; used = true; } else { if (!must.has(name)) full = true; out.over.push(name); }
     }
     if (used) { out.why.push(f.why); if (!out.stages.includes(f.stage)) out.stages.push(f.stage); }
+  }
+  // An upgrade (the Tape lines' whole flow-reading), decided last: its section, chosen in its stage, becomes the whole skill
+  // only when nothing was left out (not `full`) and the room left holds the difference, so it never costs another fact its
+  // place; otherwise the section stays (never lost to the upgrade). In the section's place in the order.
+  for (const f of ordered.filter(x => x.upgrade && x.section)) {
+    const at = out.order.indexOf(`section:${f.section}`);
+    if (full || at < 0 || seen.has(f.upgrade) || out.skills.includes(f.upgrade)) continue;
+    let extra = Infinity;
+    try { extra = Buffer.byteLength(blockOf(root, f.upgrade)) - Buffer.byteLength(sectionOf(root, SECTIONS[f.section])); } catch (_err) { /* no skill: the section */ }
+    if (out.bytes - mustBytes + extra > budget) continue;
+    out.order[at] = f.upgrade;
+    out.sections = out.sections.filter(x => x !== f.section);
+    out.skills.push(f.upgrade);
+    out.bytes += extra;
   }
   out.over = [...new Set(out.over)].filter(s => !out.skills.includes(s));
   return out;

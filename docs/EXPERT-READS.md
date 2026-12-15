@@ -246,7 +246,7 @@ stop-entry trailed by modify_order, a flag on in replay only), this subsection h
 - **The replay server is to reproduce it** from its depth history, proven against the live server's golden files. Two prerequisites:
   - the replay store must keep volume by price;
   - its inferred trade side must be measured against live minutes.
-- **The harness** will print a `Tape` line for the level price is at or approaching. With an armed level, the runner will also wake at the touch (no model turn) to confirm or cancel on a fixed rule the model wrote when it armed the entry.
+- **The harness** will print a `Tape` line under each marked level within reach of price, over the level's last bars (no trades near it, or unknown with the reason, when that is what the read says). With an armed level, the runner will also wake at the touch (no model turn) to confirm or cancel on a fixed rule the model wrote when it armed the entry.
 
 ### 5. Skills and roles, written on fields that exist
 

@@ -44,6 +44,8 @@ async function flowFor({ client, item, auth, tick, log, now = null }) {
   if (!auth.flowCondition && !auth.flowAgainst) return { values: {}, described };
   if (!client || typeof client.levelFlow !== 'function' || !described.size) return { values: {}, described };
   try {
+    // The adapter's default wait, never the briefing Tape read's longer one (runner.levelFlowTimeoutMs): this read runs in the
+    // runner's housekeeping before the protection steps, so it never holds them longer than any other call.
     const r = await client.levelFlow(item.contractId, { prices: [auth.level.price], since: auth.at });
     const v = LT.valuesOf(r, auth.level.price, tick, { since: auth.at, now });
     if (!v.complete) log(`${item.symbol}: the armed plan ${auth.id}'s tape is not complete (${v.note}): its flow condition reads no values`);

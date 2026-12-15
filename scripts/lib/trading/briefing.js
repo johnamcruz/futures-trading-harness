@@ -118,7 +118,7 @@ const { sessionPathOf, sessionPathLine } = require('./session-path');
 const { isMoving, movingSeriesOf } = require('./moving-levels');
 // The level states (level-states.js): a read of the session's nearest levels from completed bars; no gate, size or exit reads it.
 const LS = require('./level-states');
-const { tapeLines } = require('./level-tape');
+const LT = require('./level-tape');
 const { vsPrice } = require('./gamma-levels');
 const { fvgFrames, fvgLine, fvgEdgesAt } = require('./fvg-frames');
 const { VOLUME_HIGH, netAtrOf } = require('./composed-reads');
@@ -639,7 +639,15 @@ function computeSections({ bars, fine = null, c15, c60, snap, snap15, read, read
   })();
   // The level states (level-states.js): the runner's briefing only (a frame's session facts are the runner's), and only on a
   // root whose tick is known (grid): without it a level is off any grid the states could be read on, so none is said.
-  const levelStates = own || !grid ? null : levelStatesOf();
+  // The tape window (level-tape.js, the runner's Tape lines): the last levelStates.maxAgeBars bars of the session, the look-back
+  // within which a level's probe bar keeps its values, from the first one's open to this bar's close: the runner asks the broker
+  // for the tape at the marked levels over it, and each level carries how near these bars came to it (`reachTicks`).
+  const tapeFrom = own || !grid ? null : Math.max(LS.spanStart(bars), bars.length - AN_STATE.levelStates.maxAgeBars);
+  const levelStates = own || !grid ? null : levelStatesOf().map(x => ({ ...x, reachTicks: LS.closestTicks(bars, x.price, tick, tapeFrom) }));
+  // The marked levels the runner asks the tape for: the Level lines within the armed entries' reach of price (config/runner.json
+  // armed.maxDistanceTicks), at most levelStates.maxLevels, nearest first, one per price (level-tape.js tapeLevels). Picked here,
+  // the level states' one reader: the runner reads only this list (tests/plugin/level-states-readers.test.js).
+  const tapeWindow = tapeFrom === null ? null : { since: bars[tapeFrom].t, until: closedAt.toISOString(), levels: LT.tapeLevels(levelStates, { price, tick, maxTicks: RUNNER_STATE.armed.maxDistanceTicks, max: AN_STATE.levelStates.maxLevels }) };
   function levelStatesOf() {
     // The overnight range is final at 09:30 ET (as the sweeps count it): its states are RTH's, from the RTH open on.
     const lastDay = etInfo(bars[bars.length - 1].t).day;
@@ -771,6 +779,8 @@ function computeSections({ bars, fine = null, c15, c60, snap, snap15, read, read
         sessionPath,
         // The level states (level-states.js): the summary says them (SUMMARY_FIELDS); a read, never a decision input.
         levelStates,
+        // The tape window over which the runner asks for the Tape lines (runner-wiring.js tapeRecorder): the summary's, never in the detail.
+        ...(tapeWindow ? { tapeWindow } : {}),
         // The gamma line's levels against price now (gamma-levels.js): only when the line printed (its levels were given);
         // the summary says it (SUMMARY_FIELDS); display only, never a decision input.
         ...(gammaLevels.length && !own ? (() => { const g = vsPrice(gammaLevels, price, (snap.volatility || {}).atr14, level); return g ? { gammaVsPrice: g } : {}; })() : {}),
@@ -1099,6 +1109,15 @@ function summaryLines(b, et) {
   // A frame (its m3 is its `bar`, without the session's facts): its room is its own levels; the session's are the runner's.
   const own = m3.sessionLevels !== undefined;
   const roomOf = `R = the ${tf} reference stop`;
+  // The summary runs cause before effect (the flow-reading skill's reading order; the owner, 2026-12-14: the flow at
+  // the marked level is the read, price action its effect and earliest confirmation, the levels the map), in four groups:
+  // (a) the narrative (the trend rule, the bias, the day so far, whether a trend declared, gamma, news), (b) the map and the
+  // read at it (VWAP, the room, each marked level with its state and the tape there, the bar flow lines), (c) price
+  // confirmation (this bar's close, the candles below the setup frame, the timing), (d) structure last (the Market state
+  // class, the MTF structure, the alignment, the higher candles and targets, FVG, the 5m structure, the break, CISD,
+  // compression, the pullback). The setup census and the rules setups sit between (b) and (c). Every line is the same
+  // text as before; only its place moved.
+  // (a) The narrative.
   const out = [
     `Summary (${b.symbol} ${tf}, ${m3.et} ET):`,
     `- Session: ${m3.windowText || `${m3.window} until ${et(m3.windowUntil)} ET`}.`,
@@ -1107,29 +1126,29 @@ function summaryLines(b, et) {
     // The side the entry rule (BG) allows, from its own check (bias-line.js): the runner's briefing only (a frame's has no
     // session facts, so no declared trend).
     ...(!own && biasLine(b) ? [`- ${biasLine(b)}.`] : []),
-    // The Market state (market-state.js): one present-tense read, the precedence applied once (taught in trade-session's
-    // table); a read, not a filter: no gate, hook, compose or decision code reads it, and it is never a data field.
-    ...(!own && stateOf(b, STATE_TH) ? [`- ${marketStateLine(stateOf(b, STATE_TH))}.`] : []),
-    // The MTF structure lines (mtf-structure.js mtfLines): the primary 1h > 15m with its entry clause, then below:
-    // 15m > 3m; directly under the Market state line, facts only; one `unavailable` line when the record cannot be made.
-    // Prices through the briefing's own tick formatter (review m1: a 0.1-tick contract prints its stop on the tick).
-    ...(!own ? mtfBriefingLines(m3, b) : []),
-    alignment,
+  ];
+  // How the RTH morning has behaved so far, in RTH on the runner's briefing only (day-so-far.js daySoFarLine).
+  const soFar = daySoFarLine((m3.today || {}).soFar, { tf, dayType: (m3.today || {}).dayType });
+  if (soFar) out.push(soFar);
+  // Whether the trend has declared itself each side's way, in RTH only (trend-declared.js declaredLine).
+  const declared = declaredLine(m3.declared, tf);
+  if (declared) out.push(declared);
+  out.push(
+    // The gamma line's levels against price now (gamma-levels.js): the runner's briefing only.
+    ...(m3.gammaVsPrice && typeof m3.gammaVsPrice.line === 'string' ? [m3.gammaVsPrice.line] : []),
+    `- News: ${news.error ? news.error : news.inBlackout ? `in a blackout (${news.reason || 'event'}) until ${et(news.until)}` : news.next ? `next ${news.next.reason || 'event'} at ${et(news.next.start)} (in ${news.next.inMinutes} min)` : 'no blackout ahead'}.`,
+    // (b) The map and the read at it.
     own ? `- VWAP and the session's levels (today, overnight, opening range, IB, profile): each ${SESSION_ELSEWHERE}, one value in every briefing; ${typeof m3.setups === 'string' ? `the room below is this ${tf} bar's own levels` : `the room below and the setups' levels include them (the runner's values), with this ${tf} bar's own`}.`
       : `- VWAP (${vw.applies || '?'}): price ${vw.side || '?'}, ${Number.isFinite(vw.distanceAtr) ? Math.abs(vw.distanceAtr) : '?'} x ${tf} ATR(14) away. Closes crossing a VWAP in the last 30 bars: the RTH VWAP ${vw.rthCrossesLast30 ?? '?'}, the session VWAP ${vw.sessionCrossesLast30 ?? '?'} (the regime's count).`,
-    `- News: ${news.error ? news.error : news.inBlackout ? `in a blackout (${news.reason || 'event'}) until ${et(news.until)}` : news.next ? `next ${news.next.reason || 'event'} at ${et(news.next.start)} (in ${news.next.inMinutes} min)` : 'no blackout ahead'}.`,
     `- Room above (${roomOf}): ${(room.above || []).map(lvl).join(', ') || 'none found'}.`,
     `- Room below (${roomOf}): ${(room.below || []).map(lvl).join(', ') || 'none found'}.`,
     ...(room.at && room.at.length ? [`- At price: ${room.at.map(x => `${x.name} ${x.price}`).join(', ')}.`] : []),
     ...(room.roundNumbers ? [`- Round numbers: none (${room.roundNumbers}).`] : []),
-    // The gamma line's levels against price now (gamma-levels.js), then the level states, one line per level (level-states.js): the runner's briefing only.
-    ...(m3.gammaVsPrice && typeof m3.gammaVsPrice.line === 'string' ? [m3.gammaVsPrice.line] : []),
-    ...(Array.isArray(m3.levelStates) ? m3.levelStates.map(s => LS.levelStateLine(s, { tf, level: priceOnTick(b.symbol), et, fieldsText: s.fields || null, nowText: s.nowFields || null, nowAt: s.nowAt || null })) : []),
-    // The tape at the level price is at or approaching, the broker's values and words (level-tape.js): only a complete one.
-    ...tapeLines(b.tape, { et }),
-  ];
-  const closes = closesLine(m3);
-  if (closes) out.push(closes);
+    // The level states, one line per level (level-states.js): the runner's briefing only; under each, the tape at that level
+    // (level-tape.js: the broker's values, no trades near it, or unknown with the reason), then the broker's words once.
+    ...(Array.isArray(m3.levelStates) ? m3.levelStates.flatMap(s => [LS.levelStateLine(s, { tf, level: priceOnTick(b.symbol), et, fieldsText: s.fields || null, nowText: s.nowFields || null, nowAt: s.nowAt || null }), LT.tapeLineFor(b.tape, s, { et })].filter(Boolean)) : []),
+    ...(LT.tapeWordsLine(b.tape) ? [LT.tapeWordsLine(b.tape)] : []),
+  );
   const fields = brokerFieldsText(m3.brokerFields);
   if (fields) out.push(fields);
   const words = brokerFieldWordsText(m3.brokerFields);
@@ -1138,38 +1157,10 @@ function summaryLines(b, et) {
   if (swingLine) out.push(swingLine);
   const pathLine = sessionPathLine(m3.sessionPath, { et: x => et(x) });
   if (pathLine) out.push(pathLine);
-  out.push(...candleLines(m3, et, roomOf, b.closedAt));
-  // The FVGs near price (within 2R) or retested by their timeframe's last candle (fvg-frames.js fvgLine).
-  const fvg = fvgLine(m3.fvgs, et, { price: m3.price, near: m3.oneR ? 2 * m3.oneR.points : NaN });
-  if (fvg) out.push(fvg);
-  // The 5m structure only when its last break is recent (m5-structure.js structureLine).
-  const s5 = structureLine(m3.structure5m, et);
-  if (s5) out.push(s5);
-  // A recent break's strength (displacement.js breakLine), on the runner's entry-frame briefing: the entry frame's last
-  // break and the 15m's, each while recent; strength only (structure confirms, the protected swing invalidates).
-  const bq = !own && tfLabel(b.minutes) === BIAS_RULE.chain.entry
-    ? breakLine({ entry: { tf, brk: (m3.lastBreak || {}).last, minutes: b.minutes }, setup: { tf: '15m', brk: (m15.lastBreak || {}).last } }, { et }) : null;
-  if (bq) out.push(bq);
-  const cisd = cisdLine(m3.cisd, et);
-  if (cisd) out.push(cisd);
-  // Compression only when a timeframe is compressing or broke out of a box in its last candles (compression.js).
-  const comp = compressionLine(m3.compression, et);
-  if (comp) out.push(comp);
-  // How the RTH morning has behaved so far, in RTH on the runner's briefing only (day-so-far.js daySoFarLine).
-  const soFar = daySoFarLine((m3.today || {}).soFar, { tf, dayType: (m3.today || {}).dayType });
-  if (soFar) out.push(soFar);
-  // Whether the trend has declared itself each side's way, in RTH only (trend-declared.js declaredLine).
-  const declared = declaredLine(m3.declared, tf);
-  if (declared) out.push(declared);
-  // The base timeframe's timing against the side the entry rule allows (ltf-timing.js timingLine).
-  const timing = timingLine(m3.timing, et, tf);
-  if (timing) out.push(timing);
-  // Price against the prevailing side on the 15m: the leg, its depth, swings, counter-move and breaks (pullback-read.js).
-  const pullback = own ? null : pullbackLine(m3.pullback);
-  if (pullback) out.push(pullback);
   // The setup moment (learning/setup-moments.js): the reactions the model composes on, said as facts.
   // And the briefing's own setups on an allowed side (setupChecks: a compression break, a live CISD) on the same line;
-  // the standard plan below stays the setup moment's.
+  // the standard plan below stays the setup moment's. Placed after the read at the levels and before the price
+  // confirmation and the structure, so a census of price-structure setups is not the last thing before the decision.
   const SMo = require('../learning/setup-moments');
   const checkOpts = m3.bar ? { barClose: Date.parse(m3.bar.t) + b.minutes * 60000, et, entries: m3.windowEntries, validBars: gateValidBars() } : null;
   const check = checkOpts ? SMo.checkLine(m3.candles, checkOpts) : null;
@@ -1192,6 +1183,41 @@ function summaryLines(b, et) {
       out.push(`  - ${c.name} ${c.direction}: ${c.facts.join('; ')}${c.blocked ? ` (blocked now: ${c.blocked})` : ''}. Stop ${c.stopPoints} pts (its own 1R)${c.target ? `; target ${c.target.points} pts (${c.target.R}R)` : ''}; aims for ${c.needR}R; levels ahead in its R: ${(c.ahead || []).map(lvl).join(', ') || 'none found'}.${c.values ? ` Values: ${c.values}.` : ''}`);
     }
   }
+  // (c) Price confirmation: this bar's close, the candles below the setup frame, the base timeframe's timing.
+  const closes = closesLine(m3);
+  if (closes) out.push(closes);
+  out.push(...candleLines(m3, et, roomOf, b.closedAt, { part: 'confirm' }));
+  // The base timeframe's timing against the side the entry rule allows (ltf-timing.js timingLine).
+  const timing = timingLine(m3.timing, et, tf);
+  if (timing) out.push(timing);
+  // (d) Structure, last: the Market state (market-state.js): one present-tense read, the precedence applied once (taught in
+  // trade-session's table); a read, not a filter: no gate, hook, compose or decision code reads it, and it is never a data field.
+  if (!own && stateOf(b, STATE_TH)) out.push(`- ${marketStateLine(stateOf(b, STATE_TH))}.`);
+  // The MTF structure lines (mtf-structure.js mtfLines): the primary 1h > 15m with its entry clause, then below:
+  // 15m > 3m; directly under the Market state line, facts only; one `unavailable` line when the record cannot be made.
+  // Prices through the briefing's own tick formatter (review m1: a 0.1-tick contract prints its stop on the tick).
+  if (!own) out.push(...mtfBriefingLines(m3, b));
+  out.push(alignment);
+  out.push(...candleLines(m3, et, roomOf, b.closedAt, { part: 'structure' }));
+  // The FVGs near price (within 2R) or retested by their timeframe's last candle (fvg-frames.js fvgLine).
+  const fvg = fvgLine(m3.fvgs, et, { price: m3.price, near: m3.oneR ? 2 * m3.oneR.points : NaN });
+  if (fvg) out.push(fvg);
+  // The 5m structure only when its last break is recent (m5-structure.js structureLine).
+  const s5 = structureLine(m3.structure5m, et);
+  if (s5) out.push(s5);
+  // A recent break's strength (displacement.js breakLine), on the runner's entry-frame briefing: the entry frame's last
+  // break and the 15m's, each while recent; strength only (structure confirms, the protected swing invalidates).
+  const bq = !own && tfLabel(b.minutes) === BIAS_RULE.chain.entry
+    ? breakLine({ entry: { tf, brk: (m3.lastBreak || {}).last, minutes: b.minutes }, setup: { tf: '15m', brk: (m15.lastBreak || {}).last } }, { et }) : null;
+  if (bq) out.push(bq);
+  const cisd = cisdLine(m3.cisd, et);
+  if (cisd) out.push(cisd);
+  // Compression only when a timeframe is compressing or broke out of a box in its last candles (compression.js).
+  const comp = compressionLine(m3.compression, et);
+  if (comp) out.push(comp);
+  // Price against the prevailing side on the 15m: the leg, its depth, swings, counter-move and breaks (pullback-read.js).
+  const pullback = own ? null : pullbackLine(m3.pullback);
+  if (pullback) out.push(pullback);
   return out;
 }
 
@@ -1238,7 +1264,7 @@ const targets = list => list.reduce((out, x) => {
 
 // The m3 fields the summary says in full (one line each), left out of the detail whole.
 const CHAIN_FRAMES = (C => C.chainOf(C.SHIPPED))(require('./chain'));
-const SUMMARY_FIELDS = ['swingTargets', 'rangeTargets', 'fvgs', 'structure5m', 'compression', 'declared', 'timing', 'pullback', 'layers', 'mtfStructure', 'gamma', 'gammaVsPrice', 'levelStates', 'swingValues', 'sessionPath'];
+const SUMMARY_FIELDS = ['tapeWindow', 'swingTargets', 'rangeTargets', 'fvgs', 'structure5m', 'compression', 'declared', 'timing', 'pullback', 'layers', 'mtfStructure', 'gamma', 'gammaVsPrice', 'levelStates', 'swingValues', 'sessionPath'];
 // What the summary's "This bar's close" line says in full, left out of the detail (only present when it happened).
 const SUMMARY_ONLY = { vwap: ['crossed'], today: ['openingRangeCrossed', 'soFar', 'rthVolatility'], location: ['closesBeyondValue', 'backInsideValue'] };
 /** A break without its displacement read (and its protected status's): the Break quality line's facts. */
@@ -1346,11 +1372,14 @@ function gapText(c) {
 }
 
 /** The summary's completed-candle lines: one per timeframe (EVENT_FRAMES only on an event), then the next swing targets. */
-function candleLines(m3, et, roomOf = 'R = the reference stop', closedAt = null) {
-  if (typeof m3.candles === 'string') return [`- Completed candles and swing targets: ${m3.candles}.`];
+/** A timeframe below the chain's setup frame (on the ladder, chain.js LADDER): its candle confirms; the setup frame and above are structure. */
+const belowSetup = tf => { const L = require('./chain').LADDER; const i = L.indexOf(tf); return i >= 0 && i < L.indexOf(CHAIN_FRAMES.setup); };
+function candleLines(m3, et, roomOf = 'R = the reference stop', closedAt = null, { part = null } = {}) {
+  if (typeof m3.candles === 'string') return part === 'confirm' ? [] : [`- Completed candles and swing targets: ${m3.candles}.`];
   if (!m3.candles) return [];
   const out = [];
   for (const [tf, c] of Object.entries(m3.candles)) {
+    if (part && (part === 'confirm') !== belowSetup(tf)) continue;
     // A timeframe nothing here can build (5m with no 1m lane): left out of the summary (the JSON says why).
     if (c.unavailable) { if (!/no 1m bars configured/.test(c.unavailable) && !(tf in EVENT_FRAMES)) out.push(`- ${tf}: unavailable (${c.unavailable}).`); continue; }
     const shown = eventShown(tf, c, closedAt);
@@ -1393,6 +1422,7 @@ function candleLines(m3, et, roomOf = 'R = the reference stop', closedAt = null)
     const role = tf === CHAIN_FRAMES.setup ? 'setup candle, ' : tf === CHAIN_FRAMES.entry ? 'entry candle, timing, ' : '';
     out.push(`- ${tf} (${role}closed ${et(c.closedAt)}): ${shapeText}${sweepText(c.sweep, c)}${met.length ? `; ${met.join(', ')}` : ''}${extras ? gapText(c) : ''}.`);
   }
+  if (part === 'confirm') return out;
   const t = m3.swingTargets || { above: [], below: [] };
   out.push(`- Next swing above (${roomOf}): ${targets(t.above || []) || 'none found'}; below: ${targets(t.below || []) || 'none found'}.`);
   const range = rangeLine(m3.rangeTargets, et, roomOf);

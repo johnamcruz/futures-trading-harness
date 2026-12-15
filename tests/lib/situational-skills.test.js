@@ -439,22 +439,31 @@ test('the flow section: flat with entries allowed embeds it, flat with entries r
   assert.deepStrictEqual(ids({ state: FLAT, briefings: [brief({ brokerFields: { paths: ['a.b'], bars: [] } })] }), [], 'fields without the server\'s words: nothing');
 });
 
-test('the flow section for a Tape line (EXPERT-READS step 5: the head trader reads the tape itself): a printed Tape line embeds it, with or without bar fields; a tape that prints nothing embeds nothing', () => {
+test('the whole flow-reading skill for a Tape line (EXPERT-READS step 5: the head trader reads the tape itself): a printed Tape line embeds it, with or without bar fields, its Reading order section not again; a tape that prints nothing embeds nothing', () => {
   const FLAT = { positions: [], workingOrders: 0 };
   const OPEN = { positions: [{ contractId: 'MNQ', type: 1, size: 1, averagePrice: 21500 }], workingOrders: 1 };
-  const tape = { level: { name: 'prior val', price: 21480 }, since: '2026-10-07T14:30:00Z', asOf: '2026-10-07T14:31:30Z', complete: true, values: { k: 3 }, words: { k: { meaning: 'the broker\'s words' } } };
+  const level = { name: 'prior val', price: 21480, reachTicks: 0 };
+  const tape = { since: '2026-10-07T14:30:00Z', asOf: '2026-10-07T14:31:30Z', bandTicks: 2, words: { k: { meaning: 'the broker\'s words' } }, levels: [{ ...level, complete: true, values: { k: 3 }, note: null }] };
   const brief = (extra = {}) => ({ symbol: 'MNQ', minutes: 3, sections: { m3: { data: { windowEntries: 'allowed' } } }, ...extra });
-  const ids = facts => SS.factsOf(facts).filter(f => f.section === 'flow').map(f => f.id);
+  const ids = facts => SS.factsOf(facts).filter(f => f.upgrade === 'flow-reading').map(f => f.id);
   assert.deepStrictEqual(ids({ state: FLAT, briefings: [brief()] }), [], 'no fields, no tape: nothing');
   assert.deepStrictEqual(ids({ state: FLAT, briefings: [brief({ tape })] }), ['tape']);
   assert.deepStrictEqual(ids({ state: OPEN, briefings: [brief({ tape })] }), ['tape-open']);
-  for (const bad of [{ ...tape, complete: false }, { ...tape, words: null }, { ...tape, values: { other: 1 } }, null]) assert.deepStrictEqual(ids({ state: FLAT, briefings: [brief({ tape: bad })] }), [], JSON.stringify(bad));
-  // With bar fields as well: one section, embedded once, carrying the tape's reaction step.
+  // An unknown line prints too (a failed read is never silent), so it is read with the skill as well.
+  assert.deepStrictEqual(ids({ state: FLAT, briefings: [brief({ tape: { ...tape, levels: [{ ...level, complete: false, values: {}, note: 'no answer' }] } })] }), ['tape']);
+  for (const bad of [{ ...tape, words: null }, { ...tape, levels: [] }, null]) assert.deepStrictEqual(ids({ state: FLAT, briefings: [brief({ tape: bad })] }), [], JSON.stringify(bad));
+  // With bar fields as well: the whole skill, once; its Reading order section is in it, not embedded a second time.
   const described = { paths: ['a.b'], bars: [], shown: [{ path: 'a.b', meaning: 'm', values: [1] }] };
   const both = SS.factsOf({ state: FLAT, briefings: [{ ...brief({ tape }), sections: { m3: { data: { windowEntries: 'allowed', brokerFields: described } } } }] });
   const c = SS.fit(ROOT, both, { loaded: [], budget: 1e9, base: 0, max: 1e9 });
-  assert.deepStrictEqual(c.sections, ['flow']);
-  assert.match(SS.situationText(ROOT, c), /The reaction\*\* to read at arrival, from the `Tape` line/);
+  assert.ok(c.skills.includes('flow-reading'));
+  assert.deepStrictEqual(c.sections, []);
+  const text = SS.situationText(ROOT, c);
+  assert.match(text, /The reaction\*\* to read at arrival, from the `Tape` line/);
+  assert.strictEqual(text.split('**Reading order**').length, 2, 'the Reading order once');
+  // Bar fields without a Tape line: the section alone, as before.
+  const fieldsOnly = SS.fit(ROOT, SS.factsOf({ state: FLAT, briefings: [{ ...brief(), sections: { m3: { data: { windowEntries: 'allowed', brokerFields: described } } } }] }), { loaded: [], budget: 1e9, base: 0, max: 1e9 });
+  assert.deepStrictEqual([fieldsOnly.sections, fieldsOnly.skills.includes('flow-reading')], [['flow'], false]);
 });
 
 test('fit: a required skill (MUST) is never cut for the flow section nor held to the soft budget: the section is judged on the room beyond it', () => {
@@ -473,4 +482,61 @@ test('fit: a required skill (MUST) is never cut for the flow section nor held to
   // Without room for the section itself it is named, never embedded.
   const small = SS.fit(ROOT, facts, { budget: section - 1, base: 0, max: 1e9, reserve: 0, loaded: [] });
   assert.deepStrictEqual(small.sections, []);
+});
+
+test('fit: a Tape line keeps the flow section when the whole flow-reading does not fit (the upgrade never costs the reading order), and the upgrade never closes the budget for later facts', () => {
+  const FLAT = { positions: [], workingOrders: 0 };
+  const level = { name: 'prior val', price: 21480, reachTicks: 0 };
+  const tape = { since: 'a', asOf: 'b', bandTicks: 2, words: { k: { meaning: 'w' } }, levels: [{ ...level, complete: false, values: {}, note: 'no answer' }] };
+  const described = { paths: ['a.b'], bars: [], shown: [{ path: 'a.b', meaning: 'm', values: [1] }] };
+  const b = { symbol: 'MNQ', minutes: 3, sections: { m3: { data: { windowEntries: 'allowed', brokerFields: described, cisd: {}, candidates: [] } } }, tape };
+  const facts = SS.factsOf({ state: FLAT, briefings: [b] });
+  const flowOnly = facts.filter(x => x.stage === 'flow');
+  // The reviewer's case: a room of 9000 bytes cannot hold the whole skill; the section stays.
+  const tight = SS.fit(ROOT, facts, { base: 0, max: 9000, reserve: 0, loaded: [] });
+  assert.deepStrictEqual(tight.sections, ['flow']);
+  assert.ok(!tight.skills.includes('flow-reading'));
+  assert.match(SS.situationText(ROOT, tight), /\*\*Reading order\*\*/);
+  // The soft budget too: just above the section, below the whole skill.
+  const section = Buffer.byteLength(SS.sectionOf(ROOT, SS.SECTIONS.flow));
+  const soft = SS.choose(ROOT, flowOnly, { budget: section + 50, loaded: [] });
+  assert.deepStrictEqual([soft.sections, soft.skills.includes('flow-reading')], [['flow'], false]);
+  // A failed upgrade does not close the budget: a later fact that fits is still embedded.
+  const later = SS.choose(ROOT, [...flowOnly, { id: 'x', stage: 'risk', skills: ['position-sizing'], why: 'x' }], { budget: section + 50 + Buffer.byteLength(SS.situationText(ROOT, SS.choose(ROOT, [{ id: 'x', stage: 'risk', skills: ['position-sizing'], why: 'x' }], { budget: 1e9 }))), loaded: [] });
+  assert.ok(later.skills.includes('position-sizing'), JSON.stringify(later));
+  // Strict order: once an earlier fact did not fit (`full`), the upgrade is not embedded either, even with room left.
+  const big = { id: 'big', stage: 'bias', skills: ['pullback-vs-reversal'], why: 'big' };
+  const room = Buffer.byteLength(SS.situationText(ROOT, SS.choose(ROOT, [{ id: 'u', stage: 'flow', skills: ['flow-reading'], why: 'u' }], { budget: 1e9 }))) + 50;
+  const after = SS.choose(ROOT, [big, ...flowOnly], { budget: room, loaded: [] });
+  assert.deepStrictEqual([after.skills, after.sections], [[], []], JSON.stringify(after));
+  // Decided last: a later fact that does not fit leaves the section as it is, even with room for the difference.
+  const skillBytes = SS.choose(ROOT, [{ id: 'u', stage: 'flow', skills: ['flow-reading'], why: 'u' }], { budget: 1e9 }).bytes;
+  const dropped = SS.choose(ROOT, [...flowOnly, { ...big, stage: 'risk' }], { budget: skillBytes + 100, loaded: [] });
+  assert.deepStrictEqual([dropped.sections, dropped.skills, dropped.over], [['flow'], [], ['pullback-vs-reversal']], JSON.stringify(dropped));
+  // Exactly the whole skill's bytes: it fits in the section's place (the section's bytes counted once).
+  const exact = SS.choose(ROOT, flowOnly, { budget: skillBytes, loaded: [] });
+  assert.deepStrictEqual([exact.sections, exact.skills, exact.bytes], [[], ['flow-reading'], skillBytes]);
+  // Room for it: the whole skill, its section not twice.
+  const roomy = SS.choose(ROOT, flowOnly, { budget: 1e9, loaded: [] });
+  assert.deepStrictEqual([roomy.sections, roomy.skills.includes('flow-reading')], [[], true]);
+  assert.ok(roomy.why.some(w => /Tape line/.test(w)) && roomy.stages.includes('flow'), 'the upgrade is recorded with its fact');
+});
+
+test('the upgrade: a required skill\'s bytes are not charged against the soft budget, and the whole skill takes the section\'s place in the reading order', () => {
+  const FLAT = { positions: [], workingOrders: 0 };
+  const tape = { since: 'a', asOf: 'b', bandTicks: 2, words: { k: { meaning: 'w' } }, levels: [{ name: 'p', price: 1, reachTicks: 0, complete: true, values: { k: 1 }, note: null }] };
+  const facts = SS.factsOf({ state: FLAT, briefings: [{ symbol: 'MNQ', minutes: 3, sections: { m3: { data: { windowEntries: 'allowed' } } }, tape }] });
+  // A required skill (MUST: candle-reading) beside the Tape line: the soft budget holds the rest alone (fit reserves the
+  // required ones apart), so at the bytes of everything else the upgrade still happens.
+  const must = { id: 'm', stage: 'structure', skills: ['candle-reading'], why: 'm' };
+  assert.ok(require('../../scripts/lib/trading/skills-loaded').headSituationalSkills().includes('candle-reading'), 'candle-reading is required (MUST)');
+  // The budget: exactly what everything but the required skill needs with the upgrade (measured, not a literal size).
+  const need = SS.choose(ROOT, facts, { budget: 1e9 }).bytes;
+  const withMust = SS.choose(ROOT, [...facts, must], { budget: need });
+  assert.deepStrictEqual([withMust.sections, withMust.skills.includes('flow-reading'), withMust.skills.includes('candle-reading')], [[], true, true], JSON.stringify(withMust));
+  // In the section's place: bias, then the Tape line's skill where its section stood, then structure.
+  const bias = { id: 'b', stage: 'bias', skills: ['daily-bias'], why: 'b' };
+  const structure = { id: 's', stage: 'structure', skills: ['pullback-vs-reversal'], why: 's' };
+  const c = SS.choose(ROOT, [bias, ...facts, structure], { budget: 1e9 });
+  assert.deepStrictEqual(c.order, ['daily-bias', 'mtf-bias-filter', 'flow-reading', 'pullback-vs-reversal']);
 });

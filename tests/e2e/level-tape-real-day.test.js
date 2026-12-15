@@ -2,7 +2,8 @@
 
 // End to end on a real stored day (docs/EXPERT-READS.md, "End to end", step 1-2): the replay broker server (its
 // get_level_flow over the store's trade tape and book) -> the contract translator and the adapter -> the runner's tape
-// step (runner-wiring.js tapeRecorder) -> the briefing's Tape line, the exact text the model receives. Each volume the
+// step (runner-wiring.js tapeRecorder: one read for every marked level in reach, over the briefing's window) -> the briefing's
+// Tape line under each Level line, the exact text the model receives. Each volume the
 // line carries is checked against an independent sum over the store's raw tape file (decoded here, outside the code
 // under test), and nothing after the replay clock is read. The data and the server are the user's local ones
 // (BACKTESTER_MCP_ENTRY, BACKTESTER_DATA_DIR, BACKTESTER_ORDERBOOK_DIR), never committed; without them the test skips.
@@ -15,6 +16,8 @@ const zlib = require('zlib');
 const { openAdapter } = require('../../scripts/lib/broker/adapter');
 const { tapeRecorder, levelDocsFrom } = require('../../scripts/lib/runner-wiring');
 const { readBriefing, writeBriefing, renderBriefing } = require('../../scripts/lib/trading/briefing');
+const LS = require('../../scripts/lib/trading/level-states');
+const LT = require('../../scripts/lib/trading/level-tape');
 const { tmpDir } = require('../helpers');
 
 const ROOT = path.resolve(__dirname, '..', '..');
@@ -41,7 +44,7 @@ function rawTape() {
   return t.map((x, i) => ({ t: x, price: price[i], size: size[i], side: side[i] }));
 }
 
-test('the Tape line on a real day carries the replay server\'s values, equal to sums over the raw tape, nothing after the clock', { skip: !ready && 'needs BACKTESTER_MCP_ENTRY, BACKTESTER_DATA_DIR, BACKTESTER_ORDERBOOK_DIR and the day\'s tape' }, async () => {
+test('the Tape lines on a real day carry the replay server\'s values at each marked level, equal to sums over the raw tape; an untraded level says so; nothing after the clock', { skip: !ready && 'needs BACKTESTER_MCP_ENTRY, BACKTESTER_DATA_DIR, BACKTESTER_ORDERBOOK_DIR and the day\'s tape' }, async () => {
   const home = tmpDir();
   const env = {
     ...process.env, FTH_HOME: home, FTH_BROKER: 'backtester', FTH_REPLAY_NOW: CLOCK, BACKTESTER_NOW: CLOCK, BACKTESTER_STATE_DIR: tmpDir(), BACKTESTER_JOURNAL_PATH: path.join(home, 'journal.jsonl'),
@@ -53,29 +56,46 @@ test('the Tape line on a real day carries the replay server\'s values, equal to 
     const bars = await client.closedBars('MNQ', { minutes: 1, limit: 10, now: new Date(CLOCK) });
     const last = bars[bars.length - 1];
     assert.ok(Date.parse(last.t) + 60000 <= Date.parse(CLOCK), 'closed bars only');
-    const level = Math.round(last.c / tick) * tick;
-    const since = new Date(Date.parse(CLOCK) - 5 * 60000).toISOString();
-    writeBriefing(home, { symbol: 'MNQ', contractId: 'MNQ', minutes: 3, price: last.c, asOf: last.t, closedAt: CLOCK, sections: { m3: { version: 1, validUntil: CLOCK, data: { nearestLiquidity: { at: [{ name: 'test level', price: level }], above: [], below: [] } } } } });
-    const tape = await tapeRecorder({ home, client })({ symbol: 'MNQ', contractId: 'MNQ', tickSize: tick, lane: 0, bar: { t: since } });
-    assert.ok(tape && tape.complete, 'a complete tape');
+    // The window: the last closed 1m bar (a narrow one keeps every level of the test within the runner's reach of price).
+    const since = last.t;
+    const win = bars.filter(b => Date.parse(b.t) >= Date.parse(since));
+    const from = bars.indexOf(win[0]);
+    const onTick = p => Math.round(p / tick) * tick;
+    // Three marked levels in reach: the last close (traded), a window extreme (traded), and one 12 ticks past every bar of
+    // the window (nothing traded near it: its line must say so, never a row of zeros).
+    const high = Math.max(...win.map(b => b.h));
+    const marks = [['test level', onTick(last.c)], ['window extreme', high === onTick(last.c) ? Math.min(...win.map(b => b.l)) : high], ['untraded level', high + 12 * tick]];
+    const levelStates = marks.map(([name, price]) => ({ name, price, side: 'high', away: price - last.c, span: 10, state: 'untouched', reachTicks: LS.closestTicks(bars, price, tick, from) }));
+    assert.strictEqual(levelStates[2].reachTicks, 12);
+    writeBriefing(home, { symbol: 'MNQ', contractId: 'MNQ', minutes: 3, price: last.c, asOf: last.t, closedAt: CLOCK, sections: { m3: { version: 1, validUntil: CLOCK, data: { levelStates, tapeWindow: { since, until: CLOCK, levels: LT.tapeLevels(levelStates, { price: last.c, tick, maxTicks: 80, max: 6 }) } } } } });
+    const tape = await tapeRecorder({ home, client })({ symbol: 'MNQ', contractId: 'MNQ', tickSize: tick, lane: 0, bar: { t: last.t } });
+    assert.ok(tape && tape.levels.length === 3 && tape.levels.every(e => e.complete), JSON.stringify({ marks, notes: tape && tape.levels.map(e => e.note) }));
     assert.ok(Date.parse(tape.asOf) <= Date.parse(CLOCK), `asOf ${tape.asOf} is not after the clock`);
-    // The exact lines the model receives (the rendered briefing).
-    const text = renderBriefing(readBriefing(home, 'MNQ'), { now: new Date(CLOCK) });
-    const line = text.split('\n').find(l => l.startsWith('- Tape at test level'));
-    assert.ok(line, text);
-    const shown = Object.fromEntries(line.slice(line.indexOf('): ') + 3, -1).split('; ').map(kv => { const i = kv.lastIndexOf(' '); return [kv.slice(0, i), kv.slice(i + 1)]; }));
-    // Independent sums over the raw tape: the window [since, asOf], at the level and within 2 ticks, by side.
-    const from = Date.parse(since);
+    // The exact lines the model receives (the rendered briefing): each Tape line directly under its own Level line.
+    const lines = renderBriefing(readBriefing(home, 'MNQ'), { now: new Date(CLOCK) }).split('\n');
     const to = Date.parse(tape.asOf);
     const prints = rawTape();
-    const sum = (f, s) => prints.filter(p => p.t >= from && p.t <= to && f(p) && p.side === s).reduce((a, p) => a + p.size, 0);
-    const k = p => Math.round((p.price - level) / tick);
-    const expect = { atBuy: sum(p => k(p) === 0, 1), atSell: sum(p => k(p) === 0, -1), nearBuy: sum(p => Math.abs(k(p)) <= 2, 1), nearSell: sum(p => Math.abs(k(p)) <= 2, -1) };
-    const delta = ms => prints.filter(p => p.t > to - ms && p.t <= to && Math.abs(k(p)) <= 2).reduce((a, p) => a + p.side * p.size, 0);
-    expect.delta30s = delta(30000);
-    expect.delta60s = delta(60000);
-    for (const [key, v] of Object.entries(expect)) assert.strictEqual(Number(shown[key]), v, `${key}: the line says ${shown[key]}, the raw tape ${v}`);
-    assert.ok(expect.nearBuy + expect.nearSell > 0, 'the window traded near the level');
+    for (const [name, level] of marks) {
+      const at = lines.findIndex(l => l.startsWith(`- Level ${name} `));
+      const line = lines[at + 1];
+      assert.ok(at >= 0 && line.startsWith(`- Tape at ${name} ${level} `), lines.join('\n'));
+      // Independent sums over the raw tape: the window [since, asOf], at the level and within 2 ticks, by side.
+      const sum = (f, s) => prints.filter(p => p.t >= Date.parse(since) && p.t <= to && f(p) && p.side === s).reduce((a, p) => a + p.size, 0);
+      const k = p => Math.round((p.price - level) / tick);
+      const expect = { atBuy: sum(p => k(p) === 0, 1), atSell: sum(p => k(p) === 0, -1), nearBuy: sum(p => Math.abs(k(p)) <= 2, 1), nearSell: sum(p => Math.abs(k(p)) <= 2, -1) };
+      if (name === 'untraded level') {
+        assert.match(line, /: no trades near untraded level .*the closest was 12 ticks away\)\.$/);
+        assert.strictEqual(expect.nearBuy + expect.nearSell, 0, 'the raw tape agrees: nothing traded near it');
+        continue;
+      }
+      const shown = Object.fromEntries(line.slice(line.indexOf('): ') + 3, -1).split('; ').map(kv => { const i = kv.lastIndexOf(' '); return [kv.slice(0, i), kv.slice(i + 1)]; }));
+      const delta = ms => prints.filter(p => p.t > to - ms && p.t <= to && Math.abs(k(p)) <= 2).reduce((a, p) => a + p.side * p.size, 0);
+      expect.delta30s = delta(30000);
+      expect.delta60s = delta(60000);
+      for (const [key, v] of Object.entries(expect)) assert.strictEqual(Number(shown[key]), v, `${name} ${key}: the line says ${shown[key]}, the raw tape ${v}`);
+      assert.ok(expect.nearBuy + expect.nearSell > 0, `the window traded near ${name}`);
+    }
+    assert.strictEqual(lines.filter(l => l.startsWith('- Tape words')).length, 1, 'the words once');
     // Nothing after the clock: the tape file has later prints, and none of them counts.
     assert.ok(prints.some(p => p.t > Date.parse(CLOCK)), 'the day goes on after the clock');
   } finally {

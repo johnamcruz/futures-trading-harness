@@ -109,28 +109,33 @@ async function levelDocsFrom(client, config, log) {
 }
 
 /**
- * The tape at the level price is at or approaching (trading/level-tape.js), after the item's briefing: the nearest of its
- * levels within the armed entries' reach (config/runner.json armed.maxDistanceTicks), asked of the broker since the bar
- * opened, kept on the briefing (`tape`) for its Tape line. No words, no level, a failed or incomplete read: no tape.
+ * The tape at the marked levels (trading/level-tape.js), after the item's briefing: the levels the briefing picked
+ * (m3.tapeWindow.levels: its Level lines within the armed entries' reach, nearest first), asked of the broker in ONE read
+ * over the briefing's tape window (m3.tapeWindow: its last bars, the look-back within which a level's probe bar keeps its
+ * values), with its own timeout (config/runner.json
+ * runner.levelFlowTimeoutMs: a cold replay read outlasts the calls' common one), kept on the briefing (`tape`) for the Tape
+ * line under each Level line. A failed or incomplete read is kept too: each level prints unknown with the reason, never
+ * nothing. No words (a server without the tool), no level in reach or no window: no tape.
  */
-function tapeRecorder({ home, client, log = () => {}, now = () => new Date() }) {
+function tapeRecorder({ home, client, log = () => {}, now = () => new Date(), timeoutMs = null }) {
   return async item => {
     const docs = client && client.levelDocs;
     if (!docs || typeof client.levelFlow !== 'function' || !item || item.lane > 0) return null;
     const b = readBriefing(home, item.symbol);
     if (!b || b.contractId !== (item.contractId || null)) return null;
     const tick = Number(item.tickSize);
-    const level = LT.tapeLevel(b, { tick, maxTicks: require('./tunables').runner().armed.maxDistanceTicks });
+    const win = (((b.sections || {}).m3 || {}).data || {}).tapeWindow;
+    const levels = win && Array.isArray(win.levels) ? win.levels.filter(l => l && typeof l.name === 'string' && Number.isFinite(l.price)) : [];
     let tape = null;
-    if (level) {
+    if (levels.length && win.since && win.until) {
+      const where = levels.map(l => `${l.name} ${l.price}`).join(', ');
       try {
-        const since = item.bar && item.bar.t ? item.bar.t : b.asOf;
-        const r = await client.levelFlow(item.contractId, { prices: [level.price], since });
-        const v = LT.valuesOf(r, level.price, tick, { since, now: now() });
-        if (v.complete) tape = { level, since: r.since, asOf: r.asOf, complete: true, values: v.values, words: docs };
-        else log(`${item.symbol}: no tape at ${level.name} ${level.price} (${v.note})`);
+        const r = await client.levelFlow(item.contractId, { prices: levels.map(l => l.price), since: win.since, until: win.until }, { timeoutMs: timeoutMs || require('./tunables').runner().runner.levelFlowTimeoutMs });
+        tape = LT.tapeOf(r, levels, { tick, since: win.since, now: now(), words: docs });
+        for (const e of tape.levels) if (!e.complete) log(`${item.symbol}: no tape at ${e.name} ${e.price} (${e.note}); its Tape line says unknown`);
       } catch (err) {
-        log(`${item.symbol}: the tape at ${level.name} ${level.price} could not be read (${err.message}); no Tape line`, 'error');
+        tape = LT.tapeFailed(levels, err.message, { since: win.since, words: docs });
+        log(`${item.symbol}: the tape at ${where} could not be read (${err.message}); each Tape line says unknown`, 'error');
       }
     }
     writeBriefing(home, { ...b, tape });

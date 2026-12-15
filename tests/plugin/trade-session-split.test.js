@@ -374,6 +374,9 @@ const LATE = [
   { from: "It orders the thinking and adds no filter.", to: "Its entry filter ends an entry at the first No.", reason: REASON_FLOW_FIRST },
   { from: "from the record): limit long 21540.25, stop 21512.50 (111 ticks = $55.50),", to: "from the record): limit long 21540.25 (VAH 21538.50, sellers absorbed), stop 21512.50 (111 ticks = $55.50),",
     reason: `${REASON_FLOW_FIRST}; the re-review: the example's entry within K of its priced level, with its flow read` },
+  { from: "**Every cycle, first:** the bar briefing (`bar_briefing {\"symbol\": \"<SYMBOL>\"}`, the `bar-briefing` skill): this bar's analysis by timeframe, computed once by the runner (the multi-timeframe read with the alignment per side, the trend rule, the setups to check, the snapshot's levels, VWAP, participation and liquidity, the session window), each part with its version and how long it holds.",
+    to: "**Every cycle, first:** the bar briefing (`bar_briefing {\"symbol\": \"<SYMBOL>\"}`, the `bar-briefing` skill): this bar's analysis by timeframe, computed once by the runner (cause first: the day, each `Level` with its `Tape` line, the bar flow; then price, structure last; the multi-timeframe read, VWAP, participation and liquidity, the session window), each part with its version and how long it holds.",
+    reason: "feat/payload-cause-first (the owner: the flow at the marked level is the read, price its effect; the payload audit 2026-12-14): the briefing summary runs cause before effect, so its description names the new order (each Level with its Tape line, the bar flow lines, then price, structure last); the setups to check are no longer the headline" },
 ];
 const LATE_STALE = (() => {
   const r = withLate(ALLOWED, LATE, units(require('fs').readFileSync(require('path').join(__dirname, '..', '..', BEFORE), 'utf8')));

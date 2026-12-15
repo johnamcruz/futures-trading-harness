@@ -165,7 +165,7 @@ test('statesFor: the config\'s levels only, the nearest maxLevels to price, one 
 });
 
 test('a level\'s side comes only from the config: an unlisted name gets no state', () => {
-  assert.deepStrictEqual(LS.statesFor([['round number', 21400], ['prior POC', 21400]], { price: 21400 }), []);
+  assert.deepStrictEqual(LS.statesFor([['round number', 21400], ['prior RTH close', 21400]], { price: 21400 }), []);
 });
 
 test('lines: one per state, the side named (a high: above it, closed back below it; a low: the mirror), the probe bar\'s fields only when given', () => {
@@ -596,4 +596,27 @@ test('a developing level: the latest bar\'s meeting names the value it was judge
   const ps = aloft([bar(21402, 21405, 21400.25, 21403)]);
   const pocShort = LS.stateOf(ps, { ...POC, price: 21400.5, series: ps.map((_, j) => (j < ps.length - 1 ? 21400 : 21400.5)) }, CTX);
   assert.match(LS.levelStateLine(pocShort, opts), /its low 1 tick short of it as it stood then \(21400\.00\)/);
+});
+
+test('closestTicks: how near the bars from `from` on came to a price, in whole ticks (0: a bar traded through or at it); null without bars', () => {
+  const bar = (h, l) => ({ t: '2026-10-07T14:00:00.000Z', o: l, h, l, c: h, v: 1 });
+  const bars = [bar(110, 100), bar(105, 101), bar(104, 102)];
+  assert.strictEqual(LS.closestTicks(bars, 107, 0.25, 1), 8, 'the 105 high, 2 points short: 8 ticks (the first bar, 110, is before `from`)');
+  assert.strictEqual(LS.closestTicks(bars, 107, 0.25, 0), 0, 'the first bar traded through it');
+  assert.strictEqual(LS.closestTicks(bars, 100.5, 0.25, 1), 2, 'from below: the 101 low');
+  assert.strictEqual(LS.closestTicks(bars, 104, 0.25, 2), 0, 'at the high: reached');
+  assert.strictEqual(LS.closestTicks(bars, 104, 0.25, 3), null, 'no bar from `from`');
+  assert.strictEqual(LS.closestTicks(bars, NaN, 0.25, 0), null);
+  assert.strictEqual(LS.closestTicks(bars, 104, 0, 0), null, 'no tick');
+});
+
+test('nearestStatesOf: a level with no state (beaten before its span) takes no slot; the next nearest level prints in its place', () => {
+  // Every bar trades above a high level at 21410 (low 21418): beaten before the span, so no state, and no line.
+  const bars = stamp(Array.from({ length: 30 }, () => bar(21420, 21422, 21418, 21420)));
+  const beaten = { name: 'prior POC', price: 21410, side: 'high' };
+  assert.strictEqual(LS.stateOf(bars, beaten, { tick: 0.25, atr: 4 }), null);
+  const far = Array.from({ length: CFG.maxLevels }, (_, k) => ({ name: 'prior RTH high', price: 21500 + k, side: 'high' }));
+  const out = LS.nearestStatesOf(bars, [beaten, ...far], { tick: 0.25, atr: 4 });
+  assert.strictEqual(out.length, CFG.maxLevels, 'every slot printed: the beaten level took none');
+  assert.deepStrictEqual(out.map(x => x.price), far.map(x => x.price));
 });

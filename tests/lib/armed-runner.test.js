@@ -212,7 +212,7 @@ function flowDay({ condition = null, against = null, reply }) {
   const reads = [];
   const client = {
     levelDocs: { a: { meaning: 'a count' }, b: { meaning: 'a side' } },
-    levelFlow: async (contractId, args) => { reads.push([contractId, args]); if (reply instanceof Error) throw reply; return typeof reply === 'function' ? reply() : reply; },
+    levelFlow: async (contractId, args, opts) => { reads.push([contractId, args, opts]); if (reply instanceof Error) throw reply; return typeof reply === 'function' ? reply() : reply; },
     placeArmed: async (account, args) => { calls.push(['place', args]); AS.use(home, auth.id, { at: new Date(T0).toISOString() }); orders.push({ id: 41, customTag: args.customTag }); return { orderId: 41 }; },
     cancelOrder: async (account, id) => { calls.push(['cancel', id]); orders.splice(orders.findIndex(o => o.id === id), 1); },
   };
@@ -226,7 +226,9 @@ test('armed runner, arm C: placed only while flowCondition holds on a complete r
   const no = flowDay({ condition: [{ field: 'a', op: '>=', value: 5 }], reply: levelReply({ a: 3 }) });
   assert.strictEqual(await no.pass(PUSH, 2), null);
   assert.deepStrictEqual(no.calls, []);
-  assert.deepStrictEqual(no.reads[0], ['MNQ', { prices: [21490], since: no.auth.at }]);
+  // The adapter's default wait (gate.callTimeoutMs), never the briefing Tape read's longer one: this read runs in housekeeping,
+  // before the protection steps, and must never hold them longer than any other call (no third argument).
+  assert.deepStrictEqual(no.reads[0], ['MNQ', { prices: [21490], since: no.auth.at }, undefined]);
   const yes = flowDay({ condition: [{ field: 'a', op: '>=', value: 5 }, { field: 'b', op: '==', value: 'above' }], reply: levelReply({ a: 5, b: 'above' }) });
   assert.strictEqual((await yes.pass(PUSH, 2)).action, 'place');
   // Incomplete, failed, or a field the broker doesn't describe: nothing placed.

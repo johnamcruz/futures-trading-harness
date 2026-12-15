@@ -1469,6 +1469,10 @@
    "value": 3,
    "from": "new in config (no pre-move constant): the passes in a row a flat-reading root's stops are kept on uncertainty before runner.js cleanupFlat escalates its ALERT (a fill reported late)"
   },
+  "runner.levelFlowTimeoutMs": {
+   "value": 30000,
+   "from": "new in config (no pre-move constant; feat/payload-cause-first): the runner's tape read used gate.callTimeoutMs (15000) and timed out on every 2024-04-16 replay cycle (a cold first read took 16.4-17.4 s, 3 samples; other days 5.2-7.4 s; the payload audit 2026-12-14): that one read's own wait"
+  },
   "prompt.valuesPerStrategy": {
    "value": 6,
    "from": "trading/rules.js VALUES_PER_STRATEGY"
@@ -2136,6 +2140,6 @@
   "levelStates.movingMinBars": { "value": 10, "from": "new in feat/flow-read: no state for a developing level (the session profile's POC, VAH, VAL) until the session is this many bars old: a profile of a few bars has no value area worth reading" },
   "levelStates.movingNearAtr": { "value": 4, "from": "new in feat/flow-read: an untouched developing level (the session profile's POC, VAH, VAL) farther than this many ATR(14) from the last close takes no Level line slot" },
   "levelStates.fieldBytes": { "value": 360, "from": "[240 -> 360 in feat/flow-read, owner 2026-12-01: ten described fields on a probe bar are about 230 bytes with 13-byte paths] new in feat/level-state-flow-values: the byte budget of a server's described bar values (values only, the meanings once on the Broker bar fields line) on one state line, whole fields, the rest counted; about twice the approved four entries at their longest (about 115 bytes), well under the main line's brokerFieldsBytes" },
-  "levelStates.levels": { "value": { "prior RTH high": "high", "prior RTH low": "low", "overnight high": "high", "overnight low": "low", "prior VAH": "high", "prior VAL": "low", "15m swing high": "high", "15m swing low": "low", "1h swing high": "high", "1h swing low": "low", "untested 1h swing high": "high", "untested 1h swing low": "low", "session VAH": "high", "session VAL": "low", "session POC": "mid", "call wall": "mid", "put wall": "mid", "gamma flip": "mid", "same-day gamma strike": "mid" }, "from": "new in feat/level-state-flow-values: the briefing's levels that get a state, each with the side a trade beyond it is (current-session extremes are left out: the bars made them); the gamma line's four levels added in feat/gamma-read (read from either side: mid), additive, no existing level changed" }
+  "levelStates.levels": { "value": { "prior RTH high": "high", "prior RTH low": "low", "overnight high": "high", "overnight low": "low", "prior VAH": "high", "prior VAL": "low", "prior POC": "mid", "15m swing high": "high", "15m swing low": "low", "1h swing high": "high", "1h swing low": "low", "untested 1h swing high": "high", "untested 1h swing low": "low", "session VAH": "high", "session VAL": "low", "session POC": "mid", "call wall": "mid", "put wall": "mid", "gamma flip": "mid", "same-day gamma strike": "mid" }, "from": "new in feat/level-state-flow-values: the briefing's levels that get a state, each with the side a trade beyond it is (current-session extremes are left out: the bars made them); the gamma line's four levels added in feat/gamma-read (read from either side: mid), additive, no existing level changed; prior POC (mid) added in feat/payload-cause-first (the payload audit 2026-12-14: one of the three core levels had no Level line, so no broker values and no Tape at it)" }
  }
 }

@@ -1,7 +1,7 @@
 'use strict';
 
 // The tape at a level as the broker describes it (scripts/lib/trading/level-tape.js): only a complete result is read, only
-// described keys are printed, the level is the nearest within reach, and a missing source prints nothing.
+// described keys are printed, every Level line within reach gets its own Tape line over the briefing's window (values, no trades near it, or unknown with the reason), and a missing source prints nothing.
 
 const test = require('node:test');
 const assert = require('node:assert');
@@ -34,22 +34,63 @@ test('valuesOf: the entry at the price (within half a tick) from a complete resu
   assert.deepStrictEqual(LT.valuesOf(result({ levels: [{ price: 1, levelPrice: 1, a: { x: 1 }, b: Infinity, c: 2 }] }), 1, 0.25).values, { c: 2 });
 });
 
-test('tapeLevel: the nearest of the levels at price and the nearest above and below, within reach', () => {
-  const b = (room, price = 21534) => ({ price, sections: { m3: { data: { nearestLiquidity: room } } } });
-  const room = { above: [{ name: 'prior VAH', price: 21540 }, { name: 'far', price: 21535 }], below: [{ name: 'opening range low', price: 21530 }] };
-  assert.deepStrictEqual(LT.tapeLevel(b(room), { tick: 0.25, maxTicks: 80 }), { name: 'opening range low', price: 21530 });
-  assert.deepStrictEqual(LT.tapeLevel(b({ ...room, at: [{ name: 'round number', price: 21534 }] }), { tick: 0.25, maxTicks: 80 }), { name: 'round number', price: 21534 });
-  assert.strictEqual(LT.tapeLevel(b(room), { tick: 0.25, maxTicks: 10 }), null, 'out of reach');
-  assert.strictEqual(LT.tapeLevel({ price: 1 }, { tick: 0.25, maxTicks: 80 }), null);
+test('tapeLevels: the marks (the briefing\'s Level lines) within reach of price, nearest first, one per price, at most `max`; each with its bars\' closest approach', () => {
+  const st = (name, price, reachTicks = 0) => ({ name, price, reachTicks });
+  const states = [st('prior VAH', 21540, 3), st('overnight high', 21535), st('session VAH', 21535, 0), st('prior VAL', 21520, 2), st('far', 21600, 9)];
+  assert.deepStrictEqual(LT.tapeLevels(states, { price: 21534, tick: 0.25, maxTicks: 80, max: 6 }), [
+    { name: 'overnight high', price: 21535, reachTicks: 0 }, { name: 'prior VAH', price: 21540, reachTicks: 3 }, { name: 'prior VAL', price: 21520, reachTicks: 2 },
+  ], 'the far level is out of reach (66 pts > 20 pts); the second name on 21535 is the same price');
+  assert.deepStrictEqual(LT.tapeLevels(states, { price: 21534, tick: 0.25, maxTicks: 80, max: 2 }).map(l => l.name), ['overnight high', 'prior VAH'], 'the nearest `max`');
+  assert.deepStrictEqual(LT.tapeLevels(states, { price: 21534, tick: 0.25, maxTicks: 10, max: 6 }).map(l => l.name), ['overnight high'], 'within reach only');
+  assert.deepStrictEqual(LT.tapeLevels([{ price: 21534 }], { price: 21534, tick: 0.25, maxTicks: 8, max: 6 }), [{ name: 'a level', price: 21534, reachTicks: null }], 'an unnamed level; no reach known');
+  for (const [bad, price] of [[null, 1], ['x', 1], [states, NaN]]) assert.deepStrictEqual(LT.tapeLevels(bad, { price, tick: 0.25, maxTicks: 80, max: 6 }), []);
+  assert.deepStrictEqual(LT.tapeLevels(states, { price: 21534, tick: 0, maxTicks: 80, max: 6 }), [], 'no tick: none');
 });
 
-test('tapeLines: the described values with the broker\'s words; nothing for no tape, an incomplete one, or no words', () => {
-  const tape = { level: { name: 'opening range low', price: 21530 }, since: '13:57', asOf: '14:00', complete: true, values: { a: 7, b: null, z: 1 }, words };
-  assert.deepStrictEqual(LT.tapeLines(tape), [
-    '- Tape at opening range low 21530 (the broker\'s values, 13:57-14:00 ET): a 7; b null.',
-    '- Tape words (the broker\'s): a: a count at the price | b: where price came from',
-  ]);
-  for (const t of [null, { ...tape, complete: false }, { ...tape, words: null }, { ...tape, values: { z: 1 } }]) assert.deepStrictEqual(LT.tapeLines(t), []);
+test('tapeOf and the lines: each level\'s own line (values, no trades near it, or unknown with the reason), the words once', () => {
+  const levels = [{ name: 'opening range low', price: 21530, reachTicks: 0 }, { name: 'prior VAH', price: 21540, reachTicks: 9 }, { name: 'gone', price: 21550, reachTicks: 0 }];
+  const r = result({ bandTicks: 2 });
+  const tape = LT.tapeOf(r, levels, { tick: 0.25, since: '2026-10-07T13:57:00.000Z', now: new Date('2026-10-07T14:00:01Z'), words });
+  const line = (name, price) => LT.tapeLineFor(tape, { name, price });
+  assert.strictEqual(line('opening range low', 21530), '- Tape at opening range low 21530 (the broker\'s values, 2026-10-07T13:57:00.000Z-2026-10-07T14:00:00.000Z ET): a 7; b above.');
+  assert.strictEqual(line('prior VAH', 21540), '- Tape at prior VAH 21540 (2026-10-07T13:57:00.000Z-2026-10-07T14:00:00.000Z ET): no trades near prior VAH 21540 (no bar of the window came within the broker\'s band of 2 ticks of it; the closest was 9 ticks away).');
+  // At the band's edge (the closest bar exactly bandTicks away) a trade was within the band: the values print.
+  const edge = LT.tapeOf(r, [{ name: 'prior VAH', price: 21540, reachTicks: 2 }], { tick: 0.25, since: '2026-10-07T13:57:00.000Z', now: new Date('2026-10-07T14:00:01Z'), words });
+  assert.match(LT.tapeLineFor(edge, { name: 'prior VAH', price: 21540 }), /broker's values.*: a 1; b below\.$/);
+  assert.match(LT.tapeLineFor(LT.tapeOf(r, [{ name: 'prior VAH', price: 21540, reachTicks: 3 }], { tick: 0.25, since: '2026-10-07T13:57:00.000Z', words }), { name: 'prior VAH', price: 21540 }), /no trades near/, 'one tick past it: none');
+  assert.strictEqual(line('gone', 21550), '- Tape at gone 21550: unknown (no entry for 21550).');
+  assert.strictEqual(line('prior VAH', 21541), null, 'another price: not this level\'s');
+  assert.strictEqual(line('other name', 21540), null, 'a second name on the price: the line is the first one\'s');
+  assert.strictEqual(LT.tapeWordsLine(tape), '- Tape words (the broker\'s): a: a count at the price | b: where price came from');
+  assert.strictEqual(LT.tapeShown(tape), true);
+  // The band unknown (a server that echoes none): the values print as they are, never "no trades".
+  const noBand = LT.tapeOf(result(), levels, { tick: 0.25, words });
+  assert.match(LT.tapeLineFor(noBand, { name: 'prior VAH', price: 21540 }), /broker's values.*: a 1; b below\.$/);
+  // A described key the entry lacks entirely: unknown, never a blank line.
+  const bare = LT.tapeOf(result({ levels: [{ price: 21530, levelPrice: 21530, z: 1 }] }), levels.slice(0, 1), { tick: 0.25, words });
+  assert.strictEqual(LT.tapeLineFor(bare, { name: 'opening range low', price: 21530 }), '- Tape at opening range low 21530: unknown (no described value).');
+  // The words print whenever a Tape line prints: they are the keys a plan's flow condition may name.
+  assert.strictEqual(LT.tapeWordsLine(bare), '- Tape words (the broker\'s): a: a count at the price | b: where price came from', 'no values printed: the words still print');
+  // An incomplete result: every level unknown, with the server's note.
+  const part = LT.tapeOf(result({ complete: false, note: 'book reset' }), levels, { tick: 0.25, words });
+  assert.deepStrictEqual(levels.map(l => LT.tapeLineFor(part, l)), levels.map(l => `- Tape at ${l.name} ${l.price}: unknown (book reset).`));
+  assert.strictEqual(LT.tapeShown(part), true, 'an unknown line prints too');
+});
+
+test('tapeFailed: a failed read is every level\'s unknown line with the reason, one line, capped; no words, no levels: nothing', () => {
+  const levels = [{ name: 'prior VAL', price: 18180.5, reachTicks: 0 }];
+  const t = LT.tapeFailed(levels, 'tools/call get_level_flow: no answer in 30 s\nmore', { since: 'x', words });
+  assert.strictEqual(LT.tapeLineFor(t, levels[0]), '- Tape at prior VAL 18180.5: unknown (tools/call get_level_flow: no answer in 30 s more).');
+  assert.ok(LT.tapeLineFor(LT.tapeFailed(levels, 'y'.repeat(5000), { words }), levels[0]).length < 400, 'the server\'s text is capped');
+  assert.strictEqual(LT.tapeWordsLine(t), '- Tape words (the broker\'s): a: a count at the price | b: where price came from', 'a failed read: the words still print');
+  const noTrades = LT.tapeOf(result({ bandTicks: 2 }), [{ name: 'far', price: 21540, reachTicks: 9 }], { tick: 0.25, words });
+  assert.match(LT.tapeLineFor(noTrades, { name: 'far', price: 21540 }), /no trades near/);
+  assert.strictEqual(LT.tapeWordsLine(noTrades), '- Tape words (the broker\'s): a: a count at the price | b: where price came from', 'only no-trades lines: the words still print');
+  for (const none of [null, {}, { ...t, words: null }, { ...t, levels: [] }]) {
+    assert.strictEqual(LT.tapeShown(none), false);
+    assert.strictEqual(LT.tapeWordsLine(none), null, 'no Tape line: no words');
+    assert.strictEqual(LT.tapeLineFor(none, levels[0]), null);
+  }
 });
 
 test('the words kept for the gateway: written by the runner, read back validated; none or unreadable: no described key', () => {
@@ -63,32 +104,55 @@ test('the words kept for the gateway: written by the runner, read back validated
   assert.strictEqual(LT.readLevelDocs(home), null);
 });
 
-test('the runner\'s tape step: the exact Tape lines for a fixture moment; no words, no level in reach, a failed or incomplete read: no tape', async () => {
+test('the runner\'s tape step: one read for every level in reach over the briefing\'s window, each line under its own Level line; a failed read prints unknown', async () => {
   const { tapeRecorder } = require('../../scripts/lib/runner-wiring');
   const { readBriefing, writeBriefing, renderBriefing } = require('../../scripts/lib/trading/briefing');
   const home = tmpDir();
-  const brief = price => writeBriefing(home, { symbol: 'MNQ', contractId: 'MNQ', minutes: 3, price, asOf: '2026-10-07T13:57:00.000Z', closedAt: '2026-10-07T14:00:00.000Z', sections: { m3: { version: 1, validUntil: '2026-10-07T14:03:00.000Z', data: { nearestLiquidity: { above: [{ name: 'prior VAH', price: 21540 }], below: [{ name: 'opening range low', price: 21530 }] } } } } });
+  const state = (name, price, away, reachTicks) => ({ name, price, side: 'high', away, span: 10, state: 'untouched', reachTicks });
+  const states = [state('opening range low', 21530, -1, 0), state('prior VAH', 21540, 9, 12), state('far', 21600, 69, 200)];
+  const brief = (price, extra = {}) => writeBriefing(home, { symbol: 'MNQ', contractId: 'MNQ', minutes: 3, price, asOf: '2026-10-07T13:57:00.000Z', closedAt: '2026-10-07T14:00:00.000Z', sections: { m3: { version: 1, validUntil: '2026-10-07T14:03:00.000Z', data: { levelStates: states, tapeWindow: { since: '2026-10-07T13:30:00.000Z', until: '2026-10-07T14:00:00.000Z', levels: LT.tapeLevels(states, { price, tick: 0.25, maxTicks: 80, max: 6 }) }, ...extra } } } });
   const asks = [];
-  const client = reply => ({ levelDocs: words, levelFlow: async (id, args) => { asks.push([id, args]); if (reply instanceof Error) throw reply; return reply; } });
+  const client = reply => ({ levelDocs: words, levelFlow: async (id, args, opts) => { asks.push([id, args, opts]); if (reply instanceof Error) throw reply; return reply; } });
   const item = { symbol: 'MNQ', contractId: 'MNQ', tickSize: 0.25, lane: 0, bar: { t: '2026-10-07T13:57:00.000Z' } };
   brief(21531);
   const clock = () => new Date('2026-10-07T14:00:01Z');
-  const tape = await tapeRecorder({ home, client: client(result()), now: clock })(item);
-  assert.deepStrictEqual(asks[0], ['MNQ', { prices: [21530], since: '2026-10-07T13:57:00.000Z' }]);
-  assert.deepStrictEqual(tape.values, { a: 7, b: 'above', z: 1 });
-  const lines = renderBriefing(readBriefing(home, 'MNQ'), { now: new Date('2026-10-07T14:00:00Z') }).split('\n').filter(l => l.startsWith('- Tape'));
+  const reply = result({ since: '2026-10-07T13:30:00.000Z', bandTicks: 2 });
+  await tapeRecorder({ home, client: client(reply), now: clock, timeoutMs: 1234 })(item);
+  assert.deepStrictEqual(asks[0], ['MNQ', { prices: [21530, 21540], since: '2026-10-07T13:30:00.000Z', until: '2026-10-07T14:00:00.000Z' }, { timeoutMs: 1234 }], 'one read, every level in reach, the window, its own timeout');
+  const lines = renderBriefing(readBriefing(home, 'MNQ'), { now: new Date('2026-10-07T14:00:00Z') }).split('\n').filter(l => /^- (Tape|Level)/.test(l));
   assert.deepStrictEqual(lines, [
-    '- Tape at opening range low 21530 (the broker\'s values, 09:57-10:00 ET): a 7; b above.',
+    '- Level opening range low 21530 (1 below): untouched (no bar within reach in 10 bars of the session).',
+    '- Tape at opening range low 21530 (the broker\'s values, 09:30-10:00 ET): a 7; b above.',
+    '- Level prior VAH 21540 (9 above): untouched (no bar within reach in 10 bars of the session).',
+    '- Tape at prior VAH 21540 (09:30-10:00 ET): no trades near prior VAH 21540 (no bar of the window came within the broker\'s band of 2 ticks of it; the closest was 12 ticks away).',
+    '- Level far 21600 (69 above): untouched (no bar within reach in 10 bars of the session).',
     '- Tape words (the broker\'s): a: a count at the price | b: where price came from',
   ]);
-  // A reply for another window (a server ignoring since), or one ending after the clock: no tape.
-  for (const [c, price] of [[client(result({ since: '2026-10-07T13:30:00.000Z' })), 21531], [client(result({ asOf: '2026-10-07T14:00:02.000Z' })), 21531], [client(result({ complete: false })), 21531], [client(new Error('lost')), 21531], [client(result()), 21600], [{ levelDocs: null, levelFlow: async () => result() }, 21531]]) {
-    brief(price);
+  // Without a test's timeoutMs (as wireRunner builds it): the config's runner.levelFlowTimeoutMs, never the adapter default.
+  brief(21531);
+  asks.length = 0;
+  await tapeRecorder({ home, client: client(reply), now: clock })(item);
+  assert.deepStrictEqual(asks[0][2], { timeoutMs: require('../../scripts/lib/tunables').runner().runner.levelFlowTimeoutMs });
+  // A lost read, a reply for another window, one ending after the clock, an incomplete one: every level in reach prints unknown.
+  for (const [c, why] of [[client(new Error('tools/call get_level_flow: no answer in 30 s')), /no answer in 30 s/], [client(result({ since: '2026-10-07T13:57:00.000Z' })), /another window/], [client(result({ since: '2026-10-07T13:30:00.000Z', asOf: '2026-10-07T14:00:02.000Z' })), /after the clock/], [client(result({ since: '2026-10-07T13:30:00.000Z', complete: false, note: 'gap' })), /gap/]]) {
+    brief(21531);
+    await tapeRecorder({ home, client: c, now: clock })(item);
+    const all = renderBriefing(readBriefing(home, 'MNQ')).split('\n');
+    assert.strictEqual(all.filter(l => l.startsWith('- Tape words')).length, 1, 'the words print with unknown lines too');
+    const tapeLines = all.filter(l => l.startsWith('- Tape at'));
+    assert.strictEqual(tapeLines.length, 2, tapeLines.join('\n'));
+    for (const l of tapeLines) { assert.match(l, /^- Tape at .*: unknown \(/); assert.match(l, why); }
+  }
+  // No words (a server without the tool), no level in reach, no window: no tape, nothing printed, nothing asked.
+  asks.length = 0;
+  for (const [c, price, extra] of [[{ levelDocs: null, levelFlow: async () => reply }, 21531, {}], [client(reply), 21700, {}], [client(reply), 21531, { tapeWindow: null }]]) {
+    brief(price, extra);
     await tapeRecorder({ home, client: c, now: clock })(item);
     const b = readBriefing(home, 'MNQ');
     assert.ok(!b.tape, JSON.stringify(b.tape));
-    assert.ok(!renderBriefing(b).includes('Tape at'));
+    assert.ok(!renderBriefing(b).includes('Tape'));
   }
+  assert.strictEqual(asks.length, 0);
 });
 
 test('review round 1: a reply for another window, an over-long string, the kept words cleared, a prototype-named key, an unnamed level', () => {
@@ -103,6 +167,4 @@ test('review round 1: a reply for another window, an over-long string, the kept 
   assert.strictEqual(LT.readLevelDocs(home), null, 'a server without words removes the earlier copy');
   const { flowHolds } = require('../../scripts/lib/trading/armed-entry');
   assert.strictEqual(flowHolds([{ field: 'constructor', op: '!=', value: 'z' }], {}, new Set(['constructor'])), false);
-  const b = { price: 100, sections: { m3: { data: { nearestLiquidity: { at: [{ price: 100 }] } } } } };
-  assert.deepStrictEqual(LT.tapeLevel(b, { tick: 0.25, maxTicks: 8 }), { name: 'a level', price: 100 });
 });

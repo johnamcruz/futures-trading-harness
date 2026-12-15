@@ -9,7 +9,7 @@ description: Use when the briefing prints who traded aggressively (bars, the Tap
 
 - The briefing prints values the broker describes as who traded
   aggressively: the `Broker bar fields` line (`broker-bar-fields`), a
-  `Level` line, the `Swings` line, the `Session path` line, the `Tape` line.
+  `Level` line, the `Swings` line, the `Session path` line, the `Tape` lines.
 - Price is approaching a marked level (`levels-and-reactions`): prepare the
   read before it arrives.
 
@@ -85,8 +85,8 @@ the bar its state names (while recent) and "this bar" when the latest
 closed bar is at or within reach of the level; `Swings`, each swing's own
 bar, `->` joining this session's, `|` its start, the latest bar apart;
 `Session path`, the first values at each quarter hour (the last eight),
-the latest bar apart; `Tape`, the level price is at or approaching, its
-values since the bar opened, then the words.
+the latest bar apart; `Tape`, each marked level in reach over its window
+(`no trades near`: no test), then the words.
 
 **The bar measurements**:
 
@@ -124,7 +124,7 @@ values since the bar opened, then the words.
 - **Completeness**: an incomplete bar's flow values are null and say
   nothing.
 
-**The tape at the level** (the `Tape` line; only a complete read prints):
+**The tape at the level** (each `Tape` line; a failed read: `unknown`):
 
 - **Traded at and near the level, by side**: the aggression into it;
   little traded is no test yet.

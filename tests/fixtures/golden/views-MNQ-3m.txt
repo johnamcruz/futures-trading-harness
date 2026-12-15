@@ -23,21 +23,23 @@ Summary (MNQ 3m, 00:48 ET):
 - Price 27053.75. 1R = 5.13 pts (0.5 x 3m ATR(20) 10.26, the 3m reference stop); every distance below is in points and R.
 - Trend rule: no trend on 4h, 1h, or 15m; in a prop attempt no side (the entry rule), else both sides open.
 - Bias: no side yet (15m range).
-- Market state (3m): forming (no RTH structure yet); 4h range, 1h range (not aligned); class unclear.
-- MTF structure 1h > 15m (primary): stage NONE. Not enough 1h history. Entry: none.
-- MTF structure below: 15m > 3m (context): stage NONE. 15m structure: none (its protected swing broke; waiting for the next 15m break). No 3m pullback read.
-- Alignment: long mixed, short mixed. Regime: transition, normal volatility.
-- VWAP (session): price below, 1.95 x 3m ATR(14) away. Closes crossing a VWAP in the last 30 bars: the RTH VWAP 0, the session VWAP 0 (the regime's count).
 - News: no blackout ahead.
+- VWAP (session): price below, 1.95 x 3m ATR(14) away. Closes crossing a VWAP in the last 30 bars: the RTH VWAP 0, the session VWAP 0 (the regime's count).
 - Room above (R = the 3m reference stop): VWAP (session) 27073.3 (19.55 pts, 3.81R), prior VAH 27075.25 (21.42 pts, 4.18R), round number 27100 (46.25 pts, 9.02R).
 - Room below (R = the 3m reference stop): session POC 27035.75 (17.91 pts, 3.49R), session VAL 27019.25 (34.44 pts, 6.72R), round number 27000 (53.75 pts, 10.48R).
 - Level session POC 27035.75 (18 below): accepted-above: the crossing bar (1 bar ago) traded 18 ticks (0.45 x 3m ATR(14)) above it, vol 0.37x; 2 closes above it.
 - Level session VAL 27019.25 (34.5 below): swept-reclaimed: the sweep bar (7 bars ago) traded 12 ticks (0.3 x 3m ATR(14)) below it, vol 0.93x; closed back above it as it stood at each bar in 1 bar.
 - Level 15m swing high 27135.75 (82 above): untouched (no bar within reach in 81 bars of the session).
 - Level prior RTH high 27155.75 (102 above): untouched (no bar within reach in 136 bars of the session).
+- Level prior POC 26916.5 (137.25 below): untouched (no bar within reach in 136 bars of the session).
 - Level prior VAL 26843 (210.75 below): untouched (no bar within reach in 136 bars of the session).
 - Broker bar fields (last 3 bars, oldest first): ext.a -0.5/-1/0.6; ext.b.flag false/true/false; ext.b.n 6/0/1; flow.complete true/true/true; flow.ofiTrade 0.412/0.98/0.84; flow.windows.3.delta 38/98/384; +3 more.
+- Rules setups: none fired on this bar; a composed setup is yours to read and check (trade-lifecycle).
 - 3m (entry candle, timing, closed 00:48): displacement up, close top third, range 1.56 ATR, vol 1.79x, net 1.46 ATR, momentum up; traded above the previous 3m high, closed above it.
+- Market state (3m): forming (no RTH structure yet); 4h range, 1h range (not aligned); class unclear.
+- MTF structure 1h > 15m (primary): stage NONE. Not enough 1h history. Entry: none.
+- MTF structure below: 15m > 3m (context): stage NONE. 15m structure: none (its protected swing broke; waiting for the next 15m break). No 3m pullback read.
+- Alignment: long mixed, short mixed. Regime: transition, normal volatility.
 - 15m (setup candle, closed 00:45): inside, 1 in a row inside the 00:15 candle 27016.25-27044.25, close top third, range 0.53 ATR, vol 0.45x; touched session POC (closed above it: breakout).
 - 1h (closed 00:00): no pattern, close bottom third, range 0.58 ATR, vol 0.16x; traded below the previous 1h low, closed below it; rejected VWAP (session) (closed back below; plain), rejected prior VAH (closed back below; plain), broke below previous 1h low (plain), touched session POC (plain); touched 15m fvg low (27049.5).
 - Next swing above (R = the 3m reference stop): 15m/1h 27135.75 (82 pts, 328 ticks, 15.99R), 4h 27155.75 (102 pts, 408 ticks, 19.89R); below: 15m 26840.25 (213.5 pts, 854 ticks, 41.63R), 1h/4h 26681.75 (372 pts, 1488 ticks, 72.54R).
@@ -45,7 +47,6 @@ Summary (MNQ 3m, 00:48 ET):
 - Break quality (strength, not a forecast; `displacement`): 3m CHoCH up 27046.25 this bar: displaced, holding; cleared 0.78 ATR; FVG 27036.5-27039.25 open; from protected low 27016.25: holds; body 3.39x prior; leg 8 bars, efficiency 0.55, overlap 0.52.
 - CISD (completed candles): 3m bullish at 27030.75 (closed 00:36, weak), no key-level sweep, a weak displacement: no zone; 15m bearish at 27030.25 (closed 00:30, weak), no key-level sweep, a weak displacement: no zone; 1h bullish at 27094.5 (closed 04-23 21:00, weak), no key-level sweep, a weak displacement: no zone.
 - Compression (completed candles; a read, not a signal): 3m expanding up: inside x2 box 27031.5-27040.25 (8.75 pts, 0.84 ATR, at session POC 27035.75 (inside)), expansion closed 00:48 above it (range 1.43 ATR, 1.29 ATR beyond, volume 4.74x), 0 bars ago; 15m inside x1 box 27016.25-27044.25 (0.9 ATR, at session VAL, session POC).
-- Rules setups: none fired on this bar; a composed setup is yours to read and check (trade-lifecycle).
 
 Detail by timeframe:
 [m3] version m3@2026-04-24T04:48:00.000Z, valid until 00:51 ET
@@ -125,12 +126,10 @@ Summary (MNQ 3m, 10:33 ET):
 - Price 27325.5. 1R = 14.51 pts (0.5 x 3m ATR(20) 29.03, the 3m reference stop); every distance below is in points and R.
 - Trend rule: SHORT allowed (prevailing 15m down; the 4h and 1h ranging: in a prop attempt only with the trend declared); no long against it.
 - Bias: neutral → 15m down + declared short → short only.
-- Market state (3m): in the down leg: LH 27383.25 holds, BOS down this bar (displaced); no new low for 42 min; overlap 0.63, efficiency 0.2, 15m moving down; 4h range, 1h range (not aligned); class unclear.
-- MTF structure 1h > 15m (primary): stage DEVELOPING. 1h structure UP (its break record; the Bias line reads the 1h range: the side is the Bias line's), 1h protected low 27344.25 (the origin of the last 1h break) not broken on a 1h close; WARNING: a 3m close 27325.5 below it at 10:33 (the 1h close decides). 15m pullback against the 1h: DOWN (15m CHoCH down 08:30, no 15m BOS down yet: not established); pullback low 27298.5; depth breached (1.23); price has not turned back up. Track only. Entry: none.
-- MTF structure below: 15m > 3m (context): stage NONE. 15m structure DOWN, 15m protected high 27500.25 (the origin of the last 15m break) holds on 15m closes. below 15m > 3m: 3m pullback against the 15m: NONE (last: INVALIDATED, 08:30).
-- Alignment: long mixed, short mixed. Regime: trend-down, high volatility. RTH volatility: unknown (2 prior sessions with these minutes; needs 3).
-- VWAP (rth): price below, 1.46 x 3m ATR(14) away. Closes crossing a VWAP in the last 30 bars: the RTH VWAP 6, the session VWAP 0 (the regime's count).
+- Day so far (21 3m bars; `day-context`): mixed down: efficiency 0.11 (x sqrt(bars) 0.48), RTH VWAP crosses 6, range 4.44 x 3m ATR(14), net down (its size: Trend declared? day's move); IB day type: today.dayType.
+- Trend declared? (in 3m ATR(14), + = the side's way; `trend-vs-range`): long RTH VWAP -1.46, EMA20 -1.49, overnight range broke out against, day's move -2.77, regime against; short RTH VWAP +1.46, EMA20 +1.49, overnight range broke out its way, day's move +2.77, regime with.
 - News: no blackout ahead.
+- VWAP (rth): price below, 1.46 x 3m ATR(14) away. Closes crossing a VWAP in the last 30 bars: the RTH VWAP 6, the session VWAP 0 (the regime's count).
 - Room above (R = the 3m reference stop): overnight low 27344.25 (18.75 pts, 1.29R), session VAL 27344.75 (19.36 pts, 1.33R), opening range low 27353.5 (28 pts, 1.93R).
 - Room below (R = the 3m reference stop): round number 27300 (25.5 pts, 1.76R), day low / IB low / session low / 15m swing low 27298.5 (27 pts, 1.86R), prior VAL 27246.5 (78.96 pts, 5.44R).
 - Level overnight low 27344.25 (18.75 above): swept-open: the sweep bar (this bar) traded 91 ticks (0.74 x 3m ATR(14)) below it, vol 1.17x; 1 close below it of 2 needed, none back.
@@ -139,9 +138,19 @@ Summary (MNQ 3m, 10:33 ET):
 - Level session POC 27380.25 (54.75 above): accepted-below: the crossing bar (5 bars ago) traded 123 ticks (1 x 3m ATR(14)) below it as it stood then (27387.5), vol 0.97x; 6 closes below it as it stood at each bar.
 - Level prior VAL 27246.5 (79 below): untouched (no bar within reach in 331 bars of the session).
 - Level 15m swing high 27435 (109.5 above): untouched (no bar within reach in 16 bars of the session).
-- This bar's close: crossed below the opening range low.
 - Broker bar fields (last 3 bars, oldest first): ext.a -0.4/-0.9/0.7; ext.b.flag true/false/false; ext.b.n 3/4/5; flow.complete false/true/true; flow.ofiTrade null/-0.197/-0.754; flow.windows.3.delta null/null/null; +3 more.
+- Setups to check (the 15m candle closed 10:30): "15m rejected opening range low up" (long, 27353.5; setup candle: inside, close bottom third); the setup still stands: no confirming read needed. Compose and check each (trade-lifecycle, rejection, breakout); pass unless every read is true; SKIP each one you don't compose, with its reason.
+- Standard plan (code, as compose_check plans it): long "15m rejected opening range low up": against the trend rule: only as a reversal (its 1h CHoCH tier).
+- Setups:
+  - fx_orb short: the trend rule allows a short; multi-timeframe read for a short: mixed; first level ahead: round number at 1.76R; it aims for 2R; confluence: with momentum_continuation; price below the VWAP (its side). Stop 14.51 pts (its own 1R); aims for 2R; levels ahead in its R: round number 27300 (25.5 pts, 1.76R), day low / IB low / session low / 15m swing low 27298.5 (27 pts, 1.86R), prior VAL 27246.5 (78.96 pts, 5.44R).
+  - momentum_continuation short: the trend rule allows a short; multi-timeframe read for a short: mixed; first level ahead: round number at 0.72R; it aims for 2R; confluence: with fx_orb; price below the VWAP (its side). Stop 35.5 pts (its own 1R); target 71 pts (2R); aims for 2R; levels ahead in its R: round number 27300 (25.5 pts, 0.72R), day low / IB low / session low / 15m swing low 27298.5 (27 pts, 0.76R), prior VAL 27246.5 (78.96 pts, 2.22R).
+- This bar's close: crossed below the opening range low.
 - 3m (entry candle, timing, closed 10:33): no pattern, close bottom third, range 1.31 ATR, vol 1.17x, momentum down; traded below the previous 3m low, closed below it; broke below overnight low (breakout), broke below opening range low (breakout), broke below session VAL (breakout).
+- 3m timing (short: the entry rule's side; context, the entry is the earliest price evidence): 3m with the HTF side.
+- Market state (3m): in the down leg: LH 27383.25 holds, BOS down this bar (displaced); no new low for 42 min; overlap 0.63, efficiency 0.2, 15m moving down; 4h range, 1h range (not aligned); class unclear.
+- MTF structure 1h > 15m (primary): stage DEVELOPING. 1h structure UP (its break record; the Bias line reads the 1h range: the side is the Bias line's), 1h protected low 27344.25 (the origin of the last 1h break) not broken on a 1h close; WARNING: a 3m close 27325.5 below it at 10:33 (the 1h close decides). 15m pullback against the 1h: DOWN (15m CHoCH down 08:30, no 15m BOS down yet: not established); pullback low 27298.5; depth breached (1.23); price has not turned back up. Track only. Entry: none.
+- MTF structure below: 15m > 3m (context): stage NONE. 15m structure DOWN, 15m protected high 27500.25 (the origin of the last 15m break) holds on 15m closes. below 15m > 3m: 3m pullback against the 15m: NONE (last: INVALIDATED, 08:30).
+- Alignment: long mixed, short mixed. Regime: trend-down, high volatility. RTH volatility: unknown (2 prior sessions with these minutes; needs 3).
 - 15m (setup candle, closed 10:30): inside, 2 in a row inside the 09:45 candle 27298.5-27413.25, close bottom third, range 1.04 ATR, vol 2.44x, net 0.75 ATR, momentum down; rejected opening range low (closed back above; conflicting), broke below session POC (breakout), touched VWAP (rth) (closed below it: breakout).
 - 1h (closed 10:00): hammer, close top third, range 2.17 ATR, vol 5.55x, net 0.29 ATR, momentum up; swept below the previous 1h low, closed back above it; rejected prior RTH close (closed back below; plain), rejected overnight low (closed back above; long-wick rejection, long side), rejected VWAP (rth) (closed back above; long-wick rejection, long side), rejected session VAL (closed back above; long-wick rejection, long side), +9 more; rejected 1h fvg high up (27344.25).
 - 4h (closed 10:00): bearish engulfing, close middle third, range 1.15 ATR, vol 1.24x; swept the previous 4h high and low, closed back inside; rejected prior RTH high (closed back below), rejected overnight low (closed back above), rejected VWAP (rth) (closed back above), rejected prior VAH (closed back below), +12 more.
@@ -151,15 +160,7 @@ Summary (MNQ 3m, 10:33 ET):
 - Break quality (strength, not a forecast; `displacement`): 3m BOS down 27352.5 this bar: displaced, holding; cleared 0.9 ATR; no FVG yet; from protected high 27383.25: holds; body 3.68x prior; leg 3 bars, efficiency 0.67, overlap 0.57.
 - CISD (completed candles): 3m bearish at 27356.5 (closed 10:33, strong), no key-level sweep, OTE 27359.75-27370.25 (mid 27365), waiting; 15m bearish at 27475.5 (closed 08:15, strong), no key-level sweep, OTE 27423.5-27458 (mid 27440.75), waiting; 1h bearish at 27425 (closed 09:00, strong) after a sweep of the prior RTH high 27462.5, OTE 27423.5-27458 (mid 27440.75), waiting.
 - Compression (completed candles; a read, not a signal): 3m expanding down: inside x1 box 27353.75-27383.25 (29.5 pts, 0.95 ATR, at opening range low 27353.5 (its bottom)), expansion closed 10:33 below it (range 1.26 ATR, 0.91 ATR beyond, volume 2.63x), 0 bars ago; 1h no expansion: nr7 box 27475-27500.25 (25.25 pts, 0.4 ATR, at prior RTH high 27462.5 (its bottom)), expansion closed 09:00 below it (range 1.48 ATR, 0.88 ATR beyond, volume 2.55x), 1 bar ago, late: 1.48 ATR past its close.
-- Day so far (21 3m bars; `day-context`): mixed down: efficiency 0.11 (x sqrt(bars) 0.48), RTH VWAP crosses 6, range 4.44 x 3m ATR(14), net down (its size: Trend declared? day's move); IB day type: today.dayType.
-- Trend declared? (in 3m ATR(14), + = the side's way; `trend-vs-range`): long RTH VWAP -1.46, EMA20 -1.49, overnight range broke out against, day's move -2.77, regime against; short RTH VWAP +1.46, EMA20 +1.49, overnight range broke out its way, day's move +2.77, regime with.
-- 3m timing (short: the entry rule's side; context, the entry is the earliest price evidence): 3m with the HTF side.
 - Pullback (15m, short leg 27435 -> 27298.5): depth 20% of the leg; 13 bars since the extreme, volume 0.6x the leg's per bar (falling), range 0.6x; swings since the extreme: 15m 27435 holds, 1h 27500.25 holds; 15m break against: none, 1h: BOS up 27462.5 (12 bars ago).
-- Setups to check (the 15m candle closed 10:30): "15m rejected opening range low up" (long, 27353.5; setup candle: inside, close bottom third); the setup still stands: no confirming read needed. Compose and check each (trade-lifecycle, rejection, breakout); pass unless every read is true; SKIP each one you don't compose, with its reason.
-- Standard plan (code, as compose_check plans it): long "15m rejected opening range low up": against the trend rule: only as a reversal (its 1h CHoCH tier).
-- Setups:
-  - fx_orb short: the trend rule allows a short; multi-timeframe read for a short: mixed; first level ahead: round number at 1.76R; it aims for 2R; confluence: with momentum_continuation; price below the VWAP (its side). Stop 14.51 pts (its own 1R); aims for 2R; levels ahead in its R: round number 27300 (25.5 pts, 1.76R), day low / IB low / session low / 15m swing low 27298.5 (27 pts, 1.86R), prior VAL 27246.5 (78.96 pts, 5.44R).
-  - momentum_continuation short: the trend rule allows a short; multi-timeframe read for a short: mixed; first level ahead: round number at 0.72R; it aims for 2R; confluence: with fx_orb; price below the VWAP (its side). Stop 35.5 pts (its own 1R); target 71 pts (2R); aims for 2R; levels ahead in its R: round number 27300 (25.5 pts, 0.72R), day low / IB low / session low / 15m swing low 27298.5 (27 pts, 0.76R), prior VAL 27246.5 (78.96 pts, 2.22R).
 
 Detail by timeframe:
 [m3] version m3@2026-04-27T14:33:00.000Z, valid until 10:36 ET
@@ -238,18 +239,28 @@ Summary (MNQ 3m, 13:18 ET):
 - Price 27394.25. 1R = 8.15 pts (0.5 x 3m ATR(20) 16.3, the 3m reference stop); every distance below is in points and R.
 - Trend rule: no trend on 4h, 1h, or 15m; in a prop attempt no side (the entry rule), else both sides open.
 - Bias: no side yet (15m range).
+- Day so far (76 3m bars; `day-context`): rotational: efficiency 0.01 (x sqrt(bars) 0.08), RTH VWAP crosses 17, range 9.13 x 3m ATR(14), net down (its size: Trend declared? day's move); IB day type: today.dayType.
+- Trend declared? (in 3m ATR(14), + = the side's way; `trend-vs-range`): long RTH VWAP +1.72, EMA20 +0.14, overnight range back third, day's move -1.1, regime range; short RTH VWAP -1.72, EMA20 -0.14, overnight range front third, day's move +1.1, regime range.
+- News: no blackout ahead.
+- VWAP (rth): price above, 1.72 x 3m ATR(14) away. Closes crossing a VWAP in the last 30 bars: the RTH VWAP 4, the session VWAP 5 (the regime's count).
+- Room above (R = the 3m reference stop): round number 27400 (5.75 pts, 0.71R), prior POC 27414.25 (20.07 pts, 2.46R), session VAH 27415.5 (21.37 pts, 2.62R).
+- Room below (R = the 3m reference stop): session POC 27373 (21.33 pts, 2.62R), VWAP (rth) 27368.55 (25.7 pts, 3.15R), opening range low 27353.5 (40.75 pts, 5R).
+- Level prior POC 27414.25 (20 above): crossed-back: the crossing bar (this bar) traded 16 ticks (0.27 x 3m ATR(14)) above it, vol 1.76x; closed back below it in 1 bar.
+- Level session VAH 27415.5 (21.25 above): swept-reclaimed: the sweep bar (this bar) traded 11 ticks (0.18 x 3m ATR(14)) above it, vol 1.76x; closed back below it in 1 bar.
+- Level 15m swing high 27435 (40.75 above): untouched (no bar within reach in 71 bars of the session).
+- Level 15m swing low 27307.5 (86.75 below): untouched (no bar within reach in 36 bars of the session).
+- Level 15m swing low 27298.5 (95.75 below): untouched (no bar within reach in 66 bars of the session).
+- Level 15m swing high 27500.25 (106 above): untouched (no bar within reach in 111 bars of the session).
+- Broker bar fields (last 3 bars, oldest first): ext.a -0.6/1/0.5; ext.b.flag false/false/true; ext.b.n 2/3/4; flow.complete true/true/true; flow.ofiTrade 0.081/0.202/-1; flow.windows.3.delta 140/274/-1881; +3 more.
+- Setups to check (the 15m candle closed 13:15): "15m rejected prior poc down" (short, 27414.32; setup candle: no pattern, close top third); the setup still stands: no confirming read needed. Compose and check each (trade-lifecycle, rejection, breakout); pass unless every read is true; SKIP each one you don't compose, with its reason.
+- Standard plan (code, as compose_check plans it): short "15m rejected prior poc down": plan OK: entry 27394.25, stop 27414.75 (82t), target 27347.75, R:R 2.27; reads "1h range", "at prior poc", "15m rejected prior poc down", "3m pattern bearish engulfing", "stop 15m high 27414.5", "target prior 1h low 27347.75". OK -> compose_check with its reads; never estimate R:R.
+- Setups:
+  - fx_value_area short: the trend rule allows a short; multi-timeframe read for a short: mixed; first level ahead: session POC at 0.76R; it aims for 5.26R; confluence: none with it; price above the VWAP (the other side); lunch lull. Stop 28.07 pts (its own 1R); target 147.71 pts (5.26R); aims for 5.26R; levels ahead in its R: session POC 27373 (21.33 pts, 0.76R), VWAP (rth) 27368.55 (25.7 pts, 0.92R), opening range low 27353.5 (40.75 pts, 1.45R). Values: field("flow.windows.3.ofiTrade")=-0.239.
+- 3m (entry candle, timing, closed 13:18): bearish engulfing, close bottom third, range 1.78 ATR, vol 1.76x, net 1.34 ATR, momentum down; traded beyond the previous 3m high and low, closed below its low; rejected prior POC (closed back below; engulfing rejection, short side), rejected session VAH (closed back below; engulfing rejection, short side), broke below CRT 1h range high (breakout), touched round number 27400 (closed below it: breakout).
 - Market state (3m): in the up leg: HL 27379 holds, BOS up 3 min ago; displacement down this bar, the last BOS up failed; overlap 0.61, efficiency 0.06, 15m moving up; 4h range, 1h range (not aligned); class unclear.
 - MTF structure 1h > 15m (primary): stage DEVELOPING. 1h structure UP (its break record; the Bias line reads the 1h range: the side is the Bias line's), 1h protected low 27344.25 (the origin of the last 1h break) holds on 1h closes (1h CHoCH down at 27388: a warning, not a reversal). 15m pullback against the 1h: DOWN (15m CHoCH down 08:30, no 15m BOS down yet: not established); pullback low 27298.5; depth breached (1.23); price has not turned back up. Track only. Entry: none.
 - MTF structure below: 15m > 3m (context): stage ESTABLISHED. 15m structure DOWN, 15m protected high 27500.25 (the origin of the last 15m break) holds on 15m closes. below 15m > 3m: 3m pullback against the 15m: UP (3m CHoCH up 11:42, BOS up 12:18); pullback high 27418.25.
 - Alignment: long mixed, short mixed. Regime: range, low volatility. RTH volatility: unknown (2 prior sessions with these minutes; needs 3).
-- VWAP (rth): price above, 1.72 x 3m ATR(14) away. Closes crossing a VWAP in the last 30 bars: the RTH VWAP 4, the session VWAP 5 (the regime's count).
-- News: no blackout ahead.
-- Room above (R = the 3m reference stop): round number 27400 (5.75 pts, 0.71R), prior POC 27414.25 (20.07 pts, 2.46R), session VAH 27415.5 (21.37 pts, 2.62R).
-- Room below (R = the 3m reference stop): session POC 27373 (21.33 pts, 2.62R), VWAP (rth) 27368.55 (25.7 pts, 3.15R), opening range low 27353.5 (40.75 pts, 5R).
-- Level session VAH 27415.5 (21.25 above): swept-reclaimed: the sweep bar (this bar) traded 11 ticks (0.18 x 3m ATR(14)) above it, vol 1.76x; closed back below it in 1 bar.
-- Level 15m swing high 27435 (40.75 above): untouched (no bar within reach in 71 bars of the session).
-- Broker bar fields (last 3 bars, oldest first): ext.a -0.6/1/0.5; ext.b.flag false/false/true; ext.b.n 2/3/4; flow.complete true/true/true; flow.ofiTrade 0.081/0.202/-1; flow.windows.3.delta 140/274/-1881; +3 more.
-- 3m (entry candle, timing, closed 13:18): bearish engulfing, close bottom third, range 1.78 ATR, vol 1.76x, net 1.34 ATR, momentum down; traded beyond the previous 3m high and low, closed below its low; rejected prior POC (closed back below; engulfing rejection, short side), rejected session VAH (closed back below; engulfing rejection, short side), broke below CRT 1h range high (breakout), touched round number 27400 (closed below it: breakout).
 - 15m (setup candle, closed 13:15): no pattern, close top third, range 0.6 ATR, vol 0.48x; traded above the previous 15m high, closed above it; rejected prior POC (closed back below; conflicting), broke above round number 27400 (breakout), touched CRT 1h range high (closed above it: breakout), touched previous 15m high (closed above it: breakout).
 - 1h (closed 13:00): bullish engulfing, 3 in a row inside the 09:00 candle 27298.5-27435, close top third, range 0.84 ATR, vol 1.47x; traded above the previous 1h high, closed above it; rejected opening range low (closed back above; confirmed rejection, long side), rejected round number 27400 (closed back below; conflicting), broke above VWAP (rth) (breakout), broke above session POC (breakout), confirmed rejection of overnight low 27344.25 (long side), confirmed rejection of session VAL 27335.1 (long side), +1 more.
 - 4h (closed 10:00); swept the previous 4h high and low, closed back inside.
@@ -258,12 +269,6 @@ Summary (MNQ 3m, 13:18 ET):
 - FVGs near price or retested (completed candles): 1h bullish 27297.25-27360 (04-24 11:00) filled to 27298.5, retest closed out.
 - Break quality (strength, not a forecast; `displacement`): 3m BOS up 27406.5 3 min ago: weak (small), closed back below 27406.5 this bar; cleared 0.48 ATR; no FVG; from protected low 27379: holds; leg 6 bars, efficiency 0.47, overlap 0.65.
 - CISD (completed candles): 3m bearish at 27397.5 (closed 13:18, strong), no key-level sweep, OTE 27408.75-27413 (mid 27410.75), waiting; 15m bullish at 27377.75 (closed 12:45, weak) after a sweep of the overnight low 27344.25, a weak displacement: no zone; 1h bearish at 27425 (closed 09:00, strong) after a sweep of the prior RTH high 27462.5, OTE 27423.5-27458 (mid 27440.75), waiting.
-- Day so far (76 3m bars; `day-context`): rotational: efficiency 0.01 (x sqrt(bars) 0.08), RTH VWAP crosses 17, range 9.13 x 3m ATR(14), net down (its size: Trend declared? day's move); IB day type: today.dayType.
-- Trend declared? (in 3m ATR(14), + = the side's way; `trend-vs-range`): long RTH VWAP +1.72, EMA20 +0.14, overnight range back third, day's move -1.1, regime range; short RTH VWAP -1.72, EMA20 -0.14, overnight range front third, day's move +1.1, regime range.
-- Setups to check (the 15m candle closed 13:15): "15m rejected prior poc down" (short, 27414.32; setup candle: no pattern, close top third); the setup still stands: no confirming read needed. Compose and check each (trade-lifecycle, rejection, breakout); pass unless every read is true; SKIP each one you don't compose, with its reason.
-- Standard plan (code, as compose_check plans it): short "15m rejected prior poc down": plan OK: entry 27394.25, stop 27414.75 (82t), target 27347.75, R:R 2.27; reads "1h range", "at prior poc", "15m rejected prior poc down", "3m pattern bearish engulfing", "stop 15m high 27414.5", "target prior 1h low 27347.75". OK -> compose_check with its reads; never estimate R:R.
-- Setups:
-  - fx_value_area short: the trend rule allows a short; multi-timeframe read for a short: mixed; first level ahead: session POC at 0.76R; it aims for 5.26R; confluence: none with it; price above the VWAP (the other side); lunch lull. Stop 28.07 pts (its own 1R); target 147.71 pts (5.26R); aims for 5.26R; levels ahead in its R: session POC 27373 (21.33 pts, 0.76R), VWAP (rth) 27368.55 (25.7 pts, 0.92R), opening range low 27353.5 (40.75 pts, 1.45R). Values: field("flow.windows.3.ofiTrade")=-0.239.
 
 Detail by timeframe:
 [m3] version m3@2026-04-27T17:18:00.000Z, valid until 13:21 ET
@@ -340,12 +345,8 @@ Summary (MNQ 3m, 19:21 ET):
 - Price 27488. 1R = 4.63 pts (0.5 x 3m ATR(20) 9.27, the 3m reference stop); every distance below is in points and R.
 - Trend rule: LONG allowed (prevailing 4h up); no short against it.
 - Bias: long only (4h up, 1h range; short refused).
-- Market state (3m): pullback (long leg 27411.25 -> 27501.5, depth 15%); 4h up, 1h range (side up); class trend-up.
-- MTF structure 1h > 15m (primary): stage POTENTIAL. 1h structure UP (its break record; the Bias line reads the 1h range: the side is the Bias line's), 1h protected low 27344.25 (the origin of the last 1h break) holds on 1h closes (1h CHoCH down at 27388: a warning, not a reversal). 15m pullback against the 1h: NONE yet (only a 3m CHoCH down 18:51 against the 1h; no 15m break down yet). Monitor only. Entry: none.
-- MTF structure below: 15m > 3m (context): stage ESTABLISHED. 15m structure UP, 15m protected low 27411.25 (the origin of the last 15m break) holds on 15m closes. below 15m > 3m: 3m pullback against the 15m: DOWN (3m CHoCH down 18:51, BOS down 19:12); pullback low 27474.75.
-- Alignment: long aligned, short counter. Regime: transition, normal volatility.
-- VWAP (session): price above, 1.4 x 3m ATR(14) away. Closes crossing a VWAP in the last 30 bars: the RTH VWAP 0, the session VWAP 0 (the regime's count).
 - News: no blackout ahead.
+- VWAP (session): price above, 1.4 x 3m ATR(14) away. Closes crossing a VWAP in the last 30 bars: the RTH VWAP 0, the session VWAP 0 (the regime's count).
 - Room above (R = the 3m reference stop): session POC 27488 (0.09 pts, 0.02R), session VAH 27499 (11.06 pts, 2.39R), round number / 1h swing high 27500 (12 pts, 2.59R).
 - Room below (R = the 3m reference stop): VWAP (session) 27475.89 (12.11 pts, 2.61R), session VAL 27471.5 (16.56 pts, 3.57R), prior RTH high 27454.75 (33.25 pts, 7.18R).
 - Level session POC 27488 (at price): crossed-back: the crossing bar (this bar) traded 22 ticks (0.63 x 3m ATR(14)) above it, vol 1.43x; closed back below it in 1 bar.
@@ -353,9 +354,18 @@ Summary (MNQ 3m, 19:21 ET):
 - Level 15m swing high 27501.5 (13.5 above): untouched (no bar within reach in 17 bars of the session).
 - Level session VAL 27471.5 (16.5 below): untouched (no bar within reach in the last 26 bars).
 - Level prior RTH high 27454.75 (33.25 below): swept-accepted: the sweep bar (25 bars ago) traded 30 ticks (0.86 x 3m ATR(14)) above it, vol 2.92x; 26 closes above it.
-- This bar's close: 20+ closes in a row above prior value.
+- Level 1h swing high 27542.5 (54.5 above): untouched (no bar within reach in 27 bars of the session).
 - Broker bar fields (last 3 bars, oldest first): ext.a -0.7/0.9/0.4; ext.b.flag true/false/false; ext.b.n 5/6/0; flow.complete true/true/true; flow.ofiTrade -0.279/0.99/0.304; flow.windows.3.delta -352/-86/218; +3 more.
+- Setups to check (the 15m candle closed 19:15): "15m rejected vwap session up" (long, 27475.22; setup candle: no pattern, close bottom third); "1h cisd up" (long, strong displacement, fresh confirmation); the setup still stands: no confirming read needed. Compose and check each (trade-lifecycle, rejection, breakout, cisd); pass unless every read is true; SKIP each one you don't compose, with its reason.
+- Standard plan (code, as compose_check plans it): long "15m rejected vwap session up": plan OK: entry 27488, stop 27474.5 (54t), target 27542.5, R:R 4.04; reads "1h range", "vwap above", "15m rejected vwap session up", "stop 15m low 27474.75", "target 1h swing high 27542.5". OK -> compose_check with its reads; never estimate R:R.
+- Rules setups: none fired on this bar; a composed setup is yours to read and check (trade-lifecycle).
+- This bar's close: 20+ closes in a row above prior value.
 - 3m (entry candle, timing, closed 19:21): shooting star, close bottom third, range 0.86 ATR, vol 1.43x; swept above the previous 3m high, closed back below it; rejected session POC (closed back below; long-wick rejection, short side).
+- 3m timing (long: the entry rule's side; context, the entry is the earliest price evidence): 3m pullback: trending against the HTF side since 19:09 ET.
+- Market state (3m): pullback (long leg 27411.25 -> 27501.5, depth 15%); 4h up, 1h range (side up); class trend-up.
+- MTF structure 1h > 15m (primary): stage POTENTIAL. 1h structure UP (its break record; the Bias line reads the 1h range: the side is the Bias line's), 1h protected low 27344.25 (the origin of the last 1h break) holds on 1h closes (1h CHoCH down at 27388: a warning, not a reversal). 15m pullback against the 1h: NONE yet (only a 3m CHoCH down 18:51 against the 1h; no 15m break down yet). Monitor only. Entry: none.
+- MTF structure below: 15m > 3m (context): stage ESTABLISHED. 15m structure UP, 15m protected low 27411.25 (the origin of the last 15m break) holds on 15m closes. below 15m > 3m: 3m pullback against the 15m: DOWN (3m CHoCH down 18:51, BOS down 19:12); pullback low 27474.75.
+- Alignment: long aligned, short counter. Regime: transition, normal volatility.
 - 15m (setup candle, closed 19:15): no pattern, close bottom third, range 0.54 ATR, vol 0.15x; swept below the previous 15m low, closed back above it; rejected VWAP (session) (closed back above; conflicting), rejected session POC (closed back below; plain), rejected previous 15m low (closed back above; conflicting).
 - 1h (closed 19:00): no pattern, close top third, range 1.26 ATR, vol 0.35x; traded above the previous 1h high, closed above it; rejected session POC (closed back below; conflicting), rejected 1h swing high 27500.25 (closed back below; conflicting), rejected round number 27500 (closed back below; conflicting), broke above prior RTH close (breakout), +7 more; rejected 1h fvg low down (27500.25).
 - 4h (closed 18:00); swept above the previous 4h high, closed back below it.
@@ -364,11 +374,7 @@ Summary (MNQ 3m, 19:21 ET):
 - FVGs near price or retested (completed candles): 1h bearish 27456-27508 (01:00) filled to 27501.5, retest closed inside.
 - Break quality (strength, not a forecast; `displacement`): 3m BOS down 27478.5 9 min ago: weak (small), closed back above 27478.5 6 min ago; cleared 0.23 ATR; FVG 27482.5-27485 traded through; from protected high 27489.75: holds; leg 3 bars, efficiency 0.68, overlap 0.32.
 - CISD (completed candles): 3m bullish at 27487.5 (closed 19:21, weak), no key-level sweep, a weak displacement: no zone; 15m bullish at 27444.75 (closed 18:15, strong), no key-level sweep, OTE 27430.25-27445.5 (mid 27437.75), waiting; 1h bullish at 27482 (closed 19:00, strong), no key-level sweep, OTE 27341.25-27375.75 (mid 27358.5), waiting.
-- 3m timing (long: the entry rule's side; context, the entry is the earliest price evidence): 3m pullback: trending against the HTF side since 19:09 ET.
 - Pullback (15m, long leg 27411.25 -> 27501.5): depth 15% of the leg; 20 bars since the extreme, volume 0.43x the leg's per bar (falling), range 0.63x; swings since the extreme: 15m 27411.25 holds, 1h 27298.5 holds; 15m break against: none, 1h: CHoCH down 27388 (7 bars ago).
-- Setups to check (the 15m candle closed 19:15): "15m rejected vwap session up" (long, 27475.22; setup candle: no pattern, close bottom third); "1h cisd up" (long, strong displacement, fresh confirmation); the setup still stands: no confirming read needed. Compose and check each (trade-lifecycle, rejection, breakout, cisd); pass unless every read is true; SKIP each one you don't compose, with its reason.
-- Standard plan (code, as compose_check plans it): long "15m rejected vwap session up": plan OK: entry 27488, stop 27474.5 (54t), target 27542.5, R:R 4.04; reads "1h range", "vwap above", "15m rejected vwap session up", "stop 15m low 27474.75", "target 1h swing high 27542.5". OK -> compose_check with its reads; never estimate R:R.
-- Rules setups: none fired on this bar; a composed setup is yours to read and check (trade-lifecycle).
 
 Detail by timeframe:
 [m3] version m3@2026-04-27T23:21:00.000Z, valid until 19:24 ET

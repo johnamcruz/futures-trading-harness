@@ -81,7 +81,8 @@
     "exitKillGraceMs": 2000,
     "probeTimeoutMs": 600000,
     "preflightSampleBars": 20,
-    "keptAlertBars": 3
+    "keptAlertBars": 3,
+    "levelFlowTimeoutMs": 30000
   },
   "prompt": {
     "recentDecisions": 10,

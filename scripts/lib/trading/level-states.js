@@ -41,6 +41,7 @@
  *                                                      atr: ATR(14) as of the last bar (default: the bars' last finite one)
  *   statesFor(named, { price, since, ... })            the config's levels out of the briefing's [name, price] list
  *   stateOf(bars, level, ctx)                          one level's state record, or null (broken before the span, or no span)
+ *   closestTicks(bars, price, tick, from)             how near the bars from index `from` came to price, in ticks (0: reached)
  *   levelStateLine(s, { tf, level, et, fieldsText })   the summary's line; fieldsText (the probe bar's values) ends it,
  *                                                      naming that bar by et(s.at)
  */
@@ -255,7 +256,7 @@ function statesFor(named, { price, sinceOf = () => null, skip = () => false, mov
 /**
  * The states of the nearest `maxLevels` of `levels` (statesFor with `all`, nearest first). A developing level (`isMoving`) that
  * is untouched and more than levelStates.movingNearAtr x ATR(14) from the last close takes no slot: a far session level says
- * nothing, and the next nearest level stands in its place.
+ * nothing, and the next nearest level stands in its place. Nor does a level with no state (stateOf null: beaten before its span).
  */
 function nearestStatesOf(bars, levels, { tick, atr = atrOf(bars).filter(finite).pop(), isMoving = () => false } = {}) {
   const ctx = { tick, atr };
@@ -266,7 +267,8 @@ function nearestStatesOf(bars, levels, { tick, atr = atrOf(bars).filter(finite).
     const st = stateOf(bars, l, ctx);
     states.set(l, st);
     const far = isMoving(l.name) && st && st.state === 'untouched' && atr > 0 && Math.abs(l.price - last) > CFG.movingNearAtr * atr;
-    if (!far) kept.push(l);
+    // A level with no state (beaten before its span: nothing to say) prints no line, so it takes no slot either.
+    if (!far && st) kept.push(l);
     if (kept.length >= CFG.maxLevels) break;
   }
   return kept.map(l => states.get(l)).filter(Boolean);
@@ -275,6 +277,22 @@ function nearestStatesOf(bars, levels, { tick, atr = atrOf(bars).filter(finite).
 function levelStatesOf(bars, levels, { tick, atr = atrOf(bars).filter(finite).pop() } = {}) {
   const ctx = { tick, atr };
   return levels.map(l => stateOf(bars, l, ctx)).filter(Boolean);
+}
+
+/**
+ * How near the bars from index `from` on came to `price`, in whole ticks: 0 when a bar traded at or through it, else the
+ * nearest bar extreme's distance (a bar's high and low are its trades' extremes); null without a bar, a price or a tick.
+ * The Tape line reads it against the broker's band: no bar within the band, no trade near the level (level-tape.js).
+ */
+function closestTicks(bars, price, tick, from) {
+  if (!Array.isArray(bars) || !finite(price) || !(tick > 0) || !(from >= 0) || from >= bars.length) return null;
+  let best = Infinity;
+  for (let j = from; j < bars.length; j += 1) {
+    const b = bars[j];
+    const d = price > b.h ? price - b.h : price < b.l ? b.l - price : 0;
+    if (d < best) best = d;
+  }
+  return Math.round(best / tick);
 }
 
 const ago = n => (n === 0 ? 'this bar' : `${n} bar${n === 1 ? '' : 's'} ago`);
@@ -337,4 +355,4 @@ function midLine(s, { head, tf, tail, ago, then, stood }) {
   }
 }
 
-module.exports = { stateOf, statesFor, levelStatesOf, nearestStatesOf, levelStateLine, spanStart, STATES: ['untouched', 'held', 'held-absorbed', 'swept-reclaimed', 'swept-accepted', 'swept-open'], MID_STATES: ['untouched', 'tested-above', 'tested-below', 'tested-on', 'crossed-above', 'crossed-below', 'crossed-back', 'accepted-above', 'accepted-below'] };
+module.exports = { stateOf, statesFor, levelStatesOf, nearestStatesOf, levelStateLine, spanStart, closestTicks, STATES: ['untouched', 'held', 'held-absorbed', 'swept-reclaimed', 'swept-accepted', 'swept-open'], MID_STATES: ['untouched', 'tested-above', 'tested-below', 'tested-on', 'crossed-above', 'crossed-below', 'crossed-back', 'accepted-above', 'accepted-below'] };

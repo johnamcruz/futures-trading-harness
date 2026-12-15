@@ -216,6 +216,9 @@ const RUNNER = {
     idleMs: int(1), resyncsBeforeReroll: int(1), lookupRetryMs: ms(), maxRetryMs: int(1), closeSettleMs: ms(), fillGraceMs: ms(), accountReadMs: int(1),
     closeRetryMs: ms(), closeTries: int(1), premarketRetryMs: list(int(1), { min: 1 }), composedWatchMs: ms(), wakeEarlyMs: ms(), minManagedRiskTicks: nonneg(),
     runnerCloseToleranceMs: ms(), calendarWarnDays: int(0), killGraceMs: ms(), exitKillGraceMs: ms(), probeTimeoutMs: int(1), preflightSampleBars: int(1), keptAlertBars: int(1),
+    // The briefing's Tape read (runner-wiring.js tapeRecorder, before a cycle; never a risk or housekeeping read: an armed
+    // plan's flow read keeps the common one): its own wait, apart from the calls' common gate.callTimeoutMs (a cold replay read outlasted that one; the payload audit, 2026-12-14).
+    levelFlowTimeoutMs: ms(),
   },
   prompt: {
     recentDecisions: int(1), historyPerLane: int(1), slowerContext: int(0), planChars: int(1), reasonChars: int(1), exitsKept: int(1), unseenReads: int(0),
@@ -376,7 +379,7 @@ const PINS = deepFreeze({
     'account.snapshotMaxAgeMs': 600000, 'account.balanceToleranceUsd': 0.01, 'account.snapshotFutureToleranceMs': 60000,
     'clock.serverTimeToleranceMs': 300000, 'clock.wallStartMaxAgeMs': 86400000, 'clock.wallStartAheadMs': 5000,
     'cycle.maxConsecutiveErrors': 3, 'bars.staleAfterBars': 0.5, 'runner.closeSettleMs': 10000, 'runner.fillGraceMs': 30000, 'runner.minManagedRiskTicks': 4,
-    'runner.killGraceMs': 10000, 'runner.exitKillGraceMs': 2000, 'session.gateSlackMs': 2000, 'runner.keptAlertBars': 3,
+    'runner.killGraceMs': 10000, 'runner.exitKillGraceMs': 2000, 'session.gateSlackMs': 2000, 'runner.keptAlertBars': 3, 'runner.levelFlowTimeoutMs': 30000,
     'monteCarlo.max': 20000,
     'armed.chaseTicks': 8, 'armed.zoneTicks': 8, 'armed.maxDistanceTicks': 80, 'armed.maxExpiryMin': 30, 'armed.triggerFromExtremeTicks': 8, 'armed.limitReachTicks': 8,
     'armed.confirmTicks': 8,
@@ -417,7 +420,7 @@ const BUILT_IN = deepFreeze({
       idleMs: 5000, resyncsBeforeReroll: 3, lookupRetryMs: 30000, maxRetryMs: 60000, closeSettleMs: 10000, fillGraceMs: 30000, accountReadMs: 5000,
       closeRetryMs: 60000, closeTries: 5, premarketRetryMs: [60000, 120000, 300000, 600000], composedWatchMs: 5000, wakeEarlyMs: 5000,
       minManagedRiskTicks: 4, runnerCloseToleranceMs: 60000, calendarWarnDays: 30, killGraceMs: 10000, exitKillGraceMs: 2000, probeTimeoutMs: 600000,
-      preflightSampleBars: 20, keptAlertBars: 3,
+      preflightSampleBars: 20, keptAlertBars: 3, levelFlowTimeoutMs: 30000,
     },
     prompt: {
       recentDecisions: 10, historyPerLane: 10, slowerContext: 3, planChars: 400, reasonChars: 100, exitsKept: 50, unseenReads: 10,
@@ -486,7 +489,7 @@ const BUILT_IN = deepFreeze({
     sessionPath: { points: 8, fields: 3, every: 15, lineBytes: 820 },
     levelStates: {
       maxLevels: 6, touchAtr: 0.1, minBeyondTicks: 1, acceptBars: 2, maxAgeBars: 10, fieldBytes: 360, movingBars: 40, movingMinBars: 10, movingNearAtr: 4,
-      levels: { 'prior RTH high': 'high', 'prior RTH low': 'low', 'overnight high': 'high', 'overnight low': 'low', 'prior VAH': 'high', 'prior VAL': 'low', '15m swing high': 'high', '15m swing low': 'low', '1h swing high': 'high', '1h swing low': 'low', 'untested 1h swing high': 'high', 'untested 1h swing low': 'low', 'session VAH': 'high', 'session VAL': 'low', 'session POC': 'mid', 'call wall': 'mid', 'put wall': 'mid', 'gamma flip': 'mid', 'same-day gamma strike': 'mid' },
+      levels: { 'prior RTH high': 'high', 'prior RTH low': 'low', 'overnight high': 'high', 'overnight low': 'low', 'prior VAH': 'high', 'prior VAL': 'low', 'prior POC': 'mid', '15m swing high': 'high', '15m swing low': 'low', '1h swing high': 'high', '1h swing low': 'low', 'untested 1h swing high': 'high', 'untested 1h swing low': 'low', 'session VAH': 'high', 'session VAL': 'low', 'session POC': 'mid', 'call wall': 'mid', 'put wall': 'mid', 'gamma flip': 'mid', 'same-day gamma strike': 'mid' },
     },
   },
 });
@@ -562,6 +565,12 @@ const SPECS = Object.freeze({
     // How long a stopped run gets before SIGKILL, and the slack matching gate records to a cycle: pinned (a shorter or
     // longer value is stricter for different users).
     'runner.killGraceMs': 'exact', 'runner.exitKillGraceMs': 'exact', 'session.gateSlackMs': 'exact',
+    // The tape read's wait (runner-wiring.js tapeRecorder): exact, as the gate's call timing (a longer wait delays the cycle
+    // after a bar's close, a shorter one loses the read: each user's stricter direction differs). Its provenance, before it
+    // existed: the read used gate.callTimeoutMs, 15000, and timed out on every cycle of 2024-04-16 in the replay (a cold
+    // first read in a fresh server process took 16.4-17.4 s there, 3 samples on a shared SSD; other days 5.2-7.4 s; the
+    // payload audit, 2026-12-14); 30000 is that cold read with room, and the one read now asks for every level at once.
+    'runner.levelFlowTimeoutMs': 'exact',
     // The passes in a row a flat-reading root's stops are kept on uncertainty before the runner's escalating ALERT
     // (runner.js cleanupFlat): sooner is stricter, so it only falls.
     'runner.keptAlertBars': 'down',

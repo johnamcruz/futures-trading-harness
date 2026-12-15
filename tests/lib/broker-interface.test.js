@@ -263,6 +263,25 @@ test('the MCP client: a server that never finishes the handshake is stopped and 
   }
 });
 
+test('the MCP client: one call may wait longer than the client\'s timeout (the runner\'s tape read), the others keep theirs; the adapter passes it on', async () => {
+  // A server that answers the handshake at once and every tool call after 400 ms.
+  const script = `let b='';process.stdin.on('data',c=>{b+=c;let i;while((i=b.indexOf('\\n'))>=0){const m=JSON.parse(b.slice(0,i));b=b.slice(i+1);if(m.id===undefined)continue;
+    const r=m.method==='initialize'?{protocolVersion:'2025-06-18',capabilities:{},serverInfo:{name:'slow',version:'1'}}:{content:[{type:'text',text:'{"ok":true}'}]};
+    setTimeout(()=>process.stdout.write(JSON.stringify({jsonrpc:'2.0',id:m.id,result:r})+'\\n'),m.method==='initialize'?0:400);}});`;
+  const mcp = createMcpClient({ command: process.execPath, args: ['-e', script], timeoutMs: 200 });
+  try {
+    await assert.rejects(() => mcp.call('get_level_flow', {}), /get_level_flow: no answer in 0\.2 s/);
+    assert.deepStrictEqual(await mcp.call('get_level_flow', {}, { timeoutMs: 2000 }), { ok: true }, 'its own wait');
+    await assert.rejects(() => mcp.call('get_bars', {}), /no answer in 0\.2 s/, 'the next call keeps the client\'s');
+  } finally {
+    mcp.close();
+  }
+  const seen = [];
+  const adapter = createAdapter({ mcp: { call: async (name, args, opts) => { seen.push([name, args, opts]); return {}; } }, writeMcp: { call: async () => ({}), close: () => {} } });
+  await adapter.levelFlow('MNQ', { prices: [1], since: 'x' }, { timeoutMs: 30000 });
+  assert.deepStrictEqual(seen, [['get_level_flow', { prices: [1], since: 'x', contractId: 'MNQ' }, { timeoutMs: 30000 }]]);
+});
+
 test('the conformance checker: a failing get_quote is a warning, not a failure', async () => {
   const inner = fake();
   const mcp = { listTools: () => inner.listTools(), call: (name, args) => (name === 'get_quote' ? Promise.reject(new Error('no market data subscription')) : inner.call(name, args)), close: () => inner.close() };

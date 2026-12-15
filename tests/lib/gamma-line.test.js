@@ -255,8 +255,11 @@ test('gamma line: its levels join the level states only (a read): room, the plan
   assert.strictEqual(stateOf('call wall').side, 'mid');
   assert.strictEqual(stateOf('call wall').price, 27410);
   // Nothing else differs: the room, the standard plan, the candidates, the summary's other lines.
-  const rest = b => { const d = { ...b.sections.m3.data }; delete d.levelStates; delete d.gammaVsPrice; return JSON.parse(JSON.stringify(d)); };
-  assert.deepStrictEqual(rest(withL), rest(without), 'only the level states and the levels-vs-price fact differ');
+  // The tape window's levels are picked from the Level lines (a read, the runner's Tape lines: level-tape.js tapeLevels), so they
+  // follow the level states; the window itself is the same.
+  const rest = b => { const d = { ...b.sections.m3.data, tapeWindow: { ...b.sections.m3.data.tapeWindow, levels: null } }; delete d.levelStates; delete d.gammaVsPrice; return JSON.parse(JSON.stringify(d)); };
+  assert.deepStrictEqual(rest(withL), rest(without), 'only the level states (and the Tape levels picked from them) and the levels-vs-price fact differ');
+  assert.ok(withL.sections.m3.data.tapeWindow.levels.every(l => withL.sections.m3.data.levelStates.some(st => st.name === l.name && st.price === l.price)), 'the Tape levels are Level lines');
   assert.ok(!('gammaVsPrice' in without.sections.m3.data), 'no levels: no fact');
   // The levels against price now, computed at the source (gamma-levels.js), printed in the summary before the Level lines.
   const atr = withL.sections.m3.data.atr14;

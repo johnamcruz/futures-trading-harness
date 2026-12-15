@@ -328,12 +328,17 @@ Result:
   `barFields` (a one-line meaning in the server's words, printed verbatim).
   A key without an entry is unknown to the harness: never printed, never read
   by a plan.
-- The harness asks for the level price is at or approaching (the nearest of the
-  briefing's levels within `armed.maxDistanceTicks`) since the bar opened, and
-  prints its `Tape` line with the server's words; an armed plan's flow
-  condition reads the values at its level since its arm. A failed or
-  incomplete read gives no values: nothing is printed or placed, and a flow
-  condition against the plan never cancels on it (the price rules still do).
+- The harness asks, in one call, for every marked level of the briefing (its
+  `Level` lines) within `armed.maxDistanceTicks` of price, at most
+  `levelStates.maxLevels` of them, over the last `levelStates.maxAgeBars` bars
+  (`since` the first one's open, `until` this bar's close), and prints a `Tape`
+  line under each `Level` line with the server's words once. When no bar of
+  the window came within the result's `bandTicks` of a level (bar highs and
+  lows, no value read), its line says `no trades near` it instead of the
+  values. An armed plan's flow condition reads the values at its level since
+  its arm. A failed or incomplete read gives no values: each level's line says
+  `unknown` with the reason, no order is placed on it, and a flow condition
+  against the plan never cancels on it (the price rules still do).
 - `complete` is true only when the server saw everything the window needs: the
   feed up through the window, every print with its side, the book valid and
   never reset in the window, and nothing dropped from its bounded history.
