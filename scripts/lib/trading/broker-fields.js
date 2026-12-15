@@ -106,7 +106,10 @@ function brokerFieldsAt(bars, i, { last = LAST, maxBytes = MAX_BYTES, docs = nul
   if (!(i >= 0 && i < bars.length)) return null;
   const window = bars.slice(Math.max(0, i - last + 1), i + 1);
   const fields = window.map(fieldsOf);
-  if (!fields.some(Boolean)) return null;
+  const dropped = (Array.isArray(leftOut) ? leftOut : []).filter(x => typeof x === 'string');
+  // No fields on these bars: nothing to say, unless the server described fields (each is then unknown, never a vanished line)
+  // or left some out (named).
+  if (!fields.some(Boolean) && !docs && !dropped.length) return null;
   const paths = new Set();
   const out = window.map((b, k) => {
     const f = fields[k];
@@ -116,7 +119,7 @@ function brokerFieldsAt(bars, i, { last = LAST, maxBytes = MAX_BYTES, docs = nul
     for (const p of fieldPathsOf(f)) paths.add(p);
     return { t: b.t, fields: f };
   });
-  const result = { paths: [...paths].sort(), bars: out };
+  const result = { paths: [...paths].sort(), bars: out, ...(dropped.length ? { leftOut: dropped } : {}) };
   // The server's own words for the fields it described, each with its values as it says to show them (barFieldDocsOf); a
   // described field these bars do not carry is shown unknown (not served), never left out.
   const described = docs ? Object.entries(docs) : [];
@@ -125,12 +128,33 @@ function brokerFieldsAt(bars, i, { last = LAST, maxBytes = MAX_BYTES, docs = nul
     result.shown = described.map(([path, e]) => ({ path, ...(e.per !== undefined ? { per: e.per } : {}), meaning: e.meaning, values: window.map((b, k) => valueOn(k, path, e, b)) }));
     // What the line leaves out, said on it: the served fields without words, and the described ones the cap or the limit dropped.
     result.undescribed = result.paths.filter(p => !Object.hasOwn(docs, p)).length;
-    const dropped = (Array.isArray(leftOut) ? leftOut : []).filter(x => typeof x === 'string');
-    if (dropped.length) result.leftOut = dropped;
   }
   return result;
 }
 const shown = v => (v === undefined || v === null ? 'unknown' : isUnknown(v) ? `unknown (${v.unknown})` : typeof v === 'number' || typeof v === 'boolean' ? String(v) : JSON.stringify(v));
+const whyOf = v => (isUnknown(v) ? v.unknown : v === undefined || v === null ? 'none' : null);
+/**
+ * A field's values across points, compact: unknown on every point for one reason, said once (`unknown (null)`); otherwise
+ * each point's value, an unknown one as `unknown`, joined by `join`, with the reasons said once after (`(unknown: null)`).
+ * `label(k)` prefixes point k (a time on the session path). Never a value dropped, never the reason per point.
+ */
+function seriesText(values, { join = '/', label = () => '' } = {}) {
+  const whys = values.map(whyOf);
+  const reasons = [...new Set(whys.filter(w => w !== null))];
+  if (values.length && whys.every(w => w !== null) && reasons.length === 1) return `unknown (${reasons[0]})`;
+  const body = values.map((v, k) => `${label(k)}${whys[k] !== null ? 'unknown' : shown(v)}`).join(join);
+  if (!reasons.length) return body;
+  // The shorter of the reason said once after, or at each unknown point (one unknown point: there).
+  const noted = `${body} (unknown: ${reasons.join(', ')})`;
+  const inline = values.map((v, k) => `${label(k)}${whys[k] !== null ? `unknown (${whys[k]})` : shown(v)}`).join(join);
+  return Buffer.byteLength(inline) < Buffer.byteLength(noted) ? inline : noted;
+}
+/** Named leftovers: their count, then names within `max` bytes, the rest counted. */
+function namedList(items, max = TEXT_MAX) {
+  const names = [];
+  for (const x of items) { if (Buffer.byteLength([...names, x].join('; ')) > max) break; names.push(x); }
+  return `not shown (${items.length}): ${names.join('; ')}${items.length > names.length ? `; +${items.length - names.length} more` : ''}`;
+}
 // A described field's label as both lines print it: its path, and the divisor the server named.
 const labelOf = s => `${s.path}${s.per !== undefined ? ` per ${s.per}` : ''}`;
 
@@ -142,12 +166,22 @@ const labelOf = s => `${s.path}${s.per !== undefined ? ` per ${s.per}` : ''}`;
  */
 function describedAt(bars, i, docs, { maxBytes = MAX_BYTES } = {}) {
   const pairs = describedPairsAt(bars, i, docs);
-  if (!pairs) return null;
+  // A bar without fields of its own while the server describes some: said, never nothing.
+  if (!pairs) return docs && Object.keys(docs).length && i >= 0 && i < bars.length && !fieldsOf(bars[i]) ? 'unknown (no fields on this bar)' : null;
+  // Every field unknown for one reason (a bar without fields): said once.
+  const whys = new Set(pairs.map(x => whyOf(x.value)));
+  if (pairs.length > 1 && whys.size === 1 && !whys.has(null)) return `unknown (${[...whys][0]})`;
   // The paths' shared first segment said once (`a.{b 1; c 2}` for a.b and a.c): the same labels in fewer bytes, so more of
   // the bar's values fit the line's budget. Presentation only: no path is named here.
   const heads = new Set(pairs.map(x => x.path.split('.')[0]));
   const head = pairs.length > 1 && heads.size === 1 && pairs.every(x => x.path.includes('.')) ? `${[...heads][0]}.` : '';
-  const parts = pairs.map(x => `${x.label.slice(head.length)} ${shown(x.value)}`);
+  // The fields unknown for one reason are grouped once at the end (`unknown (null): a, b`), so an incomplete bar keeps every
+  // field on the line instead of the reason pushing fields off.
+  const known = pairs.filter(x => whyOf(x.value) === null);
+  const byWhy = new Map();
+  for (const x of pairs.filter(y => whyOf(y.value) !== null)) byWhy.set(whyOf(x.value), [...(byWhy.get(whyOf(x.value)) || []), x.label.slice(head.length)]);
+  const parts = pairs.length === 1 ? [`${pairs[0].label} ${shown(pairs[0].value)}`]
+    : [...known.map(x => `${x.label.slice(head.length)} ${shown(x.value)}`), ...[...byWhy].map(([why, labels]) => `unknown (${why}): ${labels.join(', ')}`)];
   const wrap = body => (head ? `${head}{${body}}` : body);
   let k = 0;
   while (k < parts.length && Buffer.byteLength(wrap(parts.slice(0, k + 1).join('; '))) <= maxBytes) k += 1;
@@ -157,6 +191,7 @@ function describedAt(bars, i, docs, { maxBytes = MAX_BYTES } = {}) {
 
 /** The described fields on ONE bar as [{ path, label, value }] in the server's order (value as the server says to show it), or null when the bar has none. */
 function describedPairsAt(bars, i, docs) {
+  if (!(i >= 0 && i < bars.length) || !fieldsOf(bars[i])) return null; // a bar without fields of its own: none (the swings skip it)
   const f = docs ? brokerFieldsAt(bars, i, { last: 1, docs }) : null;
   if (!f || !Array.isArray(f.shown) || !f.shown.length) return null;
   return f.shown.map(s => ({ path: s.path, label: labelOf(s), value: s.values[0] }));
@@ -176,22 +211,32 @@ function barsOf(f, { et = null, minutes = null } = {}) {
 }
 
 function brokerFieldsText(f, max = TEXT_MAX, at = {}) {
-  if (!f || !f.paths.length) return null;
+  if (!f || (!f.paths.length && !(Array.isArray(f.shown) && f.shown.length) && !(f.leftOut || []).length)) return null;
   // The server described fields: those, each with its own words, as the server's text, never ours (BROKER-MCP-INTERFACE.md).
   if (Array.isArray(f.shown) && f.shown.length) {
     const head = `- Broker bar fields as the broker describes them (${barsOf(f, at)}; the words are on the next line): `;
+    const parts = f.shown.map(s => ({ path: s.path, text: `${labelOf(s)} ${seriesText(s.values)}` }));
+    // Every field unknown for one reason (no fields on these bars): said once for the line.
+    const one = parts.every(p => /^\S+(?: per \S+)? unknown \(([^)]*)\)$/.test(p.text)) ? new Set(f.shown.map(s => seriesText(s.values))) : null;
+    if (one && one.size === 1) return `${head}all ${parts.length} described fields ${[...one][0]}${(f.leftOut || []).length ? `; ${namedList(f.leftOut)}` : ''}.`;
+    // Whole fields within prompt.brokerFieldsBytes of values; a field past it is named with the left-out entries.
+    let k = 0;
+    while (k < parts.length && Buffer.byteLength(parts.slice(0, k + 1).map(p => p.text).join('; ')) <= MAX_BYTES) k += 1;
+    const cut = parts.slice(k).map(p => `${p.path}: over the line's ${MAX_BYTES} bytes`);
     const rest = [
       ...(f.undescribed ? [`+${f.undescribed} served field${f.undescribed === 1 ? '' : 's'} without the broker's words, not shown`] : []),
-      ...(f.leftOut || []).map(x => `not shown: ${x}`),
+      ...(cut.length || (f.leftOut || []).length ? [namedList([...cut, ...(f.leftOut || [])])] : []),
     ];
-    return `${head}${[...f.shown.map(s => `${labelOf(s)} ${s.values.map(shown).join('/')}`), ...rest].join('; ')}.`;
+    return `${head}${[...parts.slice(0, k).map(p => p.text), ...rest].join('; ')}.`;
   }
   const head = `- Broker bar fields (${barsOf(f, at)}): `;
+  if (!f.paths.length) return `${head}none on these bars; ${namedList(f.leftOut)}.`;
+  const tail = (f.leftOut || []).length ? `; ${namedList(f.leftOut)}` : '';
   const raw = (b, p) => { if (!b.fields) return unknown(b.omitted || 'no fields on this bar'); const v = valueAt(b.fields, p); return v === undefined ? unknown('not served') : v === null ? unknown('null') : v; };
-  const parts = f.paths.map(p => `${p} ${f.bars.map(b => shown(raw(b, p))).join('/')}`);
-  let text = `${head}${parts.join('; ')}.`;
-  for (let k = parts.length - 1; Buffer.byteLength(text) > max && k > 0; k -= 1) text = `${head}${parts.slice(0, k).join('; ')}; +${parts.length - k} more.`;
-  return Buffer.byteLength(text) > max ? `${head}${f.paths.length} field${f.paths.length === 1 ? '' : 's'}, too long for this line; not shown.` : text;
+  const parts = f.paths.map(p => `${p} ${seriesText(f.bars.map(b => raw(b, p)))}`);
+  let text = `${head}${parts.join('; ')}${tail}.`;
+  for (let k = parts.length - 1; Buffer.byteLength(text) > max && k > 0; k -= 1) text = `${head}${parts.slice(0, k).join('; ')}; +${parts.length - k} more${tail}.`;
+  return Buffer.byteLength(text) > max ? `${head}${f.paths.length} field${f.paths.length === 1 ? '' : 's'}, too long for this line; not shown${tail}.` : text;
 }
 
-module.exports = { brokerFieldWordsText, describedAt, describedPairsAt, shownValue: shown, barFieldDocsOf, LAST, MAX_BYTES, TEXT_MAX, fieldPathsOf, brokerFieldsAt, brokerFieldsText };
+module.exports = { brokerFieldWordsText, describedAt, describedPairsAt, shownValue: shown, seriesText, barFieldDocsOf, LAST, MAX_BYTES, TEXT_MAX, fieldPathsOf, brokerFieldsAt, brokerFieldsText };

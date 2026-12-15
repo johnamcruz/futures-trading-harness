@@ -100,24 +100,27 @@ test('the probe bar\'s values are its own: a neighbour\'s different values never
   const bars = BROKER.slice(0, N).map((x, i) => (Math.abs(i - s0.index) <= 1 ? { ...x, flow: { ...x.flow, ofiTrade: i === s0.index ? null : 0.77, complete: i !== s0.index } } : x));
   const s = described(N, DOCS, bars).sections.m3.data.levelStates.find(x => x.name === s0.name);
   assert.strictEqual(s.index, s0.index, 'the same probe bar (prices and volume unchanged)');
-  assert.strictEqual(s.fields, 'flow.{ofiTrade unknown (null); complete false}');
+  assert.strictEqual(s.fields, 'flow.{complete false; unknown (null): ofiTrade}');
 });
 
 test('no words from the server, or no meaning printed for a field on the main line: no values on a level line (unknown, nothing invented)', () => {
   const plain = B.buildBriefing({ symbol: 'MNQ', bars: BROKER.slice(0, N), minutes: 3, blackouts: { items: [] } });
   assert.ok(plain.sections.m3.data.levelStates.every(x => !('fields' in x)));
   assert.ok(!B.renderBriefing(plain, { now: NOW }).includes('broker values on the'));
-  // The last 3 bars without fields: the main line prints no meaning, so no level line prints a value.
+  // The last 3 bars without fields: the main line says every described field unknown (never vanishes) and prints the words,
+  // so an older probe bar's values still print beside them.
   const bare = BROKER.slice(0, N).map((x, i) => (i >= N - 3 ? { t: x.t, o: x.o, h: x.h, l: x.l, c: x.c, v: x.v } : x));
   const b = described(N, DOCS, bare);
-  assert.ok(b.sections.m3.data.levelStates.every(x => !x.fields), 'values only beside meanings the briefing prints');
+  const text = B.renderBriefing(b, { now: NOW });
+  assert.match(text, /- Broker bar fields as the broker describes them \([^)]*\): all 2 described fields unknown \(no fields on this bar\)\./);
+  assert.ok(text.includes('- The broker\'s words for those fields: '), 'the words still print');
   // A field the server describes but the last 3 bars lack: the main line says it unknown (not served), with its meaning, so
   // a level line's older probe bar still prints its value beside it (never silent).
   const half = BROKER.slice(0, N).map((x, i) => (i >= N - 3 ? { ...x, flow: { ofiTrade: x.flow.ofiTrade } } : x));
   const hb = described(N, DOCS, half);
   const h = hb.sections.m3.data.levelStates.filter(x => x.fields);
   assert.ok(h.length && h.every(x => /^flow\.\{ofiTrade [^;]+; complete (true|false)\}$/.test(x.fields)), JSON.stringify(h.map(x => x.fields)));
-  assert.match(B.renderBriefing(hb, { now: NOW }), /flow\.complete unknown \(not served\)\/unknown \(not served\)\/unknown \(not served\)/);
+  assert.match(B.renderBriefing(hb, { now: NOW }), /flow\.complete unknown \(not served\)[;.]/);
 });
 
 test('H2: values print only for a probe bar within levelStates.maxAgeBars; an older accepted state keeps its line, without values', () => {
@@ -283,4 +286,17 @@ test('the tape window: the last levelStates.maxAgeBars bars to this close; its l
   // The reach differs on a later or earlier start for at least one level (so a mismatched index is caught).
   assert.ok(m3.levelStates.some(st => LS.closestTicks(bars, st.price, 0.25, from + 1) !== st.reachTicks), 'the reach depends on the first bar of the window');
   assert.ok(!/tapeWindow/.test(B.renderBriefing(b, { now: NOW }).split('Detail by timeframe:')[1]), 'never in the detail');
+});
+
+test('review round 1: while the server describes fields, a briefing whose bars carry none says unknown on every flow line, never nothing', () => {
+  const none = BROKER.slice(0, N).map(x => ({ t: x.t, o: x.o, h: x.h, l: x.l, c: x.c, v: x.v }));
+  const b = described(N, DOCS, none);
+  const text = B.renderBriefing(b, { now: NOW });
+  assert.match(text, /- Broker bar fields as the broker describes them \([^)]*\): all 2 described fields unknown \(no fields on this bar\)\./);
+  assert.ok(text.includes("- Swings and the broker's values: unknown (no swing bar with a described value)."), 'swings');
+  assert.ok(text.includes('- Session path: unknown (no quarter-hour bar of this session with a described value).'), 'session path');
+  const probed = b.sections.m3.data.levelStates.filter(s => s.fields);
+  assert.ok(probed.length && probed.every(s => s.fields === 'unknown (no fields on this bar)'), JSON.stringify(probed.map(s => s.fields)));
+  // No words from the server: no flow line at all (nothing described, nothing to say).
+  assert.ok(!/Broker bar fields|Swings and the broker|Session path/.test(B.renderBriefing(B.buildBriefing({ symbol: 'MNQ', bars: none, minutes: 3, blackouts: { items: [] } }), { now: NOW })));
 });

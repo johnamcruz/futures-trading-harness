@@ -127,9 +127,9 @@ test('never silent: a described field left out (over the cap) is named on the li
   assert.strictEqual(f.undescribed, f.paths.filter(p => !Object.hasOwn(docs, p)).length);
   assert.ok(f.undescribed > 0);
   const line = brokerFieldsText(f, undefined, AT3);
-  assert.ok(line.includes('no.such unknown (not served)/unknown (not served)/unknown (not served)'), line);
+  assert.ok(line.includes('no.such unknown (not served);'), line);
   assert.ok(line.includes(`+${f.undescribed} served fields without the broker's words, not shown`), line);
-  assert.ok(line.endsWith('; not shown: f.16: over the 16 fields printed.'), line);
+  assert.ok(line.endsWith('; not shown (1): f.16: over the 16 fields printed.'), line);
   assert.doesNotMatch(line, /\bnull\b(?!\))/, 'no bare null: a null value is unknown (null)');
 });
 
@@ -142,7 +142,7 @@ test('the runner keeps what the server\'s words left out on the client, and the 
   assert.deepStrictEqual(client.barFieldsLeftOut, ['f.16: over the 16 fields printed']);
   const b = B.buildBriefing({ symbol: 'MNQ', bars: BROKER.slice(0, 400), minutes: 3, blackouts: { items: [] }, barFieldDocs: WORDS, barFieldsLeftOut: client.barFieldsLeftOut });
   const line = B.renderBriefing(b, { now: new Date(b.closedAt) }).split('\n').find(l => l.startsWith('- Broker bar fields'));
-  assert.ok(line.includes('not shown: f.16: over the 16 fields printed'), line);
+  assert.ok(line.includes('not shown (1): f.16: over the 16 fields printed'), line);
 });
 
 test('with the server\'s words: only the described fields, each with its meaning verbatim and its values as the server says; the raw line otherwise', () => {
@@ -256,11 +256,12 @@ test('describedAt: the probe bar\'s values only, as the server says to show them
   assert.strictEqual(describedAt(bars, 0, FOUR), 'flow.{ofiTrade 0.31; complete true; largeBuy per flow.volume 0.012; largeSell per flow.volume 0.003}');
   assert.strictEqual(describedAt(bars, 1, FOUR), 'flow.{ofiTrade -0.42; complete true; largeBuy per flow.volume 0.004; largeSell per flow.volume 0.02}');
   assert.strictEqual(describedAt(bars, 3, FOUR), 'flow.{ofiTrade 0.05; complete true; largeBuy per flow.volume 0; largeSell per flow.volume 0.003}');
-  assert.strictEqual(describedAt(bars, 0, { 'flow.ofiTrade': FOUR['flow.ofiTrade'], 'ext.flag': { meaning: 'm' } }), 'flow.ofiTrade 0.31; ext.flag unknown (not served)', 'no shared head: the full labels');
+  assert.strictEqual(describedAt(bars, 0, { 'flow.ofiTrade': FOUR['flow.ofiTrade'], 'ext.flag': { meaning: 'm' } }), 'flow.ofiTrade 0.31; unknown (not served): ext.flag', 'no shared head: the full labels');
   for (let i = 0; i < bars.length; i += 1) {
     const text = describedAt(bars, i, FOUR);
     for (const e of Object.values(FOUR)) assert.ok(!text.includes(e.meaning), `bar ${i}: the meaning is the main line's, not repeated`);
     // The same values the main line's presentation gives for that one bar (one path for both lines).
+    if (i === 2) continue; // the incomplete bar: its unknowns are grouped (the next test)
     const one = brokerFieldsAt(bars, i, { last: 1, docs: FOUR }).shown.map(s => s.values[0]);
     assert.strictEqual(text, `flow.{${Object.keys(FOUR).map((p, k) => `${p.slice(5)}${FOUR[p].per ? ` per ${FOUR[p].per}` : ''} ${one[k] && one[k].unknown ? `unknown (${one[k].unknown})` : String(one[k])}`).join('; ')}}`);
   }
@@ -268,13 +269,13 @@ test('describedAt: the probe bar\'s values only, as the server says to show them
 
 test('describedAt: an incomplete bar prints the server\'s nulls as unknown (never 0, never a neighbour\'s value); a described field the bar lacks is unknown (not served); no fields or no docs: nothing', () => {
   const bars = FLOWS.map((f, i) => flowBar(i, f));
-  assert.strictEqual(describedAt(bars, 2, FOUR), 'flow.{ofiTrade unknown (null); complete false; largeBuy per flow.volume unknown (null); largeSell per flow.volume unknown (null)}');
+  assert.strictEqual(describedAt(bars, 2, FOUR), 'flow.{complete false; unknown (null): ofiTrade, largeBuy per flow.volume, largeSell per flow.volume}');
   // A zero or missing divisor gives unknown with why, never a share invented from another field.
-  assert.strictEqual(describedAt([flowBar(0, { largeBuy: 5, volume: 0 })], 0, FOUR), 'flow.{ofiTrade unknown (not served); complete unknown (not served); largeBuy per flow.volume unknown (no flow.volume to divide by); largeSell per flow.volume unknown (not served)}');
+  assert.strictEqual(describedAt([flowBar(0, { largeBuy: 5, volume: 0 })], 0, FOUR), 'flow.{unknown (not served): ofiTrade, complete, largeSell per flow.volume; unknown (no flow.volume to divide by): largeBuy per flow.volume}');
   assert.strictEqual(describedAt([flowBar(0, { largeBuy: 5 })], 0, { 'flow.largeBuy': FOUR['flow.largeBuy'] }), 'flow.largeBuy per flow.volume unknown (no flow.volume to divide by)');
   // A bar without fields of its own, between two with them: nothing for it.
   const gap = [flowBar(0, FLOWS[0]), flowBar(1), flowBar(2, FLOWS[1])];
-  assert.strictEqual(describedAt(gap, 1, FOUR), null);
+  assert.strictEqual(describedAt(gap, 1, FOUR), 'unknown (no fields on this bar)', 'a probe bar without fields says so, never nothing');
   assert.strictEqual(describedAt(bars, 0, null), null, 'no docs: no values (unknown)');
   assert.strictEqual(describedAt(bars, 0, { 'no.such': { meaning: 'm' } }), 'no.such unknown (not served)');
   assert.strictEqual(describedAt(bars, 99, FOUR), null);
@@ -291,4 +292,77 @@ test('describedAt: rounding as the server says (a tiny negative at 2 digits prin
   assert.strictEqual(describedAt(bars, 0, FOUR, { maxBytes: Buffer.byteLength(two) }), `${two.slice(0, -1)}; +2 more not shown}`);
   assert.strictEqual(describedAt(bars, 0, FOUR, { maxBytes: 5 }), null, 'not even one whole field: nothing');
   assert.ok(Buffer.byteLength(full) <= require('../../scripts/lib/tunables').analysis().levelStates.fieldBytes, 'the four fit the line\'s budget');
+});
+
+// Review round 1: compact unknowns (a whole field unknown says so once; a per-point unknown is short, its reason once), the
+// line never vanishes while the server describes fields, left-out entries named whether or not any entry printed, the line
+// capped with the cut fields named, and the over-size reason.
+const CX = {
+  'flow.delta': { meaning: 'net' },
+  'flow.cvd': { meaning: 'session sum' },
+  'flow.rthCvd': { meaning: 'regular-session sum' },
+};
+const cxBar = (i, flow) => ({ t: new Date(Date.parse('2026-04-27T13:30:00Z') + i * 180000).toISOString(), o: 1, h: 2, l: 0, c: 1, v: 100, ...(flow === undefined ? {} : { flow }) });
+
+test('compact unknowns: a field unknown on every bar for one reason prints once; a per-bar unknown takes the shorter of its why at each point or once after', () => {
+  const bars = [cxBar(0, { delta: 5, cvd: null, rthCvd: null }), cxBar(1, { delta: null, cvd: null, rthCvd: null }), cxBar(2, { delta: 8, cvd: null, rthCvd: 3392 })];
+  const line = brokerFieldsText(brokerFieldsAt(bars, 2, { docs: CX }), undefined, AT3);
+  assert.ok(line.includes('flow.cvd unknown (null);'), line);
+  assert.ok(line.includes('flow.rthCvd unknown (null)/unknown (null)/3392.'), line);
+  // Many points (the session path's): the why said once after is the shorter form.
+  const { seriesText } = require('../../scripts/lib/trading/broker-fields');
+  assert.strictEqual(seriesText([null, null, null, 1, { unknown: 'null' }].map(v => (v === null ? { unknown: 'null' } : v))), 'unknown/unknown/unknown/1/unknown (unknown: null)');
+  assert.ok(line.includes('flow.delta 5/unknown (null)/8;'), 'one unknown point: its why there, the shorter form');
+  assert.ok(!line.includes('unknown (null)/unknown (null)/unknown (null)'), 'a field unknown on every bar is said once, never per bar');
+});
+
+test('the server describes fields but the last 3 bars carry none: the line says so, never vanishes; no words and no fields: no line', () => {
+  const bars = [cxBar(0), cxBar(1), cxBar(2)];
+  const f = brokerFieldsAt(bars, 2, { docs: CX });
+  assert.ok(f, 'a result, not null');
+  const line = brokerFieldsText(f, undefined, AT3);
+  assert.ok(line.startsWith('- Broker bar fields as the broker describes them (') && line.endsWith(': all 3 described fields unknown (no fields on this bar).'), line);
+  assert.strictEqual(brokerFieldsAt(bars, 2), null, 'no words, no fields: nothing to say');
+});
+
+test('left-out entries are named when no entry printed too (every entry dropped), with or without fields on the bars', () => {
+  const left = ['f.0: meaning is over 250 characters', 'f.1: meaning is over 250 characters'];
+  const withFields = brokerFieldsAt([cxBar(0, { delta: 1 })], 0, { last: 1, leftOut: left });
+  assert.ok(brokerFieldsText(withFields).includes('not shown (2): f.0: meaning is over 250 characters; f.1: meaning is over 250 characters'), brokerFieldsText(withFields));
+  const none = brokerFieldsAt([cxBar(0)], 0, { last: 1, leftOut: left });
+  assert.ok(none && brokerFieldsText(none).includes('not shown (2): f.0'), JSON.stringify(none));
+});
+
+test('the described values line is capped at prompt.brokerFieldsBytes, whole fields; the cut ones counted and named up to prompt.brokerFieldChars', () => {
+  const cap = require('../../scripts/lib/tunables').runner().prompt.brokerFieldsBytes;
+  const docs = Object.fromEntries(Array.from({ length: 16 }, (_x, k) => [`ext.aVeryLongFieldNameThatTakesRoom${k}`, { meaning: 'm' }]));
+  const ext = Object.fromEntries(Array.from({ length: 16 }, (_x, k) => [`aVeryLongFieldNameThatTakesRoom${k}`, 123456789.123 + k]));
+  const bars = [0, 1, 2].map(i => ({ ...cxBar(i), ext }));
+  const line = brokerFieldsText(brokerFieldsAt(bars, 2, { docs }), undefined, AT3);
+  const m = /not shown \((\d+)\): (.*)\.$/.exec(line);
+  assert.ok(m, line);
+  assert.ok(Buffer.byteLength(line.slice(0, line.indexOf('; not shown ('))) <= cap + 200, 'the values within the cap (the head aside)');
+  assert.ok(Number(m[1]) > 0 && m[2].includes('aVeryLongFieldNameThatTakesRoom15: over the line\'s'), m[2]);
+  assert.ok(Buffer.byteLength(m[2]) <= TEXT_MAX + 20, 'the names within brokerFieldChars, the rest counted');
+  // Many left out: the count, the names within brokerFieldChars, the rest counted.
+  const many = Array.from({ length: 30 }, (_x, k) => `f.${k}: over the 16 fields printed`);
+  const t = brokerFieldsText(brokerFieldsAt([cxBar(0, { delta: 1 })], 0, { last: 1, docs: { 'flow.delta': CX['flow.delta'] }, leftOut: many }));
+  const nm = /not shown \(30\): (.*); \+(\d+) more\.$/.exec(t);
+  assert.ok(nm && Buffer.byteLength(nm[1]) <= TEXT_MAX && Number(nm[2]) > 0, t);
+});
+
+test('a bar over brokerFieldsBytes: its described values are unknown with the size, never a value', () => {
+  const big = { delta: 1, pad: 'x'.repeat(MAX_BYTES) };
+  const f = brokerFieldsAt([cxBar(0, { delta: 2 }), cxBar(1, big)], 1, { last: 2, docs: { 'flow.delta': CX['flow.delta'] } });
+  const v = f.shown[0].values[1];
+  assert.match(v.unknown, new RegExp(`^\\d+ bytes of fields, over ${MAX_BYTES}$`));
+  assert.ok(brokerFieldsText(f).includes(`flow.delta 2/unknown (${v.unknown})`), brokerFieldsText(f));
+});
+
+test('describedAt: the fields unknown for one reason are grouped once, so an incomplete bar keeps every field on the line', () => {
+  const docs = Object.fromEntries(['delta', 'cvd', 'rthCvd', 'poc', 'ofiTrade', 'complete'].map(k => [`flow.${k}`, { meaning: k }]));
+  const inc = describedAt([cxBar(0, { delta: null, cvd: null, rthCvd: null, poc: null, ofiTrade: null, complete: false })], 0, docs);
+  assert.strictEqual(inc, 'flow.{complete false; unknown (null): delta, cvd, rthCvd, poc, ofiTrade}');
+  assert.strictEqual(describedAt([cxBar(0, { delta: 5, cvd: null, rthCvd: 7, poc: 1, ofiTrade: 0.1, complete: true })], 0, docs), 'flow.{delta 5; rthCvd 7; poc 1; ofiTrade 0.1; complete true; unknown (null): cvd}');
+  assert.strictEqual(describedAt([cxBar(0, { delta: null, cvd: null, rthCvd: null, poc: null, ofiTrade: null, complete: null })], 0, docs), 'unknown (null)', 'every field unknown for one reason: said once');
 });

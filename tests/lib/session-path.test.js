@@ -163,3 +163,22 @@ test('the briefing hands the session path the fields the Broker bar fields line 
   assert.deepStrictEqual(b.sections.m3.data.sessionPath.paths, ['flow.ofiTrade', 'ext.b.flag', 'x.gone'], 'the first K described fields, in the server\'s order, the one not served now among them');
   assert.ok(JSON.stringify(b.sections.m3.data.swingValues || {}).includes('x.gone'), 'and on the swings (its older values differ)');
 });
+
+test('review round 1: the real-render shape (session cvd null all session, rthCvd null before the RTH open): rthCvd stays on the line', () => {
+  // As 2024-03-05 09:48 and 2024-04-16 10:03 ET rendered: delta, cvd, rthCvd first; cvd null at every point, rthCvd null until
+  // the 09:30 ET open, four-digit values after; the real lineBytes. Before the compact form, `unknown (null)` per point pushed
+  // rthCvd off ("+1 more field not shown").
+  const docs = { 'flow.delta': { meaning: 'net' }, 'flow.cvd': { meaning: 'session sum' }, 'flow.rthCvd': { meaning: 'regular-session sum' }, 'flow.poc': { meaning: 'poc' } };
+  const S0 = Date.parse('2024-03-05T13:00:00Z'); // 08:00 ET
+  const rth = Date.parse('2024-03-05T14:30:00Z');
+  const b = Array.from({ length: 70 }, (_, i) => {
+    const t = S0 + i * 180000;
+    return { t: new Date(t).toISOString(), o: 1, h: 2, l: 0, c: 1, v: 10, flow: { delta: -1000 - i * 13, cvd: null, rthCvd: t + 180000 > rth ? -2000 - i * 17 : null, poc: 18076.25 } };
+  });
+  const d = sessionPathOf(b, docs, { sessionFrom: 0, minutes: 3 });
+  const line = sessionPathLine(d, { et: iso => new Date(iso).toISOString().slice(11, 16) });
+  assert.ok(Buffer.byteLength(line) <= CFG().lineBytes, `${Buffer.byteLength(line)} bytes`);
+  assert.ok(line.includes('flow.cvd unknown (null)'), line);
+  assert.match(line, /flow\.rthCvd .*latest bar/, 'rthCvd stays on the line');
+  assert.doesNotMatch(line, /\+\d+ more field/, line);
+});

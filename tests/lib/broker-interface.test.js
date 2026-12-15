@@ -747,4 +747,8 @@ test('the conformance checker and get_level_flow: absent passes; listed, its wor
   assert.ok(!early.ok && mine(early).some(x => !x.ok && /before since/.test(x.problems.join())), JSON.stringify(mine(early)));
   const leak = await run({ fields, values: { a: 1 }, late: true }, { FAKE_REPLAY_NOW: at });
   assert.ok(!leak.ok && mine(leak).some(x => !x.ok && /after the replay clock/.test(x.problems.join())), JSON.stringify(mine(leak)));
+  // A window asked to end before the clock (`until`, the decision bar's close) must end there: a server that ignores it fails.
+  assert.ok(mine(good).some(x => /until/.test(x.check) && x.ok), JSON.stringify(mine(good)));
+  const deaf = await run({ fields, values: { a: 1 }, ignoreUntil: true });
+  assert.ok(!deaf.ok && mine(deaf).some(x => !x.ok && /until/.test(x.check) && /after until/.test(x.problems.join())), JSON.stringify(mine(deaf)));
 });

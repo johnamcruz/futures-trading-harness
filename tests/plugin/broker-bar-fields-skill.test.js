@@ -9,7 +9,7 @@ const fs = require('fs');
 const path = require('path');
 const { parseFrontmatter } = require('../../scripts/lib/frontmatter');
 const { loadRoles } = require('../../scripts/lib/role-skills');
-const { brokerFieldsText, brokerFieldWordsText } = require('../../scripts/lib/trading/broker-fields');
+const { brokerFieldsText, brokerFieldWordsText, brokerFieldsAt, describedAt } = require('../../scripts/lib/trading/broker-fields');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const read = rel => fs.readFileSync(path.join(ROOT, rel), 'utf8');
@@ -69,4 +69,19 @@ test('the flow read at a zone starts at flow-reading, pointed to; one phrase for
   assert.ok(flat(read('skills/fib-retracement/SKILL.md')).includes('or, with the setup, the flow read there (`flow-reading`).'));
   assert.ok(flat(read('skills/confluence-counting/SKILL.md')).includes("the flow signal's strength (`flow-reading`; the signal itself is filter 3)"));
   for (const f of ['skills/market-snapshot/SKILL.md', 'skills/timeframe-sources/SKILL.md']) assert.doesNotMatch(flat(read(f)), /for the flow strategies/, f);
+});
+
+test('broker-bar-fields: its examples are the briefing\'s own output (unknown forms, the Level line\'s shared head), so the two never drift', () => {
+  const f = flat(read(SKILL));
+  const docs = { 'a.b': { meaning: 'one' }, 'a.c': { meaning: 'two' } };
+  const bar = (i, a) => ({ t: new Date(Date.parse('2026-04-27T13:30:00Z') + i * 180000).toISOString(), o: 1, h: 2, l: 0, c: 1, v: 1, a });
+  const bars = [bar(0, { b: 0.5, c: null }), bar(1, { b: null, c: null }), bar(2, { b: null, c: null })];
+  const line = brokerFieldsText(brokerFieldsAt(bars, 2, { docs }));
+  const values = line.slice(line.indexOf('): ') + 3, -1);
+  assert.strictEqual(values, 'a.b 0.5/unknown (null)/unknown (null); a.c unknown (null)');
+  assert.ok(f.includes(values), `the skill's example is the line's: ${values}`);
+  const level = describedAt(bars, 0, docs);
+  assert.strictEqual(level, 'a.{b 0.5; unknown (null): c}');
+  assert.ok(f.includes(level), `the skill's Level example is describedAt's: ${level}`);
+  assert.ok(f.includes('`unknown (<why>)`') && !/\(`null`: that bar had no value\)/.test(f), 'teaches unknown, not null');
 });

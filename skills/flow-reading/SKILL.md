@@ -106,13 +106,13 @@ the latest bar apart; `Tape`, each marked level in reach over its window
 - **Footprint data** (per-price summary of the bar): stacked runs (3 or
   more in a row is stacked, unless the words state another convention; a
   take never needs a run of 3) and the bar's own POC; short runs are noise.
-  Each run is the broker's flag at its words' ratio (an imbalance: the
-  diagonal). Read the ratio AND the run's volume together, never one
-  alone: 10:1 on 12 contracts is noise; 3:1 on 300 at a marked level is
-  read. Its volume vs normal (and the Tape's ratios) is against the
-  session so far: early RTH reads high, few baseline minutes a partial
-  sample; compare at the same time of day, no fixed threshold.
-  Volume unknown: a hint. Real when price displaced in proportion
+  Each run is the broker's flag at its words' fixed ratio (an
+  imbalance: the diagonal); no run's own ratio is printed. Judge a run
+  by its volume and volume vs normal together, with the bar's volume
+  and net and the Tape: a run on a dozen contracts is noise; one on
+  hundreds, high vs normal, at a marked level is read. Vs normal is
+  against the session so far: it reads high early and on few baseline
+  minutes; weigh it by that. Real when price displaced in proportion
   (`momentum-and-volume`). With price: runs the move's way at its level
   confirm it, their zone a level to watch (a hint, never a trigger); runs against
   weigh against. The zone's prices are not described: never claim a

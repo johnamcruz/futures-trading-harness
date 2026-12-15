@@ -19,8 +19,8 @@
  *                                           window's bars came to it; null unknown). The briefing picks them (m3.tapeWindow.levels);
  *                                           the runner asks for exactly those
  *   tapeOf(result, levels, { tick, since, until, now, words })   one reply read for every level: { since, asOf, bandTicks, words,
- *                                           normal, levels: [{ ...level, complete, values, note }] } (`normal`: the reply's
- *                                           baseline as the interface names it, { basis, from, minutes }, or null)
+ *                                           normal, levels: [{ ...level, complete, values, note, unprintable? }] } (`normal`:
+ *                                           the reply's baseline as served, normalOf: { values } or { unknown }; null without values)
  *   tapeFailed(levels, why, { since, words })   a failed read: every level unknown with the reason (one line, capped)
  *   tapeLineFor(tape, { name, price }, { et })   that Level line's Tape line: the described values; "no trades near" when the
  *                                           window's bars never came within the server's band of it (bar highs and lows:
@@ -65,9 +65,14 @@ function valuesOf(result, price, tick, { since = null, until = null, now = null 
   const entry = result.levels.find(e => isObj(e) && finite(e.levelPrice) && Math.abs(e.levelPrice - price) < tick / 2);
   if (!entry) return none(`no entry for ${price}`);
   const values = {};
-  // A string longer than a word's limit (prompt.brokerFieldChars) is never passed on: it could flood the prompt.
-  for (const [k, v] of Object.entries(entry)) if (!OWN.has(k) && (v === null || (typeof v === 'string' && v.length <= TEXT_MAX) || finite(v))) values[k] = v;
-  return { complete: true, values, note: null };
+  const unprintable = [];
+  // A string longer than a word's limit (prompt.brokerFieldChars) is never passed on: it could flood the prompt. It (or a
+  // value of another shape) is named, so its line says unknown (not printable), never "not served".
+  for (const [k, v] of Object.entries(entry)) {
+    if (OWN.has(k)) continue;
+    if (v === null || (typeof v === 'string' && v.length <= TEXT_MAX) || finite(v)) values[k] = v; else unprintable.push(k);
+  }
+  return { complete: true, values, note: null, ...(unprintable.length ? { unprintable } : {}) };
 }
 
 /** The marks (the briefing's Level lines: { name, price, reachTicks }) within `maxTicks` of price, nearest first, one per price, at most `max`. */
@@ -84,20 +89,35 @@ function tapeLevels(marks, { price, tick, maxTicks, max }) {
 /** The server's text, one line and capped (prompt.brokerFieldChars), never a flood into the prompt. */
 const oneLine = why => String(why || 'unknown').replace(/\s+/g, ' ').trim().slice(0, TEXT_MAX);
 
-/** The reply's baseline, as the interface names it ({ basis, from, minutes }), or null when it gives none (no ratio then). */
-function normalOf(result) {
-  const n = isObj(result) ? result.normal : null;
-  if (!isObj(n)) return null;
-  return { basis: typeof n.basis === 'string' ? oneLine(n.basis) : null, from: typeof n.from === 'string' && Number.isFinite(Date.parse(n.from)) ? n.from : null, minutes: finite(n.minutes) ? n.minutes : null };
+// The reply's baseline keys, as the interface names them (docs/BROKER-MCP-INTERFACE.md, get_level_flow `normal`).
+const NORMAL_KEYS = ['basis', 'from', 'minutes', 'volumePerMin', 'absDeltaPerMin', 'meanPrint', 'restingPerLevel'];
+/**
+ * The reply's baseline as served: { values } (each a number, a one-line string or null; another shape unknown (not printable)),
+ * or { unknown: why } (not served, null, or starting after the window's start). The harness gives it no meaning: the level
+ * keys' words say which baseline each ratio is over.
+ */
+function normalOf(result, since = null) {
+  if (!isObj(result) || !Object.hasOwn(result, 'normal')) return { unknown: 'not served' };
+  const n = result.normal;
+  if (n === null) return { unknown: 'null' };
+  if (!isObj(n)) return { unknown: 'not printable' };
+  const from = Date.parse(n.from);
+  if (since !== null && Number.isFinite(from) && from > Date.parse(since)) return { unknown: { startsAt: n.from } };
+  const values = {};
+  for (const k of NORMAL_KEYS) {
+    const v = n[k];
+    values[k] = !Object.hasOwn(n, k) ? { unknown: 'not served' } : v === null ? { unknown: 'null' } : finite(v) || (typeof v === 'string' && v.length <= TEXT_MAX) ? (typeof v === 'string' ? oneLine(v) : v) : { unknown: 'not printable' };
+  }
+  return { values };
 }
 
 /** The tape of one get_level_flow reply for `levels`: each level's values (valuesOf) or its reason; `bandTicks` as the server echoes it. */
 function tapeOf(result, levels, { tick, since = null, until = null, now = null, words = null } = {}) {
   const band = isObj(result) && finite(result.bandTicks) ? result.bandTicks : null;
-  const read = levels.map(l => { const v = valuesOf(result, l.price, tick, { since, until, now }); return { ...l, complete: v.complete, values: v.values, note: v.note }; });
+  const read = levels.map(l => { const v = valuesOf(result, l.price, tick, { since, until, now }); return { ...l, complete: v.complete, values: v.values, note: v.note, ...(v.unprintable ? { unprintable: v.unprintable } : {}) }; });
   return {
     since: isObj(result) ? result.since : since, asOf: isObj(result) ? result.asOf : null, bandTicks: band, words,
-    normal: read.some(e => e.complete) ? normalOf(result) : null,
+    normal: read.some(e => e.complete) ? normalOf(result, since) : null,
     levels: read,
   };
 }
@@ -108,7 +128,7 @@ function tapeFailed(levels, why, { since = null, words = null } = {}) {
 }
 
 // Never silent: a null value, or a described key the entry does not carry, is unknown with why.
-const shown = (e, k) => (!Object.hasOwn(e.values || {}, k) ? 'unknown (not served)' : e.values[k] === null ? 'unknown (null)' : String(e.values[k]));
+const shown = (e, k) => ((e.unprintable || []).includes(k) ? 'unknown (not printable)' : !Object.hasOwn(e.values || {}, k) ? 'unknown (not served)' : e.values[k] === null ? 'unknown (null)' : String(e.values[k]));
 const keysOf = tape => Object.keys(tape.words).filter(k => isObj(tape.words[k]) && typeof tape.words[k].meaning === 'string');
 // The window's end as of which the values are: to the minute, or to the second when the server ended it off the minute
 // (asOf is never later than 2 s before the server's now), so an earlier end never reads as the bar's close.
@@ -138,11 +158,14 @@ function tapeWordsLine(tape, { et = x => x } = {}) {
   if (!usable(tape)) return null;
   const keys = keysOf(tape);
   if (!keys.length) return null;
-  // The baseline the ratios are of, as the reply gave it (its basis, its first minute, how many minutes), or unknown.
+  // The reply's baseline as served (the interface's keys, its values; the level keys' words say which one each ratio is over), or
+  // unknown with why. Only with a read that gave values.
   const n = isObj(tape.normal) ? tape.normal : null;
-  const normal = !tape.levels.some(e => e.complete === true) ? ''
-    : n && (n.basis || n.minutes !== null) ? `; the ratios' normal: ${[n.basis, n.minutes !== null ? `${n.minutes} minutes` : null, n.from ? `from ${et(n.from)} ET` : null].filter(Boolean).join(', ')}`
-      : '; the ratios\' normal: unknown (none served)';
+  const val = (k, v) => (isObj(v) && v.unknown ? 'unknown (' + v.unknown + ')' : k === 'from' ? `${et(v)} ET` : String(v));
+  const normal = !n || !tape.levels.some(e => e.complete === true) ? ''
+    : n.values ? `; its normal: ${NORMAL_KEYS.map(k => `${k} ${val(k, n.values[k])}`).join(', ')}`
+      : isObj(n.unknown) ? `; its normal: unknown (it starts ${et(n.unknown.startsAt)} ET, after the window's start)`
+        : `; its normal: unknown (${n.unknown})`;
   return `- Tape words (the broker's${normal}): ${keys.map(k => `${k}: ${tape.words[k].meaning}`).join(' | ')}`;
 }
 

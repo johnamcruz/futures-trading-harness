@@ -17,7 +17,7 @@
  *       the summary's line: one entry per field across the quarter hours (each point by its bar's open time), then the latest bar; whole fields within maxBytes,
  *       the rest counted; null for none.
  */
-const { describedPairsAt, shownValue } = require('./broker-fields');
+const { describedPairsAt, seriesText } = require('./broker-fields');
 
 const CFG = require('../tunables').analysis().sessionPath; // config/analysis.json sessionPath
 
@@ -49,7 +49,9 @@ function sessionPathOf(bars, docs, { sessionFrom, minutes, points = CFG.points, 
 function sessionPathLine(data, { et = x => x, maxBytes = CFG.lineBytes } = {}) {
   if (!data || !Array.isArray(data.paths) || !data.paths.length) return null;
   // Each point is labelled by its bar's OPEN time, as the Level and Swings lines name bars; the latest bar too.
-  const field = label => `${label} ${[...data.points.map(p => `${et(p.t)} ${shownValue(p.values[label])}`), `latest bar (${et(data.now.t)}) ${shownValue(data.now.values[label])}`].join(' -> ')}`;
+  // Compact (broker-fields.js seriesText): a field unknown at every point for one reason says so once; a point's unknown is short.
+  const times = [...data.points.map(p => `${et(p.t)} `), `latest bar (${et(data.now.t)}) `];
+  const field = label => `${label} ${seriesText([...data.points.map(p => p.values[label]), data.now.values[label]], { join: ' -> ', label: k => times[k] })}`;
   const parts = data.paths.map(field);
   const headOf = n => `- Session path (the bar closing on each ${data.every} minutes, ${data.truncated ? `the last ${data.points.length} quarter hours of this session` : `since the session start (${et(data.sessionStart)} ET)`}, oldest first, each labelled by its open time in ET; the first ${n} described field${n === 1 ? '' : 's'} in the server's order; the latest closed bar apart; the words are on the words line): `;
   let k = 1;

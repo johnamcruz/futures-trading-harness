@@ -137,7 +137,8 @@ function tapeRecorder({ home, client, log = () => {}, now = () => new Date(), ti
       try {
         const r = await client.levelFlow(item.contractId, { prices: levels.map(l => l.price), since: win.since, until: win.until }, { timeoutMs: timeoutMs || require('./tunables').runner().runner.levelFlowTimeoutMs });
         tape = LT.tapeOf(r, levels, { tick, since: win.since, until: win.until, now: now(), words: docs });
-        for (const e of tape.levels) if (!e.complete) log(`${item.symbol}: no tape at ${e.name} ${e.price} (${e.note}); its Tape line says unknown`);
+        // A reply for another window, or ending after the clock or the bar's close, is the server's fault: an error, not a gap.
+        for (const e of tape.levels) if (!e.complete) log(`${item.symbol}: no tape at ${e.name} ${e.price} (${e.note}); its Tape line says unknown`, /^a reply /.test(e.note || '') ? 'error' : undefined);
       } catch (err) {
         tape = LT.tapeFailed(levels, err.message, { since: win.since, words: docs });
         log(`${item.symbol}: the tape at ${where} could not be read (${err.message}); each Tape line says unknown`, 'error');

@@ -111,8 +111,8 @@ test('flow-reading: an imbalance is read by its ratio and its volume together; r
   const fp = t.slice(at, t.indexOf('- **Large buy/sell prints**', at));
   // The broker flags a run at a fixed ratio and now describes the run's volume and its ratio to the session's normal
   // (feat/flow-data-complete): the book's rule, ratio AND volume together, is stated in what the model has.
-  has(fp, 'Each run is the broker\'s flag at its words\' ratio (an imbalance: the diagonal).');
-  has(fp, 'Read the ratio AND the run\'s volume together, never one alone: 10:1 on 12 contracts is noise; 3:1 on 300 at a marked level is read.');
+  has(fp, 'Each run is the broker\'s flag at its words\' fixed ratio (an imbalance: the diagonal); no run\'s own ratio is printed.');
+  has(fp, 'Judge a run by its volume and volume vs normal together, with the bar\'s volume and net and the Tape: a run on a dozen contracts is noise; one on hundreds, high vs normal, at a marked level is read.');
   has(fp, 'Real when price displaced in proportion (`momentum-and-volume`).');
   has(fp, 'runs the move\'s way at its level confirm it');
   assert.doesNotMatch(fp, /Its cells' volume is not described|the bid one below/, 'no per-cell rule the broker does not describe, and no stale claim');

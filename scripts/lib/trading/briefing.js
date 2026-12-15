@@ -1153,10 +1153,14 @@ function summaryLines(b, et) {
   if (fields) out.push(fields);
   const words = brokerFieldWordsText(m3.brokerFields);
   if (words) out.push(words);
+  // While the server describes fields, the swings and the session path say unknown rather than vanish.
+  const describes = Boolean(m3.brokerFields && Array.isArray(m3.brokerFields.shown) && m3.brokerFields.shown.length);
   const swingLine = swingValuesLine(m3.swingValues, { level: priceOnTick(b.symbol), et });
   if (swingLine) out.push(swingLine);
+  else if (describes) out.push('- Swings and the broker\'s values: unknown (no swing bar with a described value).');
   const pathLine = sessionPathLine(m3.sessionPath, { et: x => et(x) });
   if (pathLine) out.push(pathLine);
+  else if (describes) out.push('- Session path: unknown (no quarter-hour bar of this session with a described value).');
   // The setup moment (learning/setup-moments.js): the reactions the model composes on, said as facts.
   // And the briefing's own setups on an allowed side (setupChecks: a compression break, a live CISD) on the same line;
   // the standard plan below stays the setup moment's. Placed after the read at the levels and before the price
