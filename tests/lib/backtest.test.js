@@ -184,13 +184,15 @@ test('a backtest run on the parity data writes a report; trades match the live e
   assert.match(fs.readFileSync(path.join(runDir, 'report.md'), 'utf8'), /- Provenance: harness /);
 });
 
-test('engine: a trade closed by the trail is not followed by an entry on the same bar', () => {
-  // The rule would fire again on the bar that the trail closes the trade on.
+test('engine: a bar closing through the new trail level closes nothing at market: the stop moves to the nearest level that can rest, a tick beyond that close (trail.js restAfter), never left behind; the trade open, no entry; the next bar through that level fills at it', () => {
+  // Entry 101, 1R = 1. The 105 bar wants the stop at 104.5 but closes at 104, through it: the old rule closed at 104 here.
+  // Now the stop goes to 103.75 (a tick under the close), and the next bar, down to 103.7, fills it there. (Left at the
+  // resting stop instead, that bar would fill nothing.)
   const s = strategy({ rules: undefined, compiledRules: compileRules({ long: ['close > open'] }).compiled, exit: { trail_activate_r: 2, trail_giveback_r: 0.5 } });
-  const trades = run([[100, 101, 99.9, 101], [101, 103.2, 102.8, 103], [103, 105, 103.8, 104]], s);
-  const closeBar = trades.find(t => t.reason === 'trail');
-  assert.ok(closeBar);
-  assert.ok(!trades.some(t => t.entryTime === closeBar.exitTime), JSON.stringify(trades.map(t => [t.entryTime, t.exitTime, t.reason])));
+  const trades = run([[100, 101, 99.9, 101], [101, 103.2, 102.8, 103], [103, 105, 103.8, 104], [104, 104.3, 103.7, 103.9]], s);
+  assert.deepStrictEqual(trades.map(t => [t.entry, t.reason, t.exit]), [[101, 'trail', 103.75]], JSON.stringify(trades.map(t => [t.entryTime, t.exitTime, t.reason, t.exit])));
+  // The rule fired on the 105 bar (close over open) while the trade was open: no second entry.
+  assert.strictEqual(trades.length, 1);
 });
 
 test('engine: stops and targets on a 0.1 tick are exact (no float misses)', () => {
@@ -239,7 +241,9 @@ test('engine: a fixed target is measured from the unrounded stop distance, as th
 
 test('engine: losses are counted from P&L before fees, as the live gate counts them', () => {
   const s = strategy({ exit: { target_r: 5, max_bars: 1 } });
-  const path = [[100, 101, 99.9, 101], [101, 101.3, 100.9, 101.25], [101.25, 101.3, 99.9, 100], [100, 101, 99.9, 101], [101, 101.1, 100.9, 101]];
+  // The time stop after the one bar held tightens the stop to a tick under its close (101.5): 101.25, which the next bar's
+  // open fills (a tick over the 101 entry).
+  const path = [[100, 101, 99.9, 101], [101, 101.5, 100.9, 101.5], [101.25, 101.3, 99.9, 100], [100, 101, 99.9, 101], [101, 101.1, 100.9, 101]];
   const opts = { gate: true, sessions: ['09:30-16:00@America/New_York'], eodAt: '16:00@America/New_York', gateConfig: loadConfig({ FTH_NO_ENTRY_WINDOWS: '', FTH_ENTRY_HOURS: '', FTH_MAX_DAILY_LOSSES: '1' }) };
   const trades = runEngine([{ symbol: 'MNQ', bars: bars(path), tickSize: 0.25, tickValue: 0.5, feesPerSide: 0.37 }], [s], { timeframe: 3, fill: 'close', slippageTicks: 0, ...opts }).trades;
   assert.ok(trades[0].pnl > 0 && trades[0].net < 0, 'a 1-tick win that fees turn negative');
@@ -807,8 +811,9 @@ test('a prop run\'s loss streak counts each trade\'s P&L before fees: a scratch 
   const bars = [];
   const bar = (o, h, l, c) => bars.push({ t: new Date(t0 + bars.length * 180000).toISOString(), o, h, l, c, v: 100 });
   for (let k = 0; k < 530; k += 1) bar(100, 100.5, 99.5, 100);
-  // Each setup: a bar closing up (long at its close, 101), then the trade's one bar (max_bars 1): out at its close.
-  for (const out of [100, 101, 100, 101]) { bar(100, 101.25, 99.75, 101); bar(101, 101.25, 99.75, out); }
+  // Each setup: a bar closing up (long at its close, 101), then the trade's one bar (max_bars 1), closing at 101.25: the
+  // time stop tightens the stop to a tick under it (101), and the next bar's open (100 or 101) fills it there.
+  for (const out of [100, 101, 100, 101]) { bar(100, 101.25, 99.75, 101); bar(101, 101.25, 101, 101.25); bar(out, out, out - 0.5, out); }
   for (let k = 0; k < 5; k += 1) bar(100, 100.5, 99.5, 100);
   const rules = { long: ['close > open'] };
   const s = propStrategy({ rules, mtf: 'reversal', compiledRules: compileRules(rules).compiled, risk: { stop: 'atr:5', min_rr: 2 }, exit: { target_r: 20, max_bars: 1 } });

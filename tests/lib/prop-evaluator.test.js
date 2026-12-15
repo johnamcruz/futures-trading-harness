@@ -352,7 +352,10 @@ for (const [label, bars] of [['plain bars', BARS], ['gapped bars', GAPPY]]) test
 });
 
 for (const [label, bars] of [['plain bars', BARS], ['gapped bars: blows and daily limits', GAPPY]]) test(`trade stream: layer 2 on the stream reproduces the engine's own attempts, start by start (${label})`, () => {
-  const acct = account({ profit_target: 250, max_loss: 500, daily_loss_limit: 300, daily_loss_soft: 250, consistency_pct: 50, sessions: 6, max_contracts: { MNQ: 20 } });
+  // The plain bars without the consistency rule, so some attempts pass (statuses beyond timeout): with the trail only
+  // modifying the resting stop (a tick past the close where the bar went through the new level, filled on a later bar,
+  // never the bar's close at market), no plain start passes under a 50% rule; the gapped bars keep it.
+  const acct = account({ profit_target: 250, max_loss: 500, daily_loss_limit: 300, daily_loss_soft: 250, consistency_pct: bars === BARS ? 0 : 50, sessions: 6, max_contracts: { MNQ: 20 } });
   const prop = { strategy: strategy(), components: ['trendy'], contracts: 'micro' };
   const sizing = testSizing({ cushion_frac: 0.9 });
   // The reference: the engine's own account mode, one attempt from each start (as the retired prop/challenge.js ran it).

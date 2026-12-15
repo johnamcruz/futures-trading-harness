@@ -393,16 +393,23 @@ test('limitOutcome under the run\'s exit (target_then_trail): past the target tr
   const trailed = E.limitOutcome({ ...plan({ rows }), plan: after });
   // Locked at 103 on the target bar, 1R behind 106 (104) on the next, through it on the last: 104 less a tick, 103.75.
   assert.deepStrictEqual([trailed.exitReason, trailed.exitPrice, trailed.R], ['trail', 103.75, 1.875]);
-  // A bar whose low is already through the new stop: out at its close (the runner's rule).
-  const thru = E.limitOutcome({ ...plan({ rows: [rows[0], [100.25, 104.5, 103.5, 104.25], [104.25, 106, 103.75, 105.75]] }), plan: after });
-  assert.deepStrictEqual([thru.exitReason, thru.exitPrice], ['trail', 105.75]);
+  // A bar whose low is already through the new stop (104) but closing beyond it (105.75): the trail says out, so the stop
+  // goes to the nearest level that can rest, a tick under the close (105.5), never left at 104 (the runner's rule:
+  // trailing only modifies the resting stop, never a close at market); the next bar fills it a tick worse, 105.25.
+  const thru = E.limitOutcome({ ...plan({ rows: [rows[0], [100.25, 104.5, 103.5, 104.25], [104.25, 106, 103.75, 105.75], [105.75, 106, 103.5, 104]] }), plan: after });
+  assert.deepStrictEqual([thru.exitReason, thru.exitPrice], ['trail', 105.25]);
+  // Closing at it (104): it can't rest; the stop goes to the nearest level that can, a tick under the close (103.75), not
+  // left at the lock (103); the next bar through it fills it a tick worse, 103.5 (never the unrestable 104).
+  const waits = E.limitOutcome({ ...plan({ rows: [rows[0], [100.25, 104.5, 103.5, 104.25], [104.25, 106, 103.75, 104], [104, 104.25, 102.5, 103]] }), plan: after });
+  assert.deepStrictEqual([waits.exitReason, waits.exitPrice], ['trail', 103.5]);
   // Under the target nothing moves: the original stop.
   const stop = E.limitOutcome({ ...plan({ rows: [rows[0], [100.25, 103.5, 100, 103], [103, 103.25, 97.5, 98]] }), plan: after });
   assert.deepStrictEqual([stop.exitReason, stop.exitPrice], ['stop', 97.75]);
   // An R trail (mode trail): from 1R up, 0.5R behind the best; the target bracket still rests.
-  // 1.5R on this bar: the stop to 102 (1R), the bar's low (101.5) already through it: out at its close.
+  // 1.5R on this bar: the stop to 102 (1R), the bar's low (101.5) already through it but closing beyond it (102.75): a
+  // tick under the close, 102.5; the next bar's low (101.5) fills it at 102.5 less a tick.
   const r = E.limitOutcome({ ...plan({ rows: [rows[0], [100.25, 103, 101.5, 102.75], [102.75, 103, 101.5, 102]] }), plan: { trailActivateR: 1, trailGivebackR: 0.5 } });
-  assert.deepStrictEqual([r.exitReason, r.exitPrice], ['trail', 102.75]);
+  assert.deepStrictEqual([r.exitReason, r.exitPrice], ['trail', 102.25]);
 });
 
 test('limitOutcome under target_then_trail with the ratchet: on, the exit afterTargetStep gives on the same bars; off, the plan without the key', () => {
@@ -416,8 +423,11 @@ test('limitOutcome under target_then_trail with the ratchet: on, the exit afterT
       const b = bs[j];
       if (b.l <= t.stop) return Math.min(t.stop - 0.25, b.o);
       const st = afterTargetStep(t, b, { afterTarget }, 0.25, null);
-      if (st.close) return st.close.price;
-      t = { ...t, stop: st.stop, peakR: st.peakR, armed: st.armed };
+      // The new level rests when the bar didn't go through it and closed beyond it; else a tick under the close, never
+      // looser (never a close at market).
+      const near = Math.floor((b.c - 0.25) * 4 + 1e-9) / 4;
+      const stop = !(st.stop > t.stop) ? t.stop : !st.close && b.c > st.stop ? st.stop : Math.max(t.stop, near);
+      t = { ...t, stop, peakR: st.peakR, armed: st.armed };
     }
     return null;
   };
@@ -429,12 +439,14 @@ test('limitOutcome under target_then_trail with the ratchet: on, the exit afterT
     assert.deepStrictEqual(E.limitOutcome({ ...plan({ rows }), plan: { afterTarget: { ...off, ratchet: false } } }), E.limitOutcome({ ...plan({ rows }), plan: { afterTarget: off } }), `off ${g}/${tr}`);
     assert.strictEqual(E.limitOutcome({ ...plan({ rows }), plan: { afterTarget: off } }).exitPrice, oracle(off), `off ${g}/${tr}`);
   }
-  // The values: 0.5R giveback, 1R trail: on, the target bar's 2.25R best puts the lock at 1.75R (103.5), through its low:
-  // out at its close, 104.25; off, the 1.5R lock (103), then the 1R trail: 3R behind the 4R best (106), through the 108
-  // bar's low (105.25): out at its close, 107.5. 1.5R giveback, 3R trail: on, the lock 1.5R behind the 4R best (105),
-  // stopped on the last bar at 104.75 (a tick of slippage).
+  // The values: 0.5R giveback, 1R trail: on, the target bar's 2.25R best puts the lock at 1.75R (103.5), touched by its
+  // low: a tick under its close, 104; the next bar's 2.5R lock (105) touched by its low (104.5): a tick under 105.5,
+  // 105.25; the 108 bar's low (105.25) fills it, 105. Off, the 1.5R lock (103), then the 1R trail to 104, then 3R behind
+  // the 4R best (106), touched by the 108 bar's low (105.25): a tick under its close, 107.25; the last bar fills it, 107.
+  // 1.5R giveback, 3R trail: on, the lock 1.5R behind the 4R best (105), stopped on the last bar at 104.75 (a tick of
+  // slippage).
   const at = afterTarget => E.limitOutcome({ ...plan({ rows }), plan: { afterTarget: { trailBy: 'r', swingMinutes: null, ...afterTarget } } }).exitPrice;
-  assert.deepStrictEqual([at({ lockGivebackR: 0.5, trailR: 1, ratchet: true }), at({ lockGivebackR: 0.5, trailR: 1 }), at({ lockGivebackR: 1.5, trailR: 3, ratchet: true })], [104.25, 107.5, 104.75]);
+  assert.deepStrictEqual([at({ lockGivebackR: 0.5, trailR: 1, ratchet: true }), at({ lockGivebackR: 0.5, trailR: 1 }), at({ lockGivebackR: 1.5, trailR: 3, ratchet: true })], [105, 107, 104.75]);
 });
 
 test('buildDecisions: every line tagged with the run\'s exit mode; its passes held under that exit', () => {

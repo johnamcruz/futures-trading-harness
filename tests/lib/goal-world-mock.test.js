@@ -26,3 +26,15 @@ test('listedReads: a listed setup is composed with no confirming 3m read; one is
   // No 15m candle: no stop read, no setup.
   assert.strictEqual(GW.listedReads({ side: 'long', setup: 'x', c3: {}, c15: null, bias, vwap: null }), null);
 });
+
+test('walkStamp: a fill inside a bar is stamped at its point of the bar, never before the runner\'s last pass', () => {
+  const bar = Date.parse('2023-12-07T14:51:00.000Z');
+  const pass = bar + 2000; // the pass after the previous bar closed (DECIDE_MS), which modified the stop
+  // The open: a stop that pass set fills at the open's price, stamped at the pass, not at 14:51:00 before it.
+  assert.strictEqual(new Date(GW.walkStamp(bar, 0, 4, pass)).toISOString(), '2023-12-07T14:51:02.000Z');
+  // Later points of the bar keep their own time (45 s apart on a 3m bar's four points).
+  assert.strictEqual(new Date(GW.walkStamp(bar, 1, 4, pass)).toISOString(), '2023-12-07T14:51:45.000Z');
+  assert.strictEqual(new Date(GW.walkStamp(bar, 3, 4, pass)).toISOString(), '2023-12-07T14:53:15.000Z');
+  // No pass since the bar opened: the bar's own time.
+  assert.strictEqual(GW.walkStamp(bar, 0, 4, bar - 60000), bar);
+});

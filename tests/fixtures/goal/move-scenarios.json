@@ -160,18 +160,20 @@
         "exit": {
           "target": "cancelled at the first managed cycle",
           "heldToTarget": true,
-          "lockFirst": null,
-          "moves": [],
-          "reason": "close",
-          "time": "2021-10-06T14:03:02.000Z",
-          "price": 17853.25,
-          "R": 16.0303
+          "lockFirst": true,
+          "moves": [
+            17853.5
+          ],
+          "reason": "trail",
+          "time": "2021-10-06T14:03:45.000Z",
+          "price": 17853.75,
+          "R": 15.9697
         },
         "capture": {
           "caught": true,
           "leg": "short 2021-10-06T13:42:00.000Z to 2021-10-06T14:03:00.000Z",
           "availR": 17.7879,
-          "share": 0.9012
+          "share": 0.8978
         }
       }
     },
@@ -342,12 +344,14 @@
         "exit": {
           "target": "cancelled at the first managed cycle",
           "heldToTarget": true,
-          "lockFirst": null,
-          "moves": [],
-          "reason": "close",
-          "time": "2024-05-06T14:06:02.000Z",
-          "price": 16553.75,
-          "R": 2.5455
+          "lockFirst": true,
+          "moves": [
+            16553.5
+          ],
+          "reason": "trail",
+          "time": "2024-05-06T14:06:45.000Z",
+          "price": 16553.25,
+          "R": 2.3636
         },
         "capture": {
           "caught": false,

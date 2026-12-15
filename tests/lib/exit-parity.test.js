@@ -3,11 +3,12 @@
 // Cross-caller parity of the policy's exit (exit mode target_then_trail with the early lock): the same bar path through
 // the four places that apply exit-trail.js afterTargetStep (the live runner, the backtester's broker, the attempt
 // simulator's exitAs, the experience log's bracketExit) gives the same stops and the same exit. Hand vectors cover the
-// lock bar (the stop rests above its close; closes through it), a gap through a resting stop, a bar touching both the
+// lock bar (the stop rests above its close; closing through it, a tick beyond the close), a gap through a resting stop, a bar touching both the
 // stop and the target, the activation bar, a swing on the wrong side; seeded random paths with 15m swings cover the rest.
 // The runner never fills a stop itself: the fake broker here fills a resting stop the way the three simulators do (at
-// the stop, or a worse open, less one tick) and the runner's market close at the bar's close, so what is compared is
-// the runner's own decisions: every stop it moves and every bar it closes on.
+// the stop, or a worse open, less one tick) and, with no stop to modify, the runner's market close at the bar's close, so
+// what is compared is the runner's own decisions: every stop it moves (only where it can rest above the close: never a
+// market close with a stop resting) and the bar it is out on.
 
 const test = require('node:test');
 const assert = require('node:assert');
@@ -178,11 +179,30 @@ test('parity: the lock bar rests above its close in all four callers, then a gap
   assert.deepStrictEqual([r.sim.bar, r.sim.price], [40 + 5, 21514.75], 'no market close at the lock bar: out at the gap');
 });
 
-test('parity: the lock bar closing through the lock closes at its close in all four (a stop above the market cannot rest)', async () => {
+test('parity: the lock bar closing through the lock closes nothing in all four: the lock can\'t rest above the market, so the stop moves to the nearest level that can, a tick under the close (never the plan\'s stop left far away, never a market close); the next bar through it fills it', async () => {
   const path = [{ o: 21500, h: 21503, l: 21496, c: 21501 }, { o: 21501, h: 21510, l: 21497, c: 21500 }, { o: 21500, h: 21502, l: 21480, c: 21485 }];
   const r = await allFour(flatHistory(40), path, 1);
   assertSame(r, 'lock-bar close-through');
-  assert.deepStrictEqual([r.sim.bar, r.sim.price], [41, 21500]);
+  assert.deepStrictEqual(r.sim.stops, [21499.75], 'the lock (21500.5) can\'t rest at the close 21500: a tick under it');
+  assert.deepStrictEqual([r.sim.bar, r.sim.price], [42, 21499.5], 'out at 21499.75 less a tick on the next bar, not at the plan\'s stop 21490');
+  // A next bar that holds above the nearest stop: the lock lands on it (it closes beyond the lock), in all four.
+  const later = await allFour(flatHistory(40), [{ o: 21500, h: 21503, l: 21496, c: 21501 }, { o: 21501, h: 21510, l: 21497, c: 21500 }, { o: 21500, h: 21504, l: 21500, c: 21503 }, { o: 21503, h: 21504, l: 21499, c: 21500 }], 1);
+  assertSame(later, 'the lock lands after the nearest stop');
+  assert.deepStrictEqual(later.sim.stops, [21499.75, 21500.5]);
+  assert.deepStrictEqual([later.sim.bar, later.sim.price], [43, 21500.25], 'the landed lock filled a tick worse');
+});
+
+test('parity, the through case: a bar trading through the new stop and closing beyond it moves the stop a tick under its close in all four (never the level it went through, never a market close); the next bar fills it (from its open)', async () => {
+  const path = [
+    { o: 21500, h: 21503, l: 21496, c: 21501 },
+    { o: 21501, h: 21510, l: 21497, c: 21508 }, // the lock rests at 21500.5
+    { o: 21508, h: 21521, l: 21504, c: 21519 }, // the target: the lock 21505 and the trail 21511, the low 21504 through both
+    { o: 21518, h: 21519, l: 21510, c: 21512 }, // opens under 21518.75: filled at the open less a tick
+  ];
+  const r = await allFour(flatHistory(40), path, 1);
+  assertSame(r, 'through case');
+  assert.deepStrictEqual(r.sim.stops, [21500.5, 21518.75]);
+  assert.deepStrictEqual([r.sim.bar, r.sim.price], [43, 21517.75], 'not 21510.75 (the trail level), not the close 21519 at market');
 });
 
 test('parity: a bar reaching both the stop and the target is a stop in all four; a short mirrors the lock bar', async () => {
@@ -229,7 +249,7 @@ test('parity: seeded random paths with 15m swings and gaps, long and short: the 
   assert.ok(locked >= 6 && armed >= 3, `locked ${locked}, armed ${armed}, structure stops ${structure}`);
 });
 
-test('a pass applying the lock bar and the next together (a slow cycle): the runner is never more optimistic than the simulators (its stop was not resting yet: out at market)', async () => {
+test('a pass applying the lock bar and the next together (a slow cycle): the runner never closes at market; its lock can\'t rest, so the stop goes a tick under the last close (never more optimistic than the simulators)', async () => {
   const history = flatHistory(40);
   const path = [{ o: 21500, h: 21503, l: 21496, c: 21501 }, { o: 21501, h: 21510, l: 21497, c: 21508 }, { o: 21508, h: 21509, l: 21495, c: 21496 }, { o: 21496, h: 21497, l: 21494, c: 21495 }];
   const bars = barsOf(history, path);
@@ -238,7 +258,9 @@ test('a pass applying the lock bar and the next together (a slow cycle): the run
   // A pass every 4 bars sees the lock bar and the bar through the lock together.
   const slow = await viaRunner({ bars, i: 40, sign: 1, entry: 21500, everyBars: 4 });
   assert.strictEqual(sim.price, 21500.25, 'the simulators: the lock rested and filled');
-  assert.deepStrictEqual([slow.price, slow.stops], [21496, []], 'the runner: its lock never rested; out at market at the close');
+  // The runner: a pass sees the lock bar and the bar through the lock (closing 21496, under 21500.5) together, so the lock
+  // can't rest; no market close; the stop goes to 21495.75, a tick under that close, and the next bar (low 21494) fills it.
+  assert.deepStrictEqual([slow.bar, slow.price, slow.stops], [43, 21495.5, [21495.75]], 'the runner: the nearest stop, filled a tick worse; nothing closed at market');
   assert.ok(slow.price <= sim.price, 'never more optimistic than the simulators');
 });
 

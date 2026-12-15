@@ -106,7 +106,7 @@ no entry. `(position open: not a pick)`: context, never an entry.
 structure trail). `prev_high_or_trail`:
 
 - Before the target, today's stop management.
-- A 3m candle that touches the target and closes back: the runner closes at market.
+- A 3m candle that touches the target and closes back: the runner moves the stop a tick beyond the bid/ask and close; market close only with no stop.
 - A 15m close past it: ride the trail.
 
 The Position line prints `target X (previous high): not reached | rejected | broken: riding`.
@@ -120,5 +120,4 @@ The Position line prints `target X (previous high): not reached | rejected | bro
 - The same line, the 3m still pressing into the stop's side: `SELECTION: WAIT - ...` (it
   stays a candidate; the next bar's line decides again).
 - "candidate void (price ran 0.8R past the trigger)": no entry; it never comes back.
-- An "MTF waiting" clause and no candidate line: nothing to enter.
 - The 1h structure UP and a short idea: never.

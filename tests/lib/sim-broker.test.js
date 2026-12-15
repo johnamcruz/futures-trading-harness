@@ -133,7 +133,7 @@ test('guard: a forced exit (a prop floor) comes before the stop, given the worst
   assert.strictEqual(h.position.barsHeld, 1);
 });
 
-test('trail: the stop moves toward the market only, and a bar already through the new stop closes at its close', () => {
+test('trail: the stop moves toward the market only; a bar already through the new stop closes nothing: the stop rests when the close is beyond it, or when the bar went through it, a tick beyond the close', () => {
   const plan = { trailActivateR: 1, trailGivebackR: 0.5, maxBars: null };
   // Entry 100.25, 1R = 2. High 103.25 = 1.5R: the stop goes to 1R above entry, 102.25.
   const b = open({ plan });
@@ -145,9 +145,33 @@ test('trail: the stop moves toward the market only, and a bar already through th
   // The resting trailed stop fills as 'trail'.
   const x = b.onBar(bar(102.5, 102.75, 101.5, 101.75));
   assert.deepStrictEqual([x.reason, x.price], ['trail', 102]);
-  // Same-bar breach of the tightened stop: closed at the bar's close.
-  const c = open({ plan }).manage(bar(101, 103.25, 101.5, 102.5));
-  assert.deepStrictEqual([c.reason, c.price], ['trail', 102.5]);
+  // The bar's low went through the tightened stop (102.25) but it closed beyond it: the trail says out, so the stop goes a
+  // tick under the close (102.25 at a 102.5 close; 102.75 at a 103 close), never left at the level it went through, no exit.
+  const c = open({ plan });
+  assert.strictEqual(c.manage(bar(101, 103.25, 101.5, 102.5)), null);
+  assert.strictEqual(c.position.stop, 102.25);
+  const c2 = open({ plan });
+  assert.strictEqual(c2.manage(bar(101, 103.25, 101.5, 103)), null);
+  assert.strictEqual(c2.position.stop, 102.75);
+  // Closing at or through it (102 under 102.25): a stop there can't rest, so it goes to the nearest level that can, a
+  // tick under the close (101.75), never left at 98.25 and never a close at market; the peak is kept. A next bar holding
+  // over 101.75 and closing beyond 102.25 lands the trail's level.
+  const d = open({ plan });
+  assert.strictEqual(d.manage(bar(101, 103.25, 101.5, 102)), null);
+  assert.deepStrictEqual([d.position.stop, d.position.peakR], [101.75, 1.5]);
+  assert.strictEqual(d.onBar(bar(102, 102.5, 102, 102.5)), null, 'the nearest stop 101.75 is not reached');
+  assert.strictEqual(d.manage(bar(102, 102.5, 102, 102.5)), null);
+  assert.strictEqual(d.position.stop, 102.25, 'the trail\'s level lands');
+  // The next bar through the nearest stop: it fills there less the slippage, from that bar on (never at the trail's
+  // unrestable 102.25, never at the old 98.25); a gap through it fills at the open less the slippage.
+  const w2 = open({ plan });
+  w2.manage(bar(101, 103.25, 101.5, 102));
+  const out = w2.onBar(bar(102, 102.25, 101, 101.25));
+  assert.deepStrictEqual([out.reason, out.price], ['trail', 101.5]);
+  const g = open({ plan });
+  g.manage(bar(101, 103.25, 101.5, 102));
+  const gap = g.onBar(bar(100.5, 101, 100, 100.25));
+  assert.deepStrictEqual([gap.reason, gap.price], ['trail', 100.25]);
   // Short: the stop moves down.
   const s = open({ sign: -1, plan });
   assert.strictEqual(s.manage(bar(97.5, 97.5, 96.75, 97)), null);
@@ -162,13 +186,51 @@ test('trail: the stop moves toward the market only, and a bar already through th
   assert.strictEqual(w.position.stop, 98.25);
 });
 
-test('time stop: plan.maxBars bars held closes at the bar close', () => {
+test('time stop: plan.maxBars bars held tightens the resting stop to one tick beyond the close (never a close at market); the next bar through it fills it as max_bars', () => {
   const b = open({ plan: { ...PLAN, maxBars: 2 } });
   b.onBar(bar(100.25, 100.5, 100, 100.25));
   assert.strictEqual(b.manage(bar(100.25, 100.5, 100, 100.25)), null, 'one bar held');
   b.onBar(bar(100.25, 100.75, 100, 100.5));
-  const x = b.manage(bar(100.25, 100.75, 100, 100.5));
+  assert.strictEqual(b.manage(bar(100.25, 100.75, 100, 100.5)), null, 'no market close');
+  assert.strictEqual(b.position.stop, 100.25, 'one tick under the close 100.5');
+  // A bar that doesn't reach it: the stop follows the close, one tick behind it, toward the market only.
+  assert.strictEqual(b.onBar(bar(100.5, 101.25, 100.5, 101)), null);
+  assert.strictEqual(b.manage(bar(100.5, 101.25, 100.5, 101)), null);
+  assert.strictEqual(b.position.stop, 100.75);
+  assert.strictEqual(b.onBar(bar(101, 101.5, 101, 101.25)), null);
+  // The same close again: the same level, nothing looser (100.75).
+  b.manage(bar(101, 101.5, 101, 101));
+  assert.strictEqual(b.position.stop, 100.75);
+  // The next bar through it: filled at the stop less a tick, as any resting stop, its reason the time stop.
+  const x = b.onBar(bar(101, 101, 100.25, 100.5));
   assert.deepStrictEqual([x.reason, x.price], ['max_bars', 100.5]);
+  // A gap through it fills at the open less a tick; a short mirrors it.
+  const g = open({ plan: { ...PLAN, maxBars: 1 } });
+  g.onBar(bar(100.25, 100.75, 100, 100.5));
+  g.manage(bar(100.25, 100.75, 100, 100.5));
+  const gx = g.onBar(bar(99.5, 99.75, 99, 99.25));
+  assert.deepStrictEqual([gx.reason, gx.price], ['max_bars', 99.25]);
+  const s = open({ sign: -1, plan: { ...PLAN, maxBars: 1 } });
+  s.onBar(bar(99.75, 100, 99.25, 99.5));
+  assert.strictEqual(s.manage(bar(99.75, 100, 99.25, 99.5)), null);
+  assert.strictEqual(s.position.stop, 99.75);
+  const y = s.onBar(bar(99.5, 100, 99.5, 99.75));
+  assert.deepStrictEqual([y.reason, y.price], ['max_bars', 100]);
+});
+
+test('time stop with a trail: the tighter of the two rests; a trail level through the market waits while the time stop\'s level rests', () => {
+  const plan = { trailActivateR: 1, trailGivebackR: 0.5, maxBars: 1 };
+  // Entry 100.25, 1R = 2: high 103.25 wants the trail at 102.25; the close 102 is through it, so it can't rest, but the
+  // time stop's 101.75 (one tick under 102) can.
+  const b = open({ plan });
+  b.onBar(bar(101, 103.25, 101.5, 102));
+  assert.strictEqual(b.manage(bar(101, 103.25, 101.5, 102)), null);
+  assert.strictEqual(b.position.stop, 101.75);
+  // The close well beyond the trail: the time stop's level (one tick under 104) is tighter than the trail's.
+  const c = open({ plan });
+  c.onBar(bar(101, 104.25, 103.5, 104));
+  c.manage(bar(101, 104.25, 103.5, 104));
+  assert.strictEqual(c.position.stop, 103.75);
 });
 
 test('exit at a price (end of day): P&L in ticks x tick value x size, fees per side on both sides', () => {

@@ -415,13 +415,20 @@ function walk(w, b) {
   const pts = openAt(w) ? [b.o, up ? b.l : b.h, up ? b.h : b.l, b.c] : [b.c];
   let prev = exchange.read(w.state).prices[MNQ_ID];
   pts.forEach((p, k) => {
-    exchange.update(w.state, s => { s.nowMs = b.ms + Math.round((k * STEP) / pts.length); });
+    exchange.update(w.state, s => { s.nowMs = walkStamp(b.ms, k, pts.length, w.clockMs); });
     const seen = new Set();
     for (let hit = triggerOn(w, prev, p); hit !== null && !seen.has(hit.level); hit = triggerOn(w, prev, p)) { seen.add(hit.level); exchange.setPrice(w.state, MNQ_ID, hit.at); prev = hit.level; }
     exchange.setPrice(w.state, MNQ_ID, p);
     prev = p;
   });
 }
+
+/**
+ * When the walk stands at point `k` of a bar's `n` points: its share of the bar, never before `clockMs` (the runner's
+ * last pass). A stop the pass at the bar's open + DECIDE_MS modified, filled at the open's price, is stamped at that
+ * pass, never at the bar's open before it (a fill never predates the modify that set its price).
+ */
+const walkStamp = (barMs, k, n, clockMs) => Math.max(barMs + Math.round((k * STEP) / n), clockMs);
 
 /** The first working order a move from `from` to `to` crosses: { level, at } (at: the price it fills from), or null. */
 function triggerOn(w, from, to) {
@@ -481,4 +488,4 @@ function artifacts(w) {
   return { probes: w.probes, faultState, sent: w.sent, faults: w.faults, snaps: w.snaps, records, cycles, gate: jsonl(w.env.FTH_GATE_LOG), fills: s.fills, orders: s.orders.map(({ brackets, ...o }) => ({ ...o, brackets })), calls, attempt };
 }
 
-module.exports = { MNQ_ID, STEP, SESSION, dayWorld, runDay, artifacts, decide, listedSetups, standardReads, stepsOf, listedReads };
+module.exports = { MNQ_ID, STEP, SESSION, walkStamp, dayWorld, runDay, artifacts, decide, listedSetups, standardReads, stepsOf, listedReads };

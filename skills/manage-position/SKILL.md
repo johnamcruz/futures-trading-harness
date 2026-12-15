@@ -38,9 +38,10 @@ description: Use when a position is open - its stop, the plan's management, the 
   bar with `bars_fetch`). On each: from `trailActivateR` of open profit, move the
   stop to `trailGivebackR` behind the best price since entry, rounded to the
   tick, toward the market only; if the bar already traded through that new
-  level, close at market instead; after `maxBars` bars in the trade, close at
-  market (time stop). Each stop move and close goes through the
-  trade-executor role, as all management does. The strategy bodies' "don't move the stop yourself"
+  level, the stop a tick below the bid and the close (long) or above the ask
+  and the close (short), as the runner moves it; the trail never closes at market (only with no working stop); after `maxBars` bars, the
+  same (time stop). Each stop move and close goes through the
+  trade-executor role. The strategy bodies' "don't move the stop yourself"
   means: not while the runner trails it.
 - **A composed trade** (`setup:trade_lifecycle`, in an attempt
   `setup:prop_portfolio`): the runner's code floor (`trade-plan`) moves the

@@ -120,10 +120,13 @@ each trade from its recorded path, prop/attempts.js exitAs):
   trade: it is the best R reached (closed bars' extremes, as the R trail
   reads them; at least the target's R) less `lock_giveback_r`, never below
   the entry, so past its target the stop stands at most `lock_giveback_r`
-  from the best R (the exit can give back more: a bar through the stop
-  closes at its close, and a live stop fills with slippage). The stop is the farther in profit of that lock and
+  from the best R (the exit can give back more: a bar through the new stop
+  moves it to one tick beyond its close, live also beyond the fresh bid or ask,
+  and a stop fills with slippage). The stop is the farther in profit of that lock and
   the trail and never loosens. A bar that sets a stop already through its
-  own extreme closes the trade at its close, as the trail does. The owner
+  own extreme moves the stop to the nearest level that can rest, one tick
+  beyond the close (live, also beyond the fresh bid or ask), as the trail does;
+  never a close at market (live, only with no working stop). The owner
   asked for it after a short ran to +4.7R and closed at +2.29R behind a
   15m swing: "implement that ratchet since we shouldn't have give back too
   much when we caught 4.7r", with the giveback kept at 1.5: "3.2r is
@@ -145,16 +148,23 @@ each trade from its recorded path, prop/attempts.js exitAs):
   this default is good for now", after the measurement below; opt in with
   `lock_at_r: 1`, `lock_to_ticks: 2`): once the best price (closed bars' extremes) has reached
   `lock_at_r`, before the target too, the stop is at least the entry plus
-  `lock_to_ticks` ticks, so a breakeven exit still fills at or over the entry
-  with 2 ticks of slippage (keep it at least `stop_slippage_ticks`). It
+  `lock_to_ticks` ticks, so a breakeven exit from a resting lock still fills at
+  or over the entry with 2 ticks of slippage (keep it at least
+  `stop_slippage_ticks`). It
   never loosens a tighter stop, and past the target the +0.5R lock and the
-  swing trail stand above it as before. The bar that first sets it does not
-  close the trade at market when its close is beyond the new stop: the stop
-  rests from that close, as the runner places it live; a close at or through
-  it closes the trade at that close (a stop above a long's market can't
-  rest). "Green never red" holds bar by bar: a gap through the resting stop,
-  or a refused or late modify (the next bar through it closes at market),
-  can still exit under it. Worked on an MNQ long (entry 21500.00, 1R 10
+  swing trail stand above it as before. Nothing closes the trade at market (live, only with no working stop):
+  with the close beyond the new stop, the stop rests from that close, as the
+  runner places it live; with a close at or through it (a stop above a long's
+  market can't rest), the stop goes to the nearest level that can, one tick
+  beyond the close. Any other new stop a bar already traded through goes
+  there too (never left at the level the bar went through). Live, that tick
+  is also beyond the fresh bid (a long) or ask (a short) when the market has
+  moved past the close, so the stop rests; the simulators use the close. "Green never red" holds bar
+  by bar, with three exceptions that can exit under the entry: a gap through
+  the resting stop; a refused or late modify (the next bar through the resting
+  stop fills it); and a bar closing at or through the lock, whose stop then
+  rests a tick beyond that close, which can be under the entry (the third row
+  below: -1 tick). Worked on an MNQ long (entry 21500.00, 1R 10
   points = 40 ticks, $20.00 a micro; tick 0.25, $0.50 a tick; the target at
   2R, 21520.00):
 
@@ -162,7 +172,7 @@ each trade from its recorded path, prop/attempts.js exitAs):
   |---|---|---|---|
   | high 21509.75 | +0.975R | 21490.00 (the plan's) | -41 ticks, -$20.50 a micro |
   | high 21510.00, low 21499.00, close 21508.00 | +1.000R | 21500.50 (rests: the close is over it) | +1 tick, +$0.50 a micro |
-  | the same bar closing at 21500.25 | +1.000R | 21500.50 | out at the close 21500.25: +1 tick, +$0.50 a micro |
+  | the same bar closing at 21500.25 | +1.000R | 21500.00 (a tick under the close; the lock can't rest) | -1 tick, -$0.50 a micro |
   | high 21520.00 (the target) | +2.000R | 21505.00 (the target's R less `lock_giveback_r`) | +19 ticks, +$9.50 a micro |
 
   Measured with the built code before it shipped (paired, the same entries

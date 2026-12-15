@@ -20,6 +20,10 @@
  *       risk-manager phase-2 report's FACTS checked against the briefing
  *       (trading/fact-claims.js cycleFactChecks), for review (the scorecard
  *       reads its own reasonChecks, not this record)
+ *   stopRefusals (in both, when the runner gave one): a protective stop the broker refused to move on consecutive
+ *       bars (the runner's trail state: contract, count, the stop it stays at, whether a bar went through the trail)
+ *   stopDeferrals (in both, when the runner gave one): a stop move the trail deferred on consecutive bars (the
+ *       runner's trail state: contract, count, why: 'over', 'unreadable' or 'unmovable', the stop it stays at)
  *   desk (in both, when the runner gave one): the roles a full cycle had to launch, those that returned, those
  *       missing and the launches that failed (trading/desk-check.js), so a cycle decided without its desk shows
  *   entry (in both, when the runner ran its entry: runner-entry.js): its outcome (executed, blocked, vetoed,
@@ -309,6 +313,10 @@ function writeCycleLog(home, { at = new Date(), env = null, action, harness, pro
   // What the situation embedded, and its cost (the runner's choice, context.cycleSkills): stages, skills, bytes, and the
   // skills past the budget the prompt named instead.
   const cs = context && context.cycleSkills && typeof context.cycleSkills === 'object' ? context.cycleSkills : null;
+  // A protective stop the broker kept refusing to move (the runner's trail state: context.stopRefusals), on the line.
+  if (context && Array.isArray(context.stopRefusals) && context.stopRefusals.length) summary.stopRefusals = context.stopRefusals;
+  // And a stop move the trail kept deferring (context.stopDeferrals).
+  if (context && Array.isArray(context.stopDeferrals) && context.stopDeferrals.length) summary.stopDeferrals = context.stopDeferrals;
   if (cs) summary.cycleSkills = { stages: cs.stages || [], skills: cs.skills || [], sections: cs.sections || [], bytes: cs.bytes || 0, over: cs.over || [] };
   // The head trader's prompt-cache use (Claude Code's result event, transcript.js claudeRunUsage; measurement only): its
   // first turn's cacheRead is what the cycles before it left cached. The roles' are on their desk and entry records.
