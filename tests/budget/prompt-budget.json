@@ -34,30 +34,65 @@
     "prompt-added/plan": 90
   },
   "approvedGrowth": {
-    "role-full/volume-liquidity-analyst": {
-      "base": 65709,
-      "max": 67748,
-      "why": "feat/absorption-types (the owner, 2026-12-14: \"Let's add these concepts to absorption skill\"; an order flow book, Ch. 6, Confirmation): absorption's three types (at an extreme, on a pullback, two-sided), the concept as the measure of the result, one worked Take per type (Type 2 a full compose with its nets); exhaustion's deteriorating impulse; momentum-and-volume's healthy impulse. This role embeds absorption, exhaustion and momentum-and-volume in full, each within its byte cap. Then Ch. 6 §4 (imbalances): flow-reading's Footprint data reads an imbalance by its ratio and its volume together (real displaces in proportion: initiative; noise: no signal), net of restatements cut in flow-reading and exhaustion. Then the scoped review of 82c82f812: the rule restated in what the broker describes (a run is its flag at its words' ratio; no cell's volume, so read with the bar's volume and net and the Tape), net of the Tape section's repeated unknown clauses. (measured against main after #409: +2039 bytes, the max; under the 67750 ceiling)"
-    },
-    "role-full/trend-momentum-analyst": {
-      "base": 83247,
-      "max": 83260,
-      "why": "feat/absorption-types (the owner, 2026-12-14: \"Let's add these concepts to absorption skill\"; an order flow book, Ch. 6, Confirmation): momentum-and-volume's healthy impulse (the net rising bar by bar with congruent volume; deteriorating: exhaustion), net of its trimmed restatements; the role embeds it in full. (measured: +13 bytes over main, the max)"
+    "head-prompt": {
+      "base": 91025,
+      "max": 91038,
+      "why": "feat/payload-cause-first (the owner: the flow at the marked level is the read, price its effect; the payload audit 2026-12-14), measured against main after #410: trade-session step 2 describing the briefing in that order (+11) and bar-briefing's summary description in the briefing's cause-first order (each Level with its Tape line, the bar flow, then price, structure last; the setups to check no longer the headline), trimmed to main's length but for these bytes (+2) (measured: +13 bytes over main, the max)."
     },
     "role-full/market-structure-analyst": {
-      "base": 124490,
-      "max": 124514,
-      "why": "feat/absorption-types (the owner, 2026-12-14: \"Let's add these concepts to absorption skill\"; an order flow book, Ch. 6, Confirmation): compression's one-line link to its flow read (two-sided absorption: absorption Type 3); the role embeds compression in full. (measured: +24 bytes over main, the max)"
+      "base": 124514,
+      "max": 124516,
+      "why": "feat/payload-cause-first (the owner: the flow at the marked level is the read, price its effect; the payload audit 2026-12-14), measured against main after #410: bar-briefing's summary description in the briefing's cause-first order (each Level with its Tape line, the bar flow, then price, structure last; the setups to check no longer the headline), trimmed to main's length but for these bytes, embedded by this role (measured: +2 bytes over main, the max)."
     },
-    "role-index/volume-liquidity-analyst": {
-      "base": 46278,
-      "max": 46716,
-      "why": "feat/absorption-types, Ch. 6 §4 \"Imbalances: the microstructure of urgency\" (the owner, 2026-12-14): flow-reading's Footprint data reads an imbalance (the diagonal) by its ratio and its volume together: real when price displaces in proportion (initiative, momentum-and-volume), little traded with no displacement noise, a high ratio never deciding alone; net of the largest print's repeated \"(big orders are split)\". The role embeds flow-reading. Then the scoped review of 82c82f812: the rule restated in what the broker describes (a run is its flag at its words' ratio; no cell's volume, so read with the bar's volume and net and the Tape), net of the Tape section's repeated unknown clauses. (measured: +438 bytes over main, the max)"
+    "role-full/risk-manager": {
+      "base": 97504,
+      "max": 97506,
+      "why": "feat/payload-cause-first (the owner: the flow at the marked level is the read, price its effect; the payload audit 2026-12-14), measured against main after #410: bar-briefing's summary description in the briefing's cause-first order (each Level with its Tape line, the bar flow, then price, structure last; the setups to check no longer the headline), trimmed to main's length but for these bytes, embedded by this role (measured: +2 bytes over main, the max)."
     },
-    "skill/flow-reading": {
-      "base": 7742,
-      "max": 8180,
-      "why": "feat/absorption-types, Ch. 6 §4 \"Imbalances: the microstructure of urgency\" (the owner, 2026-12-14): flow-reading's Footprint data reads an imbalance (the diagonal) by its ratio and its volume together: real when price displaces in proportion (initiative, momentum-and-volume), little traded with no displacement noise, a high ratio never deciding alone; net of the largest print's repeated \"(big orders are split)\". Then the scoped review of 82c82f812: the rule restated in what the broker describes (a run is its flag at its words' ratio; no cell's volume, so read with the bar's volume and net and the Tape), net of the Tape section's repeated unknown clauses. (measured: +438 bytes over main, the max; under the 11560 ceiling)"
+    "role-full/trend-momentum-analyst": {
+      "base": 83260,
+      "max": 83262,
+      "why": "feat/payload-cause-first (the owner: the flow at the marked level is the read, price its effect; the payload audit 2026-12-14), measured against main after #410: bar-briefing's summary description in the briefing's cause-first order (each Level with its Tape line, the bar flow, then price, structure last; the setups to check no longer the headline), trimmed to main's length but for these bytes, embedded by this role (measured: +2 bytes over main, the max)."
+    },
+    "role-index/market-structure-analyst": {
+      "base": 54670,
+      "max": 54672,
+      "why": "feat/payload-cause-first (the owner: the flow at the marked level is the read, price its effect; the payload audit 2026-12-14), measured against main after #410: bar-briefing's summary description in the briefing's cause-first order (each Level with its Tape line, the bar flow, then price, structure last; the setups to check no longer the headline), trimmed to main's length but for these bytes, embedded by this role (measured: +2 bytes over main, the max)."
+    },
+    "role-index/risk-manager": {
+      "base": 83392,
+      "max": 83394,
+      "why": "feat/payload-cause-first (the owner: the flow at the marked level is the read, price its effect; the payload audit 2026-12-14), measured against main after #410: bar-briefing's summary description in the briefing's cause-first order (each Level with its Tape line, the bar flow, then price, structure last; the setups to check no longer the headline), trimmed to main's length but for these bytes, embedded by this role (measured: +2 bytes over main, the max)."
+    },
+    "role-index/trend-momentum-analyst": {
+      "base": 50787,
+      "max": 50789,
+      "why": "feat/payload-cause-first (the owner: the flow at the marked level is the read, price its effect; the payload audit 2026-12-14), measured against main after #410: bar-briefing's summary description in the briefing's cause-first order (each Level with its Tape line, the bar flow, then price, structure last; the setups to check no longer the headline), trimmed to main's length but for these bytes, embedded by this role (measured: +2 bytes over main, the max)."
+    },
+    "path/full cycle, no candidate": {
+      "base": 93455,
+      "max": 93466,
+      "why": "feat/payload-cause-first (the owner: the flow at the marked level is the read, price its effect; the payload audit 2026-12-14), measured against main after #410: trade-session step 2 describing the briefing in that order, which the cycle loads (measured: +11 bytes over main, the max)."
+    },
+    "path/lean cycle": {
+      "base": 80864,
+      "max": 80875,
+      "why": "feat/payload-cause-first (the owner: the flow at the marked level is the read, price its effect; the payload audit 2026-12-14), measured against main after #410: trade-session step 2 describing the briefing in that order, which the cycle loads (measured: +11 bytes over main, the max)."
+    },
+    "path/managing a position": {
+      "base": 87312,
+      "max": 87323,
+      "why": "feat/payload-cause-first (the owner: the flow at the marked level is the read, price its effect; the payload audit 2026-12-14), measured against main after #410: trade-session step 2 describing the briefing in that order, which the cycle loads (measured: +11 bytes over main, the max)."
+    },
+    "path/worst entry": {
+      "base": 102244,
+      "max": 102255,
+      "why": "feat/payload-cause-first (the owner: the flow at the marked level is the read, price its effect; the payload audit 2026-12-14), measured against main after #410: trade-session step 2 describing the briefing in that order, which the cycle loads (measured: +11 bytes over main, the max)."
+    },
+    "head-cycle-load": {
+      "base": 41665,
+      "max": 41676,
+      "why": "feat/payload-cause-first (the owner: the flow at the marked level is the read, price its effect; the payload audit 2026-12-14), measured against main after #410: trade-session step 2 describing the briefing in that order, which the cycle loads (measured: +11 bytes over main, the max)."
     }
   },
   "retired": {}
