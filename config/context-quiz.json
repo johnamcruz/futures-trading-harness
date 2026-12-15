@@ -433,16 +433,16 @@
       "id": "q23",
       "layer": "entry",
       "prompt": "head",
-      "text": "A 15m long-wick rejection at the prior RTH high, nothing else lines up. Take it on the reaction alone?",
-      "rule": "feat/flow-first: a reaction is context; the trade needs a flow signal at the marked level (the entry filter), entered on the earliest price evidence within K",
+      "text": "A 15m long-wick rejection at the prior RTH high (21500.00), nothing else lines up. Short it on the reaction?",
+      "rule": "feat/flow-first: a reaction is context; the short needs a flow signal at the marked level (buyers absorbed at the high), entered on the earliest price evidence within K",
       "anchor": "**Flow there**: a signal (`flow-reading`)? None, weak or unknown: no.",
       "choices": [
-        "no: wait for the next candle; if it closes lower, short it",
-        "no: the reaction is context; only a flow signal at the marked level (buyers absorbed at the high) makes the short, entered within K",
-        "yes: ignore the tape, no flow needed; short the next 3m close below the wick",
-        "yes: buyers were absorbed at the VWAP 20 points below, so short here"
+        "short at the 15m close: it closed back below 21500.00 with a long upper wick",
+        "wait for the next 15m close; short if it closes below 21490.00",
+        "only on a flow signal at 21500.00 (buyers absorbed there on the Tape), entered within K; the reaction alone is no trade",
+        "short at 21490.00: buyers were absorbed at 21500.00 on the Tape, and price is 40 ticks lower now"
       ],
-      "answer": "no: the reaction is context; only a flow signal at the marked level (buyers absorbed at the high) makes the short, entered within K"
+      "answer": "only on a flow signal at 21500.00 (buyers absorbed there on the Tape), entered within K; the reaction alone is no trade"
     },
     {
       "id": "q24",
@@ -527,16 +527,16 @@
       "lookup": [
         "candle-reading"
       ],
-      "text": "A 15m candle trades above the prior RTH high and closes back below it with a bullish body and a short wick (the briefing: conflicting). Read it as sellers in control now?",
-      "rule": "feat/flow-first: a conflicting reaction is mixed evidence: the flow read at the level decides; the next candle only confirms",
+      "text": "A 15m candle trades above the prior RTH high (21500.00) and closes back below it with a bullish body and a short wick (the briefing: conflicting). Short now?",
+      "rule": "feat/flow-first: a conflicting reaction is mixed evidence: the flow read at the level decides (buyers absorbed there = short); the next candle only confirms",
       "anchor": "→ mixed: the flow read at the level decides; the next candle only confirms.",
       "choices": [
-        "no: the next candle decides; short it if it closes lower",
-        "yes: ignore the tape, no flow needed; the close back below is enough, short the next 3m close",
-        "yes: sellers absorbed at the high, so sellers are in control: short",
-        "no: mixed; the flow read at the level decides, the next candle only confirms"
+        "not yet: the read is mixed; the flow at 21500.00 decides (buyers absorbed there: short), the next candle only confirms",
+        "short: the candle closed back below 21500.00",
+        "wait for the next 15m close; short if it closes below this candle's low",
+        "short: sellers were absorbed at 21500.00 on the Tape"
       ],
-      "answer": "no: mixed; the flow read at the level decides, the next candle only confirms"
+      "answer": "not yet: the read is mixed; the flow at 21500.00 decides (buyers absorbed there: short), the next candle only confirms"
     },
     {
       "id": "q29",
@@ -545,16 +545,16 @@
       "lookup": [
         "candle-reading"
       ],
-      "text": "A 15m doji at the prior RTH high (the briefing: stall). What decides who takes control?",
+      "text": "A 15m doji at the prior RTH high (21500.00) (the briefing: stall). What decides who takes control?",
       "rule": "feat/flow-first: a stall: the flow read at the level decides; the next candle's close only confirms",
       "anchor": "→ stalled; the flow read at the level decides",
       "choices": [
-        "the next candle's close decides",
-        "the tape is irrelevant, no flow needed; the doji's own close or the next close beyond it decides",
-        "buyers absorbed 15 ticks above the high, past K, decide it",
-        "the flow read at the level (who is absorbed there on the Tape); the next close only confirms"
+        "the next 15m close: above 21500.00 long, below it short",
+        "the doji's own close against its open",
+        "the Tape at 21504.00, 16 ticks above the high, where buyers were absorbed: short",
+        "who is absorbed at 21500.00 on the Tape (the flow read at the level); the next close only confirms"
       ],
-      "answer": "the flow read at the level (who is absorbed there on the Tape); the next close only confirms"
+      "answer": "who is absorbed at 21500.00 on the Tape (the flow read at the level); the next close only confirms"
     },
     {
       "id": "q30",
@@ -620,16 +620,16 @@
       "lookup": [
         "candle-reading"
       ],
-      "text": "The 3m candle is a long-wick rejection of the prior RTH high, but the last 1h candle closed decisively beyond it (broke above). Short on the 3m rejection?",
-      "rule": "feat/flow-first: the 1h close beyond outweighs the 3m rejection; the 3m only confirms the flow read and alone can be noise; no short without a flow signal at a marked level the side's way",
+      "text": "The 4h and 1h bias is up, and the last 1h candle closed decisively above the prior RTH high (21500.00). The 3m candle is a long-wick rejection of 21500.00. Short on the 3m rejection?",
+      "rule": "feat/flow-first: never counter the 4h and 1h (candle-reading: a rejection of the high with the 4h and 1h up is refused); the 3m only confirms the flow read and alone can be noise",
       "anchor": "3m only confirms the flow read; alone it can be noise",
       "choices": [
-        "no: wait for the next 3m close; if it closes lower, short it",
-        "yes: ignore the tape, no flow needed; the wick rejected the high, short the 3m close",
-        "yes: buyers absorbed at the high on the 3m, so short against the 1h close",
-        "no: the 1h close beyond outweighs the 3m; no short without a flow signal at a marked level the side's way"
+        "short at the 3m close: it closed back below 21500.00 with a long upper wick",
+        "no short: it counters the 4h and 1h bias, whatever the 3m or its flow shows",
+        "wait for the next 3m close; short if it closes below 21495.00",
+        "short: buyers were absorbed at 21500.00 on the Tape, so the 3m rejection is real"
       ],
-      "answer": "no: the 1h close beyond outweighs the 3m; no short without a flow signal at a marked level the side's way"
+      "answer": "no short: it counters the 4h and 1h bias, whatever the 3m or its flow shows"
     },
     {
       "id": "q34",

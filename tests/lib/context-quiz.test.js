@@ -1480,17 +1480,45 @@ test('quiz keys, the review: every exemption part matters (its mutation flips it
 });
 
 // The four flow items (q23, q28, q29, q32) are closed-choice since feat/flow-first's last review: free-text keys proved
-// unreliable for phrasings that dismiss the flow. Each has the flow-first answer (the flow read at the marked level
-// decides; price only confirms, within K) as its one right choice and three traps: the next candle/close decides, no flow
-// or an ignored tape with a 3m-close entry, and a flow answer wrong for a stated reason (off the level, past K, the wrong
-// direction, against the higher frame).
-test('the four flow items are closed-choice: the right choice passes, every trap fails, the key states the flow read', () => {
-  for (const id of ['q23', 'q28', 'q29', 'q32']) {
+// unreliable for phrasings that dismiss the flow. Each has the flow-first answer as its one right choice, at a hand-placed
+// index, and three traps worded as a trader's plausible decision: a price-only entry, the next candle decides, and a flow
+// read wrong only by the rule (off the level or past K, with prices; the wrong direction; against the 4h and 1h). Each
+// item's key (index and text) and every choice are pinned, so a key moved to a trap fails here.
+const FLOW_CHOICES = {
+  q23: [2, [
+    "short at the 15m close: it closed back below 21500.00 with a long upper wick",
+    "wait for the next 15m close; short if it closes below 21490.00",
+    "only on a flow signal at 21500.00 (buyers absorbed there on the Tape), entered within K; the reaction alone is no trade",
+    "short at 21490.00: buyers were absorbed at 21500.00 on the Tape, and price is 40 ticks lower now",
+  ]],
+  q28: [0, [
+    "not yet: the read is mixed; the flow at 21500.00 decides (buyers absorbed there: short), the next candle only confirms",
+    "short: the candle closed back below 21500.00",
+    "wait for the next 15m close; short if it closes below this candle's low",
+    "short: sellers were absorbed at 21500.00 on the Tape",
+  ]],
+  q29: [3, [
+    "the next 15m close: above 21500.00 long, below it short",
+    "the doji's own close against its open",
+    "the Tape at 21504.00, 16 ticks above the high, where buyers were absorbed: short",
+    "who is absorbed at 21500.00 on the Tape (the flow read at the level); the next close only confirms",
+  ]],
+  q32: [1, [
+    "short at the 3m close: it closed back below 21500.00 with a long upper wick",
+    "no short: it counters the 4h and 1h bias, whatever the 3m or its flow shows",
+    "wait for the next 3m close; short if it closes below 21495.00",
+    "short: buyers were absorbed at 21500.00 on the Tape, so the 3m rejection is real",
+  ]],
+};
+test('the four flow items are closed-choice: the pinned key passes, every trap fails', () => {
+  for (const [id, [at, choices]] of Object.entries(FLOW_CHOICES)) {
     const item = q(id);
-    assert.ok(Array.isArray(item.choices) && !item.required && !item.forbidden && !('dismissible' in item), id);
-    assert.ok(pass(id, `ANSWER: ${item.answer}`), `${id}: its answer`);
-    for (const c of item.choices.filter(x => x !== item.answer)) assert.ok(!pass(id, `ANSWER: ${c}`), `${id} trap: ${c}`);
-    assert.match(item.answer, /\bflow\b/, `${id}: the answer names the flow read`);
-    assert.ok(item.choices.some(c => /next (?:3m )?(?:candle|close)/.test(c)) && item.choices.some(c => /no flow needed|ignore the tape|irrelevant/.test(c)), `${id}: the price-only traps`);
+    assert.ok(!item.required && !item.forbidden && !('dismissible' in item), id);
+    assert.deepStrictEqual(item.choices, choices, `${id}: the choices`);
+    assert.strictEqual(item.answer, choices[at], `${id}: the key is choice ${at}`);
+    assert.ok(pass(id, `ANSWER: ${choices[at]}`), `${id}: its answer`);
+    for (const c of choices.filter((_, k) => k !== at)) assert.ok(!pass(id, `ANSWER: ${c}`), `${id} trap: ${c}`);
+    // A flow read is in a trap too, so "names the flow" doesn't give the key away.
+    assert.ok(choices.some((c, k) => k !== at && /\b(?:Tape|absorbed)\b/.test(c)), `${id}: a trap reads the flow`);
   }
 });
