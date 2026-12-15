@@ -42,8 +42,11 @@ none given the line shows the raw values and the agents treat each field as
 unknown (`skills/broker-bar-fields`; reading them: `skills/flow-reading`): the harness states no meaning and
 never works one out. What the servers add:
 [ORDER-FLOW-BAR-FIELDS-HANDOFF.md](ORDER-FLOW-BAR-FIELDS-HANDOFF.md).
-Nothing in the gate, sizing, exits or entry check reads a flow field; the
-model reads one only as context and confirmation, at a mapped level.
+Nothing in the gate, sizing, exits or entry check reads a flow field (an
+armed plan's flow condition is the model's own read, compared in code). The
+model's entry filter (`skills/trader-process`) makes the flow at a marked
+level the read: no signal there, no trade; price action only confirms it,
+at its earliest (`skills/flow-reading`).
 
 ## The one teaching skill
 

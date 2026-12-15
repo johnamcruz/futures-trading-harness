@@ -1,6 +1,6 @@
 ---
 name: rejection
-description: Use when a completed candle, on any timeframe, may have rejected a key level - the setup read. A read, never an entry by itself.
+description: Use when a completed candle, on any timeframe, may have rejected a key level - the confirmation read. Never an entry by itself.
 ---
 
 # Rejection
@@ -12,10 +12,10 @@ description: Use when a completed candle, on any timeframe, may have rejected a 
 
 ## How It Works
 
-**A setup read, not an entry by itself.** It is stated with the other
+**A confirmation read, not an entry by itself.** It is stated with the other
 steps' reads and `compose_check` verifies them (`trade_lifecycle`).
 
-A read, never a veto: the count decides (`confluence-counting`). Thresholds are
+Confirmation only: no flow read at a marked level, no trade (`trader-process`). Thresholds are
 hypotheses; a missing field is `unknown`. Completed candles only, on 3m,
 5m, 15m, 1h and 4h (`candle-reading`).
 
@@ -27,8 +27,8 @@ hypotheses; a missing field is `unknown`. Completed candles only, on 3m,
 | 15m | the working structure and the session levels | more |
 | 1h, 4h | HTF levels (prior day, overnight, CRT) | most |
 
-**The setup**: a 15m or 1h rejection the bias's way (step 1); it is
-the entry (step 6).
+**The setup**: a 15m or 1h rejection the bias's way (step 1) is context and
+compose's read (`htf-to-ltf`); the entry is `trader-process` step 6.
 
 By PLAN step:
 
@@ -48,10 +48,10 @@ By PLAN step:
    an HTF BOS, at the level a pullback reaches (`pullback-vs-reversal`),
    it is a continuation. Against the bias (4h + 1h): the trend rule
    refuses it (never counter), whatever CHoCH.
-- **5 Confluence**: volume or absorption at the level (`momentum-and-volume`,
-   `absorption`), counted by `confluence-counting`.
-- **6 Entry**: the 15m or 1h rejection is the entry: a limit at the last close when you compose (the setup's own close when you compose on its bar), filled within `valid_bars`;
-   no 3m turn or break to wait for (unless a `Pullback` line is printed: `pullback-vs-reversal`). Never anticipate it.
+- **5 Confluence**: volume at the level (`momentum-and-volume`; the flow
+   read: `flow-reading`), counted by `confluence-counting`.
+- **6 Entry**: `trader-process` step 6 (the flow signal at the level, then a 3m close across it within K, or the armed stop), filled within `valid_bars`; compose's read: the 15m or 1h rejection;
+   no 3m turn or break to wait for. Never anticipate it.
 - **7 Risk**: the idea is wrong beyond the rejection wick: the stop read
    names it (`invalidation`). The trail exits (`target trail`,
    `take-profit`); the first level ahead (`inTheWay`) is a read (step 3).
@@ -67,11 +67,11 @@ evidence in general.
 ## Examples
 
 ```text
-Take: at the prior VAH 21535.00, 1h and 15m up: on the 15m close a wick to 21512.75, close 21538.50
-  (top third): the setup and the entry, a limit at 21538.50. Reads: 1h up, at prior vah,
-  15m rejected prior vah up, stop 15m low 21512.75, target trail. Priority order -> take.
+Take: at the prior VAH 21535.00, 1h and 15m up: on the 15m close a rejection (wick 21512.75: context); sellers
+  absorbed there: the entry is the first 3m close back above, 21536.75 (7 ticks). Reads: 1h up, at prior vah,
+  15m rejected prior vah up, stop 15m low 21512.75, target trail. Filter passed -> take.
 Skip: at the prior RTH high 21588.25, 1h and 15m up: on the 3m close a shooting star (H 21590.75,
   C 21585.50): a 3m candle is no setup, and a short is against the 1h trend (the trend rule refuses it) -> pass.
-Loser: at the prior VAH 21535.00: on the 15m close a rejection (L 21512.75, C 21538.50): long at 21538.50 (a limit at its close), stop 21512.50
-  (26.00 pts = 104 ticks, $52.00 on 1 MNQ); the next 1h close went back below 21512.75. -104 ticks, -$52.00.
+Loser: at the prior VAH 21535.00: the 15m rejection (L 21512.75) as context, sellers absorbed: long at 21536.75 (on the 3m close), stop 21512.50
+  (24.25 pts = 97 ticks, $48.50 on 1 MNQ); the next 1h close went back below 21512.75. -97 ticks, -$48.50.
 ```

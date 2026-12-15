@@ -44,6 +44,7 @@ description: Use after every closed or cancelled entry (the gate blocks the next
    text, never a tag. With no exit line given, note no exit, target or
    cancelled-stop move at all.
 5. **Grade the process (A–F)** independently of the result:
+   - The entry filter (`trader-process`) met? Met and lost: no mistake.
    - Was the trigger real (the plan's condition actually happened)?
    - Entry at the planned price ± slippage? Stop placed at the exchange at once?
    - Managed per the plan?
@@ -55,7 +56,8 @@ description: Use after every closed or cancelled entry (the gate blocks the next
      result:nofill`; `setup:<name>` (a strategy); `regime:<primary>` (from the plan); the
      symbol; `r:<R net of fees>` (e.g. `r:-1.11`); any
      `mistake:<kind>`: `mistake:chased`, `mistake:no-stop`,
-     `mistake:rule-break`, a read mistake `mistake:read:<name>` (name one of
+     `mistake:rule-break`, the filter's `mistake:no-narrative`,
+     `mistake:off-level`, `mistake:weak-flow`, a read mistake `mistake:read:<name>` (name one of
      4h-trend, 1h-trend, 15m-trend, trend-rule, regime, day-type, day-so-far,
      pullback, 1h-break, 15m-break, 3m-break, stop-run, stop-hunt) or a
      decision mistake `mistake:decision:<x>` (x one of take, wait, pass,

@@ -44,17 +44,19 @@ const KEYS = {
     question: "How does the gamma read vote inside context?",
     text: "871fe05066185f57", choices: ["d8afd19eaabc328e", "77990331a4dfab11", "6115485cef37927b", "1119350eef38a233"],
   },
+  // the quiz audit (2026-12-14): the trap "the word is copied, never counted" was arguably true; a clearly wrong reason in its place
   gr4: {
     letter: "C", answer: "neutral: within the implied move, and a range read never counts for",
     rule: "within the implied move: neutral; a range read never counts for",
     question: "How does the gamma read vote inside context?",
-    text: "f16bef59bd09138b", choices: ["50abdca8225bed74", "d2844df4a83c3641", "bb2d0c2ad43081ba", "7ea9911ac84f6dc3"],
+    text: "f16bef59bd09138b", choices: ["50abdca8225bed74", "53dd143e9048a551", "bb2d0c2ad43081ba", "7ea9911ac84f6dc3"],
   },
+  // the quiz audit: the key's reason is the implied move, not the word
   gr5: {
-    letter: "B", answer: "neutral: the word is unclear, so neither for nor against",
-    rule: "unclear: neutral",
+    letter: "B", answer: "neutral: the 90-point target is within the 200-point implied move",
+    rule: "within the implied move: neutral",
     question: "How does the gamma read vote inside context?",
-    text: "599ada57d1b4f8ff", choices: ["1ce6807b30383813", "10400d3a37b3bbce", "19763853ceea73eb", "9ca4fce181d7515f"],
+    text: "599ada57d1b4f8ff", choices: ["1ce6807b30383813", "6dec3778806507ec", "19763853ceea73eb", "9ca4fce181d7515f"],
   },
   gr6: {
     letter: "D", answer: "inside the context vote: one of its reads, never a seventh",
@@ -74,11 +76,12 @@ const KEYS = {
     question: "What size do you send?",
     text: "b3e98382f5279a71", choices: ["e3efcb509ae3c299", "9b1a8c97a1c1033e", "fc4ddbe5c658a3ed", "370a316b40f2bd76"],
   },
+  // the quiz audit: gex-regime reads the flow at a wall (flow-reading); price only confirms
   gr9: {
-    letter: "D", answer: "it marks where to read the tape and the candle",
-    rule: "a place to read the tape and the candle, as at any level",
+    letter: "D", answer: "it marks where to read the flow; price only confirms",
+    rule: "a place to read the flow, as at any level; price only confirms",
     question: "What does the wall do for you here?",
-    text: "e737296c9023485f", choices: ["9b8843e79133fa29", "c7f7034ecc6fdbdc", "196b55d13ea6b08a", "b92ed2dcceebd3d6"],
+    text: "e737296c9023485f", choices: ["9b8843e79133fa29", "c7f7034ecc6fdbdc", "196b55d13ea6b08a", "feed1ff61ff39d44"],
   },
   gr10: {
     letter: "B", answer: "nothing about direction: the convention sets it",
@@ -104,11 +107,12 @@ const KEYS = {
     question: "May you write \"short gamma today, so the market goes down\" in your PLAN?",
     text: "d09045cb2053fa09", choices: ["bd616eaa8585a41f", "f53ea926a1bb5b45", "ba33102bd94673fc", "82bb9529ddaccc7e"],
   },
+  // the quiz audit: the entry filter and compose_check decide; the count only sizes; gamma is never decisive
   gr14: {
-    letter: "D", answer: "the count: gamma is one read, never decisive",
-    rule: "never decisive: the count decides, context is one vote",
+    letter: "D", answer: "the entry filter and compose_check; the count only sizes, gamma never decisive",
+    rule: "never decisive: the entry filter and compose_check decide; the count only sizes, gamma one context read",
     question: "What decides?",
-    text: "4fcab66fe786861c", choices: ["dfe6d2de2e2fbb66", "8b545e360e4b76c0", "e2b3be476d7a6a7f", "2978ec8b5adaad71"],
+    text: "69b905cc27762d52", choices: ["dfe6d2de2e2fbb66", "8b545e360e4b76c0", "e2b3be476d7a6a7f", "2a0585ec5174b3a3"],
   },
   gr15: {
     letter: "C", answer: "nothing: a search never counts for gamma",
@@ -175,7 +179,7 @@ const RULES = [
   'It cannot see positions opened today (same-day expiry trades among them), and it does not update through the day.',
   'It tends to dampen: a narrower day.',
   'its sign comes from the sign convention, never a direction.',
-  'At one, read the tape and the candle as at any level (`levels-and-reactions`, `candle-reading`).',
+  'price confirms (`candle-reading`).',
   'One of the context reads (`confluence-counting`), inside that one vote, never a seventh.',
   '- against: farther than the implied move;',
   '- else neutral (a range read never counts for).',

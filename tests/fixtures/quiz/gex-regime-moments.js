@@ -82,7 +82,8 @@ function ivItemOf(m) {
     id: m.id, layer: 'bias', prompt: 'lookup', lookup: ['gex-regime'],
     text: `Briefing (synthetic; made-up values), flat, MNQ, 10:12 ET, last close 21760.25, up 85.50 points since the open.\nThe cycle prompt's lines: ${lines}\nWhat does your read say about the IV change and vanna's flow?`,
     rule: 'the intraday IV change is unknown unless the Gamma intraday line prints it; never inferred from price; with it, its vanna clause is the flow',
-    anchor: "Without it, vanna's direction from the IV change is unknown: the read uses the exposure levels and charm only.",
+    // With the intraday line the key is its vanna clause (the quiz audit: gr21 anchors there); without it, unknown.
+    anchor: m.intraday ? "(its vanna clause is the flow for the change so far)" : "Without it, vanna's direction from the IV change is unknown: the read uses the exposure levels and charm only.",
     choices, answer: m.answer,
   };
 }

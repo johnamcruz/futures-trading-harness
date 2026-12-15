@@ -30,8 +30,8 @@ context, so the outcomes teach which combinations work in which market.
 ## When to Use
 
 - Every bar of a runner cycle: the model composes a candidate from its
-  skills; a valid setup is the trade, a pass only on a decisive reason
-  (`confluence-counting`).
+  skills, after the entry filter (`trader-process`: narrative, a marked level,
+  the flow signal there); a pass on a filter No or a decisive reason (`confluence-counting`).
 - Only with a `compose_check` record that is `OK` for this bar and side.
 - Read `trade-lifecycle` before an entry: how to compose, send and read a refusal.
 

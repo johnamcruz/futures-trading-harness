@@ -1,6 +1,6 @@
 ---
 name: cisd
-description: Trader-process step 4 - read the briefing's m3.cisd (a change in state of delivery) per timeframe, its OTE zone and bounce. Confluence, never a veto.
+description: Trader-process step 4 - read the briefing's m3.cisd (a change in state of delivery) per timeframe, its OTE zone and bounce. Confirmation only.
 ---
 
 # CISD
@@ -12,7 +12,7 @@ description: Trader-process step 4 - read the briefing's m3.cisd (a change in st
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`). Thresholds are
+Confirmation only: no flow read at a marked level, no trade (`trader-process`). Thresholds are
 hypotheses; a missing field is `unknown`.
 
 **Bullish CISD** (bearish: the mirror):
@@ -35,7 +35,7 @@ Also: `leg` (`origin`, the run's extreme; `extreme`), `ote`, `status`
 
 **Where it works**:
 
-- **Trend pullback** (preferred; `trend-vs-range`): price pulls back to a level, then a CISD back the trend's way ends it; the entry: its 3m BOS or CISD (`pullback-vs-reversal`).
+- **Trend pullback** (preferred; `trend-vs-range`): price pulls back to a level, then a CISD back the trend's way ends it; the entry: the flow there and the earliest price evidence (`trader-process`).
 - **Range** (`range`): at an extreme (range high or low, value-area
   edge, prior day), a CISD back toward the middle, aiming at the other
   side. Mid-range is a skip.
@@ -47,27 +47,28 @@ Also: `leg` (`origin`, the run's extreme; `extreme`), `ote`, `status`
 
 **CISD vs CHoCH.** A CHoCH rests on swing points (`m3.lastBreak`). The
 CISD usually comes first: an early sign, not yet a change of structure.
-It is a setup read (`<tf> cisd up|down`), never a trade of its own. By
-timeframe: a 15m (or 1h) CISD the bias's way is the setup read; a 3m
-or 5m one is entry timing (in a Pullback, beside the 15m read), never the setup alone; against the bias,
+It is compose's setup read (`<tf> cisd up|down`), never a trade of its
+own: narrative and management (`trader-process`). By timeframe: a 15m
+(or 1h) CISD the bias's way is compose's read; a 3m
+or 5m one a candle fact, never a wait; against the bias,
 noise. The stronger one has a strong displacement candle (its strength
 and close: an engulfing ranks with other strong ones).
 
 **OTE and bounce** (`fib-retracement`): a strong CISD's `leg` gives
-`ote`: support, never a wait (the 15m CISD is the setup). A candle
-closing back the CISD's way in it (`candle-reading`) or `absorption`
-there counts, with the setup. Never anticipate the bounce.
+`ote`: support, never a wait (the 15m CISD is the confirmation). A candle
+closing back the CISD's way in it (`candle-reading`) or flow there
+(`flow-reading`) counts too. Never anticipate the bounce.
 
 ## Examples
 
 ```text
-Take: 1h up; pullback to the RTH VWAP 21520.50; 15m bullish CISD, strong: the setup; a 3m BOS
-  up, close 21527.25: the entry, a limit. Reads: 15m cisd up, 3m bos up. -> take.
-Take: range 21480.00-21560.00; at the prior VAL 21480.00 a 15m bullish CISD, strong (top third), closed 21492.25,
-  V 2.1x, little progress (absorption): setup and entry, a limit there. Reads: at prior val, 15m cisd up. Priority order -> take.
+Take: 1h up; pullback to the RTH VWAP 21520.50, sellers absorbed there; 15m
+  bullish CISD, strong; the 3m close 21522.25 up (7 ticks past it): the entry, a limit. Reads: 15m cisd up. -> take.
+Take: range 21480.00-21560.00; at the prior VAL 21480.00 a 15m bullish CISD, strong (context); sellers absorbed
+  on the Tape: the entry is the 3m close back above, 21481.75 (7 ticks). Reads: at prior val, 15m cisd up. Filter passed -> take.
 Skip: transition, 15m mixed; 15m bearish CISD at 21640.00.
   Reads: regime transition, 15m cisd down; the priority order (step 3, location) decided skip.
 Loser: 15m bullish CISD after the sweep of the prior RTH low 21402.25;
-  long at 21420.50 (a limit at its close), stop 21399.75 (20.75 pts = 83 ticks, $41.50 on 1 MNQ);
-  a 3m close under the origin 21400.75, stopped: -83 ticks, -$41.50.
+  long at 21403.75 (a limit at its close), stop 21399.75 (4.00 pts = 16 ticks, $8.00 on 1 MNQ);
+  a 3m close under the origin 21400.75, stopped: -16 ticks, -$8.00. `mistake:weak-flow`
 ```

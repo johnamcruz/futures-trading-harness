@@ -5,8 +5,8 @@ description: Use when reading each timeframe's trend and the trend rule the gate
 
 # Multi-Timeframe Analysis
 
-The bias (4h + 1h) sets the side, the setup (15m) is the entry, the entry
-timing (3m) only times it. This skill makes the trend read the same every
+The bias (4h + 1h) sets the side, the flow at a marked level is the read,
+the earliest price evidence its way the entry (`trader-process`). This skill makes the trend read the same every
 time: one tool reads the trend on each higher timeframe from the bars you
 already have, and labels each side.
 
@@ -83,7 +83,7 @@ note, so reviews can grade it:
 
 ```text
 Daily UP (HH/HL). 4h UP. 1h UP, ADX 26. 15m DOWN (pullback to the 1h EMA20).
-Long: pullback (the 15m setup is the entry). Short: counter (no entry).
+Long: pullback (read the flow at the level it pulls into). Short: counter (no entry).
 ```
 
 ## Examples
@@ -97,7 +97,7 @@ daily: UP (close 21650 vs EMA20 21402.5, EMA20 vs EMA50 21180.25, structure HH/H
 Alignment: long pullback, short counter; bias long (score 8 of ±10).
 Trend rule: LONG allowed (prevailing 4h up); no short against it.
 
--> Longs are a pullback: the 15m setup, then its 3m BOS/CISD: `pullback-vs-reversal`;
+-> Longs are a pullback: the flow at its level, then the earliest price evidence (`trader-process`);
    the trail exits. Shorts are counter: refused (scan and gate), whatever CHoCH.
 
 mtf_read {"bars": "/home/u/.futures-trading-harness/bars/NQ-3m.csv"}    (the parity fixture tests/fixtures/parity/NQ-3m.csv, copied to the bar directory by the user)

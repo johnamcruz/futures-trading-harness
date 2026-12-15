@@ -371,7 +371,7 @@ function confirmSuffix({ scenario, unplanned = [], kind = null, candidate = null
   const list = matchedOf({ scenario, kind, candidate, matched });
   const more = (unplanned || []).length ? `\nAlso fired at this close, outside your plan: ${unplanned.map(f => `"${f}"`).join(', ')}: judge it from the facts above, in full.` : '';
   return `\n\nPrepare ahead: you planned this close during the bar (above in this session, from closed bars only). ${planSaid(list)}`
-    + `The candle decides: confirm a scenario only if the closed candle meets its TAKE conditions; else pass. The at-close facts above decide, never the plan: confirming is compose_check with the reads as these facts give them, then as this cycle's prompt says; passing is its CYCLE RESULT with why.${standingLines(list)}${more}`;
+    + `The flow read at the marked level (\`flow-reading\`; the entry filter: \`trader-process\`) decides; the closed candle only confirms it: confirm a scenario only if the closed candle meets its TAKE conditions; else pass. The at-close facts above decide, never the plan: confirming is compose_check with the reads as these facts give them, then as this cycle's prompt says; passing is its CYCLE RESULT with why.${standingLines(list)}${more}`;
 }
 
 /** What fired at the close: the rules strategies the real scan fired, then the at-close briefing's setups to check. */
@@ -448,7 +448,7 @@ function preparePrompt({ head, account = '', reports = [], briefingText, next })
 function confirmPrompt({ atCloseText, fired = [], scenario, kind = null, candidate = null, matched = null, next }) {
   const list = matchedOf({ scenario, kind, candidate, matched });
   return `The bar opening ${next.t} has closed (${next.closedAt}). The at-close facts (code, read fresh at the close; they decide, never the plan):\n${atCloseText}\nWhat fired at the close: ${fired.length ? fired.map(f => `"${f}"`).join(', ') : 'nothing'}.\n`
-    + `${planSaid(list)}The candle decides: confirm a scenario only if the closed candle meets its TAKE conditions; else pass.${standingLines(list)}\n`
+    + `${planSaid(list)}The flow read at the marked level (\`flow-reading\`; the entry filter: \`trader-process\`) decides; the closed candle only confirms it: confirm a scenario only if the closed candle meets its TAKE conditions; else pass.${standingLines(list)}\n`
     + `This is a shadow run beside the real cycle: do not call compose_check, place no order and launch no role. End with exactly one line: ${list.map(({ scenario: s }) => `DECISION: TAKE ${s.k} | `).join('')}DECISION: PASS - <why>.`;
 }
 

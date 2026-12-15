@@ -124,6 +124,8 @@ const ALLOWED = {
 // Edits made to the new skills since the rename (skill-split-late.js), each with its reason: the coverage test holds
 // each skill to its edited text, and an edit that matches nothing fails.
 const { withLate } = require('./skill-split-late');
+const REASON_FLOW_FIRST = "feat/flow-first (the owner, 2026-12-14: \"order flow is the cause and price action is the effect\"; \"all CISD, BOS, CHoCH are now just confirmation\"): the entry filter (narrative, level, flow at the level; trader-process) decides an entry; the count sets the size; structure confirms";
+const REASON_ONE_HOME = 'the owner (2026-12-14: "all order flow reading skills go in one place"): the flow read, absorption included, is flow-reading\'s; the setups point there';
 const LATE = {
   rejection: [
     { from: "Completed candles only, on 3m, 5m, 15m and 60m (`candle-reading`).",
@@ -214,6 +216,11 @@ const LATE = {
       reason: "feat/bias-bg (never counter): the setup is the 15m or higher, the next 3m close times the entry (no 3m confirmation to wait for), the trail exits; the rewritten text is new" },
     { from: "Against the HTF, whether a structure break went its way (`m15.lastBreak.last` or `h1.lastBreak.last` a CHoCH) is the trend rule's CHoCH tier (`trade-lifecycle`), never counted.", to: null,
       reason: "feat/bias-bg (never counter): the setup is the 15m or higher, the next 3m close times the entry (no 3m confirmation to wait for), the trail exits; the rewritten text is new" },
+    { from: "A read, never a veto: the count decides (`confluence-counting`).", to: "Confirmation only: no flow read at a marked level, no trade (`trader-process`).", reason: REASON_FLOW_FIRST },
+    { from: "**A setup read, not an entry by itself.** It is stated with the other steps' reads and `compose_check` verifies them (`trade_lifecycle`).", to: "**A confirmation read, not an entry by itself.** It is stated with the other steps' reads and `compose_check` verifies them (`trade_lifecycle`).", reason: REASON_FLOW_FIRST },
+    { from: "Take: at the prior VAH 21535.00, 1h and 15m up: on the 15m close a wick to 21512.75, close 21538.50", to: "Take: at the prior VAH 21535.00, 1h and 15m up: on the 15m close a wick to 21512.75, close 21536.75", reason: REASON_FLOW_FIRST + "; then the owner (2026-12-14, delegated): past K (armed.chaseTicks) from the level is a missed entry, so the worked take enters within K of its level" },
+    { from: "**5 Confluence**: volume or absorption at the level (`momentum-and-volume`, `absorption`), counted by `confluence-counting`.", to: "**5 Confluence**: volume at the level (`momentum-and-volume`; the flow read: `flow-reading`), counted by `confluence-counting`.", reason: REASON_ONE_HOME },
+    { from: "Take: at the prior VAH 21535.00, 1h and 15m up: on the 15m close a wick to 21512.75, close 21536.75", to: "Take: at the prior VAH 21535.00, 1h and 15m up: on the 15m close a rejection (wick 21512.75: context); sellers", reason: REASON_ONE_HOME + '; then the re-review (2026-12-14): the 15m reaction is context, the entry the first 3m close within K, never the 15m close' },
   ],
   breakout: [
     { from: "**Evidence** (Train, docs/research/mtf-setup-catalog.md): a first 3m close through the IB high lost after costs (F8A); its retest form (F8B) was positive on 38 trades, interval straddling zero.",
@@ -297,6 +304,11 @@ const LATE = {
     { from: "retest held. long at 21622.25, stop 21613.75 (8.50 pts = 34 ticks, $17.00 on 1 MNQ);", to: null,
       reason: "feat/bias-bg (never counter): the setup is the 15m or higher, the next 3m close times the entry (no 3m confirmation to wait for), the trail exits; the rewritten text is new" },
     { from: "a 15m close back inside at 21611.00. -34 ticks, -$17.00.", to: null, reason: "fix/trail-swing-side-capture (owner-approved 2026-10-31): the setup is the entry, a limit at the last close when you compose; the example's entry is that limit, its stop where the setup's rule puts it, tick-correct" },
+    { from: "A read, never a veto: the count decides (`confluence-counting`).", to: "Confirmation only: no flow read at a marked level, no trade (`trader-process`).", reason: REASON_FLOW_FIRST },
+    { from: "**A setup read, not an entry by itself.** It is stated with the other steps' reads and `compose_check` verifies them (`trade_lifecycle`).", to: "**A confirmation read, not an entry by itself.** It is stated with the other steps' reads and `compose_check` verifies them (`trade_lifecycle`).", reason: REASON_FLOW_FIRST },
+    { from: "Take: at the prior RTH low 21385.00, 1h and 15m down: on the 15m close a body beyond, close 21375.25", to: "Take: at the prior RTH low 21385.00, 1h and 15m down: on the 15m close a body beyond, close 21383.25", reason: REASON_FLOW_FIRST + "; then the owner (2026-12-14, delegated): past K (armed.chaseTicks) from the level is a missed entry, so the worked take enters within K of its level" },
+    { from: "**5 Confluence**: expanding range and volume (`momentum-and-volume`), no absorption against it (`absorption`).", to: "**5 Confluence**: expanding range and volume (`momentum-and-volume`), the flow read: `flow-reading`.", reason: REASON_ONE_HOME },
+    { from: "Take: at the prior RTH low 21385.00, 1h and 15m down: on the 15m close a body beyond, close 21383.25", to: "Take: at the prior RTH low 21385.00, 1h and 15m down: the 15m broke it (context); Tape: sellers' initiative:", reason: REASON_ONE_HOME + '; then the re-review (2026-12-14): the 15m reaction is context, the entry the first 3m close within K, never the 15m close' },
   ],
 };
 const LATE_STALE = [];

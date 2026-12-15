@@ -1,6 +1,6 @@
 ---
 name: compression
-description: Trader-process step 4 - a narrow candle (NR7, inside) as a box turning into expansion, code-verified in m3.compression; the setup that starts a leg.
+description: Trader-process step 4 - a narrow candle (NR7, inside) as a box turning into expansion, code-verified in m3.compression; a confirmation that starts a leg.
 ---
 
 # Compression
@@ -12,7 +12,7 @@ description: Trader-process step 4 - a narrow candle (NR7, inside) as a box turn
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`). Thresholds are
+Confirmation only: no flow read at a marked level, no trade (`trader-process`). Thresholds are
 hypotheses (config/analysis.json `compression`); a missing field is `unknown`.
 
 **The box** (`box`), completed candles only, ATR(14) the one before the box:
@@ -36,8 +36,8 @@ or more (`rangeAtr`); `withPole` the pole its way, `volVsBox` support only
 (`beyondNow`; acceptance by closes: `breakout-vs-fakeout`) and under 1 x
 ATR past its close (`late`).
 
-**Detect it**, the setup (`<tf> compression break up|down`), the 15m or
-higher in an attempt (a 3m box only times it):
+**Detect it**, compose's read (`<tf> compression break up|down`), the 15m
+or higher in an attempt:
 
 1. `state` `compressing`: the narrow candle, its box and `levels`.
 2. The expansion candle closes out of the box the HTF bias's way.
@@ -62,13 +62,12 @@ added nothing measured. A census.
 
 ```text
 Take: (no attempt) 1h up; 3m inside box 27413.00-27422.00 on the prior POC;
-  04:39 ET expansion closed 27428.50 (1.13 ATR, 0.54 beyond, volume 2.69x): the setup and the entry, a limit there.
-  Reads: 3m compression break up, stop 3m box low 27413.00, target trail (2.16R); hit
-  the prior RTH high 27462.50 at 05:51.
+  04:39 ET expansion closed 27423.75 (1.13 ATR), Tape: buyers' initiative: the entry, a limit there.
+  Reads: 3m compression break up, stop 3m box low 27413.00, target trail. Stop 27412.75 (11.00 pts); the
+  prior RTH high 27462.50 at 05:51 was +3.52R (38.75 pts), then the trail exits it.
 Skip: pennant: a 20:09 ET pole up, then 2 candles inside 27102.50-27116.25; expansion 27118.50;
   stop 27102.25, the 15m swing high 27155.75 only 1.35R: no runway -> pass.
-Skip: 4h up; 3m inside box 27475.00-27484.50; expansion down 27446.00: against the bias -> pass.
-Loser: 15m up; 3m inside x3 box 27066.75-27079.75 (prior VAH inside); 03:03 ET expansion 27092.75;
-  long at 27096.25, stop 27066.50 (29.75 pts = 119 ticks, $59.50 on 1 MNQ), 4h swing high 27155.75
-  (2.00R); back into the box, stopped 05:21 ET: -119 ticks, -$59.50.
+Loser: 15m up; 3m inside x3 box 27066.75-27079.75 (prior VAH inside); 03:03 ET expansion 27081.50;
+  long at 27081.50, stop 27066.50 (15.00 pts = 60 ticks, $30.00 on 1 MNQ), 4h swing high 27155.75
+  (4.95R); back into the box, stopped 05:21 ET: -60 ticks, -$30.00. `mistake:weak-flow`
 ```

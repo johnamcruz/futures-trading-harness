@@ -1,6 +1,6 @@
 ---
 name: level_flow
-description: Level break or rejection on the 15m confirmed by the broker's order flow - a 15m candle rejects or breaks a printed level on the entry rule's side and a strong flow family (trade imbalance, CVD, stacked runs) backs it, 09:36-11:57 ET; disabled until the owner activates it; trade_lifecycle cites it then, at market, its stop beyond the candle, 2R.
+description: Level break or rejection on the 15m confirmed by the broker's order flow - a 15m candle rejects or breaks a printed level on the entry rule's side and a strong flow family (trade imbalance, CVD, stacked runs) backs it, 09:36-15:42 ET, RTH within the gate's entry hours; disabled until the owner activates it; trade_lifecycle cites it then, at market, its stop beyond the candle, 2R.
 version: 1
 status: disabled              # inert (no scan, no prompt) until the owner activates it: one change, list it in prop_portfolio and set it active together (the training preflight refuses a listed component that is not an active cited setup)
 instruments: [MNQ]            # MNQ covers a selected NQ, as any rules strategy; the broker's MNQ bars carry NQ's flow (its words)
@@ -11,7 +11,7 @@ rules:                        # field(...): the broker's described bar fields (s
   long:
     - chain_side > 0                          # the side the shipped entry rule allows is long (chain-side.js: the 4h and 1h, never counter)
     - minute_et >= 576                        # the bar opened 09:36 ET or later
-    - minute_et <= 714                        # and by 11:54 ET: the last candle it reads is 11:30-11:45
+    - minute_et <= 939                        # and by 15:39 ET: the last candle it reads is 15:15-15:30, the last closing before the gate's 15:45 no-entry window
     - any:                                    # this bar closes a 15m candle: the completed candle is not the previous one yet
         - htfd_open(15) > htf_open(15)        # (on the next four bars both name the same candle, so the setup fires once;
         - htfd_open(15) < htf_open(15)        #  two candles opening at the same price give no fire, never a second one)
@@ -36,7 +36,7 @@ rules:                        # field(...): the broker's described bar fields (s
   short:
     - chain_side < 0
     - minute_et >= 576
-    - minute_et <= 714
+    - minute_et <= 939
     - any:
         - htfd_open(15) > htf_open(15)
         - htfd_open(15) < htf_open(15)
@@ -105,7 +105,8 @@ from here.
 ### Trigger: the level event
 
 Read on the 15m candle that just completed (the setup frame of the
-owner's chain; the 3m only times the entry). The scan fires once, on the
+owner's chain; the earliest price evidence confirms the flow read at the
+level). The scan fires once, on the
 3m bar that closes that candle.
 
 - **Rejection**: the candle traded through the level and closed back on
@@ -145,11 +146,11 @@ The strong families, 1, 2 and 3, are the scan's; 4, 5 and 6 support or
 caution in the head's read.
 "Against" here means this setup is not confirmed: pass this setup. It
 never moves a stop, never sizes a trade and never refuses another setup
-(`flow-reading`: flow is never a veto of anything else).
+(flow against this setup is no veto of another).
 
 While disabled this strategy is inert: no scan, no briefing line, so its
 use of flow as a required confirmation reaches no agent. `flow-reading`
-today says flow is never a setup or a trigger; activation adds to it, in
+today makes the flow signal at a marked level the entry filter's third step; activation adds to it, in
 the same change (with its prompt-size approvedGrowth), one sentence: a
 cited setup that a level event triggers may require flow to confirm it,
 and flow against it then means that setup is not confirmed, never a veto

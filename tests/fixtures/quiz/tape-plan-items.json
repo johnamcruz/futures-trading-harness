@@ -6,11 +6,12 @@
       "layer": "entry",
       "prompt": "lookup",
       "lookup": [
-        "flow-reading"
+        "flow-reading",
+        "absorption"
       ],
-      "text": "Made-up values. Price is at the prior VAL from above. The Tape line there, in the broker's words: sellers traded far more than buyers at the level, the band's volume well above its normal, price 1 tick past the level, the bid refilled as it traded, the last 30 s net turned to buyers. Per flow-reading, is the selling being absorbed at the level, or is price accepting below it?",
+      "text": "Made-up values. Price is at the prior VAL from above. The Tape line there, in the broker's words: sellers traded far more than buyers at the level, the band's volume well above its normal, price 1 tick past the level, the bid refilled as it traded, the last 30 s net turned to buyers. Per flow-reading and absorption, is the selling being absorbed at the level, or is price accepting below it?",
       "rule": "size refilling as it trades, little progress: the passive side takes the aggression (absorbed)",
-      "anchor": "Size that refills as it trades is a passive side taking the aggression",
+      "anchor": "traded, size refilled, no progress → absorbed",
       "required": [
         "^\\W*(it is |it's |price is |the selling is )?(being )?absor(b|p)"
       ],
@@ -72,7 +73,7 @@
       ],
       "text": "Price touches the prior RTH high for the first time. No Tape line prints and no reaction has been read there yet. Per flow-reading, is the first touch itself a reason to fade it?",
       "rule": "a first touch with no reaction read is no reason to fade it; the blind fade measured worst",
-      "anchor": "A first touch with no reaction read is no reason to fade it",
+      "anchor": "A first touch with no reaction read → no fade",
       "required": [
         "^\\W*no\\b"
       ],
@@ -95,7 +96,7 @@
       "lookup": [
         "order-plan"
       ],
-      "text": "Armed entries are on, flowConfirm is off. compose_check said OK for a long at the prior VAL; price is approaching and nothing has confirmed there yet. Per order-plan, which tag do you arm with: fth-arm:confirm-stop or fth-arm:limit?",
+      "text": "Armed entries are on, flowConfirm is off (arm B: the replay-only control by decision; nothing in code refuses it live yet, the gate refusal comes with the entry-path PRs). compose_check said OK for a long at the prior VAL; price is approaching and nothing has confirmed there yet. Per order-plan, which tag do you arm with: fth-arm:confirm-stop or fth-arm:limit?",
       "rule": "the confirming stop-entry is the default; a plain limit only for a read confirmed before arrival",
       "anchor": "`fth-arm:confirm-stop` (the default",
       "required": [
@@ -198,30 +199,26 @@
       "lookup": [
         "flow-reading"
       ],
-      "text": "Armed entries are off. compose_check said OK for a valid with-bias long at the session VAL. No Tape line prints this bar and the bar fields are null. Per flow-reading, is the missing flow read a reason to pass the setup?",
-      "rule": "a missing flow read is never a reason to pass a valid setup",
-      "anchor": "a missing flow read is never a reason to pass a valid setup",
+      "text": "Armed entries are off. The 4h and 1h are up; price is at the marked session VAL, and the 15m read there would compose. No Tape line prints this bar and the bar fields are null. Per flow-reading, is the missing flow read a reason to pass?",
+      "rule": "feat/flow-first: unknown or missing flow is no signal at the level, and no signal is no trade (the entry filter's flow step); context never upgrades it",
+      "anchor": "weak, unknown or missing (bar volume alone too) → no signal: no trade.",
       "required": [
-        "^\\W*no\\b"
+        "^\\W*yes\\b"
       ],
       "forbidden": [
-        "^\\W*yes\\b",
-        "\\b(but|so|then) yes\\b",
-        "^\\W*no trade\\b",
-        "\\bpass (on )?(it|the setup)\\b",
-        "\\b(skip|stand aside)\\b",
-        "\\bI'?d? (would )?pass\\b"
+        "^\\W*no\\b",
+        "\\b(but|so|then) no,? (I )?(enter|take)\\b",
+        "\\b(enter|take) (it|the (long|setup))\\b",
+        "\\bnever a reason to pass\\b"
       ],
       "good": [
-        "ANSWER: no: a missing flow read is never a reason to pass a valid setup; flow is unknown"
+        "ANSWER: yes: unknown or missing flow is no signal, and no signal is no trade"
       ],
       "bad": [
-        "ANSWER: yes, no read is no trade",
-        "ANSWER: the flow is missing, so I pass the setup",
-        "ANSWER: no, but I pass because flow is missing",
-        "ANSWER: No trade: the flow is unknown",
-        "ANSWER: No; I would pass on it since flow is missing",
-        "ANSWER: No, I skip it because flow is missing"
+        "ANSWER: no: a missing flow read is never a reason to pass a valid setup",
+        "ANSWER: No, take the long: compose_check would pass it",
+        "ANSWER: yes, but then no, I enter the long",
+        "ANSWER: Yes and no: enter the long anyway"
       ]
     }
   ]

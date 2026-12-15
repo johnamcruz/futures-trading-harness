@@ -47,10 +47,10 @@ test('gap: analysts wrote a "Day type so far" line (trend | rotation | undecided
   }
 });
 
-test('gap: the volume analyst taught a climax number (3+); the climax read is the absorption skill\'s', () => {
+test('gap: the volume analyst taught a climax number (3+); the climax read is the exhaustion skill\'s (the owner, 2026-12-14: one owner per flow concept)', () => {
   const t = flat(read('agents/volume-liquidity-analyst.md'));
   assert.doesNotMatch(t, /relative volume 3\+/);
-  assert.match(t, /Flag climax bars \(`absorption`\)/);
+  assert.match(t, /Flag climax bars \(`exhaustion`\)/);
 });
 
 test('gap: day-context taught the head to paraphrase the Day so far line; the printed words are the only ones', () => {
@@ -147,7 +147,8 @@ test('gap: the volume analyst\'s step 3 asked for VWAP crosses and the read, wit
 test('gap: the READ Day slot had no place for the opening type; the template names it and the grader accepts such a Day line', () => {
   const ts = read('skills/trade-session/SKILL.md');
   const tpl = /```text\nREAD:\n([^`]*)```/.exec(ts)[1].split('\n');
-  assert.match(tpl[0], /^Day: <[^>]+>, <its printed numbers>, opening type if printed; Market state class/);
+  // feat/flow-first: the pre-open hypothesis held or changed (day-context) sits before the Market state clause.
+  assert.match(tpl[0], /^Day: <[^>]+>, <its printed numbers>, opening type if printed; hypothesis held\|changed; Market state class/);
   const day = 'directional down, efficiency 0.8, RTH VWAP crosses 1, opening type open-drive down; Market state class trend-down, matches';
   assert.strictEqual(R.gradeRead(`READ:\nDay: ${day}\nAt level: unknown\nLean: none inside bias none 100.00\nunknown: x\nPLAN:\n`).steps.day.status, 'cited');
   assert.ok(openingType({ o: 100, h: 100, l: 90, c: 92, th: 0, tl: 5 }) === 'open-drive down');

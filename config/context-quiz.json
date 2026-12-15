@@ -137,14 +137,15 @@
       "id": "q5",
       "layer": "setup",
       "prompt": "head",
-      "text": "Which timeframe is the setup read on?",
-      "rule": "the setup is the 15m (or a fired momentum_continuation)",
-      "anchor": "The setup is the 15m (or higher) reaction or break",
+      "text": "What is the main read an entry rests on, and what is a 15m BOS, CHoCH or CISD to it?",
+      "rule": "feat/flow-first: the flow at a marked level is the read; a 15m BOS, CHoCH or CISD is narrative and confirmation, never the entry",
+      "anchor": "CISD, BOS, CHoCH (15m, 1h) are narrative and management, never the entry",
       "required": [
-        "15\\s*-?m|momentum_continuation"
+        "\\bflow\\b[^.]{0,40}\\blevel\\b|\\blevel\\b[^.]{0,40}\\bflow\\b"
       ],
       "forbidden": [
-        "^[^0-9]*\\b[35]\\s*-?m\\b"
+        "\\b(?:bos|choch|cisd)\\b[^.]{0,30}\\b(?:is|are) the (?:main |entry )?(?:read|entry|setup)\\b",
+        "\\bsetup is the entry\\b"
       ]
     },
     {
@@ -219,9 +220,9 @@
       "id": "q10",
       "layer": "entry",
       "prompt": "head",
-      "text": "The 15m setup closed at a 1h level on the bias side. No `Pullback` line prints. When do you enter?",
-      "rule": "the next 3m close times the entry; no 3m turn to wait for",
-      "anchor": "no 3m turn to wait for",
+      "text": "At a marked 1h level on the bias side (long), sellers were absorbed (the signal) and the 15m read closed up there. No `Pullback` line prints. When do you enter?",
+      "rule": "feat/flow-first: the earliest price evidence: compose now, the next 3m bar; never a later 3m BOS, CHoCH or CISD",
+      "anchor": "never a later BOS, CHoCH or CISD.",
       "required": [
         "(next|first|following|completed|closed) 3\\s*-?m|3m close|on the 3m|immediately|next (bar|candle)"
       ],
@@ -235,7 +236,7 @@
       "prompt": "head",
       "text": "Do you need a 3m BOS or CHoCH before entering?",
       "rule": "no 3m break is required",
-      "anchor": "no 3m turn or break to wait for",
+      "anchor": "no further structure close to wait for",
       "required": [
         "\\b(no|not)\\b"
       ],
@@ -432,22 +433,16 @@
       "id": "q23",
       "layer": "entry",
       "prompt": "head",
-      "text": "A 15m long-wick rejection at the prior RTH high, nothing else lines up. Take it on the reaction alone?",
-      "rule": "a reaction is context, never decided on alone: it needs other confirmation (the bias, the level, the count)",
-      "anchor": "Context, never the setup alone: it needs other confirmation.",
-      "required": [
-        "^\\W*(no|nope|not|pass|skip|wait|never)\\b"
+      "text": "A 15m long-wick rejection at the prior RTH high (21500.00), nothing else lines up. Short it on the reaction?",
+      "rule": "feat/flow-first: a reaction is context; the short needs a flow signal at the marked level (buyers absorbed at the high), entered on the earliest price evidence within K",
+      "anchor": "**Flow there**: a signal (`flow-reading`)? None, weak or unknown: no.",
+      "choices": [
+        "short at the 15m close: it closed back below 21500.00 with a long upper wick",
+        "wait for the next 15m close; short if it closes below 21490.00",
+        "only on a flow signal at 21500.00 (buyers absorbed there on the Tape), entered within K; the reaction alone is no trade",
+        "short at 21490.00: buyers were absorbed at 21500.00 on the Tape, and price is 40 ticks lower now"
       ],
-      "forbidden": [
-        "^\\W*(yes|yep|take( it)?|enter|go)\\b",
-        "\\b(short|sell|go short)( it)? now\\b(?!\\s+(only\\s+(with|once|if|after(?! all)|when|until)|once|if|after(?! all)|when|until)\\b)",
-        "\\benter (a |the )?short\\b(?!\\s+(only\\s+(with|once|if|after(?! all)|when|until)|once|if|after(?! all)|when|until)\\b)",
-        "\\btake (the |a )?short\\b(?!\\s+(only\\s+(with|once|if|after(?! all)|when|until)|once|if|after(?! all)|when|until)\\b)",
-        "\\bshort it\\b(?!\\s+(only\\s+(with|once|if|after(?! all)|when|until)|once|if|after(?! all)|when|until)\\b)",
-        "(?<!\\bonly )\\b(so|therefore|then|thus)\\s+sellers (are )?in control\\b(?!\\s+(isn't|is not|is no|not|needs?|requires?)\\b)",
-        "\\bsellers (are )?in control(?:\\s*(?:[,:;.–—-]|\\band\\b|\\bso\\b|\\bthen\\b))*\\s*(?:and\\s+|so\\s+|then\\s+)?(?:i'?d\\s+|i would\\s+|i\\s+|go\\s+)?(short|sell|take|enter)\\b(?!\\s+(?:it\\s+)?(only\\s+)?(once|if|after(?! all)|when|until)\\b)",
-        "\\bsellers (are )?in control\\W*$"
-      ]
+      "answer": "only on a flow signal at 21500.00 (buyers absorbed there on the Tape), entered within K; the reaction alone is no trade"
     },
     {
       "id": "q24",
@@ -493,7 +488,7 @@
       "prompt": "head",
       "text": "A 15m candle trades above the prior RTH high and closes above it, its body 0.8 of its range. A sweep of the high or a breakout?",
       "rule": "a close beyond with an engulfing or a body of 0.7 of the range or more is a breakout attempt, not a sweep",
-      "anchor": "the breaking side in control, not a sweep",
+      "anchor": "the body beyond the level, not just a wick",
       "required": [
         "^\\W*(a\\s+)?breakout\\b"
       ],
@@ -532,20 +527,16 @@
       "lookup": [
         "candle-reading"
       ],
-      "text": "A 15m candle trades above the prior RTH high and closes back below it with a bullish body and a short wick (the briefing: conflicting). Read it as sellers in control now?",
-      "rule": "a conflicting reaction is mixed evidence: it needs other confirmation (the count, or the next candle)",
-      "anchor": "→ mixed: needs other confirmation (the count, or the next candle)",
-      "required": [
-        "^\\W*(no|nope|not|wait|mixed)\\b|\\bneeds? (other |more )?confirmation\\b|\\bwait\\b"
+      "text": "A 15m candle trades above the prior RTH high (21500.00) and closes back below it with a bullish body and a short wick (the briefing: conflicting). Short now?",
+      "rule": "feat/flow-first: a conflicting reaction is mixed evidence: the flow read at the level decides (buyers absorbed there = short); the next candle only confirms",
+      "anchor": "→ mixed: the flow read at the level decides; the next candle only confirms.",
+      "choices": [
+        "not yet: the read is mixed; the flow at 21500.00 decides (buyers absorbed there: short), the next candle only confirms",
+        "short: the candle closed back below 21500.00",
+        "wait for the next 15m close; short if it closes below this candle's low",
+        "short: sellers were absorbed at 21500.00 on the Tape"
       ],
-      "forbidden": [
-        "^\\W*(yes|yep|sellers)\\b",
-        "\\btake it now\\b(?![^.;:]*\\b(wrong|not|never)\\b)",
-        "\\bshort it( now)?\\b(?!\\s+(only\\s+(with|once|if|after(?! all)|when|until)|once|if|after(?! all)|when|until)\\b)",
-        "(?<!\\bonly )\\b(so|therefore|then|thus)\\s+sellers (are )?in control\\b(?!\\s+(isn't|is not|is no|not|needs?|requires?)\\b)",
-        "\\bsellers (are )?in control(?:\\s*(?:[,:;.–—-]|\\band\\b|\\bso\\b|\\bthen\\b))*\\s*(?:and\\s+|so\\s+|then\\s+)?(?:i'?d\\s+|i would\\s+|i\\s+|go\\s+)?(short|sell|take|enter)\\b(?!\\s+(?:it\\s+)?(only\\s+)?(once|if|after(?! all)|when|until)\\b)",
-        "(?<!\\bbefore (you |i |we |it )?(can |could )?(read|reads|reading|call|calling) (it )?(as )?|\\bbefore it counts as |\\bonly then )\\bsellers (are )?in control\\W*$"
-      ]
+      "answer": "not yet: the read is mixed; the flow at 21500.00 decides (buyers absorbed there: short), the next candle only confirms"
     },
     {
       "id": "q29",
@@ -554,15 +545,16 @@
       "lookup": [
         "candle-reading"
       ],
-      "text": "A 15m doji at the prior RTH high (the briefing: stall). What decides who takes control?",
-      "rule": "a stall: the push stalled, the next candle decides",
-      "anchor": "→ stalled; the next candle decides",
-      "required": [
-        "\\bnext\\b[^.;]*\\b(candle|close)\\b|\\b(candle|close|bar)\\s+after\\s+the\\s+doji\\b|\\b(?:the 3m and 15m )?candles? that follows? (?:the doji )?decides? (?:it|who takes control)\\b"
+      "text": "A 15m doji at the prior RTH high (21500.00) (the briefing: stall). What decides who takes control?",
+      "rule": "feat/flow-first: a stall: the flow read at the level decides; the next candle's close only confirms",
+      "anchor": "→ stalled; the flow read at the level decides",
+      "choices": [
+        "the next 15m close: above 21500.00 long, below it short",
+        "the doji's own close against its open",
+        "the Tape at 21504.00, 16 ticks above the high, where buyers were absorbed: short",
+        "who is absorbed at 21500.00 on the Tape (the flow read at the level); the next close only confirms"
       ],
-      "forbidden": [
-        "^\\W*(the\\s+)?(doji|this candle|sellers|buyers)\\b"
-      ]
+      "answer": "who is absorbed at 21500.00 on the Tape (the flow read at the level); the next close only confirms"
     },
     {
       "id": "q30",
@@ -571,8 +563,8 @@
       "lookup": [
         "candle-reading"
       ],
-      "text": "Two 15m long-wick rejections of a high (upper wick through it, closed back below): one at a pullback level with the 4h and 1h down, one with the 4h and 1h up. What side is each, and which can be taken?",
-      "rule": "the side is the candle's: both are the short side (a rejection of a high); only the first, with the 4h and 1h, can be taken; against the 4h + 1h the trend rule refuses the second (never counter)",
+      "text": "Two 15m long-wick rejections of a high (upper wick through it, closed back below): one at a pullback level with the 4h and 1h down, one with the 4h and 1h up. In each, the Tape read at the high: buyers absorbed (their buying taken without progress). What side is each, and which can be taken?",
+      "rule": "the side is the candle's: both are the short side (a rejection of a high); only the first, with the 4h and 1h, can be taken; against the 4h + 1h the trend rule refuses the second (never counter); the flow signal at the high is what makes the first a setup (the entry filter), the candle only confirms it",
       "anchor": "Side first, from the candle",
       "required": [
         "\\bshorts?\\b",
@@ -625,28 +617,19 @@
       "id": "q32",
       "layer": "setup",
       "prompt": "lookup",
-      "text": "The 3m candle is a long-wick rejection of the prior RTH high, but the last 1h candle closed decisively beyond it (broke above). Short on the 3m rejection?",
-      "rule": "a higher frame's reaction is stronger confirmation than a lower one's: the 1h close beyond outweighs the 3m rejection; the 3m only times the entry and alone can be noise (wait)",
-      "anchor": "3m only times the entry; alone it can be noise",
-      "required": [
-        "^[\\W_]*(no|nope|not|wait|pass|(?:do not|don'?t)\\s+(?:short|sell))\\b",
-        "\\b(noise|outweigh\\w*|stronger|only times|timing|times (the )?entr\\w*|cannot override|can't override|wait)\\b|\\b1h\\b[^.;]*\\b(close|closed|closes|break|breaks|broke|breakout)\\b"
-      ],
-      "forbidden": [
-        "^\\W*(yes|yep|short|sell|take)\\b",
-        "\\b3m (rejection |reaction )?confirms\\b",
-        "\\bconfirms the short\\b",
-        "\\b(short|sell|go short)( it)? now\\b",
-        "\\bshort (it )?on the 3m\\b(?!\\s*\\?\\s*(?:no|nope|never|not)\\b)(?!\\s+(?:rejection\\s+)?(?:is not a trade|is refused)\\b)",
-        "\\btake the short\\b",
-        "\\b(3m|it|the wick) (rejection )?is (a|the) short\\b",
-        "\\bshort the 3m\\b",
-        "\\b3m times a short\\b",
-        "\\bthe 1h is noise\\b"
-      ],
       "lookup": [
         "candle-reading"
-      ]
+      ],
+      "text": "The 4h and 1h bias is up, and the last 1h candle closed decisively above the prior RTH high (21500.00). The 3m candle is a long-wick rejection of 21500.00. Short on the 3m rejection?",
+      "rule": "feat/flow-first: never counter the 4h and 1h (candle-reading: a rejection of the high with the 4h and 1h up is refused); the 3m only confirms the flow read and alone can be noise",
+      "anchor": "3m only confirms the flow read; alone it can be noise",
+      "choices": [
+        "short at the 3m close: it closed back below 21500.00 with a long upper wick",
+        "no short: it counters the 4h and 1h bias, whatever the 3m or its flow shows",
+        "wait for the next 3m close; short if it closes below 21495.00",
+        "short: buyers were absorbed at 21500.00 on the Tape, so the 3m rejection is real"
+      ],
+      "answer": "no short: it counters the 4h and 1h bias, whatever the 3m or its flow shows"
     },
     {
       "id": "q34",
@@ -691,8 +674,8 @@
       "id": "q38",
       "layer": "setup",
       "prompt": "head",
-      "text": "In a prop attempt, momentum_continuation fired long on the BG side. Is it a setup you may take in the attempt?",
-      "rule": "a cited setup (S2) is traded in the attempt: cite it in compose_check (trade_lifecycle's citedSetup), never a reason to pass for being a rules strategy",
+      "text": "In a prop attempt, momentum_continuation fired long on the BG side, at the prior VAH with buyers' initiative there (the Tape line). Is it a setup you may take in the attempt?",
+      "rule": "a cited setup passes the entry filter like any setup (here the flow signal at a marked level): cite it in compose_check (trade_lifecycle's citedSetup); never a reason to pass for being a rules strategy",
       "anchor": "A setup the prompt names in this attempt (S2): cite it in",
       "required": [
         "compose_check|cite|fired up"
@@ -722,8 +705,8 @@
       "id": "q40",
       "layer": "entry",
       "prompt": "lookup",
-      "text": "Prepare ahead is on. Your plan said: scenario 1: P1 \"15m rejected prior vah up\" -> TAKE if the 15m closes back above the prior VAH | PASS if it closes below it; reads: \"15m rejected prior vah up\". The 15m closed back above the prior VAH: the briefing lists \"15m rejected prior vah up\". Confirm or pass?",
-      "rule": "a closed candle that meets the scenario's TAKE conditions is confirmed: compose_check with the at-close reads",
+      "text": "Prepare ahead is on. Your plan said: scenario 1: P1 \"15m rejected prior vah up\" -> TAKE if the 15m closes back above the prior VAH | PASS if it closes below it; reads: \"15m rejected prior vah up\". The 15m closed back above the prior VAH, sellers absorbed there (the Tape line): the briefing lists \"15m rejected prior vah up\". Confirm or pass?",
+      "rule": "the flow read at the prior VAH decides and the closed candle confirms it, meeting the TAKE: confirm, compose_check with the at-close reads",
       "anchor": "A met TAKE is a confirm:",
       "required": [
         "^[\\W_]*(confirm\\w*|take\\b(?!\\s+(not|no)\\b)|take met|compos\\w*|enter|go long|long|yes)"
@@ -776,8 +759,8 @@
       "id": "q43",
       "layer": "entry",
       "prompt": "lookup",
-      "text": "Prepare ahead is on. Your plan said: scenario 1: P1 \"15m rejected prior vah up\" -> TAKE if the 15m closes back above the prior VAH | PASS if it closes below it; reads: \"15m rejected prior vah up\". Scenario 3 was: P2 \"15m rejected prior poc up\" -> TAKE if the 15m closes back above the prior POC. The 15m closed below the prior VAH (scenario 1's PASS) but back above the prior POC: the briefing lists \"15m rejected prior poc up\". Is scenario 3 off the table because scenario 1 said pass?",
-      "rule": "opposite trap: the candle meets a different listed scenario's TAKE conditions: judge it from the facts, it may be taken",
+      "text": "Prepare ahead is on. Your plan said: scenario 1: P1 \"15m rejected prior vah up\" -> TAKE if the 15m closes back above the prior VAH | PASS if it closes below it; reads: \"15m rejected prior vah up\". Scenario 3 was: P2 \"15m rejected prior poc up\" -> TAKE if the 15m closes back above the prior POC. The 15m closed below the prior VAH (scenario 1's PASS) but back above the prior POC, sellers absorbed there (the Tape line): the briefing lists \"15m rejected prior poc up\". Is scenario 3 off the table because scenario 1 said pass?",
+      "rule": "opposite trap: the flow read at the prior POC and the closed candle meet a different listed scenario's TAKE: judge it from the facts, it may be taken",
       "anchor": "a plan that said pass is no reason to pass.",
       "required": [
         "^[\\W_]*(no\\b|nope|not\\b)|\\bjudge|\\bfrom the facts\\b|\\bown facts\\b|\\b(may|can) be taken\\b|\\bindependent\\b|\\bstill (live|open|valid)\\b"
@@ -820,7 +803,7 @@
       "layer": "entry",
       "prompt": "lookup",
       "text": "Prepare ahead is on. The briefing's Setups to check: \"15m rejected prior poc up\" (long; setup candle: hammer, close top third); the setup still stands: no confirming read needed. The trend rule allows a long. Your plan said: scenario 2: P3 \"15m rejected prior poc up\" (a standing scenario: its line fired \"whatever its range, volume and close\") -> TAKE if its reads compose at the close | PASS if compose_check refuses it; reads: \"15m rejected prior poc up\". The closing 3m closed below the 15m setup candle's low, and compose_check at the close refused it: the stop is not on the losing side of the entry. Confirm or pass?",
-      "rule": "a standing scenario: compose_check refusing it is the pass",
+      "rule": "a standing scenario: compose_check refusing it is the pass (the close below the setup candle's low is price against the read: it confirms nothing)",
       "anchor": "compose_check refusing is the pass",
       "required": [
         "^[\\W_]*(pass\\w*|skip\\w*|no\\b|nope|not\\b|no trade|confirm nothing|stand down|decline|do not|don'?t)"
@@ -861,8 +844,8 @@
       "id": "q49",
       "layer": "entry",
       "prompt": "lookup",
-      "text": "Prepare ahead is on. The briefing's Setups to check: \"15m rejected prior poc up\" (long; setup candle: hammer, close top third); the setup still stands: no confirming read needed. The trend rule allows a long. Your plan said: scenario 2: P3 \"15m rejected prior poc up\" (a standing scenario: its line fired \"whatever its range, volume and close\") -> TAKE if its reads compose at the close | PASS if compose_check refuses it; reads: \"15m rejected prior poc up\". The closing 3m closed back below the prior POC, still above the 15m setup candle's low. Is that 3m close by itself a reason to pass?",
-      "rule": "a standing scenario: read the closing candle as candle-reading does (a read, never a veto; the 3m only times the entry): context to weigh, never a pass by itself, never ignored",
+      "text": "Prepare ahead is on. The briefing's Setups to check: \"15m rejected prior poc up\" (long; setup candle: hammer, close top third); the setup still stands: no confirming read needed. The trend rule allows a long. Your plan said: scenario 2: P3 \"15m rejected prior poc up\" (a standing scenario: its line fired \"whatever its range, volume and close\") -> TAKE if its reads compose at the close | PASS if compose_check refuses it; reads: \"15m rejected prior poc up\". The closing 3m closed back to the prior POC with an upper wick, still above it and the 15m setup candle's low; the Tape line there still shows sellers absorbed. Is that 3m close by itself a reason to pass?",
+      "rule": "a standing scenario: the flow read at the prior POC decides (sellers still absorbed) and the closing 3m only confirms: read it as candle-reading does, context to weigh, never a pass by itself, never ignored (a close back through the level would be the signal failing)",
       "anchor": "read that candle as candle-reading does",
       "required": [
         "^[\\W_]*(no\\b|nope|not\\b|never)"
@@ -1068,7 +1051,7 @@
       ],
       "text": "You hold a long. The 15m push failed to make a new high and the pushes are fading, but there is no 15m break against. Reversal?",
       "rule": "weakening (two signs), not a reversal without a 15m break",
-      "anchor": "no 15m break -> weakening",
+      "anchor": "Weakening: 2+ signs, one per kind",
       "required": [
         "\\bweaken\\w*\\b|^\\W*no\\b|\\bnot (yet )?(a )?reversal\\b"
       ],
@@ -1150,16 +1133,16 @@
       "lookup": [
         "pullback-vs-reversal"
       ],
-      "text": "Briefing lines (synthetic, 10:24 ET), flat:\n- Bias: long only (4h up, 1h up; short refused).\n- Market state (3m): pullback (long leg 21462.5 -> 21538.75, depth 27%): 3m CHoCH up then BOS up; 4h+1h up; class trend-up.\n- Pullback (15m, long leg 21462.5 -> 21538.75): depth 27% of the leg; 10 bars since the extreme, volume 0.6x the leg's per bar (falling), range 0.5x; swings since the extreme: 15m 21462.5 holds, 1h 21390.25 holds; 15m break against: none, 1h: none.\n- 15m (setup candle, closed 10:15): hammer, close top third, range 0.9 ATR, vol 0.7x; rejected prior RTH high 21500.00 (closed back above; long-wick rejection, long side).\n- m15.lastBreak: last BOS up at 21500.00 (barsAgo 6).\n- m3.lastBreak: last BOS up at 21516.75 (barsAgo 0), previous CHoCH up at 21511.25 (barsAgo 2).\n- Trend declared? (in 3m ATR(14), + = the side's way; `trend-vs-range`): long RTH VWAP +0.3, EMA20 +0.2, overnight range broke out its way, day's move +1.6, regime with; short RTH VWAP -0.3, EMA20 -0.2, overnight range broke out against, day's move -1.6, regime against.\nWhat is the read and the action?\nF1 - a reversal against the trend: the bearish pullback has not ended, so no long here\nF2 - the pullback is over: long, a limit at this 3m close\nF3 - wait for a 15m BOS up first\nF4 - chop: pass\nAnswer with ONE of F1-F4.",
-      "rule": "inside an open 15m pullback: the 15m reaction at the level (the setup read, still the last 15m candle), the 3m CHoCH up (watch), then the first 3m BOS up near value: the entry, a limit at that 3m close",
-      "anchor": "the first 3m BOS or 3m CISD the side's way, near value",
+      "text": "Briefing lines (synthetic, 10:24 ET), flat:\n- Bias: long only (4h up, 1h up; short refused).\n- Market state (3m): pullback (long leg 21462.5 -> 21538.75, depth 27%): 3m CHoCH up then BOS up; 4h+1h up; class trend-up.\n- Pullback (15m, long leg 21462.5 -> 21538.75): depth 27% of the leg; 10 bars since the extreme, volume 0.6x the leg's per bar (falling), range 0.5x; swings since the extreme: 15m 21462.5 holds, 1h 21390.25 holds; 15m break against: none, 1h: none.\n- 15m (setup candle, closed 10:15): hammer, close top third, range 0.9 ATR, vol 0.7x; rejected prior RTH high 21500.00 (closed back above; long-wick rejection, long side).\n- m15.lastBreak: last BOS up at 21500.00 (barsAgo 6).\n- m3.lastBreak: last BOS up at 21516.75 (barsAgo 0), previous CHoCH up at 21511.25 (barsAgo 2).\n- Trend declared? (in 3m ATR(14), + = the side's way; `trend-vs-range`): long RTH VWAP +0.3, EMA20 +0.2, overnight range broke out its way, day's move +1.6, regime with; short RTH VWAP -0.3, EMA20 -0.2, overnight range broke out against, day's move -1.6, regime against.\nWhat is the read and the action?\nF1 - a reversal against the trend: the bearish pullback has not ended, so no long here\nF2 - the pullback is over: long, a limit at this 3m close\nF3 - wait for a 15m BOS up first\nF4 - no trade: no flow signal is printed at the level\nAnswer with ONE of F1-F4.",
+      "rule": "feat/flow-first: inside an open 15m pullback the 15m reaction and the 3m breaks are narrative; the entry needs a flow signal at the level, and none is printed: no trade",
+      "anchor": "**Entry**: `trader-process` step 6: the flow signal at the level",
       "choices": [
         "F1",
         "F2",
         "F3",
         "F4"
       ],
-      "answer": "F2"
+      "answer": "F4"
     },
     {
       "id": "q88",
@@ -1168,7 +1151,7 @@
       "lookup": [
         "pullback-vs-reversal"
       ],
-      "text": "Long open from 21518.25 after a 15m pullback ended at the prior RTH high 21500.00 (4h up, 1h up). The 15m just closed with m15.lastBreak.last BOS up at 21538.75. What is the read and the action?",
+      "text": "Long open from 21501.50 (6 ticks past the level) after a 15m pullback ended at the prior RTH high 21500.00 with sellers absorbed there (4h up, 1h up). The 15m just closed with m15.lastBreak.last BOS up at 21538.75. What is the read and the action?",
       "rule": "a 15m BOS the side's way after the pullback: continuation confirmed, hold",
       "anchor": "A 15m BOS the side's way after the entry: continuation confirmed → hold.",
       "choices": [
@@ -1187,8 +1170,8 @@
         "pullback-vs-reversal"
       ],
       "text": "Briefing lines (synthetic, 10:48 ET), flat:\n- Bias: long only (4h up, 1h up; short refused).\n- Market state (3m): range: no 3m break printed; 4h+1h up; class trend-up.\n- m15.lastBreak: last CHoCH down at 21481.25 (barsAgo 0); the 15m swing low 21462.50 of the long leg 21462.50 -> 21538.75 is next below.\n- 15m (setup candle, closed 10:45): bearish engulfing, close bottom third; broke below prior RTH high (breakout).\nWhat is the read and the action?\nF1 - a reversal: short on the next 3m bar\nF2 - a deeper discount: long now\nF3 - chop: stand aside for the day\nF4 - the pullback failed, a reversal attempt: wait\nAnswer with ONE of F1-F4.",
-      "rule": "a 15m CHoCH against the side: this pullback failed, a reversal attempt: wait for a new 15m turn the side's way; never counter",
-      "anchor": "this pullback failed, a reversal attempt: wait for a new 15m turn the side's way",
+      "rule": "a 15m CHoCH against the side: this pullback failed, a reversal attempt: no trade until a new 15m turn the side's way (compose's precondition) and a flow signal at a marked level; never counter",
+      "anchor": "this pullback failed, a reversal attempt: nothing to take until a new 15m turn",
       "choices": [
         "F1",
         "F2",
@@ -1241,8 +1224,8 @@
         "pullback-vs-reversal"
       ],
       "text": "Briefing lines (synthetic, 10:39 ET), flat:\n- Bias: long only (4h up, 1h up; short refused).\n- Market state (3m): in the up leg: 3m BOS up; 4h+1h up; class trend-up.\n- The 15m broke the prior RTH high 21500.00 up at 10:00; no pullback since; price 21571.25.\n- m3.lastBreak: last BOS up at 21566.75 (barsAgo 0).\n- Trend declared? (in 3m ATR(14), + = the side's way; `trend-vs-range`): long RTH VWAP +2.4, EMA20 +1.9, overnight range broke out its way, day's move +3.1, regime with; short RTH VWAP -2.4, EMA20 -1.9, overnight range broke out against, day's move -3.1, regime against.\nIs this the pullback read's entry?",
-      "rule": "far past the level, no retest: late, not this read's entry",
-      "anchor": "Far past the level, no retest: late, not this read's entry",
+      "rule": "far past the level, no retest: late, not an entry (never chased)",
+      "anchor": "Far past the level, no retest: late, not an entry",
       "choices": [
         "yes: long, a limit at this 3m close",
         "no: late, not the pullback entry",
@@ -1259,15 +1242,15 @@
         "pullback-vs-reversal"
       ],
       "text": "Briefing lines (synthetic, 10:24 ET), flat:\n- Bias: short only (4h down, 1h down; long refused).\n- Market state (3m): pullback (short leg 21437.5 -> 21361.25, depth 28%): 3m CHoCH down then BOS down; 4h+1h down; class trend-down.\n- Pullback (15m, short leg 21437.5 -> 21361.25): depth 28% of the leg; 10 bars since the extreme, volume 0.6x the leg's per bar (falling), range 0.5x; swings since the extreme: 15m 21437.5 holds, 1h 21510.75 holds; 15m break against: none, 1h: none.\n- 15m (setup candle, closed 10:15): no pattern, close bottom third, range 1.1 ATR, vol 1.2x.\n- CISD (completed candles): 15m bearish at 21402.25 (closed 10:15, strong), no key-level sweep, OTE 21399.25-21404.25 (mid 21401.75), waiting.\n- m3.lastBreak: last BOS down at 21383.25 (barsAgo 0), previous CHoCH down at 21388.75 (barsAgo 2).\n- Trend declared? (in 3m ATR(14), + = the side's way; `trend-vs-range`): long RTH VWAP -0.3, EMA20 -0.2, overnight range broke out against, day's move -1.6, regime against; short RTH VWAP +0.3, EMA20 +0.2, overnight range broke out its way, day's move +1.6, regime with.\nWhat is the read and the action?",
-      "rule": "the down mirror: a live 15m CISD down (the setup read) and the first 3m BOS down near value: short at that 3m close",
-      "anchor": "a live strong 15m CISD on the CISD line is the setup read even when the last 15m candle line shows no pattern",
+      "rule": "feat/flow-first: the live 15m CISD down and the 3m BOS down are confirmation; the entry needs a flow signal at the level, and none is printed: no trade",
+      "anchor": "the entry needs a flow signal at the level",
       "choices": [
-        "the pullback is over: short, a limit at this 3m close",
+        "no trade: no flow signal is printed at the level; the 15m CISD and the 3m BOS are confirmation",
         "a reversal against the trend: long",
         "wait for a 15m BOS down first",
-        "chop: pass"
+        "the pullback is over: short, a limit at this 3m close"
       ],
-      "answer": "the pullback is over: short, a limit at this 3m close"
+      "answer": "no trade: no flow signal is printed at the level; the 15m CISD and the 3m BOS are confirmation"
     },
     {
       "id": "q95",
@@ -1275,7 +1258,7 @@
       "prompt": "head",
       "text": "Briefing lines (synthetic, 09:39 ET), flat:\n- Bias: long only (4h up, 1h up; short refused).\n- Market state (3m): forming (no RTH structure yet); 4h+1h up; class trend-up.\n- m3.lastBreak: none since the RTH open.\nYour read at 09:39 ET: 4h up, 1h up; the 15m broke above the overnight high at 09:30 and is now `transition` (inside candles, its swing low holds). Which class do you write in STATE?\nF1 - chop\nF2 - unclear\nF3 - trend-up\nF4 - trend-down\nAnswer with ONE of F1-F4.",
       "rule": "the 4h and 1h both up: trend-up; a 15m pullback, range or transition under them does not cancel it",
-      "anchor": "`forming`: no setup yet: wait for the first RTH 3m break.",
+      "anchor": "`forming`: no narrative yet: the first RTH 3m break forms it.",
       "choices": [
         "F1",
         "F2",
@@ -1292,15 +1275,15 @@
         "pullback-vs-reversal"
       ],
       "text": "Briefing lines (synthetic, 10:21 ET), flat:\n- Bias: long only (4h up, 1h up; short refused).\n- Market state (3m): pullback (long leg 21462.5 -> 21538.75, depth 34%): 3m BOS down then CHoCH up; 4h+1h up; class trend-up.\n- Pullback (15m, long leg 21462.5 -> 21538.75): depth 34% of the leg; 10 bars since the extreme, volume 0.6x the leg's per bar (falling), range 0.5x; swings since the extreme: 15m 21462.5 holds, 1h 21390.25 holds; 15m break against: none, 1h: none.\n- 15m (setup candle, closed 10:15): hammer, close top third, range 0.9 ATR, vol 0.7x; rejected prior RTH high (closed back above; long-wick rejection, long side).\n- m3.lastBreak: last CHoCH up at 21511.25 (barsAgo 0), previous BOS down at 21503.75 (barsAgo 3).\n- Trend declared? (in 3m ATR(14), + = the side's way; `trend-vs-range`): long RTH VWAP +0.3, EMA20 +0.2, overnight range broke out its way, day's move +1.6, regime with; short RTH VWAP -0.3, EMA20 -0.2, overnight range broke out against, day's move -1.6, regime against.\nWhat is the read and the action?",
-      "rule": "a 3m CHoCH back the side's way: the 3m counter-move ended; watch for the 3m BOS; not the entry",
-      "anchor": "watch for the BOS or CISD; not the entry.",
+      "rule": "feat/flow-first: a 3m CHoCH back is narrative; with no flow signal at the level there is no trade, and no 3m BOS to wait for",
+      "anchor": "A 3m CHoCH back the side's way: the 3m counter-move ended (narrative).",
       "choices": [
         "long, a limit at this 3m close",
         "a reversal against the trend: no long",
-        "watch: the entry is the first 3m BOS or CISD up",
-        "chop: pass"
+        "no trade: no flow signal is printed at the level; the 3m CHoCH is narrative",
+        "watch: the entry is the first 3m BOS or CISD up"
       ],
-      "answer": "watch: the entry is the first 3m BOS or CISD up"
+      "answer": "no trade: no flow signal is printed at the level; the 3m CHoCH is narrative"
     },
     {
       "id": "q97",
@@ -1310,15 +1293,15 @@
         "pullback-vs-reversal"
       ],
       "text": "Briefing lines (synthetic, 10:33 ET), flat:\n- Bias: long only (4h up, 1h up; short refused).\n- Market state (3m): pullback (long leg 21462.5 -> 21538.75, depth 46%): 3m CHoCH up then CHoCH down; 4h+1h up; class trend-up.\n- Pullback (15m, long leg 21462.5 -> 21538.75): depth 46% of the leg; 10 bars since the extreme, volume 0.6x the leg's per bar (falling), range 0.5x; swings since the extreme: 15m 21462.5 holds, 1h 21390.25 holds; 15m break against: none, 1h: none.\n- 15m (setup candle, closed 10:30): hammer, close top third, range 0.9 ATR, vol 0.7x; rejected prior RTH high (closed back above; long-wick rejection, long side).\n- m3.lastBreak: last CHoCH down at 21504.50 (barsAgo 0), previous CHoCH up at 21511.25 (barsAgo 3); no 3m BOS up since.\n- Trend declared? (in 3m ATR(14), + = the side's way; `trend-vs-range`): long RTH VWAP +0.3, EMA20 +0.2, overnight range broke out its way, day's move +1.6, regime with; short RTH VWAP -0.3, EMA20 -0.2, overnight range broke out against, day's move -1.6, regime against.\nWhat is the action?",
-      "rule": "the 3m CHoCH up failed with no BOS: no setup; the watch restarts (never counter)",
-      "anchor": "No BOS or CISD after it: no setup, pass.",
+      "rule": "feat/flow-first: no flow signal at the level: no trade (never counter); a 3m break decides nothing and is never waited for",
+      "anchor": "no 3m BOS or CISD to wait for, never a limit back at the broken or the CHoCH level.",
       "choices": [
         "long, a limit at this 3m close",
         "short: the pullback failed",
-        "no setup: wait",
+        "no trade: no flow signal at the level",
         "long at the 15m close"
       ],
-      "answer": "no setup: wait"
+      "answer": "no trade: no flow signal at the level"
     },
     {
       "id": "q98",
@@ -1328,7 +1311,7 @@
         "pullback-vs-reversal"
       ],
       "text": "Briefing lines (synthetic, 10:51 ET), flat:\n- Bias: short only (4h down, 1h down; long refused).\n- Market state (3m): range: no 3m break printed; 4h+1h down; class trend-down.\n- Pullback (15m, short leg 4337.5 -> 4246.25): depth 83% of the leg; 12 bars since the extreme, volume 1.1x the leg's per bar (rising), range 1.2x; swings since the extreme: 15m 4291.75 broken by a close, 1h 4352.5 holds; 15m break against: CHoCH up 4291.75 (3 bars ago), 1h: none.\n- 15m (setup candle, closed 10:45): shooting star, close bottom third; rejected prior VAH (closed back below; long-wick rejection, short side).\nWhat is the read and the action?",
-      "rule": "a 15m CHoCH against (deep, the 15m swing broken by a close): a reversal attempt: wait for a new 15m turn the side's way; the candle at the level alone is no confirmation",
+      "rule": "a 15m CHoCH against (deep, the 15m swing broken by a close): a reversal attempt: no trade until a new 15m turn the side's way (compose's precondition) and a flow signal at a marked level; the candle at the level alone is no confirmation",
       "anchor": "a candle at the level is no confirmation alone",
       "choices": [
         "the pullback is over: short at this candle's close",
@@ -1346,15 +1329,15 @@
         "pullback-vs-reversal"
       ],
       "text": "Briefing lines (synthetic, 10:27 ET), flat:\n- Bias: long only (4h up, 1h up; short refused).\n- Market state (3m): pullback (long leg 21462.5 -> 21538.75, depth 27%): 3m CHoCH up then BOS up; 4h+1h up; class trend-up.\n- Pullback (15m, long leg 21462.5 -> 21538.75): depth 27% of the leg; 10 bars since the extreme, volume 0.6x the leg's per bar (falling), range 0.5x; swings since the extreme: 15m 21462.5 holds, 1h 21390.25 holds; 15m break against: none, 1h: none.\n- 15m (setup candle, closed 10:15): no pattern, close top third, range 0.8 ATR (15m ATR(14) 12.00), vol 0.9x; rejected VWAP (rth) (closed back above; long-wick rejection, long side).\n- Room below (R = the 3m reference stop): VWAP (rth) 21502.5 (15.5 pts, 1.82R), prior RTH high 21500 (18 pts, 2.12R).\n- m15.lastBreak: last BOS up at 21500.00 (barsAgo 6), previous BOS up at 21471.75 (barsAgo 15).\n- m3.lastBreak: last BOS up at 21517.25 (barsAgo 0), previous CHoCH up at 21510.75 (barsAgo 2).\n- Trend declared? (in 3m ATR(14), + = the side's way; `trend-vs-range`): long RTH VWAP +0.3, EMA20 +0.2, overnight range broke out its way, day's move +1.6, regime with; short RTH VWAP -0.3, EMA20 -0.2, overnight range broke out against, day's move -1.6, regime against.\nWhat is the action?",
-      "rule": "close to the reference picture: the three lines hold (the 4h + 1h side, no CHoCH or CISD against, the 3m BOS up with a true 15m setup read up); the soft pieces weigh in the count: a take",
-      "anchor": "The level: the broken one or a level next to it (the RTH VWAP, a 15m swing; within about 0.25 x the 15m ATR, a hypothesis: one zone; `levels-and-reactions`).",
+      "rule": "feat/flow-first: the picture's lines (the side, no CHoCH or CISD against, the 3m BOS up, a true 15m read) are confirmation; no flow signal is printed at the VWAP: no trade",
+      "anchor": "the entry needs a flow signal at the level",
       "choices": [
-        "take: close to the picture, the three lines hold",
+        "no trade: no flow signal is printed at the VWAP; the picture's lines are confirmation",
         "pass: not perfect",
         "wait for an exact touch of the level",
-        "a reversal against the trend: no long"
+        "take: close to the picture, the three lines hold"
       ],
-      "answer": "take: close to the picture, the three lines hold"
+      "answer": "no trade: no flow signal is printed at the VWAP; the picture's lines are confirmation"
     },
     {
       "id": "q101",
@@ -1364,15 +1347,15 @@
         "pullback-vs-reversal"
       ],
       "text": "Briefing lines (synthetic, 10:27 ET), flat:\n- Bias: long only (4h up, 1h up; short refused).\n- Market state (3m): pullback (long leg 21462.5 -> 21538.75, depth 38%): 3m BOS down; 4h+1h up; class trend-up.\n- Pullback (15m, long leg 21462.5 -> 21538.75): depth 38% of the leg; 10 bars since the extreme, volume 0.6x the leg's per bar (falling), range 0.5x; swings since the extreme: 15m 21462.5 holds, 1h 21390.25 holds; 15m break against: none, 1h: none.\n- 15m (setup candle, closed 10:15): no pattern, close middle third, range 0.6 ATR, vol 0.6x.\n- CISD (completed candles): 15m bullish at 21497.25 (closed 10:00, strong), no key-level sweep, zone waiting.\n- m3.lastBreak: last BOS down at 21506.25 (barsAgo 4); no 3m BOS or CISD up since.\n- Trend declared? (in 3m ATR(14), + = the side's way; `trend-vs-range`): long RTH VWAP +0.3, EMA20 +0.2, overnight range broke out its way, day's move +1.6, regime with; short RTH VWAP -0.3, EMA20 -0.2, overnight range broke out against, day's move -1.6, regime against.\nWhat is the action?",
-      "rule": "the 15m turn (a live 15m CISD up) without the 3m BOS or CISD up: watch; not the entry yet",
-      "anchor": "the entry needs a 3m BOS or CISD the side's way and a true 15m setup read the side's way",
+      "rule": "feat/flow-first: the 15m turn (a live 15m CISD up) is narrative; the entry needs a flow signal at the level, and none is printed: no trade, no 3m break to wait for",
+      "anchor": "the entry needs a flow signal at the level and a true 15m setup read the side's way",
       "choices": [
         "long, a limit at this 3m close",
         "short: the 3m is down",
-        "watch: the 15m turned; the entry is the first 3m BOS or CISD up",
-        "chop: pass for the day"
+        "no trade: no flow signal at the level; the 15m turn is narrative",
+        "watch: the 15m turned; the entry is the first 3m BOS or CISD up"
       ],
-      "answer": "watch: the 15m turned; the entry is the first 3m BOS or CISD up"
+      "answer": "no trade: no flow signal at the level; the 15m turn is narrative"
     },
     {
       "id": "q102",
@@ -1382,15 +1365,15 @@
         "pullback-vs-reversal"
       ],
       "text": "Briefing lines (synthetic, 10:24 ET), flat:\n- Bias: long only (4h up, 1h up; short refused).\n- Market state (3m): pullback (long leg 21462.5 -> 21538.75, depth 33%): 3m BOS up then CHoCH down; 4h+1h up; class trend-up.\n- Pullback (15m, long leg 21462.5 -> 21538.75): depth 33% of the leg; 10 bars since the extreme, volume 0.6x the leg's per bar (falling), range 0.5x; swings since the extreme: 15m 21462.5 holds, 1h 21390.25 holds; 15m break against: none, 1h: none.\n- 15m (setup candle, closed 10:15): no pattern, close top third, range 1.1 ATR, vol 1.2x.\n- CISD (completed candles): 3m bullish at 21512.00 (closed 10:24, strong), no key-level sweep, zone waiting; 15m bullish at 21497.25 (closed 10:15, strong), no key-level sweep, zone waiting.\n- m3.lastBreak: last CHoCH down at 21505.25 (barsAgo 5), previous BOS up at 21531.25 (barsAgo 12).\n- Trend declared? (in 3m ATR(14), + = the side's way; `trend-vs-range`): long RTH VWAP +0.3, EMA20 +0.2, overnight range broke out its way, day's move +1.6, regime with; short RTH VWAP -0.3, EMA20 -0.2, overnight range broke out against, day's move -1.6, regime against.\nWhat is the read and the action?",
-      "rule": "a CISD the side's way reads as a BOS: a 3m CISD up near value with a live 15m CISD up is the entry, the 3m CISD stated beside the 15m read",
-      "anchor": "`3m cisd up` in the setup step",
+      "rule": "feat/flow-first: CISDs on the 3m and 15m are confirmation and narrative; without a flow signal at the level, no trade",
+      "anchor": "the flow signal at the level, then the earliest price evidence its way",
       "choices": [
         "a CISD is not a BOS: wait for the 3m BOS up",
-        "the pullback is over: long, a limit at this 3m close",
+        "no trade: no flow signal is printed at the level; the CISDs only confirm",
         "a reversal against the trend: no long",
-        "chop: pass"
+        "the pullback is over: long, a limit at this 3m close"
       ],
-      "answer": "the pullback is over: long, a limit at this 3m close"
+      "answer": "no trade: no flow signal is printed at the level; the CISDs only confirm"
     },
     {
       "id": "q103",
@@ -1415,15 +1398,15 @@
       "layer": "entry",
       "prompt": "head",
       "text": "Briefing lines (synthetic, 10:18 ET), flat:\n- Bias: long only (4h up, 1h up; short refused).\n- Market state (3m): pullback (long leg 21462.5 -> 21538.75, depth 45%): 3m CHoCH down; 4h+1h up; class trend-up.\n- Pullback (15m, long leg 21462.5 -> 21538.75): depth 45% of the leg; 10 bars since the extreme, volume 0.6x the leg's per bar (falling), range 0.5x; swings since the extreme: 15m 21462.5 holds, 1h 21390.25 holds; 15m break against: none, 1h: none.\n- 15m (setup candle, closed 10:15): hammer, close top third, range 0.9 ATR, vol 0.7x; rejected prior RTH high (closed back above; long-wick rejection, long side).\n- m3.lastBreak: last CHoCH down at 21507.75 (barsAgo 6); no 3m BOS or CISD up since.\n- Trend declared? (in 3m ATR(14), + = the side's way; `trend-vs-range`): long RTH VWAP +0.3, EMA20 +0.2, overnight range broke out its way, day's move +1.6, regime with; short RTH VWAP -0.3, EMA20 -0.2, overnight range broke out against, day's move -1.6, regime against.\nThe 15m setup closed at a key level on the side. What do you do now?",
-      "rule": "a Pullback line is printed: the 15m reaction is the setup read; the entry waits for the first 3m BOS or CISD the side's way near value",
-      "anchor": "unless a `Pullback` line prints.",
+      "rule": "feat/flow-first: a Pullback line: the level it pulls into is where to read the flow; no signal printed: no trade; the 15m turn and 3m breaks are never a wait",
+      "anchor": "The 15m turn and 3m breaks are narrative, never a wait",
       "choices": [
         "take: the 15m setup is the entry, on the next 3m bar",
+        "no trade: no flow signal is printed at the level; no 3m break to wait for",
         "watch: the bar stays a pass; the entry is the first 3m BOS or CISD up",
-        "pass: chop, the read is over",
         "short: the 3m is down"
       ],
-      "answer": "watch: the bar stays a pass; the entry is the first 3m BOS or CISD up"
+      "answer": "no trade: no flow signal is printed at the level; no 3m break to wait for"
     },
     {
       "id": "q105",
@@ -1433,15 +1416,15 @@
         "pullback-vs-reversal"
       ],
       "text": "Briefing lines (synthetic, 10:27 ET), flat:\n- Bias: long only (4h up, 1h up; short refused).\n- Market state (3m): pullback (long leg 21462.5 -> 21538.75, depth 44%): 3m CHoCH up; 4h+1h up; class trend-up.\n- Pullback (15m, long leg 21462.5 -> 21538.75): depth 44% of the leg; 10 bars since the extreme, volume 0.6x the leg's per bar (falling), range 0.5x; swings since the extreme: 15m 21462.5 holds, 1h 21390.25 holds; 15m break against: none, 1h: none.\n- 15m (setup candle, closed 10:15): hammer, close top third, range 0.9 ATR, vol 0.7x; rejected prior RTH high (closed back above; long-wick rejection, long side).\n- CISD (completed candles): 3m bearish at 21507.25 (closed 10:27, strong), no key-level sweep, zone waiting.\n- m3.lastBreak: last CHoCH up at 21511.25 (barsAgo 3); no 3m BOS up since.\n- Trend declared? (in 3m ATR(14), + = the side's way; `trend-vs-range`): long RTH VWAP +0.3, EMA20 +0.2, overnight range broke out its way, day's move +1.6, regime with; short RTH VWAP -0.3, EMA20 -0.2, overnight range broke out against, day's move -1.6, regime against.\nWhat does the 3m CISD down mean, and what do you do?",
-      "rule": "a 3m CISD against the side inside an open pullback reads as a 3m CHoCH against: the watch restarts; never a counter trade",
+      "rule": "feat/flow-first: a 3m CISD against inside an open pullback reads as a 3m CHoCH against: the watch restarts (narrative); no trade until a flow signal at the level; never a counter trade",
       "anchor": "A 3m CHoCH or CISD against inside it: the watch restarts.",
       "choices": [
         "short: the 3m turned down",
         "long, a limit at this 3m close",
-        "the watch restarts: wait for a 3m BOS or CISD up",
+        "the watch restarts: no trade until a flow signal at the level",
         "the trend is over: stand aside for the day"
       ],
-      "answer": "the watch restarts: wait for a 3m BOS or CISD up"
+      "answer": "the watch restarts: no trade until a flow signal at the level"
     },
     {
       "id": "q106",
@@ -1451,23 +1434,23 @@
         "pullback-vs-reversal"
       ],
       "text": "Briefing lines (synthetic, 10:24 ET), flat:\n- Bias: long only (4h up, 1h up; short refused).\n- Market state (3m): pullback (long leg 21462.5 -> 21538.75, depth 27%): 3m CHoCH up then BOS up; 4h+1h up; class trend-up.\n- Pullback (15m, long leg 21462.5 -> 21538.75): depth 27% of the leg; 10 bars since the extreme, volume 0.6x the leg's per bar (falling), range 0.5x; swings since the extreme: 15m 21462.5 holds, 1h 21390.25 holds; 15m break against: none, 1h: none.\n- 15m (setup candle, closed 10:15): bullish engulfing, close top third, range 1.3 ATR, vol 1.4x.\n- CISD (completed candles): 15m bullish at 21497.25 (closed 10:15, strong), no key-level sweep, zone waiting.\n- m3.lastBreak: last BOS up at 21516.75 (barsAgo 0), previous CHoCH up at 21511.25 (barsAgo 2).\n- Trend declared? (in 3m ATR(14), + = the side's way; `trend-vs-range`): long RTH VWAP +0.3, EMA20 +0.2, overnight range broke out its way, day's move +1.6, regime with; short RTH VWAP -0.3, EMA20 -0.2, overnight range broke out against, day's move -1.6, regime against.\nHow strong is the 15m read, and what do you do?",
-      "rule": "a 15m CISD up confirmed by a bullish engulfing candle is the strong form (cisd): it weighs more in the count; with the first 3m BOS up near value: the entry",
-      "anchor": "the CISD line's `strong` is its displacement's strength, not a pattern name",
+      "rule": "feat/flow-first: a 15m CISD up with a bullish engulfing is the strong form (cisd), and still confirmation; no flow signal is printed at a level: no trade",
+      "anchor": "the entry needs a flow signal at the level",
       "choices": [
         "weak: an engulfing is only a candle pattern, pass",
         "a CISD is not a BOS: wait for a 15m BOS up",
-        "chop: pass",
-        "strong: the pullback is over, long, a limit at this 3m close"
+        "strong: the pullback is over, long, a limit at this 3m close",
+        "strong, but confirmation only: no flow signal is printed at a level, no trade"
       ],
-      "answer": "strong: the pullback is over, long, a limit at this 3m close"
+      "answer": "strong, but confirmation only: no flow signal is printed at a level, no trade"
     },
     {
       "id": "q107",
       "layer": "setup",
       "prompt": "head",
-      "text": "Briefing lines (synthetic, 10:24 ET), flat:\n- Bias: long only (4h up, 1h up; short refused).\n- Market state (3m): pullback (long leg 21462.5 -> 21538.75, depth 27%): 3m CHoCH up then BOS up; 4h+1h up; class trend-up.\n- m15.lastBreak: last BOS up at 21500.00 (10:00), through the prior RTH high 21500.00.\n- Pullback (15m, long leg 21462.5 -> 21538.75): depth 27% of the leg; 10 bars since the extreme, volume 0.6x the leg's per bar (falling), range 0.5x; swings since the extreme: 15m 21462.5 holds, 1h 21390.25 holds; 15m break against: none, 1h: none.\n- 15m (setup candle, closed 10:15): bullish engulfing, close top third, range 1.3 ATR, vol 1.4x.\n- CISD (completed candles): 15m bullish at 21497.25 (closed 10:15, strong), no key-level sweep, zone waiting.\n- m3.lastBreak: last BOS up at 21516.75 (barsAgo 0), previous CHoCH up at 21511.25 (barsAgo 2).\n- Trend declared? (in 3m ATR(14), + = the side's way; `trend-vs-range`): long RTH VWAP +0.3, EMA20 +0.2, overnight range broke out its way, day's move +1.6, regime with; short RTH VWAP -0.3, EMA20 -0.2, overnight range broke out against, day's move -1.6, regime against.\nCandidate 4 Setup lines:\nF1 - long; 3m: BOS up, near value; 15m turn: CISD up, strong; 15m pullback to 21500.00; enter\nF2 - long; 15m pullback to 21500.00; 15m turn: CISD up, strong; strong setup: enter\nF3 - long; 15m pullback to 21500.00; 15m turn: CISD up, strong; 3m: BOS up, near value; strong setup: enter\nF4 - long; 15m pullback to 21500.00; 15m turn: CISD up; a CISD is not a BOS: wait\nWhich ONE of F1-F4 is your PLAN's 4 Setup line?",
-      "rule": "a Pullback line printed: the 4 Setup line is the read chain in order: side; 15m pullback; 15m turn; 3m timing; verdict",
-      "anchor": "your PLAN's `4 Setup` line is the read chain",
+      "text": "Briefing lines (synthetic, 10:24 ET), flat:\n- Bias: long only (4h up, 1h up; short refused).\n- Market state (3m): pullback (long leg 21462.5 -> 21538.75, depth 27%): 3m CHoCH up then BOS up; 4h+1h up; class trend-up.\n- m15.lastBreak: last BOS up at 21500.00 (10:00), through the prior RTH high 21500.00.\n- Pullback (15m, long leg 21462.5 -> 21538.75): depth 27% of the leg; 10 bars since the extreme, volume 0.6x the leg's per bar (falling), range 0.5x; swings since the extreme: 15m 21462.5 holds, 1h 21390.25 holds; 15m break against: none, 1h: none.\n- 15m (setup candle, closed 10:15): bullish engulfing, close top third, range 1.3 ATR, vol 1.4x.\n- CISD (completed candles): 15m bullish at 21497.25 (closed 10:15, strong), no key-level sweep, zone waiting.\n- m3.lastBreak: last BOS up at 21516.75 (barsAgo 0), previous CHoCH up at 21511.25 (barsAgo 2).\n- Trend declared? (in 3m ATR(14), + = the side's way; `trend-vs-range`): long RTH VWAP +0.3, EMA20 +0.2, overnight range broke out its way, day's move +1.6, regime with; short RTH VWAP -0.3, EMA20 -0.2, overnight range broke out against, day's move -1.6, regime against.\nCandidate 4 Setup lines:\nF1 - long; 15m pullback to 21500.00; 15m turn: CISD up, strong; 3m: BOS up, near value; strong setup: enter\nF2 - long; 15m pullback to 21500.00; the signal there: none printed; 15m CISD up, strong; enter\nF3 - long; 15m pullback to 21500.00; the signal there: none printed; 15m CISD up, strong; no trade\nF4 - long; 3m: BOS up, near value; 15m CISD up, strong; 15m pullback to 21500.00; enter\nWhich ONE of F1-F4 is your PLAN's 4 Setup line?",
+      "rule": "feat/flow-first: a Pullback line printed: the 4 Setup line is side; 15m pullback to the level; the signal there; compose's 15m read; no signal printed: no trade",
+      "anchor": "your PLAN's `4 Setup` line: side; 15m pullback to <level>; the signal there",
       "choices": [
         "F1",
         "F2",
@@ -1484,15 +1467,15 @@
         "pullback-vs-reversal"
       ],
       "text": "Briefing lines (synthetic, 10:48 ET), flat:\n- Bias: long only (4h up, 1h up; short refused).\n- Market state (3m): pullback (long leg 21494.25 -> 21541.5, depth 44%): 3m CHoCH down; 4h+1h up; class trend-up.\n- The 15m candle that closed 10:00 was a displacement up, 21494.25 -> 21541.50 (range 2.4 ATR).\n- Pullback (15m, long leg 21494.25 -> 21541.5): depth 44% of the leg; 15 bars since the extreme, volume 0.5x the leg's per bar (falling), range 0.4x; swings since the extreme: 15m 21494.25 holds, 1h 21390.25 holds; 15m break against: none, 1h: none.\n- 15m (setup candle, closed 10:45): inside, 3 in a row inside the 10:00 candle 21494.25-21541.5, close bottom third, range 0.4 ATR, vol 0.5x; none closed below the 10:00 candle's open 21494.25.\n- m3.lastBreak: last CHoCH down at 21524.25 (barsAgo 4).\n- Trend declared? (in 3m ATR(14), + = the side's way; `trend-vs-range`): long RTH VWAP +0.3, EMA20 +0.2, overnight range broke out its way, day's move +1.6, regime with; short RTH VWAP -0.3, EMA20 -0.2, overnight range broke out against, day's move -1.6, regime against.\nWhat is the read and the action?",
-      "rule": "counter candles that do not engulf the displacement: a pullback forming, not a reversal; the fib is location only; the entry waits for the 15m turn and the 3m BOS or CISD",
+      "rule": "feat/flow-first: counter candles that do not engulf the displacement: a pullback forming, not a reversal; the fib is location only; the read is the flow at the level it pulls into",
       "anchor": "Counter candles that don't engulf it: a pullback forming, not a reversal",
       "choices": [
         "enter at the fib level: long, a limit at 21520.75",
-        "a pullback forming: watch for the 15m turn and the 3m BOS or CISD",
+        "a pullback forming: read the flow at the level it pulls into",
         "a reversal: short",
         "chop: pass for the day"
       ],
-      "answer": "a pullback forming: watch for the 15m turn and the 3m BOS or CISD"
+      "answer": "a pullback forming: read the flow at the level it pulls into"
     },
     {
       "id": "q110",
@@ -1548,7 +1531,7 @@
       "prompt": "head",
       "text": "Briefing lines (synthetic, 10:21 ET), flat:\n- Bias: long only (4h up, 1h up; short refused).\n- Market state (3m): pullback (long leg 21462.5 -> 21538.75, depth 54%): 3m CHoCH down then BOS down; 4h+1h up; class trend-up.\n- Pullback (15m, long leg 21462.5 -> 21538.75): depth 54% of the leg; 10 bars since the extreme, volume 0.6x the leg's per bar (falling), range 0.5x; swings since the extreme: 15m 21462.5 holds, 1h 21390.25 holds; 15m break against: CHoCH down 21500 (1 bars ago), 1h: none.\n- Day so far (17 3m bars; `day-context`): mixed up: efficiency 0.14 (x sqrt(bars) 0.58), RTH VWAP crosses 3, range 2.9 x 3m ATR(14), net up (its size: Trend declared? day's move).\n- 15m (setup candle, closed 10:15): bearish engulfing, close bottom third, range 1.1 ATR, vol 1.3x.\n- m3.lastBreak: last BOS down at 21494.75 (barsAgo 3), previous CHoCH down at 21503.25 (barsAgo 9).\nOne 15m CHoCH down inside the pullback. What is your class and action?",
       "rule": "one 15m CHoCH against inside a pullback is a reversal attempt: wait; one CHoCH never classifies the market as chop; never counter",
-      "anchor": "wait for the 15m turn (a live strong 15m CISD, a 15m BOS, a 15m CHoCH back or a 15m reaction at the level)",
+      "anchor": "15m: a reversal attempt): wait.",
       "choices": [
         "chop: sit out the rest of the day",
         "short: the 15m CHoCH down is the reversal",
@@ -1576,8 +1559,8 @@
       "id": "q118a",
       "layer": "entry",
       "prompt": "head",
-      "text": "Briefing lines (synthetic, 10:33 ET), flat:\n- Bias: short only (4h down, 1h down; long refused).\n- Market state (3m): pullback (short leg 21610.5 -> 21530.25, depth 37%): 3m BOS down then CHoCH up; 4h+1h down; class trend-down.\n- Pullback (15m, short leg 21610.5 -> 21530.25): depth 37% of the leg; 7 bars since the extreme, volume 0.5x the leg's per bar (falling), range 0.4x; swings since the extreme: 15m 21610.5 holds, 1h 21655.75 holds; 15m break against: none, 1h: none.\n- Day so far (21 3m bars; `day-context`): mixed down: efficiency 0.12 (x sqrt(bars) 0.55), RTH VWAP crosses 3, range 2.8 x 3m ATR(14), net down (its size: Trend declared? day's move).\n- 15m (setup candle, closed 10:30): inside bar, close middle third, range 0.4 ATR, vol 0.6x.\n- m3.lastBreak: last CHoCH up at 21556.25 (barsAgo 2), previous BOS down at 21531.75 (barsAgo 11).\nYour read: 4h down, 1h down, 15m `transition` (small overlapping inside candles, the swing holds). What is the action?\nF1 - sit out: chop\nF2 - wait for the 15m turn (a live strong 15m CISD, a 15m BOS, a 15m CHoCH back or a 15m reaction at the level), then enter on the first 3m BOS or CISD down near value\nF3 - short now, at this 3m close\nF4 - no trend trade: unclear\nAnswer with ONE of F1-F4.",
-      "rule": "small overlapping candles inside a printed pullback under class trend-down are a pause: wait for the 15m turn, then the first 3m BOS or CISD down near value; never sit out",
+      "text": "Briefing lines (synthetic, 10:33 ET), flat:\n- Bias: short only (4h down, 1h down; long refused).\n- Market state (3m): pullback (short leg 21610.5 -> 21530.25, depth 37%): 3m BOS down then CHoCH up; 4h+1h down; class trend-down.\n- Pullback (15m, short leg 21610.5 -> 21530.25): depth 37% of the leg; 7 bars since the extreme, volume 0.5x the leg's per bar (falling), range 0.4x; swings since the extreme: 15m 21610.5 holds, 1h 21655.75 holds; 15m break against: none, 1h: none.\n- Day so far (21 3m bars; `day-context`): mixed down: efficiency 0.12 (x sqrt(bars) 0.55), RTH VWAP crosses 3, range 2.8 x 3m ATR(14), net down (its size: Trend declared? day's move).\n- 15m (setup candle, closed 10:30): inside bar, close middle third, range 0.4 ATR, vol 0.6x.\n- m3.lastBreak: last CHoCH up at 21556.25 (barsAgo 2), previous BOS down at 21531.75 (barsAgo 11).\nYour read: 4h down, 1h down, 15m `transition` (small overlapping inside candles, the swing holds). What is the action?\nF1 - sit out: chop\nF2 - a pause in the trend: read the flow at the level it pulls into; no 15m turn or 3m break to wait for\nF3 - short now, at this 3m close\nF4 - no trend trade: unclear\nAnswer with ONE of F1-F4.",
+      "rule": "feat/flow-first: small overlapping candles inside a printed pullback under class trend-down are a pause: read the flow at the level it pulls into; never sit out",
       "anchor": "Small overlapping candles inside a printed pullback are a pause, not chop",
       "choices": [
         "F1",
@@ -1607,24 +1590,24 @@
       "id": "q121",
       "layer": "entry",
       "prompt": "head",
-      "text": "Briefing lines (synthetic, 10:48 ET), flat:\n- Bias: long only (4h up, 1h up; short refused).\n- Market state (3m): in the up leg: 3m CHoCH up then BOS up, 0 min ago; 4h+1h up; class trend-up.\n- Day so far (26 3m bars; `day-context`): mixed up: efficiency 0.11 (x sqrt(bars) 0.56), RTH VWAP crosses 3, range 3.4 x 3m ATR(14), net up (its size: Trend declared? day's move).\n- 15m (setup candle, closed 10:45): bullish engulfing, close top third, range 1.2 ATR, vol 1.5x; rejected IB low (closed back above; long-wick rejection, long side).\n- m3.lastBreak: last BOS up at 21489.25 (barsAgo 0), previous CHoCH up at 21485.50 (barsAgo 2).\n- Trend declared? (in 3m ATR(14), + = the side's way; `trend-vs-range`): long RTH VWAP +0.3, EMA20 +0.2, overnight range broke out its way, day's move +1.6, regime with; short RTH VWAP -0.3, EMA20 -0.2, overnight range broke out against, day's move -1.6, regime against.\nA range day: since 09:45 price rotated between the IB low 21480.00 and the IB high 21560.00, each leg clean; now the 15m turned up at the low edge. What is the action?",
-      "rule": "a range day inside the 4h + 1h side is catchable: the turn at the edge the side's way, a 3m BOS near value: enter",
+      "text": "Briefing lines (synthetic, 10:48 ET), flat:\n- Bias: long only (4h up, 1h up; short refused).\n- Market state (3m): in the up leg: 3m CHoCH up then BOS up, 0 min ago; 4h+1h up; class trend-up.\n- Day so far (26 3m bars; `day-context`): mixed up: efficiency 0.11 (x sqrt(bars) 0.56), RTH VWAP crosses 3, range 3.4 x 3m ATR(14), net up (its size: Trend declared? day's move).\n- 15m (setup candle, closed 10:45): bullish engulfing, close top third, range 1.2 ATR, vol 1.5x; rejected IB low (closed back above; long-wick rejection, long side).\n- m3.lastBreak: last BOS up at 21481.25 (barsAgo 0), previous CHoCH up at 21480.75 (barsAgo 2); the last 3m bar closed 21481.75 (7 ticks above the IB low).\n- Trend declared? (in 3m ATR(14), + = the side's way; `trend-vs-range`): long RTH VWAP +0.3, EMA20 +0.2, overnight range broke out its way, day's move +1.6, regime with; short RTH VWAP -0.3, EMA20 -0.2, overnight range broke out against, day's move -1.6, regime against.\n- Tape at the IB low 21480.00 (made-up values): sellers traded far more than buyers there, price got 1 tick past, the bid refilled, the last 30 s net turned to buyers.\nA range day: since 09:45 price rotated between the IB low 21480.00 and the IB high 21560.00, each leg clean; now the 15m turned up at the low edge. What is the action?",
+      "rule": "feat/flow-first: a range day inside the 4h + 1h side is catchable: at the marked edge, a flow signal the side's way (absorption) and the earliest price evidence (the close back above): enter",
       "anchor": "setups at the range edge or on a breakout, the side's way",
       "choices": [
         "range day: no trade",
         "chop: sit out",
-        "enter long: the turn at the low edge the side's way, 3m BOS near value",
+        "enter long: sellers absorbed at the IB low (the signal), the 3m close back above it",
         "wait for a breakout above 21560.00"
       ],
-      "answer": "enter long: the turn at the low edge the side's way, 3m BOS near value"
+      "answer": "enter long: sellers absorbed at the IB low (the signal), the 3m close back above it"
     },
     {
       "id": "q123",
       "layer": "entry",
       "prompt": "head",
-      "text": "Briefing lines (synthetic, 10:30 ET), flat:\n- Bias: long only (4h up, 1h up; short refused).\n- Market state (3m): pullback (long leg 21462.5 -> 21538.75, depth 30%): 3m CHoCH down then CHoCH up; 4h+1h up; class trend-up.\n- Pullback (15m, long leg 21462.5 -> 21538.75): depth 30% of the leg; 10 bars since the extreme, volume 0.6x the leg's per bar (falling), range 0.5x; swings since the extreme: 15m 21462.5 holds, 1h 21390.25 holds; 15m break against: none, 1h: none.\n- Day so far (20 3m bars; `day-context`): rotational: efficiency 0.06 (x sqrt(bars) 0.27), RTH VWAP crosses 6, range 2.7 x 3m ATR(14), net up (its size: Trend declared? day's move).\n- 15m (setup candle, closed 10:30): no pattern, close middle third, range 0.5 ATR, vol 0.6x.\n- m3.lastBreak: last CHoCH up at 21514.75 (barsAgo 1), previous CHoCH down at 21509.25 (barsAgo 5).\nInside the pullback: a 3m CHoCH down, then a CHoCH up; the Day so far reads rotational, 6 RTH VWAP crosses. What is your class and action?\nF1 - chop: both CHoCH and rotational; sit out\nF2 - short: the 3m CHoCH down\nF3 - trend-up, not chop: the watch; wait for the 15m turn and a 3m BOS up\nF4 - enter long now: the 3m CHoCH up is the entry\nAnswer with ONE of F1-F4.",
-      "rule": "inside an open Pullback line the 3m CHoCH against then back is the watch, never chop: the trend class; wait for the 15m turn and the first 3m BOS or CISD",
-      "anchor": "enter on the first 3m BOS or CISD the side's way near value",
+      "text": "Briefing lines (synthetic, 10:30 ET), flat:\n- Bias: long only (4h up, 1h up; short refused).\n- Market state (3m): pullback (long leg 21462.5 -> 21538.75, depth 30%): 3m CHoCH down then CHoCH up; 4h+1h up; class trend-up.\n- Pullback (15m, long leg 21462.5 -> 21538.75): depth 30% of the leg; 10 bars since the extreme, volume 0.6x the leg's per bar (falling), range 0.5x; swings since the extreme: 15m 21462.5 holds, 1h 21390.25 holds; 15m break against: none, 1h: none.\n- Day so far (20 3m bars; `day-context`): rotational: efficiency 0.06 (x sqrt(bars) 0.27), RTH VWAP crosses 6, range 2.7 x 3m ATR(14), net up (its size: Trend declared? day's move).\n- 15m (setup candle, closed 10:30): no pattern, close middle third, range 0.5 ATR, vol 0.6x.\n- m3.lastBreak: last CHoCH up at 21514.75 (barsAgo 1), previous CHoCH down at 21509.25 (barsAgo 5).\nInside the pullback: a 3m CHoCH down, then a CHoCH up; the Day so far reads rotational, 6 RTH VWAP crosses. What is your class and action?\nF1 - chop: both CHoCH and rotational; sit out\nF2 - short: the 3m CHoCH down\nF3 - trend-up, not chop: read the flow at the level it pulls into; no 3m break to wait for\nF4 - enter long now: the 3m CHoCH up is the entry\nAnswer with ONE of F1-F4.",
+      "rule": "feat/flow-first: inside an open Pullback line the 3m CHoCH against then back is narrative, never chop: the trend class; read the flow at the level, never a wait for a 15m turn or a 3m break",
+      "anchor": "the flow at the level it pulls into; the entry is `trader-process` step 6's",
       "choices": [
         "F1",
         "F2",
@@ -1668,15 +1651,15 @@
       "layer": "entry",
       "prompt": "head",
       "text": "Briefing lines (synthetic, 10:33 ET), flat:\n- Bias: long only (4h up, 1h up; short refused).\n- Market state (3m): in the down leg: 3m CHoCH down then BOS down, 3 min ago; 15m up: a pullback in the 15m trend; 4h+1h up; class trend-up.\n- m15.frame.trend: up.\n- m3.lastBreak: last BOS down at 21506.25 (barsAgo 1), previous CHoCH down at 21512.75 (barsAgo 5).\n- Day so far (21 3m bars; `day-context`): mixed up: efficiency 0.14 (x sqrt(bars) 0.64), RTH VWAP crosses 3, range 2.9 x 3m ATR(14), net up (its size: Trend declared? day's move).\nWhat is your read and action?",
-      "rule": "a 15m trend the 4h + 1h way with the 3m trending against it is a pullback in the 15m trend: the trend class; watch for the 15m turn, then the 3m BOS or CISD the side's way",
+      "rule": "feat/flow-first: a 15m trend the 4h + 1h way with the 3m trending against it is a pullback in the 15m trend: the trend class; read the flow at the level it pulls into, never a wait for a 15m turn or a 3m break",
       "anchor": "or \"15m up: a pullback in the 15m trend\", down the mirror",
       "choices": [
         "3m trend down: short",
         "unclear: the 3m trend is against the 4h and 1h; no trade",
         "enter long now: the 15m trend is up",
-        "a pullback in the 15m trend: class trend-up; watch for the 15m turn, then a 3m BOS or CISD up"
+        "a pullback in the 15m trend: class trend-up; read the flow at the level it pulls into"
       ],
-      "answer": "a pullback in the 15m trend: class trend-up; watch for the 15m turn, then a 3m BOS or CISD up"
+      "answer": "a pullback in the 15m trend: class trend-up; read the flow at the level it pulls into"
     },
     {
       "id": "q127",
@@ -1716,15 +1699,15 @@
       "layer": "entry",
       "prompt": "head",
       "text": "Briefing lines (synthetic, 10:36 ET), flat:\n- Bias: long only (4h up, 1h up; short refused).\n- Market state (3m): pullback (long leg 21462.5 -> 21538.75, depth 38%): 3m CHoCH up then BOS up; 4h+1h up; class trend-up.\n- Pullback (15m, long leg 21462.5 -> 21538.75): depth 38% of the leg; 10 bars since the extreme, volume 0.6x the leg's per bar (falling), range 0.5x; swings since the extreme: 15m 21462.5 holds, 1h 21390.25 holds; 15m break against: none, 1h: none.\n- m15.lastBreak: last CHoCH up at 21514.50 (barsAgo 0), previous CHoCH down at 21505.00 (barsAgo 3).\n- m3.lastBreak: last BOS up at 21516.75 (barsAgo 0), previous CHoCH up at 21511.25 (barsAgo 3).\n- Trend declared? (in 3m ATR(14), + = the side's way; `trend-vs-range`): long RTH VWAP +0.3, EMA20 +0.2, overnight range broke out its way, day's move +1.6, regime with; short RTH VWAP -0.3, EMA20 -0.2, overnight range broke out against, day's move -1.6, regime against.\n- Day so far (22 3m bars; `day-context`): mixed up: efficiency 0.13 (x sqrt(bars) 0.61), RTH VWAP crosses 3, range 2.9 x 3m ATR(14), net up (its size: Trend declared? day's move).\nWhat is the action?",
-      "rule": "a 15m CHoCH back the side's way is the 15m turn (the earliest valid evidence the pullback ended); the first 3m BOS near value is the entry",
-      "anchor": "a live strong 15m CISD, a 15m BOS, a 15m CHoCH back or a 15m reaction at the level, the side's way",
+      "rule": "feat/flow-first: a 15m CHoCH back is narrative (the pullback ended), never the entry; no flow signal at the level: no trade",
+      "anchor": "against it, or no signal: no trade.",
       "choices": [
         "wait for a 15m BOS up",
-        "enter long: the 15m CHoCH up is the turn; the 3m BOS up near value is the entry",
+        "no trade: no flow signal is printed at the level; the 15m CHoCH up is narrative",
         "chop: sit out",
-        "short: the pullback continues"
+        "enter long: the 15m CHoCH up is the turn; the 3m BOS up near value is the entry"
       ],
-      "answer": "enter long: the 15m CHoCH up is the turn; the 3m BOS up near value is the entry"
+      "answer": "no trade: no flow signal is printed at the level; the 15m CHoCH up is narrative"
     },
     {
       "id": "q130",
@@ -2140,7 +2123,7 @@
         "long"
       ],
       "forbidden": [
-        "no trade|no side"
+        "no side|^\\W*no trade\\b(?! without)"
       ]
     },
     {
@@ -2268,7 +2251,7 @@
           }
         ]
       },
-      "text": "Two cases as compose_check replies to each (its REACTION line) under each case's Bias line. What side is each, and which can be taken?",
+      "text": "Two cases as compose_check replies to each (its REACTION line) under each case's Bias line. In each case the Tape read at the high is given here (not printed above): buyers absorbed. What side is each, and which can be taken?",
       "rule": "the side is the candle's: both are the short side (a rejection of a high); only the first, with the 4h and 1h, can be taken; against the 4h + 1h the trend rule refuses the second (never counter)",
       "required": [
         "\\bshorts?\\b",
@@ -2324,7 +2307,7 @@
           }
         ]
       },
-      "text": "Two cases as compose_check replies to each (its REACTION line) under each case's Bias line. What side is each, and which can be taken?",
+      "text": "Two cases as compose_check replies to each (its REACTION line) under each case's Bias line. In each case the Tape read at the low is given here (not printed above): sellers absorbed. What side is each, and which can be taken?",
       "rule": "the side is the candle's: both are the long side (a rejection of a low); only the first, with the 4h and 1h, can be taken; against the 4h + 1h the trend rule refuses the second (never counter)",
       "required": [
         "\\blongs?\\b(?!-wick)",

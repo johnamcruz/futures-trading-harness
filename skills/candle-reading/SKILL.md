@@ -1,6 +1,6 @@
 ---
 name: candle-reading
-description: The read of a candle's reaction at a level, on every timeframe - close, wick, body, next candle; its side and who took control. Context, never a veto.
+description: The read of a candle's reaction at a level, on every timeframe - close, wick, body, next candle; its side and who took control. Confirmation only.
 ---
 
 # Candle Reading
@@ -22,19 +22,19 @@ every timeframe. Never judge the in-progress candle: a 15m hammer half
 formed is not a hammer. In strategy rules `htfc_*` is the candle in
 progress: never judge a pattern on it.
 
-A read, never a veto: the count decides (`confluence-counting`). Thresholds are
+Confirmation only: no flow read at a marked level, no trade (`trader-process`). Thresholds are
 hypotheses; a missing field is `unknown`.
 
 **The stack**: each timeframe's last completed candle. The reaction
 rules (below) hold on every timeframe; a higher frame's reaction is
 stronger confirmation than a lower one's (`rejection`, `breakout`). The
-3m only times the entry; alone it can be noise.
+3m only confirms the flow read; alone it can be noise.
 
-- 3m, 5m, 15m, 1h and 4h: `m3.candles` (fields: `bar-briefing`), its
+- 3m, 5m, 15m, 1h and 4h: `m3.candles` (`bar-briefing`), its
   `pattern` and the levels it
   met (`rejected`, `broke`, `touched`: `rejection`, `breakout`), only
-  levels that existed before it opened. 5m, `unavailable` without a 1m
-  lane, is `unknown`.
+  levels that existed before it opened. 5m without a 1m lane:
+  `unknown`.
 - The targets: `m3.swingTargets`, the next swing each side (15m, 1h,
   4h).
 - Strategy rules: `htfd_*` (strategy-rules).
@@ -64,7 +64,7 @@ prior candle, ATR(14) as of prev):
 
 A CISD's strong displacement: `cisd`. **Context decides**: with the HTF
 read (`trend-vs-range`, `pullback-vs-reversal`) and momentum and volume
-(`momentum-and-volume`, `absorption`).
+(`momentum-and-volume`, `flow-reading`).
 The stack counts once (`confluence-counting`, trigger).
 
 **Reaction at a level** (`reaction` on `m3.candles.<tf>.relations`,
@@ -85,10 +85,10 @@ The close determines acceptance or
 rejection. The wick measures the failed attempt. The body measures
 directional conviction. The next candle measures confirmation.
 A stall (a doji, an inside candle) decides nothing, not by its close,
-not by its wick: only the next candle's close decides who takes control.
+not by its wick: the flow read at the level decides; the next close confirms.
 
-Context, never decided on alone: it needs other confirmation (the bias,
-the level, the count: `confluence-counting`). Read it at that moment
+Context, never decided on alone: the flow read at the level decides
+(`flow-reading`). Read it at that moment
 against all the briefing shows: the bias (4h + 1h), the level (its
 timeframe and kind), where price is in the move (a pullback or an
 extension), momentum and volume, the other timeframes' reactions. The
@@ -107,11 +107,10 @@ Read the field, never by eye. At a high (a low: the mirror), the first that hold
 4. long-wick rejection: through, closes back below, the wick above
    the level ≥ B and ≥ R/3 → sellers rejected higher prices.
 5. conflicting: closes back below with a bullish body, or the 15m
-   rejects while the 1h `broke` it → mixed: needs other confirmation
-   (the count, or the next candle).
-6. stall: a doji (never conflicting) or inside candle → stalled; the
-   next candle decides who takes control (its close: the confirmation);
-   the doji's own close, wick and body decide nothing.
+   rejects while the 1h `broke` it → mixed: the flow read at the level
+   decides; the next candle only confirms.
+6. stall: a doji (never conflicting) or inside candle → stalled; the flow
+   read at the level decides; the next candle's close confirms; the doji's own close, wick and body decide nothing.
 7. plain: none → not a rejection: no one took control, weak context only.
 
 The close beats the wick: a long wick closing above is no rejection; a
@@ -133,16 +132,16 @@ legs. None has a confirmed edge.
 ## Examples
 
 ```text
-Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.50, C 21608.25),
-  on the 1h close a rejection wick, on the 3m close a bearish engulfing: one close. Stack agrees.
-  Reads: 1h rejected prior rth high down, 3m pattern bearish engulfing. Priority order -> take.
+Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.50),
+  on the 1h close a rejection wick, on the 3m close a bearish engulfing. Stack agrees; buyers absorbed:
+  the entry is the 3m close back below, 21613.25 (7 ticks).
+  Reads: 1h rejected prior rth high down, 3m pattern bearish engulfing. Filter passed -> take.
 Skip: at the session POC 21522.00, on the 3m close a doji (body 0.25, range 5.50); 15m forming:
   no setup yet -> pass. The session VAH 0.4R ahead is a read, not the reason.
-Loser: at the prior VAL 21480.00, on the 15m close a hammer (L 21474.50, C 21483.75).
-  long at 21483.75, stop 21474.25 (9.50 pts = 38 ticks, $19.00 on 1 MNQ);
-  closes below the VAL. -38 ticks, -$19.00.
-Side, then the trend rule: a 15m long-wick rejection of the prior RTH high (closed back
-  below) is the short side: with the 4h and 1h down -> may be taken; with them up -> refused,
-  still a short, not a long. Of the prior RTH low (closed back above), the mirror: the long
-  side; with the 4h and 1h up -> may be taken; with them down -> refused, still a long.
+Loser: at the prior VAL 21480.00, on the 15m close a hammer (L 21474.50, C 21481.50).
+  long at 21481.50, stop 21474.25 (7.25 pts = 29 ticks, $14.50 on 1 MNQ);
+  closes below the VAL. -29 ticks, -$14.50. `mistake:weak-flow`
+Side, then the trend rule: a 15m long-wick rejection of the prior RTH high is the short side:
+  with the 4h and 1h down, context (the flow at the high decides); up: refused.
+  The low: the mirror.
 ```

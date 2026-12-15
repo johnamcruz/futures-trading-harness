@@ -511,7 +511,7 @@ test('state line: the decision follows the model\'s own STATE read (taught, no c
     "- `range`: setups at the range edge or on a breakout, the side's way only, a range day too; a range is not chop.",
     // The negative-only pause line (round 18, the diagnosis review): no positive chop definition in the always-loaded text.
     "Small overlapping candles inside a printed pullback are a pause, not chop; the class stays the line's.",
-    "wait for the 15m turn (a live strong 15m CISD, a 15m BOS, a 15m CHoCH back or a 15m reaction at the level); enter on the first 3m BOS or CISD the side's way near value (a 3m CISD is the entry as a 3m BOS is, even after a 3m CHoCH against; `pullback-vs-reversal` steps 4-7).",
+    "the flow at the level it pulls into; the entry is `trader-process` step 6's, never a wait for the 15m turn or a 3m break.",
     // Round 20 (decision 6): chop ends only on displacement.
     "Chop ends when the line's state word is no longer `chop` (code's rule: a displaced 3m break or a displaced 3m CISD, a displaced close beyond the IB (complete at 10:30), or the protected level broken with displacement). The trend and chop definitions, for reference only: `trend-vs-range`.",
     // A take agrees with the read: the class and the 4h and 1h on the setup's side (the never-counter-HTF rule, in its own words).
@@ -524,17 +524,19 @@ test('state line: the decision follows the model\'s own STATE read (taught, no c
   assert.ok(para.indexOf('still runs first') < para.indexOf('→ pass, naming that read'), 'compose first, then the pass');
   assert.doesNotMatch(para.replace('not a decisive against', ''), /decisive/);
   // The other sentences stay true: pass only on a decisive against or the head trader's own read.
-  assert.ok(ts.includes("pass only on a decisive against, or your own STATE read off the setup's side (above)."));
+  assert.ok(ts.includes("pass on a filter No, a decisive against, or your own STATE read off the setup's side (above)."));
   // The 15m is no class condition of the 4h + 1h: it is named in the pullback row's action (the turn) and the chop row
   // (the 15m continuation: the 3m state, code's); round 18: once more in "your own 4h/1h/15m reads stay in STATE".
-  assert.strictEqual(para.split('15m').length, 10); // +1: the pullback row's "a live strong 15m CISD" (round 15)
+  // feat/flow-first: -4: the pullback row names the flow at the level and trader-process step 6, no longer the 15m turn's four reads.
+  assert.strictEqual(para.split('15m').length, 6);
   assert.doesNotMatch(para, /Class side|open `Pullback` line/, 'the dropped line and the rule the state settles');
   // No filled-in line here: the one example stays in trader-process (the class-word test below).
   assert.doesNotMatch(para, /`STATE:/);
   // Step 8 and the always-on decision rule point to it, addressed to the head trader alone.
   const tp = read('skills/trader-process/SKILL.md');
-  assert.ok(tp.includes("**Decision.** Compose OK → take (a prop attempt: the full size; else step 5 sizes it); refused → pass. The head trader alone: its own STATE read, the last line of its PLAN, off the setup's side → pass (`trade-session`, step 3). One reason."));
-  assert.ok(tp.includes("only a decisive against, the head trader's own STATE read off the setup's side (step 8), the hard steps and the gate's end a plan early."));
+  // feat/flow-first: step 8 passes on the entry filter's No too (trader-process, the entry filter).
+  assert.ok(tp.replace(/\s+/g, ' ').includes("**Decision.** Filter passed, compose OK → take (a prop attempt: the full size; else step 5 sizes it); a filter No or refused → pass. The head trader alone: its STATE read off the setup's side → pass (`trade-session`, step 3). One reason."));
+  assert.ok(tp.replace(/\s+/g, ' ').includes("Then price confirms (`trade-session` step 3); step 8 decides."));
   // The scorecard line says what the scorecard records (scripts/lib/replay/scorecard.js stateOffSide): plain, true.
   assert.ok(tp.includes("excessive abstention 8 (a pass on the head trader's own STATE read after an OK compose_check, named in its reason: unchecked, judged by hand)"));
   assert.ok(read('rules/trading/decision.md').includes("The head trader's own STATE read, the last line of its PLAN, off the setup's side (`trade-session`) → pass."));

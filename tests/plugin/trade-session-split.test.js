@@ -172,6 +172,7 @@ const ALLOWED = [
 // Edits made to the homes since the split (skill-split-late.js), each with its reason: the coverage test holds each
 // home to its edited text, and a late edit that matches nothing fails.
 const { withLate } = require('./skill-split-late');
+const REASON_FLOW_FIRST = "feat/flow-first (the owner, 2026-12-14: \"order flow is the cause and price action is the effect\"; \"all CISD, BOS, CHoCH are now just confirmation\"): the entry filter (narrative, level, flow at the level; trader-process) decides an entry; the count sets the size; structure confirms";
 const LATE = [
   { from: "**Cached reports.** The autonomous runner keeps each role's last report and gives it again under \"Cached reports\" in the prompt while what it rests on holds: in a one-symbol cycle, an analyst's report while the bar briefing parts it was built on are current (until the next 15m close); `risk-manager` phase 1 while the account is unchanged (no fill, order, balance or attempt change, same day, and no `trade-executor` call in the cycle that wrote it).",
     to: "**Cached reports.** The autonomous runner keeps each role's last report and gives it again under \"Cached reports\" in the prompt while what it rests on holds: in a one-symbol cycle, an analyst's report while the bar briefing parts it was built on are current (until the next 15m close); `risk-manager` phase 1 while each live fact in it is unchanged (account, orders, losses, cooldown, attempt, window, lessons; no `trade-executor` in its cycle).",
@@ -359,6 +360,20 @@ const LATE = [
   { from: "Flat after a successful reply (the broker reports the entry closed or not filled): journal its review with the broker's message: `result:nofill` only when nothing shows the order filled.",
     to: "Flat after a successful reply (the broker reports the entry closed or not filled): journal its review (tags and the broker's message, no prose of your own): `result:nofill` only when nothing shows the order filled.",
     reason: "fix/reviewer-knows-the-runners-exit: the head journals the structured fields and the broker's own words, no prose for the reviewer to learn from" },
+  { from: "**Today's premarket plan and the news** (the prompt's \"premarket plan\" and blackout lines): start from the plan's bias and levels, and say in the plan if the day so far has invalidated it.",
+    to: ["**Today's premarket plan and the news** (the prompt's \"premarket plan\" and blackout lines): start from its HYPOTHESIS, LEVELS and INVALID lines.",
+      "The hypothesis is provisional; facts change it and the tradable levels, never the entry filter's order (`trader-process`): a move outside the IB that returns inside: rotation (the IB edges are the levels); a level broken on above-normal RTH volume: trend that way (the broken level is one); INVALID true: changed.",
+      "Write `hypothesis held` or `changed: <the fact>` on the READ Day line.",
+      "Absorption at an unmarked level marks a level to watch, not a trade.",
+      "No plan: the briefing's mapped levels."],
+    copies: 0, reason: `${REASON_FLOW_FIRST}; the pre-open three lines (premarket) and their update rules (day-context)` },
+  { from: "A valid setup on that side (`confluence-counting`) is the trade this harness looks for, when it isn't `blocked`: the strategy's normal size (position-sizing and the prop budget), and let its own exit work (don't bank before its trail or target).",
+    to: "A setup through the entry filter (`trader-process`) on that side is the trade this harness looks for, when it isn't `blocked`: the strategy's normal size (position-sizing and the prop budget), and let its own exit work (don't bank before its trail or target).",
+    reason: REASON_FLOW_FIRST },
+  { from: "**Confluence.** A composed setup's: the count of `confluence-counting`.", to: "**Confluence.** A composed setup's: the count of `confluence-counting` (its size).", reason: REASON_FLOW_FIRST },
+  { from: "It orders the thinking and adds no filter.", to: "Its entry filter ends an entry at the first No.", reason: REASON_FLOW_FIRST },
+  { from: "from the record): limit long 21540.25, stop 21512.50 (111 ticks = $55.50),", to: "from the record): limit long 21540.25 (VAH 21538.50, sellers absorbed), stop 21512.50 (111 ticks = $55.50),",
+    reason: `${REASON_FLOW_FIRST}; the re-review: the example's entry within K of its priced level, with its flow read` },
 ];
 const LATE_STALE = (() => {
   const r = withLate(ALLOWED, LATE, units(require('fs').readFileSync(require('path').join(__dirname, '..', '..', BEFORE), 'utf8')));

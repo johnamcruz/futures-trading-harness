@@ -17,8 +17,8 @@ description: Use when deciding a cycle, and before any entry - each setup's fact
   rules candidate's (none active), `facts`, `inTheWay`, `needR` and
   `blocked` in `m3` `candidates`. They are context, not a verdict: judge by
   the side rule (`htf-to-ltf`) and its alignment table, and the min R:R (compose_check's; a rules
-  strategy: also its STRATEGY.md). A valid setup on that side
-  (`confluence-counting`) is the trade this harness looks for, when
+  strategy: also its STRATEGY.md). A setup through the entry filter
+  (`trader-process`) on that side is the trade this harness looks for, when
   it isn't `blocked`: the strategy's normal size (position-sizing and the prop
   budget), and let its own exit work (don't bank before its trail or
   target). The priority order decides: a policy strategy's ceiling
@@ -42,7 +42,7 @@ description: Use when deciding a cycle, and before any entry - each setup's fact
   under it is a smaller trade or none. Under 30 trades is anecdotal; a
   STALE record doesn't describe it. None (`trade_lifecycle`, a cited
   setup): never a reason to pass or cut.
-- **Confluence.** A composed setup's: the count of `confluence-counting`.
+- **Confluence.** A composed setup's: the count of `confluence-counting` (its size).
   Rules candidates (none active) firing both sides (`confluence.against`):
   stand aside (priority step 6: no exception).
 - **The setup**: compose it (`trade-lifecycle`). A rules strategy (none
@@ -65,5 +65,5 @@ description: Use when deciding a cycle, and before any entry - each setup's fact
 ## Examples
 
 ```text
-trade_lifecycle long: compose_check OK, read long aligned, for 4 against 1 -> take; reason_check
+trade_lifecycle long: sellers absorbed at VAL, compose_check OK, aligned -> take; reason_check
 ```

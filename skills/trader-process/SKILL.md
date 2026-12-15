@@ -1,25 +1,29 @@
 ---
 name: trader-process
-description: Top-down trade thinking (HTF first) and its PLAN block. It adds no filter; a valid setup is the trade. Every cycle.
+description: The entry filter (narrative, level, flow there; the first No ends it), the steps and the PLAN block. Every cycle.
 ---
 
 # Trader Process
 
 ## When to Use
 
-- Each cycle; each role for its steps.
+- Each cycle.
 
 ## How It Works
 
-It adds no filter and no veto:
+**The entry filter**, before every entry, in order; the first No ends
+it (no trade; the next level comes):
 
-- **A valid setup is the trade** (`confluence-counting`); only a
-  decisive against, the head trader's own STATE read off the setup's
-  side (step 8), the hard steps and the gate's end a plan early.
-- **A setup is a combination of reads** you state, step by step, and
-  `compose_check` verifies (`trade-lifecycle`); no one read makes a trade.
+- **Narrative**: the 4h/1h side (never counter), the Day, the pre-open
+  hypothesis held or changed (`day-context`)? No: no direction.
+- **Level**: price at a marked level (`premarket`'s, one the hypothesis
+  made tradable, else the mapped ones)? No: between levels, observe.
+- **Flow there**: a signal (`flow-reading`)? None, weak or unknown: no.
+
+Then price confirms (`trade-session` step 3); step 8 decides.
+
 - **Management always runs.** Managing and exiting a position, and the
-  end-of-day flatten, go ahead whatever steps 1-8 say; no window or wait
+  end-of-day flatten, go ahead whatever the filter or steps 1-8 say; no window or wait
   blocks an exit or a risk reduction.
 - **`unknown`, never invented.** A value the briefing or a report doesn't
   give is `unknown` (or `unavailable`); quote it as printed, never invent or estimate one (an R, a slope, a tag); arithmetic the skills prescribe on printed numbers stays.
@@ -31,21 +35,20 @@ It adds no filter and no veto:
    Read: `trend-vs-range`, `htf-to-ltf`.
 2. **Context.** Window, news, regime, account (phase 1's Budget,
    Attempt).
-3. **Location.** Price vs VWAP, value, nearest levels, sweeps.
+3. **Location.** The marked level (filter 2); VWAP, value, sweeps.
    Read: `levels-and-reactions`, `breakout-vs-fakeout`.
-4. **Setup.** The setup reads (`trade-lifecycle`), on the side rule's
-   side (`htf-to-ltf`).
-   Read: `pullback-vs-reversal`, `cisd`; setups: `rejection`, `breakout`, `fair-value-gaps`.
-5. **Confluence.** The six categories of `confluence-counting`.
-6. **Entry.** The setup is the entry, on the next 3m bar; no
-   confirming close or 3m turn to wait for (unless a `Pullback` line is printed: `pullback-vs-reversal`) → `compose_check` now.
+4. **Setup.** The signal (filter 3); compose's setup reads (`trade-lifecycle`).
+   Read: `pullback-vs-reversal`, `cisd`, `rejection`, `breakout`, `fair-value-gaps`.
+5. **Confluence.** The six categories of `confluence-counting`: size.
+6. **Entry.** The earliest price evidence the signal's way (`flow-reading`
+   step 7) → `compose_check` now; never a later BOS, CHoCH or CISD.
    Read: `candle-reading`, `momentum-and-volume`.
 7. **Risk.** Stop (`invalidation`) and target (`take-profit`) reads,
    size; R:R: the compose record's, never yours.
-8. **Decision.** Compose OK → take (a prop attempt: the full
-   size; else step 5 sizes it); refused → pass. The head trader alone:
-   its own STATE read, the last line of its PLAN, off the setup's side →
-   pass (`trade-session`, step 3). One reason.
+8. **Decision.** Filter passed, compose OK → take (a prop attempt: the full
+   size; else step 5 sizes it); a filter No or refused → pass. The head trader alone:
+   its STATE read off the setup's side → pass (`trade-session`, step 3).
+   One reason.
 9. **Management.** What invalidates the trade; its exit
    (`manage-position`). Never loosen the stop. Read: `invalidation`.
 
@@ -78,9 +81,9 @@ PLAN:
 1 HTF: 4h <h1.h4.trend>, 1h <h1.h1.trend>, 15m <m15.frame.trend>, bias <long|short|neutral>, rule <m3.trendRule>
 2 Context: window <m3.window>, entries <m3.windowEntries>, news <clear|blackout: m3.news.inBlackout>, regime <m3.regime.primary>, account <phase 1 Budget, Attempt>
 3 Location: vwap <m3.vwap.side>, value <m3.location.priorValue>, nearest <m3.nearestLiquidity>
-4 Setup: <side, the setup reads | none>
-5 Confluence: for <n>, against <n>, neutral <n>: <the six categories, each for|against|neutral>
-6 Entry: <the entry reads | none>
+4 Setup: <side, flow signal; setup reads | none>
+5 Confluence: for <n>, against <n>, neutral <n>: <each category for|against|neutral>
+6 Entry: <entry reads | none>
 7 Risk: stop <ticks>, target <R> (compose_check), size <n>, ahead <level R|none>
 8 Decision: <take|pass> - <full|the failed step>, <one main reason>
 9 Manage: <flat | invalidation, exit>
@@ -101,9 +104,9 @@ hand); wrong stated reason the false line's; risk-rule rejection 2, 7.
 ```text
 PLAN:
 1 HTF: 4h up, 1h up, 15m up, bias long, rule LONG allowed (prevailing 4h up)
-2 Context: window opening drive, entries allowed, news clear, regime range, account unknown
+2 Context: window opening drive, entries allowed, news clear, regime range
 3 Location: vwap above, value above, nearest prior RTH high above
-4 Setup: long, 15m rejected prior vah up
+4 Setup: long, sellers absorbed; 15m rejected prior vah up
 5 Confluence: for 4, against 0, neutral 2: structure for, location for, liquidity neutral, trigger for, participation neutral, context for
 6 Entry: 3m close top, 3m momentum up
 7 Risk: stop 111 ticks, target 2.08R (compose_check), size 1, ahead prior RTH high 1.2R

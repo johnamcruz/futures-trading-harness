@@ -69,9 +69,11 @@ test('pullback entry: a weak, void or expired 15m CISD is no setup read; the 15m
   assert.strictEqual(check([r('setup', 'rejection', '15m rejected prior VAH up')], b).reads.find(y => y.read === '15m rejected prior VAH up').check, false);
 });
 
+// feat/flow-first (the speed rule): the pullback's entry is trader-process step 6's; the skill names compose's 15m read and
+// no 3m BOS or CISD to wait for (compose still verifies a 3m read when one is stated: the tests above).
 test('pullback entry: the skill states these forms and steps', () => {
   const t = fs.readFileSync(path.join(ROOT, 'skills', 'pullback-vs-reversal', 'SKILL.md'), 'utf8').replace(/\s+/g, ' ');
-  assert.ok(t.includes('the setup `15m cisd up` (or the 15m candle\'s read)'), 'the setup read named');
-  assert.ok(t.includes('`3m bos up` in the bias step'), 'the BOS read and its step named');
-  assert.ok(t.includes('`3m cisd up` in the setup step'), 'the 3m CISD read and its step named');
+  assert.ok(t.includes('(the step 4 read: `15m cisd up` or the 15m candle\'s read;'), 'the setup read named');
+  assert.ok(t.includes('no 3m BOS or CISD to wait for'), 'no 3m wait');
+  assert.ok(t.includes('`trader-process` step 6: the flow signal at the level, then the earliest price evidence its way'), 'the entry is the speed rule');
 });

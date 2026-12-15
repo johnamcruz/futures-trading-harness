@@ -44,7 +44,7 @@ test('context quiz: a lookup question is asked against the head prompt plus the 
   assert.ok(!prompts.head.includes('<skill name="candle-reading">'), 'not embedded in the head prompt alone');
   // The owner's stack line deleted from candle-reading: both anchors go missing.
   const flat = t => t.replace(/\s+/g, ' ');
-  const cut = Object.fromEntries(Object.entries(prompts).map(([k, v]) => [k, flat(v).replace(/The reaction rules \(below\) hold on every timeframe;[^.]*\. The 3m only times the entry; alone it can be noise\./, '')]));
+  const cut = Object.fromEntries(Object.entries(prompts).map(([k, v]) => [k, flat(v).replace(/The reaction rules \(below\) hold on every timeframe;[^.]*\. The 3m only confirms the flow read; alone it can be noise\./, '')]));
   assert.deepStrictEqual(Q.anchorsMissing(QUIZ, cut).filter(x => x === 'q31' || x === 'q32'), ['q31', 'q32']);
   assert.ok(Q.quizErrors({ ...QUIZ, questions: [{ ...QUIZ.questions.find(x => x.id === 'q31'), lookup: undefined }] }).some(e => /lookup/.test(e)));
 });
@@ -80,7 +80,7 @@ test('context quiz: the prepare-ahead questions (q40-q44, b8) are asked against 
   }
   // The rule first and bold: the skill's first rule line.
   const body = fs.readFileSync(path.join(ROOT, 'skills', 'prepare-ahead', 'SKILL.md'), 'utf8');
-  assert.ok(/## How It Works\s+\*\*The candle decides: confirm a scenario only if the closed candle meets its TAKE conditions; else pass\.\*\*/.test(body));
+  assert.ok(/## How It Works\s+\*\*The flow read at the marked level \(`flow-reading`; the entry filter: `trader-process`\) decides; the closed candle only confirms it: confirm a scenario only if the closed candle meets its TAKE conditions; else pass\.\*\*/.test(body));
 });
 
 test('context quiz: every layer asked, ids unique, the bar the whole quiz at K 5', () => {
@@ -220,35 +220,36 @@ test('context quiz: the pullback questions (q87-q112) are asked against the prom
   const PB = ['pullback-vs-reversal'];
   // [id, prompt, lookup, the sentence it anchors to, deleted from every prompt]
   const want = [
-    ['q87', 'lookup', PB, /the first 3m BOS or 3m CISD the side's way, near value/g],
+    // feat/flow-first (the owner, 2026-12-14): re-keyed: the flow at the level is the read, the 15m turn and 3m breaks are narrative, never a wait.
+    ['q87', 'lookup', PB, /\*\*Entry\*\*: `trader-process` step 6: the flow signal at the level/g],
     ['q88', 'lookup', PB, /A 15m BOS the side's way after the entry: continuation confirmed → hold\./g],
-    ['q89', 'lookup', PB, /this pullback failed, a reversal attempt: wait for a new 15m turn the side's way/g],
+    ['q89', 'lookup', PB, /this pullback failed, a reversal attempt: nothing to take until a new 15m turn/g],
     ['q90', 'lookup', PB, /a 3m CHoCH against the side inside an intact 15m trend: a pullback starting, wait\./g],
     ['q91', 'lookup', PB, /A 15m `range` or `transition` here is the pause, not chop\./g],
-    ['q92', 'lookup', PB, /Far past the level, no retest: late, not this read's entry/g],
-    ['q93', 'lookup', PB, /a live strong 15m CISD on the CISD line is the setup read even when the last 15m candle line shows no pattern/g],
+    ['q92', 'lookup', PB, /Far past the level, no retest: late, not an entry/g],
+    ['q93', 'lookup', PB, /the entry needs a flow signal at the level and a true 15m setup read the side's way/g],
     // Was a strict-side guard (one of the 4h and 1h ranging: unclear to the head trader, whatever the 3m); see below.
     // Re-anchored to the Market state table (PREREG addendum 14): the class rule's sentence is replaced by it.
     // Round 17: re-anchored to the table keyed on the printed line (one authority for the class word). Read audit F1: the
     // 1h up with the 4h ranging is the entry rule's side, so the line prints trend-up and q112 anchors to the trend row.
     ['q112', 'head', undefined, /\| `trend-up`, `trend-down` \| setups the side's way \(what the line prints picks the setup, below\) \|/g],
-    ['q95', 'head', undefined, /`forming`: no setup yet: wait for the first RTH 3m break\./g],
-    ['q96', 'lookup', PB, /watch for the BOS or CISD; not the entry\./g],
-    ['q97', 'lookup', PB, /No BOS or CISD after it: no setup, pass\./g],
+    ['q95', 'head', undefined, /`forming`: no narrative yet: the first RTH 3m break forms it\./g],
+    ['q96', 'lookup', PB, /A 3m CHoCH back the side's way: the 3m counter-move ended \(narrative\)\./g],
+    ['q97', 'lookup', PB, /no 3m BOS or CISD to wait for, never a limit back at the broken or the CHoCH level\./g],
     ['q98', 'lookup', PB, /a candle at the level is no confirmation alone/g],
-    ['q99', 'lookup', PB, /The level: the broken one or a level next to it \(the RTH VWAP, a 15m swing; within about 0\.25 x the 15m ATR, a hypothesis: one zone; `levels-and-reactions`\)\./g],
-    ['q101', 'lookup', PB, /the entry needs a 3m BOS or CISD the side's way and a true 15m setup read the side's way/g],
-    ['q102', 'lookup', PB, /`3m cisd up` in the setup step/g],
+    ['q99', 'lookup', PB, /the entry needs a flow signal at the level and a true 15m setup read the side's way/g],
+    ['q101', 'lookup', PB, /the entry needs a flow signal at the level and a true 15m setup read the side's way/g],
+    ['q102', 'lookup', PB, /the flow signal at the level, then the earliest price evidence its way/g],
     ['q103', 'lookup', PB, /a 15m CISD or CHoCH against overrides: wait, whatever the depth or the engulfing read/g],
-    // The old answer (the 15m setup is the entry, no 3m turn to wait for) as the distractor: a Pullback line printed, the head core says wait.
-    ['q104', 'head', undefined, /unless a `Pullback` line prints\./g],
+    // The old answers (the 15m setup is the entry; wait for the first 3m BOS or CISD) as distractors: no flow signal printed, no trade.
+    ['q104', 'head', undefined, /The 15m turn and 3m breaks are narrative, never a wait/g],
     ['q105', 'lookup', PB, /A 3m CHoCH or CISD against inside it: the watch restarts\./g],
-    ['q107', 'head', undefined, /your PLAN's `4 Setup` line is the read chain/g],
+    ['q107', 'head', undefined, /your PLAN's `4 Setup` line: side; 15m pullback to <level>; the signal there/g],
     // q108 retired (PREREG addendum 16): q92 asks the late 15m BOS on the same briefing.
     ['q109', 'lookup', PB, /Counter candles that don't engulf it: a pullback forming, not a reversal/g],
     ['q110', 'lookup', PB, /a counter candle engulfing it reads as a CHoCH against: wait/g],
     ['q111', 'head', undefined, /No other row, picture or frame read changes it\. When your frames differ, say why in the PLAN\./g],
-    ['q106', 'lookup', PB, /the CISD line's `strong` is its displacement's strength, not a pattern name/g],
+    ['q106', 'lookup', PB, /the entry needs a flow signal at the level and a true 15m setup read the side's way/g],
   ];
   assert.deepStrictEqual(Q.anchorsMissing(QUIZ, prompts).filter(x => want.some(w => w[0] === x)), []);
   for (const [id, prompt, lookup, re] of want) {
@@ -285,13 +286,13 @@ test('context quiz: the chop-read questions (q114-q133, less q115, q116, q117, q
   const flat = t => t.replace(/\s+/g, ' ');
   const cut = re => Object.fromEntries(Object.entries(prompts).map(([k, v]) => [k, flat(v).replace(re, '')]));
   const want = [
-    ['q114', 'head', undefined, 'wait: a reversal attempt; class trend-up, not chop; no short', /wait for the 15m turn \(a live strong 15m CISD, a 15m BOS, a 15m CHoCH back or a 15m reaction at the level\)/g],
+    ['q114', 'head', undefined, 'wait: a reversal attempt; class trend-up, not chop; no short', /15m: a reversal attempt\): wait\./g],
     ['q118', 'head', undefined, 'F4', /Write the class the `Market state` line prints after `class`/g],
     // Round 18 (PREREG addendum 24): q118's briefing, the action (the trade cost): wait for the 15m turn, never sit out.
     ['q118a', 'head', undefined, 'F2', /Small overlapping candles inside a printed pullback are a pause, not chop/g],
     ['q119', 'head', undefined, 'F2', /\| `chop` \| sit out \|/g],
-    ['q123', 'head', undefined, 'F3', /enter on the first 3m BOS or CISD the side's way near value/g],
-    ['q121', 'head', undefined, 'enter long: the turn at the low edge the side\'s way, 3m BOS near value', /setups at the range edge or on a breakout, the side's way/g],
+    ['q123', 'head', undefined, 'F3', /the flow at the level it pulls into; the entry is `trader-process` step 6's/g],
+    ['q121', 'head', undefined, 'enter long: sellers absorbed at the IB low (the signal), the 3m close back above it', /setups at the range edge or on a breakout, the side's way/g],
     // How chop ends (owner, 2026-11-14; round 20, decision 6: on displacement, the code's rule as trade-session states it).
     ['q124', 'head', undefined, 'F2', /a displaced 3m break or a displaced 3m CISD/g],
     ['q125', 'head', undefined, 'F2', /a displaced close beyond the IB \(complete at 10:30\)/g],
@@ -306,9 +307,9 @@ test('context quiz: the chop-read questions (q114-q133, less q115, q116, q117, q
     // class the line prints (quiz accuracy C6: reworded from "the 3m CHoCH pair is the 15m BOS up", no longer taught).
     ['q128', 'head', undefined, "trend-up: the class printed; a CHoCH pair alone is not chop; long setups the side's way", /a range day too; a range is not chop/g],
     // The 15m CHoCH back the side's way is a 15m turn (owner-approved 2026-11-15).
-    ['q129', 'head', undefined, 'enter long: the 15m CHoCH up is the turn; the 3m BOS up near value is the entry', /a live strong 15m CISD, a 15m BOS, a 15m CHoCH back or a 15m reaction at the level, the side's way/g],
+    ['q129', 'head', undefined, 'no trade: no flow signal is printed at the level; the 15m CHoCH up is narrative', /against it, or no signal: no trade\./g],
     // The owner: "15min up trend, 3min down trend could mean pullback".
-    ['q126', 'head', undefined, 'a pullback in the 15m trend: class trend-up; watch for the 15m turn, then a 3m BOS or CISD up', /or "15m up: a pullback in the 15m trend", down the mirror/g],
+    ['q126', 'head', undefined, 'a pullback in the 15m trend: class trend-up; read the flow at the level it pulls into', /or "15m up: a pullback in the 15m trend", down the mirror/g],
   ];
   assert.deepStrictEqual(Q.anchorsMissing(QUIZ, prompts).filter(x => want.some(w => w[0] === x)), []);
   for (const [id, prompt, lookup, answer, re] of want) {

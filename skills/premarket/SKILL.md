@@ -26,6 +26,12 @@ description: Read-only game plan for the day, placing no orders. Use at the star
    `blackouts_add` (it can't remove a window, so blackouts only ever
    restrict trading): `{"start": "<ISO>", "end": "<ISO>", "reason": "<event>"}`.
 4. Game plan (you, as head trader):
+   - First, three lines (they lead the note: a cycle's prompt shows only
+     its start): `HYPOTHESIS: trend up|trend down|rotation|no opportunity,
+     <why>`; `LEVELS: <2-3 prices, what each is>` (the tradable levels;
+     between them you observe); `INVALID: <what proves it wrong>`.
+     `no opportunity`: no levels; observe until the day changes it
+     (`day-context`).
    - Bias per timeframe from the multi-timeframe read (no bars file in
      premarket: `bars_fetch` 3m with `record` and `daily` first, once; then
      `mtf_read` with `bars` and `daily`, see the
@@ -49,9 +55,15 @@ description: Read-only game plan for the day, placing no orders. Use at the star
 ## Examples
 
 ```text
-MNQ premarket 18:05 ET for the trading day 2026-10-08: daily range
-20900-21700, 1h uptrend, PDH 21640 / PDL 21480, settlement 21610. CPI 08:30
-tomorrow (blackout 08:25-08:40 ET). In play: composed longs with the 1h trend,
-10:00-15:00 ET; no shorts against the 1h trend (never counter); no longs into the PDH. Budget
-$40/trade, $160/day; stop after 2 losses.
+HYPOTHESIS: rotation: NQ closed 21650 inside last week's value (VAH 21720, VAL 21480).
+LEVELS: 21700-21710 short if sellers absorb there (`flow-reading`); 21610-21620 long at
+the volume node if buyers absorb there.
+INVALID: the VAH 21720 broken with buyers' initiative on volume above the first hour's:
+bullish exploration (then buyers absorbing at the VAH 21720 from above is the long).
+Context (18:05 ET, Tuesday's trading day, no macro events): settlement 21655, PDH 21700;
+5-session profile: high-volume node 21620, low-volume node 21530.
+Update before the RTH open (`day-context`): the overnight rose to 21700 (= PDH) on volume well
+below its average: the hypothesis held; the short zone stands if the IB tags it.
+Neither level by 11:00 ET: observe, no trade. Until composite levels print, the prior
+VAH/VAL/POC, the overnight high/low and the prior RTH close stand in.
 ```

@@ -4223,7 +4223,7 @@ test('the setup frame at the gate: under the policy\'s HTF agreement a setup und
   const order = lcPropPlan(three.home);
   const r = lcPropEval(three.home, order, { registry: reg });
   assert.ok(checks(r).includes('composed-reads'), JSON.stringify(r.violations));
-  assert.match(r.violations.find(v => v.check === 'composed-reads').message, /entry rule: the setup must be on the 15m or higher \(a 3m read only times the entry\)/);
+  assert.match(r.violations.find(v => v.check === 'composed-reads').message, /entry rule: the setup must be on the 15m or higher \(a 3m read only confirms the flow read at the level\)/);
   assert.deepStrictEqual(lcPropEval(three.home, EXIT_SELL, { registry: reg }).violations, [], 'an exit goes');
   // The rule without bias_agree: the 5m setup is not held to the frame (only its own timing, as before).
   assert.doesNotMatch((lcPropEval(three.home, order, { registry: LCP.registry({ entry: { ...AGREE, bias_agree: 'off' } }) }).violations.find(v => v.check === 'composed-reads') || {}).message || '', /the setup must be on the 15m/);

@@ -345,7 +345,7 @@ test('multi-timeframe-analysis split: the market-structure analyst loads what it
   assert.match(read('skills/trade-session/SKILL.md'), /\(`mtf_read` with the bars file, the `timeframe-sources` skill\)/);
   // In setup-judgment since the trade-session split (trade-session-split.test.js).
   assert.match(read('skills/setup-judgment/SKILL.md').replace(/\s+/g, ' '), /the side rule \(`htf-to-ltf`\) and its alignment table/);
-  assert.match(read('skills/pullback-vs-reversal/SKILL.md').replace(/\s+/g, ' '), /The pullback ends with the setup \(15m\) the bias's way at a level/);
+  assert.match(read('skills/pullback-vs-reversal/SKILL.md').replace(/\s+/g, ' '), /The pullback ends with the 15m confirmation the bias's way of a flow signal at a level/);
 });
 
 test('multi-timeframe-analysis-split: every late edit matches a unit of the homes', () => {

@@ -302,7 +302,7 @@ test('compose_check in a prop attempt: the shipped entry rule holds the setup to
   };
   const three = run('3m broke prior VAH up');
   assert.strictEqual(three.rec.ok, false);
-  assert.match(three.text, /- PROBLEM: entry rule: the setup must be on the 15m or higher \(a 3m read only times the entry\)/);
+  assert.match(three.text, /- PROBLEM: entry rule: the setup must be on the 15m or higher \(a 3m read only confirms the flow read at the level\)/);
   assert.strictEqual(run('15m rejected prior VAH up').rec.ok, true);
   assert.doesNotMatch(run('3m broke prior VAH up', false).text, /the setup must be on the 15m or higher/, 'no attempt: no policy, no rule');
 });

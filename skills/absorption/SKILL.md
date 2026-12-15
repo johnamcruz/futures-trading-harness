@@ -1,50 +1,47 @@
 ---
 name: absorption
-description: Use when bar volume pushes into a level without progress, or a climax bar ends a move (the bar read compose_check verifies). A read, never a veto.
+description: Use when aggression meets a level without progress; compose read `<tf> absorption at <level> up|down`.
 ---
 
 # Absorption
 
 ## When to Use
 
-- Price pushes into a level on rising volume and stops progressing, or a
-  very large bar ends an extended move: the bar read `compose_check`
-  verifies. At the level itself the read is the tape's (`flow-reading`).
+- At a marked level, aggression trades into it and price does not
+  progress (`flow-reading` step 5).
+- Stating the bar read `compose_check` verifies: `<tf> absorption at <level> up|down`.
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`). Thresholds are
-hypotheses; a missing field is `unknown`.
+The flow signal at a marked level (`flow-reading` step 5); price confirms it
+(step 7); off a marked level, a level to watch. The values' meaning is `flow-reading`'s.
+Thresholds are hypotheses; a missing field is `unknown`.
 
-Effort is volume (the last 10 bars' `V`, `m3.participation`); result is
-progress (`(c-o)`, `m3.bar.rangeAtr`, whether price got past the level).
+- **Absorption** (effort without result): much traded into the level,
+  little progress past it, the passive side (or a hidden order) taking it.
+- `Tape` line: traded, size refilled, no progress → absorbed; size pulled
+  before it trades → no defence.
+- Bars only → a guess at who traded, never a signal. Effort is volume
+  (the last 10 bars' `V`, `m3.participation`); result is progress (`(c-o)`,
+  `m3.bar.rangeAtr`, past the level). Volume about 1.5 times its neighbours
+  with little progress, or bars pushing in on rising volume with no close
+  beyond → absorption (a candidate; the signal is the Tape line's).
+  Initiative: `momentum-and-volume`.
+- At support → `up`; at resistance → `down`: `<tf> absorption at <level> up|down`
+  (`compose_check` checks the candle's volume and net move at the level).
+- Alone it is not an entry.
 
-- **Absorption**: at a level (`levels-and-reactions`), volume well above
-  its neighbours (hypothesis: about 1.5 times) with little progress, or
-  several bars pushing into it on rising volume with no close beyond. A
-  push down absorbed at support favours longs; up at resistance, shorts.
-  Its entry read: `<tf> absorption at <level> up|down`.
-- **Climax**: a very wide bar on very high volume after an extended move,
-  often with a long wick: evidence against more of that move.
-- **Not absorption**: high volume with large progress (momentum); low
-  volume with little progress (no interest).
-
-Who traded, and how aggressive, is `flow-reading`; from bars alone absorption
-is a guess at who traded, never a measurement. Absorption read at the level
-from the tape is `flow-reading`'s.
-
-**Evidence**: as a mechanical confirmer, not shown to work. Outside research
-(NQ 2021-25): absorption flagged from minute bars was rare and
-uninformative: this bar read is no evidence and never confirms alone.
+**Evidence**: flagged from minute bars it was rare and uninformative
+(outside research, NQ 2021-25): never confirms alone.
 
 ## Examples
 
 ```text
-Take: a 15m rejection of prior VAL 21480.00, then 3m bars into it on V 2,400 / 2,650 / 2,900
-  (about 1,100 before); (c-o) -1.25 / +0.50 / +0.75, no close below. Reads: at prior val,
-  15m rejected prior val up, 3m absorption at prior val up. The count for -> take.
+Take: 1h up; prior VAL 21480.00; sellers trade into it, the bid refills: absorbed, 1 tick past,
+  then a 3m close back above. Reads: at prior val, 15m rejected prior val up, 3m absorption at
+  prior val up. Filter passed -> take.
 Skip: the absorption read alone, no setup read: compose_check refuses.
   Priority order (step 1): skip.
-Loser: absorption at 21480.50; long at 21480.75, stop 21474.25 (6.50 pts = 26 ticks,
+Loser: sellers absorbed at 21480.50 (the Tape line); long at 21480.75, stop 21474.25 (6.50 pts = 26 ticks,
   $13.00 on 1 MNQ); closes through on rising volume. -26 ticks, -$13.00.
 ```

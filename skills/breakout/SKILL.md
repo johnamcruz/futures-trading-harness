@@ -1,6 +1,6 @@
 ---
 name: breakout
-description: Use when a completed candle, on any timeframe, may have closed beyond a key level - the setup read. A read, never an entry by itself.
+description: Use when a completed candle, on any timeframe, may have closed beyond a key level - the confirmation read. Never an entry by itself.
 ---
 
 # Breakout
@@ -12,10 +12,10 @@ description: Use when a completed candle, on any timeframe, may have closed beyo
 
 ## How It Works
 
-**A setup read, not an entry by itself.** It is stated with the other
+**A confirmation read, not an entry by itself.** It is stated with the other
 steps' reads and `compose_check` verifies them (`trade_lifecycle`).
 
-A read, never a veto: the count decides (`confluence-counting`). Thresholds are
+Confirmation only: no flow read at a marked level, no trade (`trader-process`). Thresholds are
 hypotheses; a missing field is `unknown`. Completed candles only, on 3m,
 5m, 15m, 1h and 4h (`candle-reading`).
 
@@ -27,8 +27,8 @@ hypotheses; a missing field is `unknown`. Completed candles only, on 3m,
 | 15m | the working structure and the session levels | more |
 | 1h, 4h | HTF levels (prior day, overnight, CRT) | most |
 
-**The setup**: a 15m or 1h breakout the bias's way (step 1); it is
-the entry (step 6).
+**The setup**: a 15m or 1h breakout the bias's way (step 1) is context and
+compose's read (`htf-to-ltf`); the entry is `trader-process` step 6.
 
 By PLAN step:
 
@@ -38,16 +38,14 @@ By PLAN step:
    previous candle's high/low, a CRT range; `m3.candles` has them).
 - **4 Setup**: a completed candle closes beyond the level with
    acceptance (the briefing's `broke`: `<tf> broke <level> up|down`): a strong close in the extreme third, the body beyond the
-   level, not just a wick (`breakout-vs-fakeout`). Read its reaction
-   with `candle-reading`: its side, who took control, and context; a
-   `breakout` one → the breaking side in control, not a sweep. Context,
+   level, not just a wick (`breakout-vs-fakeout`). Its reaction: `candle-reading`. Context,
    never the setup alone: it needs other confirmation. A
    close beyond a level that is also a BOS on that timeframe
    (`m15.lastBreak.last`, `h1.lastBreak.last`) is accepted structure
    (`bos-vs-choch`).
 - **5 Confluence**: expanding range and volume (`momentum-and-volume`),
-   no absorption against it (`absorption`).
-- **6 Entry**: the 15m or 1h close beyond is the entry (unless a `Pullback` line is printed: `pullback-vs-reversal`): a limit at the last close when you compose (the setup's own close when you compose on its bar), filled within `valid_bars`;
+   the flow read: `flow-reading`.
+- **6 Entry**: `trader-process` step 6 (the flow signal at the level, then a 3m close across it within K, or the armed stop), filled within `valid_bars`; compose's read: the 15m or 1h close beyond;
    a retest that holds (a pullback: `pullback-vs-reversal`) is support,
    never a wait. Never anticipate it.
 - **7 Risk**: the idea is wrong back inside the level, beyond the retest's
@@ -71,13 +69,13 @@ best.
 ## Examples
 
 ```text
-Take: at the prior RTH low 21385.00, 1h and 15m down: on the 15m close a body beyond, close 21375.25
-  (bottom third): the setup and the entry. Reads: 1h down, below prior rth low, at prior rth low,
-  15m broke prior rth low down, stop 3m high 21386.50, target trail.
-  short limit 21375.25, stop 21386.75 (46 ticks, $23.00/MNQ); the 2R mark 21352.25 arms the trail -> take.
+Take: at the prior RTH low 21385.00, 1h and 15m down: the 15m broke it (context); Tape: sellers' initiative:
+  the entry is the first 3m close beyond, 21383.25 (7 ticks). Reads: 1h down, below prior rth low, at prior rth low,
+  15m broke prior rth low down, stop 15m high 21392.50, target trail.
+  short limit 21383.25, stop 21392.75 (38 ticks, $19.00/MNQ); the 2R mark 21364.25 arms the trail -> take.
 Skip: at the IB high 21560.00: on the 15m close only a wick beyond, close 21556.25 (touched, no broke
   read): no setup read -> pass. The session VAH 0.5R ahead is a read, not the reason.
-Loser: at the overnight high 21614.75: on the 1h close a body beyond, close 21629.50:
-  long at 21629.50 (a limit at its close), stop 21613.75 (15.75 pts = 63 ticks, $31.50 on 1 MNQ);
-  a 15m close back inside at 21611.00. -63 ticks, -$31.50.
+Loser: at the overnight high 21614.75: on the 1h close a body beyond, close 21616.50:
+  long at 21616.50, stop 21608.75 (7.75 pts = 31 ticks, $15.50 on 1 MNQ);
+  a 15m close back inside at 21611.00, then stopped. -31 ticks, -$15.50. `mistake:weak-flow`
 ```

@@ -40,7 +40,7 @@ test('confluence-counting teaches the same line as trader-process: a vote per ca
   const skill = fs.readFileSync(path.join(__dirname, '..', '..', 'skills', 'confluence-counting', 'SKILL.md'), 'utf8');
   assert.match(skill, /step 5: each category's vote\./);
   assert.doesNotMatch(skill, /<categories>/);
-  assert.match(skill, /Take: valid long: .*liquidity, participation neutral/);
+  assert.match(skill, /Take: filter passed, long: .*liquidity, participation neutral/);
 });
 
 test('parse: markdown, case, colons and equals; totals that disagree with the votes are flagged, the votes win', () => {
@@ -205,10 +205,10 @@ test('both skills\' example lines read to six votes, parsed from the skill files
   const lines = name => fs.readFileSync(path.join(__dirname, '..', '..', 'skills', name, 'SKILL.md'), 'utf8').split('\n');
   const tp = lines('trader-process').find(l => /^5 Confluence: for 4/.test(l));
   const cc = lines('confluence-counting');
-  const i = cc.findIndex(l => /^Take: valid long: /.test(l));
+  const i = cc.findIndex(l => /^Take: filter passed, long: /.test(l));
   assert.ok(tp && i >= 0, 'the examples');
   const totals = /for \d+, against \d+, neutral \d+/.exec(cc[i + 1])[0];
-  const take = `5 Confluence: ${totals}: ${cc[i].replace(/^Take: valid long: /, '')}`;
+  const take = `5 Confluence: ${totals}: ${cc[i].replace(/^Take: filter passed, long: /, '')}`;
   for (const l of [tp, take]) {
     const r = C.parseConfluenceLine(l);
     assert.deepStrictEqual([r.status, r.totalsMatch], ['read', true], l);

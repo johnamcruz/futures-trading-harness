@@ -63,8 +63,8 @@ work one out from the others.
   measured here).
 
 **Places, not triggers.** The walls, the flip and the same-day strike
-are levels (the `Level` lines name them). At one, read the tape and the candle as at any level
-(`levels-and-reactions`, `candle-reading`). They are mapped from the
+are levels (the `Level` lines name them). At one, read the flow as at any level
+(`levels-and-reactions`, `flow-reading`); price confirms (`candle-reading`). They are mapped from the
 options: zones, not exact ticks.
 
 **The vote.** One of the context reads (`confluence-counting`), inside
@@ -103,5 +103,5 @@ negative (soft); implied move 240 points. Short at 21650.00, target
   21530.00 (120 points) -> within it: neutral.
 vanna: dealers buy about 4544 NQ contracts if IV falls 1 point; intraday
   IV change unknown -> the vanna flow is unknown; no vote, never the side.
-Price at the put wall 21200 -> read the tape and the candle there; never a trigger.
+Price at the put wall 21200 -> read the flow; never a trigger.
 ```

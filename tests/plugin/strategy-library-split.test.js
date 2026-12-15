@@ -93,6 +93,7 @@ const ALLOWED = [
 // Edits made to the homes since the split (skill-split-late.js), each with its reason: the coverage test holds each
 // home to its edited text, and a late edit that matches nothing fails.
 const { withLate } = require('./skill-split-late');
+const REASON_FLOW_FIRST = "feat/flow-first (the owner, 2026-12-14: \"order flow is the cause and price action is the effect\"; \"all CISD, BOS, CHoCH are now just confirmation\"): the entry filter (narrative, level, flow at the level; trader-process) decides an entry; the count sets the size; structure confirms";
 const LATE = [
   { from: "trade_lifecycle long, read long mixed → its stated size.",
     to: null,
@@ -191,6 +192,7 @@ const LATE = [
   { from: "Go down the list; a higher step wins, and each step can only lower the size, never raise it: the size is the smaller of the verdict's (or position-sizing's) and what the steps allow.",
     to: "Go down the list; a higher step wins, and each step can only lower the size, never raise it: the size is the smaller of the ceiling's (or position-sizing's) and what the steps allow.",
     reason: REASON_RM_VERDICT },
+  { from: "A valid setup is the trade (`confluence-counting`).", to: "A setup through the entry filter is the trade (`trader-process`).", reason: REASON_FLOW_FIRST },
 ];
 const LATE_STALE = (() => {
   const r = withLate(ALLOWED, LATE, units(require('fs').readFileSync(require('path').join(__dirname, '..', '..', BEFORE), 'utf8')));

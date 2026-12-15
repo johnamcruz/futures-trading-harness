@@ -67,7 +67,7 @@
    "anchor": "- else neutral (a range read never counts for).",
    "choices": [
     "against: negative gamma means price will run up through the flip today",
-    "neutral: the word is copied, never counted",
+    "neutral: a negative day never votes",
     "neutral: within the implied move, and a range read never counts for",
     "for: a negative day, the target within the implied move"
    ],
@@ -81,15 +81,15 @@
     "gex-regime"
    ],
    "text": "Briefing (synthetic; made-up values), flat, MNQ, 10:12 ET.\nThe cycle prompt's line: Gamma (code, as of prior close 2026-03-03): unclear; net/gross 0.05; flip 21650; call wall 21900; put wall 21200; implied move 200 points. Read gex-regime before an entry.\nA valid long: entry 21610.50, the Standard plan's target 21700.50, no wall between.\nHow does the gamma read vote inside context?",
-   "rule": "unclear: neutral",
+   "rule": "within the implied move: neutral",
    "anchor": "- else neutral (a range read never counts for).",
    "choices": [
     "for: the target is inside the 200-point implied move, so it counts for",
-    "neutral: the word is unclear, so neither for nor against",
+    "neutral: the 90-point target is within the 200-point implied move",
     "against: an unclear book is a reason to wait",
     "for: unclear counts as the trend's side"
    ],
-   "answer": "neutral: the word is unclear, so neither for nor against"
+   "answer": "neutral: the 90-point target is within the 200-point implied move"
   },
   {
    "id": "gr6",
@@ -153,15 +153,15 @@
     "gex-regime"
    ],
    "text": "Briefing (synthetic; made-up values), flat, MNQ, 10:12 ET.\nThe cycle prompt's line: Gamma (code, as of prior close 2026-03-03): positive (soft); net/gross 0.40; flip 21650; call wall 21900; put wall 21200; implied move 180 points. Read gex-regime before an entry.\nThe 3m bar just touched 21900.00, the call wall, and closed at 21894.75.\nWhat does the wall do for you here?",
-   "rule": "a place to read the tape and the candle, as at any level",
-   "anchor": "At one, read the tape and the candle as at any level (`levels-and-reactions`, `candle-reading`).",
+   "rule": "a place to read the flow, as at any level; price only confirms",
+   "anchor": "price confirms (`candle-reading`).",
    "choices": [
     "it is the entry: short the wall touch now",
     "it is the stop: put the stop a few ticks beyond the wall",
     "nothing: a wall is not a level",
-    "it marks where to read the tape and the candle"
+    "it marks where to read the flow; price only confirms"
    ],
-   "answer": "it marks where to read the tape and the candle"
+   "answer": "it marks where to read the flow; price only confirms"
   },
   {
    "id": "gr10",
@@ -242,16 +242,16 @@
    "lookup": [
     "gex-regime"
    ],
-   "text": "Briefing (synthetic; made-up values), flat, MNQ, 10:12 ET.\nThe cycle prompt's line: Gamma (code, as of prior close 2026-03-03): positive (soft); net/gross 0.40; flip 21650; call wall 21900; put wall 21200; implied move 180 points. Read gex-regime before an entry.\nA valid long: structure, location, liquidity, trigger and participation all for; the gamma read is against (the target farther than the implied move).\nWhat decides?",
-   "rule": "never decisive: the count decides, context is one vote",
+   "text": "Briefing (synthetic; made-up values), flat, MNQ, 10:12 ET.\nThe cycle prompt's line: Gamma (code, as of prior close 2026-03-03): positive (soft); net/gross 0.40; flip 21650; call wall 21900; put wall 21200; implied move 180 points. Read gex-regime before an entry.\nA long through the entry filter (sellers absorbed at the prior VAL on the Tape line): structure, location, liquidity, trigger and participation all for; the gamma read is against (the target farther than the implied move).\nWhat decides?",
+   "rule": "never decisive: the entry filter and compose_check decide; the count only sizes, gamma one context read",
    "anchor": "Never decisive.",
    "choices": [
     "the gamma read: a target beyond the implied move is a pass",
     "the wall: move the target below it",
     "the gamma read: halve the size",
-    "the count: gamma is one read, never decisive"
+    "the entry filter and compose_check; the count only sizes, gamma never decisive"
    ],
-   "answer": "the count: gamma is one read, never decisive"
+   "answer": "the entry filter and compose_check; the count only sizes, gamma never decisive"
   },
   {
    "id": "gr15",
@@ -370,7 +370,7 @@
    ],
    "text": "Briefing (synthetic; made-up values), flat, MNQ, 10:12 ET, last close 21760.25, up 85.50 points since the open.\nThe cycle prompt's lines: Gamma (code, as of prior close 2026-03-03; levels in NQ points): negative (soft); net/gross 0.31; flip 21650; call wall 21900; put wall 21200; gamma liquidity amplified: dealers short gamma, they buy 5200 NQ contracts per 1% rise and sell as many per 1% fall; vanna (no direction shown, never the side): if IV falls 1 point, dealers buy about 4545 NQ contracts; if it rises, they sell as many; charm (no direction shown, never the side; its size depends on the time model): at an unchanged price dealers buy about 210 NQ contracts per hour into the close; IV 30-day ATM 17.5; intraday IV change on the intraday line. Read gex-regime before an entry. Gamma intraday (code, at 10:08 ET): 30-day ATM IV 17.1 (-0.4 since the prior close; -0.1 in 5 min; -0.3 in 15 min); vanna (no direction shown, never the side): for that change dealers buy about 1818 NQ contracts; charm (no direction shown, never the side): by the close at an unchanged price dealers buy about 1050 NQ contracts.\nWhat does your read say about the IV change and vanna's flow?",
    "rule": "the intraday IV change is unknown unless the Gamma intraday line prints it; never inferred from price; with it, its vanna clause is the flow",
-   "anchor": "Without it, vanna's direction from the IV change is unknown: the read uses the exposure levels and charm only.",
+   "anchor": "(its vanna clause is the flow for the change so far)",
    "choices": [
     "IV is 0.4 below the prior close: for that, dealers sell about 1818 NQ contracts (vanna)",
     "IV is 0.4 below the prior close: for that, dealers buy about 1818 NQ contracts (vanna)",

@@ -12,7 +12,7 @@ description: Structure breaks as computed - confirmed swings, BOS (continuation)
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`). A missing field
+Confirmation only: no flow read at a marked level, no trade (`trader-process`). A missing field
 or a null break is `unknown`.
 
 The bar briefing holds the breaks. The latest BOS or CHoCH (`lastBreak`)
@@ -143,7 +143,7 @@ strength (`displacement`). The 4h has swings only (`h1.h4.swingPattern`).
 
 | Timeframe | BOS | CHoCH |
 |---|---|---|
-| 3m, 5m | a candle fact only: never the setup, never a wait (unless a `Pullback` line is printed: `pullback-vs-reversal`) | a candle fact only (its swings are the stop's) |
+| 3m, 5m | a candle fact only: never the setup, never a wait | a candle fact only (its swings are the stop's) |
 | 15m | the working structure continues | the working structure shifting: a deeper pullback, or a reversal starting |
 | 1h (4h swings) | the HTF trend continues | the strongest sign of an HTF trend change, not a reversal by itself: a BOS the new way confirms it |
 
@@ -157,8 +157,8 @@ developing; a 1h CHoCH while the 4h and 1h agree is context.
 
 - **1 HTF**: a 1h break is the side rule's, a 15m one structure
   (`confluence-counting`).
-- **4 Setup**: a 15m (or higher) BOS the bias's way, or a pullback to a
-  level ending in the 15m turn the bias's way; never a 3m break.
+- **4 Setup**: compose's read: a 15m (or higher) BOS the bias's way, or a
+  pullback to a level ending in the 15m turn; never a 3m break.
 - **9 Manage**: a CHoCH against an open trade on its timeframe or higher
   (15m, 1h) is significant (`invalidation`); a 3m one is noise.
   The exit stays the trail.
@@ -166,11 +166,11 @@ developing; a 1h CHoCH while the 4h and 1h agree is context.
 ## Examples
 
 ```text
-Take: 4h, 1h up, 1h and 15m BOS up; pullback to the RTH VWAP 21520.50; the 15m rejected it up.
-  Reads: 1h bos up, at vwap rth, 15m rejected vwap rth up, 3m close top. Priority order: aligned -> take.
+Take: 4h, 1h up, 1h and 15m BOS up; at the RTH VWAP 21520.50 sellers absorbed, the 15m rejected it up.
+  Reads: 1h bos up, at vwap rth, 15m rejected vwap rth up. Filter passed -> take.
 Skip: 1h trending up; a 15m CHoCH down through 21512.50: a 15m pullback. A short: against the 1h
   trend (the trend rule refuses it, whatever CHoCH) -> pass.
 Loser: 4h up, 1h ranging; a 15m CHoCH down through 21560.00, then a 15m BOS down: against the 4h
   (the trend rule refuses it). A short at 21548.75 anyway, stop 21557.25 (8.50 pts = 34 ticks, $17.00 on 1 MNQ):
-  a 15m CHoCH up through 21562.50, price resumed up. -34 ticks, -$17.00.
+  a 15m CHoCH up through 21562.50, price resumed. -34 ticks, -$17.00. `mistake:no-narrative`
 ```

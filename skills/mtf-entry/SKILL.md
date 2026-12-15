@@ -11,6 +11,8 @@ description: An MTF entry arm (replay only) - select among code-surfaced valid p
   `config/runner.json` `mtfEntry`). Read with `bos-vs-choch` (the MTF lines) and
   `pullback-vs-reversal`.
 - No candidate lines: this skill does not apply; today's entry rules do.
+- Replay-only legacy, scheduled for deletion: its 3m triggers are never a
+  live entry; enter only by the entry filter (`trader-process`).
 
 ## How It Works
 
@@ -42,7 +44,7 @@ observable facts; you interpret them and select opportunities.
 - Do not reuse invalidated execution confirmations: a void candidate stays void.
 - Never enter against the 1h (never against it).
 - Never substitute an unrelated stop for the verified structural invalidation level.
-- WAIT keeps an active candidate for a later bar (a 3m trigger); a 1m-trigger candidate
+- WAIT keeps an active candidate until the flow read at the level; a 1m-trigger candidate
   lives one bar, so a WAIT on it is a pass. PASS rejects this opportunity.
 
 **State your decision** on one line of its own, at the line's start, before the

@@ -12,8 +12,14 @@ description: Use when deciding a cycle - the premarket plan, the news, and the d
 ## How It Works
 
 - **Today's premarket plan and the news** (the prompt's "premarket plan"
-  and blackout lines): start from the plan's bias and levels, and say in the
-  plan if the day so far has invalidated it. A blackout in force means no
+  and blackout lines): start from its HYPOTHESIS, LEVELS and INVALID lines.
+  The hypothesis is provisional; facts change it and the tradable levels,
+  never the entry filter's order (`trader-process`): a move outside the IB
+  that returns inside: rotation (the IB edges are the levels); a level
+  broken on above-normal RTH volume: trend that way (the broken level is
+  one); INVALID true: changed. Write `hypothesis held` or `changed: <the
+  fact>` on the READ Day line. Absorption at an unmarked level marks a
+  level to watch, not a trade. No plan: the briefing's mapped levels. A blackout in force means no
   entries; one coming soon means a trade entered now must have room to work
   before it, or be skipped.
 - **The day so far** (the prompt's "day:" line, market-snapshot `day`):

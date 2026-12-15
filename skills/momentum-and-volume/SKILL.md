@@ -1,6 +1,6 @@
 ---
 name: momentum-and-volume
-description: Trader-process steps 3 and 5 - whether a move has push behind it from the trigger bar and the last few bars' range, close and volume. A read, never a veto.
+description: Trader-process steps 3 and 5 - a move's push (range, close, volume) and initiative (aggression moving the candle). Confirmation only.
 ---
 
 # Momentum and Volume
@@ -12,7 +12,7 @@ description: Trader-process steps 3 and 5 - whether a move has push behind it fr
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`). Thresholds are
+Confirmation only: no flow read at a marked level, no trade (`trader-process`). Thresholds are
 hypotheses; a missing field is `unknown`.
 
 **The bar.** `m3.bar.rangeAtr` = (h - l) / ATR(14); `m3.context.range5Atr`
@@ -43,9 +43,8 @@ timeframe:
   `m15.indicators.adxSlope`, `m15.indicators.supertrend.direction`;
 - 1h: `h1.h1.ema20`, `h1.h1.ema50`, `h1.h1.adx`.
 
-They confirm that a price-action read has momentum behind it (a 15m
-rejection with the trend while price holds the right side of a rising
-EMA20, ADX rising). ADX has no side. They never trigger an entry and never
+They confirm that a price-action read has momentum behind it. ADX has no
+side. They never trigger an entry and never
 override the price-action read. In the count they and the bar's momentum
 are structure (`confluence-counting`): all with its side FOR, all against
 AGAINST, mixed neutral.
@@ -55,18 +54,25 @@ the 3m candle line's `momentum up|down` (any timeframe's line alike):
 range ≥ 1 ATR, close in the far third, volume ≥ the mean of up to 20 prior
 candles, at least 5. A line showing range and vol but no momentum: none.
 Trend (ADX, EMAs) is separate. Fading: ADX falling, ranges shrinking,
-closes mid-range. High volume with little range: `absorption`.
+closes mid-range.
 
-**Evidence**: above-average volume on a first close through the IB high
-did not save it on Train (F8A, docs/research/mtf-setup-catalog.md).
+**Initiative** (effort with result): aggression that moves the candle: one
+side aggressive, price progressing (closes beyond the level, else the prior
+bar's high; the mirror short), structure holding (`bos-vs-choch`). A close through a level on
+runs the move's way, with the next bar holding beyond and no net turning, is
+a level not defended: no rejection read there (a hypothesis). The values'
+meaning is `flow-reading`'s; no progress: `absorption`.
+
+**Evidence**: a first close through the IB high on volume lost (F8A,
+docs/research/mtf-setup-catalog.md).
 
 ## Examples
 
 ```text
-Take: bar H 21510.00 L 21499.75 C 21509.25: close top third; rangeAtr 1.40; vol 1.8x: momentum up.
-  Trend: adxSlope +3.2. Reads: 3m momentum up, 3m close top. Priority order: aligned; the count for -> take.
+Take: bar H 21510.00 L 21499.75 C 21509.25: close top third; rangeAtr 1.40; vol 1.8x (context) at the IB high: momentum up; Tape: buyers' initiative.
+  Reads: 3m momentum up, 3m close top. Filter passed -> take.
 Skip: close middle third, rangeAtr 0.60, relVolLast3VsPrior20 0.7, adxFallingBars 6. Read: fading,
   no close or momentum read its way; the priority order leaves it to judgement: skip.
 Loser: momentum up; long at 21512.50, stop 21508.00 (4.50 pts = 18 ticks, $9.00 on 1 MNQ);
-  the next bar reversed on the day's top volume. -18 ticks, -$9.00.
+  the next bar reversed on the day's top volume. -18 ticks, -$9.00. `mistake:weak-flow`
 ```

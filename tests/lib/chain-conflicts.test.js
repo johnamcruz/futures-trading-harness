@@ -110,7 +110,7 @@ test('6. a 3m-only setup is refused under the chain; a 15m setup and the S2 fire
   const b = LC.briefing();
   b.sections.m3.data.candles['3m'].relations = [{ name: 'prior VAH', price: 21530.13, rel: 'rejected', dir: 'up' }];
   const withSetup = read => LC.READS.map(x => (x.step === 'setup' ? { ...x, read } : x));
-  const MSG = /^entry rule: the setup must be on the 15m or higher \(a 3m read only times the entry\)/;
+  const MSG = /^entry rule: the setup must be on the 15m or higher \(a 3m read only confirms the flow read at the level\)/;
   const problems = read => checkReads({ reads: withSetup(read), side: 'long', briefing: b, entryRule: BG }).problems;
   assert.ok(problems('3m rejected prior vah up').some(p => MSG.test(p)), 'a 3m-only setup');
   assert.ok(!problems('15m rejected prior vah up').some(p => MSG.test(p)), 'a 15m setup');

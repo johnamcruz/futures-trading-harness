@@ -37,12 +37,16 @@ const times = list => list.map(([t, side]) => `${t} ${side}`);
 
 // With family 1 confirming long on every bar: the long fires (the closing 3m bar of a 15m candle that rejected or broke a
 // level on the entry rule's long side).
+// The window is RTH within the gate's entry hours (the owner, 2026-12-14: the level is the filter, not the clock): the
+// afternoon fires (17:12, 17:57, 15:57, 16:57, 18:42 UTC) are new; the morning ones are unchanged.
 const LONGS = [
   '2021-05-20T14:12:00.000Z long', '2021-05-20T14:42:00.000Z long', '2021-05-20T15:12:00.000Z long', '2021-05-20T15:27:00.000Z long',
-  '2021-05-21T13:57:00.000Z long', '2021-05-21T14:12:00.000Z long', '2021-05-24T13:42:00.000Z long', '2021-05-24T13:57:00.000Z long',
-  '2021-05-24T14:57:00.000Z long',
+  '2021-05-20T17:12:00.000Z long', '2021-05-20T17:57:00.000Z long',
+  '2021-05-21T13:57:00.000Z long', '2021-05-21T14:12:00.000Z long', '2021-05-21T15:57:00.000Z long', '2021-05-21T16:57:00.000Z long',
+  '2021-05-21T18:42:00.000Z long',
+  '2021-05-24T13:42:00.000Z long', '2021-05-24T13:57:00.000Z long', '2021-05-24T14:57:00.000Z long',
 ];
-const SHORTS = ['2021-05-19T14:42:00.000Z short', '2021-05-19T14:57:00.000Z short'];
+const SHORTS = ['2021-05-19T14:42:00.000Z short', '2021-05-19T14:57:00.000Z short', '2021-05-19T17:57:00.000Z short', '2021-05-19T18:12:00.000Z short', '2021-05-19T18:42:00.000Z short'];
 // The fixture's level events exercise the session POC rejection, the overnight high and IB high breaks (long) and the
 // session VAH rejection (short); the other listed levels and the short window edges have no event on these bars, so a
 // change to them is not caught here (a real-data check is the replay's).
@@ -234,10 +238,14 @@ test('level_flow: the rule lists are pinned (the levels, the families and the on
   assert.ok(flat(LF.rules.short).includes('field(\\"flow.rthCvd\\") < field(\\"flow.rthCvd\\")[10]'));
 });
 
-test('level_flow: the window ends with the 11:30-11:45 ET candle: a synthesized rejection closing at 11:45 fires, the same at 12:00 does not', () => {
+test('level_flow: the window is RTH within the gate\'s entry hours: a synthesized rejection closing at 12:00 and at 15:30 fires, the same at 15:45 does not', () => {
+  // The owner (2026-12-14): "we don't need to limit trading to 930-12. We should only look to trade when price hits a
+  // level": the level is the filter, not the clock. The window ends with the last 15m candle closing before the gate's
+  // 15:45 ET no-entry window (config/runner.json noEntryWindows), the 15:15-15:30 candle.
   // 2021-05-20 (EDT, ET = UTC-4): a wick 100 points down on the candle's second bar makes the 15m candle trade through the
-  // levels below and close back above; family 1 confirms. The 11:42 ET bar closes the 11:30-11:45 candle (it fires); the
-  // 11:57 ET bar closes the 11:45-12:00 candle, everything else the same, and only the window refuses it.
+  // levels below and close back above; family 1 confirms. The 11:57 ET bar closes the 11:45-12:00 candle and the 15:27 ET
+  // bar the 15:15-15:30 one (both fire); the 15:42 ET bar closes the 15:30-15:45 candle, everything else the same, and
+  // only the window refuses it.
   const run = (wick, close) => {
     const bars = withFlow(() => flowOf({ windows: { ofiTrade: 0.3 } })).map(b => (b.t === wick ? { ...b, l: b.l - 100 } : b));
     const i = bars.findIndex(b => b.t === close);
@@ -246,6 +254,10 @@ test('level_flow: the window ends with the 11:30-11:45 ET candle: a synthesized 
   const in1145 = run('2021-05-20T15:36:00.000Z', '2021-05-20T15:42:00.000Z');
   assert.deepStrictEqual([in1145.candidate, in1145.direction], [true, 'long']);
   const at1200 = run('2021-05-20T15:51:00.000Z', '2021-05-20T15:57:00.000Z');
-  assert.strictEqual(at1200.candidate, false);
-  assert.deepStrictEqual(at1200.rules.long.map(r => r.ok), [true, true, false, true, true, true, true], 'only minute_et <= 714 fails');
+  assert.deepStrictEqual([at1200.candidate, at1200.direction], [true, 'long'], 'the afternoon: once refused by the morning window');
+  const at1530 = run('2021-05-20T19:18:00.000Z', '2021-05-20T19:27:00.000Z');
+  assert.deepStrictEqual([at1530.candidate, at1530.direction], [true, 'long']);
+  const at1545 = run('2021-05-20T19:33:00.000Z', '2021-05-20T19:42:00.000Z');
+  assert.strictEqual(at1545.candidate, false);
+  assert.deepStrictEqual(at1545.rules.long.map(r => r.ok), [true, true, false, true, true, true, true], 'only minute_et <= 939 fails');
 });

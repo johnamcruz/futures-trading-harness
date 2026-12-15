@@ -1,8 +1,10 @@
 'use strict';
 
 // The trading-basics skills: small skills that teach a read each (trend vs range, pullback vs reversal, breakout vs
-// fakeout, levels and reactions, momentum and volume, absorption, invalidation, confluence counting, candle reading, BOS vs
-// CHoCH, CISD, fib retracement), and the two setups on any timeframe (rejection, breakout).
+// fakeout, levels and reactions, momentum and volume, invalidation, confluence counting, candle reading, BOS vs
+// CHoCH, CISD, fib retracement), and the two setups on any timeframe (rejection, breakout); and the flow concepts
+// flow-reading links to (feat/flow-first, the owner 2026-12-14): absorption and exhaustion (initiative is
+// momentum-and-volume's), each the flow signal at a marked level, held to the same structure, fields and examples.
 // Each is a read, never a veto: the priority order (strategy-library) decides. These tests pin their structure, that
 // every briefing field they name resolves on a real briefing built by briefing.js, their take, skip and losing
 // examples (tick-correct), the absence of veto language, their key sentences (a mutation fails), and the roles that
@@ -32,7 +34,7 @@ const read = rel => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 const flat = t => t.replace(/\s+/g, ' ');
 
 const SKILLS = ['trend-vs-range', 'pullback-vs-reversal', 'breakout-vs-fakeout', 'levels-and-reactions', 'momentum-and-volume',
-  'absorption', 'invalidation', 'confluence-counting', 'candle-reading', 'rejection', 'breakout', 'bos-vs-choch', 'cisd', 'fib-retracement', 'fair-value-gaps', 'compression'];
+  'absorption', 'exhaustion', 'invalidation', 'confluence-counting', 'candle-reading', 'rejection', 'breakout', 'bos-vs-choch', 'cisd', 'fib-retracement', 'fair-value-gaps', 'compression'];
 const SETUPS = [...SETUP_SKILLS];
 const file = s => `skills/${s}/SKILL.md`;
 
@@ -41,13 +43,23 @@ const file = s => `skills/${s}/SKILL.md`;
 const ROLES = {
   'market-structure-analyst': ['trend-vs-range', 'bos-vs-choch', 'pullback-vs-reversal', 'breakout-vs-fakeout', 'levels-and-reactions', 'fair-value-gaps', 'candle-reading', 'rejection', 'breakout', 'cisd', 'fib-retracement', 'compression'],
   'trend-momentum-analyst': ['trend-vs-range', 'bos-vs-choch', 'momentum-and-volume', 'pullback-vs-reversal'],
-  'volume-liquidity-analyst': ['levels-and-reactions', 'fair-value-gaps', 'momentum-and-volume', 'absorption'],
+  'volume-liquidity-analyst': ['levels-and-reactions', 'fair-value-gaps', 'momentum-and-volume', 'absorption', 'exhaustion'],
   'risk-manager': ['confluence-counting', 'invalidation'],
   'trade-executor': [],
   'news-calendar-analyst': [],
 };
 
-const READ = 'A read, never a veto: the count decides (`confluence-counting`).';
+// feat/flow-first (the owner, 2026-12-14: "all CISD, BOS, CHoCH are now just confirmation. The main read is the order flow
+// at a level. Level is the map and order flow is the read."): each basics skill's role line points to the entry filter.
+const READ = 'Confirmation only: no flow read at a marked level, no trade (`trader-process`).';
+const ROLE_LINE = {
+  'levels-and-reactions': 'The map, never the read (`trader-process`).',
+  'trend-vs-range': 'Narrative, never the trade: the entry filter decides (`trader-process`).',
+  invalidation: 'A read, never a veto: for an entry, the entry filter decides (`trader-process`).',
+  // The flow concepts are the signal the filter's flow step names; price confirms them (flow-reading step 7).
+  absorption: 'The flow signal at a marked level (`flow-reading` step 5); price confirms it (step 7); off a marked level, a level to watch.',
+  exhaustion: 'The flow signal at a marked level (`flow-reading` step 5); price confirms it (step 7); off a marked level, a level to watch.',
+};
 
 // Key sentences, by skill: each must be present; a test below shows a changed one fails.
 const PINS = {
@@ -72,7 +84,7 @@ const PINS = {
   ],
   'pullback-vs-reversal': [
     'a 1h CHoCH against the trend weighs most: a reversal attempt.',
-    'The pullback ends with the setup (15m) the bias\'s way at a level',
+    "The pullback ends with the 15m confirmation the bias's way of a flow signal at a level",
     'up to about 50-62% of the leg (hypothesis)',
     'depth alone is no edge; buying a 50% or 62% retrace with the 4h trend lost after costs (F5).',
     'A 15m CHoCH inside an intact 1h and 4h structure is a pullback. On the 1h, not an HTF reversal: the leg\'s 15m pullback failed (step 8).',
@@ -82,17 +94,19 @@ const PINS = {
     // #338's step 4 (the turn) stays intact under feat/chop-read: a live strong CISD or a reaction IS the turn.
     // The 15m CHoCH back (owner-approved 2026-11-15, the structure audit's skill gap): the earliest valid 15m evidence.
     // Round 15: a live strong 15m CISD (compose_check counts only a live CISD, weak is dead there).
-    '**The setup**: the 15m turn: a live strong 15m CISD, a 15m BOS, a 15m CHoCH back or a 15m reaction at the level, the side\'s way → the pullback ended on the 15m; no 15m BOS to wait for after a strong CISD, a CHoCH back or a reaction; a 15m CHoCH back: the first 15m break back after the pullback\'s break against (`m15.lastBreak.last` the side\'s way, known at its close), the potential reversal of the pullback, the trend resuming; a later 15m BOS: hold; a live strong 15m CISD on the CISD line is the setup read even when the last 15m candle line shows no pattern (`15m cisd up|down`).',
-    'A 15m rejection of the RTH VWAP or a 15m swing inside the zone (within about 0.25 × the 15m ATR of the broken level) is the reaction; no exact touch of the broken level is needed; the entry still needs the 3m BOS or CISD near value.',
+    // feat/flow-first: the 15m turn is narrative (the pullback ended), never the entry.
+    "**The 15m turn** (narrative: the pullback ended): a live strong 15m CISD, a 15m BOS, a 15m CHoCH back or a 15m reaction at the level, the side's way → the pullback ended on the 15m; no 15m BOS to wait for after a strong CISD, a CHoCH back or a reaction;",
+    "A 15m rejection of the RTH VWAP or a 15m swing inside the zone (within about 0.25 × the 15m ATR of the broken level) is the reaction; no exact touch of the broken level is needed.",
     'a CISD reads as the same: the side\'s way as a BOS, against as a CHoCH, earlier (`cisd`).',
-    'A 3m CHoCH back the side\'s way: the 3m counter-move ended; watch for the BOS or CISD; not the entry. No BOS or CISD after it: no setup, pass.',
-    '**Entry**: the first 3m BOS or 3m CISD the side\'s way, near value (the `Trend declared?` RTH VWAP or EMA20 within about ±0.5; + is the side\'s way, a short\'s too), the step 4 read true now',
-    'the setup `15m cisd up` (or the 15m candle\'s read), `3m bos up` in the bias step or `3m cisd up` in the setup step',
-    'Never a limit back at the broken or the CHoCH level.',
+    "A 3m CHoCH back the side's way: the 3m counter-move ended (narrative).",
+    // The speed rule (the owner: "some price action concepts are after the fact so could be slow"): trader-process step 6.
+    "**Entry**: `trader-process` step 6: the flow signal at the level, then the earliest price evidence its way, composed with the reads true then (the step 4 read: `15m cisd up` or the 15m candle's read; `trade-lifecycle`); no 3m BOS or CISD to wait for, never a limit back at the broken or the CHoCH level.",
+    'Far past the level, no retest: late, not an entry; wait for the next pullback.',
+    'Unfilled or run away: no chase.',
     'A 15m BOS the side\'s way after the entry: continuation confirmed → hold.',
-    'A 15m CHoCH or CISD against → this pullback failed, a reversal attempt: wait for a new 15m turn the side\'s way (step 4)',
+    'A 15m CHoCH or CISD against → this pullback failed, a reversal attempt: nothing to take until a new 15m turn (compose\'s precondition) and a flow signal at a marked level',
     'A 15m `range` or `transition` here is the pause, not chop.',
-    'Three lines hold, whatever the count: the 4h + 1h side; a 15m CHoCH or CISD against → wait; the entry needs a 3m BOS or CISD the side\'s way and a true 15m setup read the side\'s way (`compose_check` requires the 15m read; the 3m timing and the wait lines are yours).',
+    "Three lines hold, whatever the count: the 4h + 1h side; a 15m CHoCH or CISD against → wait; the entry needs a flow signal at the level and a true 15m setup read the side's way (`compose_check` requires the 15m read).",
     'Counter candles that don\'t engulf it: a pullback forming, not a reversal (a 15m CISD or CHoCH against overrides: wait, whatever the depth or the engulfing read); a counter candle engulfing it reads as a CHoCH against: wait.',
   ],
   'breakout-vs-fakeout': [
@@ -127,9 +141,16 @@ const PINS = {
     'The code\'s note (under 1.0 thin, 1.5 or more strong) is a hypothesis.',
   ],
   absorption: [
-    // Who traded, and how aggressive, is flow-reading's (feat/order-flow-skill: one skill holds all order-flow knowledge): this skill points there.
-    'Who traded, and how aggressive, is `flow-reading`',
-    'from bars alone absorption is a guess at who traded, never a measurement.',
+    '**Absorption** (effort without result): much traded into the level, little progress past it',
+    'Effort is volume (the last 10 bars\' `V`, `m3.participation`); result is progress (`(c-o)`, `m3.bar.rangeAtr`, past the level).',
+    'Bars only → a guess at who traded, never a signal.',
+    'Alone it is not an entry.',
+  ],
+  exhaustion: [
+    'a new extreme the running value or the bar\'s net does not back',
+    '**The other side steps in**: the net turns against the push at the level.',
+    'That is the delta divergence.',
+    'Alone it is not an entry.',
   ],
   invalidation: [
     'This skill never moves, widens or replaces it.',
@@ -147,22 +168,21 @@ const PINS = {
     '**Six independent categories**, one vote each, so for + against + neutral = 6: reads of one price move are one piece of evidence.',
     // The margin sizes it (the owner's principle 3: strong is full size, marginal reduced or a pass).
     // Compose first (fix/confluence-not-vetoes): the plan, never the model, works out R:R.
-    '**Compose first.** The side rule\'s side (never counter), a 15m rejection or breakout at a key level or FVG, closed (it is the entry: a limit at the last close when you compose (the setup\'s own close when you compose on its bar), filled within `valid_bars`) → call `compose_check`.',
+    '**After the entry filter** (`trader-process`: a No is a pass before any count). The side rule\'s side (never counter), the earliest price evidence at the marked level, with compose\'s setup read true (a 15m rejection or breakout there) (the entry: a limit at the last close when you compose (the setup\'s own close when you compose on its bar), filled within `valid_bars`) → call `compose_check`.',
     'Never estimate room or R:R: the briefing\'s "Standard plan" line states it; OK → compose with its reads, refused → pass, naming it.',
-    'OK → **a valid setup is the trade**. In a prop attempt nothing halves: a serious factor against doesn\'t cut the size; the code sets the full size. The against:',
+    'OK → the count sets the size. In a prop attempt nothing halves: a serious factor against doesn\'t cut the size; the code sets the full size. The against:',
     // A swing broken is serious, never decisive: decisive is a real HTF reversal (the owner: a sweep misread as a pass).
     '**Decisive** → pass: a 1h CHoCH against, unless the 4h and 1h both trend your way (context; the 4h ranging: decisive), or a hard step fails.',
     'Serious (2+ categories against, the setup into the other side\'s level, or a 3m close beyond the leg\'s 15m swing, `m3.htfLevels` `brokenAt`): in a prop attempt no cut, the full size; outside one, half.',
     'Closed back inside, it is a sweep (`breakout-vs-fakeout`): liquidity for.',
-    '**Minor** → full size, never a reason not to compose: thin volume, the first level ahead, VWAP distance or "chasing" (no edge in the census), no pullback yet, mixed reads.',
-    'A missing read is no reason to pass.',
+    '**Minor** → full size: thin volume, the first level ahead, VWAP distance (no edge in the census), no pullback yet, mixed reads.',
     // A pullback inside the trend is never counted against itself (fix/confluence-not-vetoes).
-    '**The pullback is neutral** (`pullback-vs-reversal`): the 15m against the bias; the setup (15m) the bias\'s way ends it.',
+    '**The pullback is neutral** (`pullback-vs-reversal`): the 15m against the bias; the 15m turn the bias\'s way ends it.',
     '| structure | 15m and higher BOS, CHoCH (`bos-vs-choch`), CISD; momentum, EMA, ADX, SuperTrend |',
     '| location | the level, POI or FVG it reacts at |',
     '| liquidity | a sweep taken, or liquidity as the target |',
     '| trigger | the setup candle\'s strength and close (`candle-reading`) |',
-    '| participation | volume, absorption, flow values at a level (`flow-reading`): one participation vote, never decisive; thin is neutral |',
+    "| participation | volume, the flow signal's strength (`flow-reading`; the signal itself is filter 3); thin is neutral |",
     '| context | VWAP side, value area, day type, session, the code\'s gamma line (`gex-regime`) |',
     '**One vote**: all its reads your way → for; all against → against; mixed, none or `unknown` → neutral.',
     'Labels never add: a 15m BOS, an EMA slope and ADX are one structure vote.',
@@ -177,12 +197,12 @@ const PINS = {
     'standalone candlestick patterns have weak evidence in general',
     // The owner's core rule of the reaction read, verbatim, and that a reaction is never decided on alone (2026-10-31).
     'The close determines acceptance or rejection. The wick measures the failed attempt. The body measures directional conviction. The next candle measures confirmation.',
-    'Context, never decided on alone: it needs other confirmation (the bias, the level, the count: `confluence-counting`).',
+    'Context, never decided on alone: the flow read at the level decides (`flow-reading`).',
     'The close beats the wick: a long wick closing above is no rejection; a close exactly at the level is no breakout.',
   ],
   rejection: [
     // A setup read of the composed trade (no fired strategy since the rules strategies retired).
-    '**A setup read, not an entry by itself.** It is stated with the other steps\' reads and `compose_check` verifies them (`trade_lifecycle`).',
+    '**A confirmation read, not an entry by itself.** It is stated with the other steps\' reads and `compose_check` verifies them (`trade_lifecycle`).',
     // A rejection is the briefing's relation; its reaction (candle-reaction.js, candle-reading) reads who took control,
     // context, never the setup alone (feat/sweep-candle-control: the wick-and-close grading became the reaction read).
     '**4 Setup**: a completed candle rejects the level: the briefing\'s relation `rejected` (traded through it, closed back; read `<tf> rejected <level> up|down`).',
@@ -192,7 +212,8 @@ const PINS = {
     '| 3m, 5m | the entry timing only: never the setup | least |',
     '| 15m | the working structure and the session levels | more |',
     '| 1h, 4h | HTF levels (prior day, overnight, CRT) | most |',
-    '**The setup**: a 15m or 1h rejection the bias\'s way (step 1); it is the entry (step 6).',
+    // The last review: the 15m or 1h reaction is context and compose's read; the entry is trader-process step 6.
+    '**The setup**: a 15m or 1h rejection the bias\'s way (step 1) is context and compose\'s read (`htf-to-ltf`); the entry is `trader-process` step 6.',
     'Against the bias (4h + 1h): the trend rule refuses it (never counter), whatever CHoCH.',
     'Never anticipate it.',
     'the stop read names it (`invalidation`).',
@@ -205,14 +226,15 @@ const PINS = {
     'The level: the OPEN of the run\'s first candle (`level`).',
     'Confirmed when a completed candle CLOSES above that level, within 6 candles of the run',
     'The CISD usually comes first: an early sign, not yet a change of structure.',
-    'It is a setup read (`<tf> cisd up|down`), never a trade of its own',
+    // feat/flow-first: a CISD is compose's read, narrative and management; never a trade or a wait of its own.
+    "It is compose's setup read (`<tf> cisd up|down`), never a trade of its own: narrative and management (`trader-process`).",
     'A CISD after a sweep of a key level is stronger confluence; one without is still a CISD.',
     'A doji, a small body or a mid-range close is weak: no zone, no fib',
     // The setup is the entry (the CONF3M study): the next close, not a later confirming one.
     // feat/pullback-concept: the 15m CISD is the setup; inside a pullback the entry is its 3m BOS or CISD.
-    'price pulls back to a level, then a CISD back the trend\'s way ends it; the entry: its 3m BOS or CISD (`pullback-vs-reversal`).',
+    "price pulls back to a level, then a CISD back the trend's way ends it; the entry: the flow there and the earliest price evidence (`trader-process`).",
     'a CISD back toward the middle, aiming at the other side.',
-    'a 15m (or 1h) CISD the bias\'s way is the setup read; a 3m or 5m one is entry timing (in a Pullback, beside the 15m read), never the setup alone',
+    "a 15m (or 1h) CISD the bias's way is compose's read; a 3m or 5m one a candle fact, never a wait",
     'Never anticipate the bounce.',
   ],
   compression: [
@@ -238,14 +260,14 @@ const PINS = {
   ],
   breakout: [
     // A setup read of the composed trade (no fired strategy since the rules strategies retired).
-    '**A setup read, not an entry by itself.** It is stated with the other steps\' reads and `compose_check` verifies them (`trade_lifecycle`).',
+    '**A confirmation read, not an entry by itself.** It is stated with the other steps\' reads and `compose_check` verifies them (`trade_lifecycle`).',
     '**4 Setup**: a completed candle closes beyond the level with acceptance',
     'not just a wick',
     '| 3m, 5m | the entry timing only: never the setup | least |',
     '| 15m | the working structure and the session levels | more |',
     '| 1h, 4h | HTF levels (prior day, overnight, CRT) | most |',
-    '**The setup**: a 15m or 1h breakout the bias\'s way (step 1); it is the entry (step 6).',
-    'the 15m or 1h close beyond is the entry (unless a `Pullback` line is printed: `pullback-vs-reversal`): a limit at the last close when you compose (the setup\'s own close when you compose on its bar), filled within `valid_bars`; a retest that holds (a pullback: `pullback-vs-reversal`) is support, never a wait.',
+    '**The setup**: a 15m or 1h breakout the bias\'s way (step 1) is context and compose\'s read (`htf-to-ltf`); the entry is `trader-process` step 6.',
+    "`trader-process` step 6 (the flow signal at the level, then a 3m close across it within K, or the armed stop), filled within `valid_bars`; compose's read: the 15m or 1h close beyond; a retest that holds (a pullback: `pullback-vs-reversal`) is support, never a wait.",
     'Never anticipate it.',
     'the stop read names it (`invalidation`).',
     'a close back inside the level means the breakout failed: invalidation.',
@@ -268,7 +290,7 @@ const PINS = {
     // The owner's invalidation rule (round 15): each break's protected swing, close only.
     'Each break has a protected swing: a BOS holds until the leg\'s higher low (lower high) breaks; a CHoCH holds until the low (high) that started the shift breaks. Only a close through it counts; a wick is not.',
     'No one timeframe is the signal; read them top-down.',
-    '| 3m, 5m | a candle fact only: never the setup, never a wait (unless a `Pullback` line is printed: `pullback-vs-reversal`) | a candle fact only (its swings are the stop\'s) |',
+    '| 3m, 5m | a candle fact only: never the setup, never a wait | a candle fact only (its swings are the stop\'s) |',
     '| 15m | the working structure continues | the working structure shifting: a deeper pullback, or a reversal starting |',
     '| 1h (4h swings) | the HTF trend continues | the strongest sign of an HTF trend change, not a reversal by itself: a BOS the new way confirms it |',
     'CHoCHs stacking up the timeframes (15m, then 1h) are a reversal developing; a 1h CHoCH while the 4h and 1h agree is context.',
@@ -366,9 +388,9 @@ test('basics skills: frontmatter, the sections in order, and small', () => {
 test('basics skills: a read, never a veto; the priority order decides', () => {
   for (const s of SKILLS) {
     const text = read(file(s));
-    // confluence-counting is the count that decides (fix/confluence-not-vetoes); every other basics skill is a read in it.
-    if (s === 'confluence-counting') assert.ok(flat(text).includes('**a valid setup is the trade**'), s);
-    else assert.ok(flat(text).includes(READ), s);
+    // confluence-counting's count sets the size after the entry filter (feat/flow-first); every other basics skill says its role.
+    if (s === 'confluence-counting') assert.ok(flat(text).includes('OK → the count sets the size.'), s);
+    else assert.ok(flat(text).includes(ROLE_LINE[s] || READ), s);
     assert.ok(vetoFree(text), `${s}: veto language`);
     // A skip in an example is the priority order's (or no fired strategy), never the skill's.
     const skip = text.slice(text.indexOf('Skip:')).split('\nLoser:')[0];
@@ -539,7 +561,7 @@ test('basics skills: the two setups, on any timeframe, follow the PLAN steps, on
     assert.ok(t.includes('Completed candles only, on 3m, 5m, 15m, 1h and 4h (`candle-reading`).'), s);
     // The strategies it names exist and are active (or retired on 2026-10-14: the skills are kept as they are).
     // It is a setup read of the one strategy, trade_lifecycle, which compose_check verifies: every strategy it names is active.
-    const names = [...t.slice(0, t.indexOf('A read, never a veto')).matchAll(/`([a-z0-9_]+)`/g)].map(m => m[1]).filter(n => n !== 'compose_check');
+    const names = [...t.slice(0, t.indexOf('Confirmation only')).matchAll(/`([a-z0-9_]+)`/g)].map(m => m[1]).filter(n => n !== 'compose_check');
     assert.deepStrictEqual(names, ['trade_lifecycle'], s);
     for (const n of names) assert.ok(namedStrategyOk(n), `${s}: ${n}`);
     // Generic: the setup is defined on any completed candle, not on one timeframe; its timeframe table has three rows.
@@ -573,14 +595,14 @@ test('basics skills: each role carries exactly its own, says to load them, and t
   const step = n => tp.slice(tp.indexOf(`${n}. **`), tp.indexOf(`${n + 1}. **`) > 0 ? tp.indexOf(`${n + 1}. **`) : tp.indexOf('### Roles'));
   const POINTERS = { 1: ['trend-vs-range'], 3: ['levels-and-reactions', 'breakout-vs-fakeout'], 4: ['pullback-vs-reversal', 'cisd'], 6: ['candle-reading'], 9: ['invalidation'] };
   // Step 5 counts confluence-counting's six categories.
-  assert.ok(flat(step(5)).includes('The six categories of `confluence-counting`.'));
+  assert.ok(flat(step(5)).includes('The six categories of `confluence-counting`: size.'));
   for (const [n, list] of Object.entries(POINTERS)) for (const s of list) assert.match(step(Number(n)), new RegExp(`Read: [^\\n]*\`${s}\``), `step ${n}: ${s}`);
-  assert.match(flat(step(4)), /setups: `rejection`, `breakout`, `fair-value-gaps`\./);
+  assert.match(flat(step(4)), /`cisd`, `rejection`, `breakout`, `fair-value-gaps`\./);
   // One home per topic: the older skills point to the new ones instead of restating them.
   // (market-structure and liquidity-concepts are retired; their content's homes: skill-retire.test.js.)
   assert.ok(read(file('levels-and-reactions')).includes('`fair-value-gaps`'), 'levels-and-reactions points to fair-value-gaps');
   assert.ok(read(file('fair-value-gaps')).includes('`levels-and-reactions`'), 'fair-value-gaps points to levels-and-reactions');
-  assert.match(read('skills/vwap-volume-profile/SKILL.md'), /`momentum-and-volume` skill's[^]*the `absorption` skill/);
+  assert.match(read('skills/vwap-volume-profile/SKILL.md'), /`momentum-and-volume` skill's[^]*\*\*Volume climax\*\*: the `exhaustion` skill/);
   assert.match(read('skills/trend-momentum-indicators/SKILL.md'), /`trend-vs-range` skill's/);
   // The generated opencode roles carry them: in full mode (FTH_ROLE_SKILLS=full) embedded; in the committed file
   // (index, the default) embedded when in the role's core (role-skills), else one line of its skill index.
@@ -695,7 +717,7 @@ test('compression: the skill states the code\'s numbers (config/analysis.json co
   assert.ok(!states({ ...P, nr: [P.nr[0] + 1] }));
   // Each read the skill teaches parses into the checker's form and step.
   const CR = require('../../scripts/lib/trading/composed-reads');
-  const reads = /Reads: (.+?) \(\d+\.\d+R\); hit/.exec(t)[1].split(', ');
+  const reads = /Reads: (.+?)\. Stop \d/.exec(t)[1].split(', ');
   // The setup is the entry (the owner, 2026-10-30): the example states no entry read (the limit at the expansion's close).
   assert.deepStrictEqual(reads.map(x => CR.parseRead(x).kind), ['compression', 'stop', 'target'], reads.join('; '));
   // candle-reading's displacement and breakout point to it.
@@ -755,7 +777,7 @@ test('basics skills: the fib numbers have one home: fib-retracement states the c
   }
   for (const k of ['displacement', 'engulfing']) assert.ok(keys.has(k), k);
   // fib-retracement stays generic: no displacement-strength rules (they are the cisd skill's).
-  assert.doesNotMatch(text, /displacement|engulf|doji|\bstrong\b|\bweak\b/i, 'fib-retracement names no displacement rule');
+  assert.doesNotMatch(text, /displacement|engulf|doji|\bstrong\b|\bweak\b(?!-flow)/i, 'fib-retracement names no displacement rule');
   assert.match(flat(read(file('cisd'))), /strong/);
   // pullback-vs-reversal points to both in a few words.
   assert.match(flat(read(file('pullback-vs-reversal'))), /A CISD \(`cisd`\) is an earlier sign than the CHoCH; depth in fib terms: `fib-retracement`\./);
@@ -767,7 +789,8 @@ test('basics skills: the fib numbers have one home: fib-retracement states the c
 // and both stay reads that yield to the trend rule.
 const PROCEDURES = {
   'daily-bias': { section: '### Today\'s bias, step by step', steps: ['Prior day\'s candle', 'Price against the prior day', 'The open', '1h and 4h structure', 'Regime', 'Write it'] },
-  'top-down-entry': { section: '## How It Works', steps: ['Bias: side and level', '15m: the setup there', '3m: the entry timing', 'Stop: compose\'s', 'Exit: the trail'] },
+  // feat/flow-first: the 15m is narrative there; the entry is the earliest price evidence (trader-process step 6).
+  'top-down-entry': { section: '## How It Works', steps: ['Bias: side and level', '15m: the narrative there', 'Entry: the earliest price evidence', 'Stop: compose\'s', 'Exit: the trail'] },
 };
 
 /** The procedure's numbered steps, in order, inside its section (before the next heading). */

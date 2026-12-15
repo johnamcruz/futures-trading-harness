@@ -76,7 +76,7 @@ In an autonomous cycle the bar briefing (`bar_briefing`, the
 
    It is a bar-based approximation (each bar's volume spread evenly over its
    range), not a tick-level profile. Say so when you cite it.
-4. **Volume climax**: the `absorption` skill.
+4. **Volume climax**: the `exhaustion` skill.
 5. **The day so far** (`m3.today`, from the 09:30 ET open; the prompt's
    "day:" line says the same): the open against the prior RTH day
    (`openVs`: inside the prior value area, outside value inside the range,

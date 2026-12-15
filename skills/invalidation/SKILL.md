@@ -12,7 +12,7 @@ description: Trader-process steps 7 and 9, and each cycle with a position open -
 
 ## How It Works
 
-A read, never a veto: the count decides (`confluence-counting`). A missing field
+A read, never a veto: for an entry, the entry filter decides (`trader-process`). A missing field
 is `unknown`.
 
 **The idea's invalidation**, on a close: a pullback long, below the swing
@@ -47,10 +47,10 @@ Line 9: `9 Manage: invalidation <price, what>, exit <target|trail>`.
 ## Examples
 
 ```text
-Take: long at 21540.25, invalidation the 15m low 21512.75 (the candle that rejected prior VAH):
+Take: long at 21540.25, invalidation the 15m low 21512.75 (the candle that rejected VAH 21538.50, sellers absorbed):
   stop 15m low 21512.75 -> stop 21512.50, 111 ticks. 9 Manage: invalidation 21512.75, exit trail.
 Skip: long at 21540.25, invalidation the 3m low 21538.75: stop 21538.50 is 7 ticks, under the
   8-tick floor; compose_check refuses it, no farther level: priority order (step 1): skip.
-Loser: long at 21540.25, stop 21512.50 (27.75 pts = 111 ticks, $55.50 on 1 MNQ); the next bars
+Loser: at VAH 21538.50 sellers absorbed; long at 21540.25, stop 21512.50 (27.75 pts = 111 ticks, $55.50 on 1 MNQ); the next bars
   traded through the 15m low and the stop in one move: stopped at 21512.50. -111 ticks, -$55.50.
 ```

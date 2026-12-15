@@ -67,7 +67,7 @@ test('compose hints: a false entry read: the entry is optional (the setup is the
   const r = hints(swap('entry', '3m close bottom'));
   assert.strictEqual(r.checked.ok, false, 'still refused');
   const entry = r.lines.find(l => l.startsWith('entry:'));
-  assert.match(entry, /^entry: optional \(the setup is the entry, on the next close\); a read stated there must be true and the trade's way: drop it, or true here: "3m momentum up", "3m close top"/);
+  assert.match(entry, /^entry: optional \(the earliest price evidence is the entry, the next close\); a read stated there must be true and the trade's way: drop it, or true here: "3m momentum up", "3m close top"/);
   const whole = r.lines.find(l => l.startsWith('these reads pass together'));
   assert.ok(whole && passes(whole, r.b, 'long'), whole);
   allTrue(r);

@@ -62,11 +62,11 @@ test('the context reads: the 80% rule at its measured 45% on 30m closes, nodes n
   assert.ok(flat(read('skills/levels-and-reactions/SKILL.md')).includes('A level may be a first touch or a later one: say which, from the candles shown; else `unknown`.'));
 });
 
-test('absorption is the volume read with the setup; one phrase for the vote lives in confluence-counting only', () => {
-  const ab = flat(read('skills/absorption/SKILL.md'));
-  assert.ok(ab.includes('**Evidence**: as a mechanical confirmer, not shown to work.'));
-  assert.ok(flat(read('skills/cisd/SKILL.md')).includes('`absorption` there counts, with the setup'));
-  assert.ok(flat(read('skills/fib-retracement/SKILL.md')).includes('or, with the setup, absorption: effort without result into the zone (read from the broker\'s values: `flow-reading`; the bar read `absorption` shows no evidence)'));
-  assert.ok(flat(read('skills/confluence-counting/SKILL.md')).includes('flow values at a level (`flow-reading`): one participation vote, never decisive'));
+test('the flow read at a zone starts at flow-reading, pointed to; one phrase for the vote lives in confluence-counting only', () => {
+  // The owner (2026-12-14): flow-reading is the hub every flow read starts at; the setups point to it.
+  assert.ok(flat(read('skills/absorption/SKILL.md')).includes('**Evidence**: flagged from minute bars it was rare and uninformative (outside research, NQ 2021-25): never confirms alone.'));
+  assert.ok(flat(read('skills/cisd/SKILL.md')).includes('the 15m CISD is the confirmation). A candle closing back the CISD\'s way in it (`candle-reading`) or flow there (`flow-reading`) counts too.'));
+  assert.ok(flat(read('skills/fib-retracement/SKILL.md')).includes('or, with the setup, the flow read there (`flow-reading`).'));
+  assert.ok(flat(read('skills/confluence-counting/SKILL.md')).includes("the flow signal's strength (`flow-reading`; the signal itself is filter 3)"));
   for (const f of ['skills/market-snapshot/SKILL.md', 'skills/timeframe-sources/SKILL.md']) assert.doesNotMatch(flat(read(f)), /for the flow strategies/, f);
 });

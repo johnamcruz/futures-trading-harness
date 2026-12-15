@@ -1273,7 +1273,7 @@ test('order gate hook and MCP gateway wiring: the shipped entry rule holds the s
     const hook = gate(orderPayload(w.order(5)), env);
     const g = await gatewayRun(env, [call(1, 'place_order', w.order(5))]);
     const text = g.byId[1].result.content[0].text;
-    const MSG = /\[composed-reads\] setup:trade_lifecycle: .*entry rule: the setup must be on the 15m or higher \(a 3m read only times the entry\)/;
+    const MSG = /\[composed-reads\] setup:trade_lifecycle: .*entry rule: the setup must be on the 15m or higher \(a 3m read only confirms the flow read at the level\)/;
     if (setupRead.startsWith('5m')) {
       assert.strictEqual(hook.code, 2);
       assert.match(hook.stderr, MSG);
