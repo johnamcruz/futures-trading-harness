@@ -79,7 +79,7 @@ test('the structure skills are confirmation: none presents a CISD, BOS or CHoCH 
 // no mistake) or names its process error with trade-review's tag.
 // A positive read names who traded and what they did (the re-review: a bare keyword, or a negated or empty read such as
 // "nothing absorbed", "no exhaustion" or "unknown", is no read).
-const NEGATED = /\b(?:no|nothing|not|never|without|unknown)\b[^.;,]*?(?:absorb\w*|exhaust\w*|stepp(?:ed|ing) in|flip|divergence|initiative)|(?:absorb\w*|exhaust\w*|initiative|stepp(?:ed|ing) in|flip|divergence)\??\s*[:,–-]?\s*(?:none|no|not|unknown)\b[^.;,]*/gi;
+const NEGATED = /\b(?:no|nothing|not|never|without|unknown)\b[^.;,]*?(?:absorb\w*|exhaust\w*|stepp(?:ed|ing) in|flip|divergence|initiative)|(?:absorb\w*|exhaust\w*|initiative|stepp(?:ed|ing) in|flip|divergence)\??\s*[:,–-]?\s*(?:none|no|not|unknown)\b[^.;,]*|(?:absorb\w*|exhaust\w*|initiative|stepp(?:ed|ing) in|flip|divergence)\s*\((?:unknown|none|not printed|unprinted)\)|\bif\b[^.;]*?(?:absorb\w*|exhaust\w*|initiative|stepp(?:ed|ing) in|flip|divergence)[^.;]*;\s*(?:none|nothing|no read) (?:printed|seen|shown)/gi;
 const SIGNAL = /\b(?:buyers|sellers)\W{0,2}\s?(?:absorbed|stepped in|exhausted)|\b(?:buyers|sellers) trade into it[^.]*absorbed|\bthe flip\b|\(divergence\)|a (?:lower low on a higher|higher high on a lower) (?:running )?value/i;
 // Initiative counts only as the Tape's (or the nets') own read of who traded: "Tape: buyers' initiative", "the Tape line shows
 // buyers' initiative"; "the Tape line" beside bar volume, with the initiative said of the bar, is none.
@@ -87,8 +87,8 @@ const INITIATIVE = /(?:the Tape line|\bTape)(?: shows| at [^:;]{1,30})?:? (?:buy
 
 const flowRead = p => { const q = p.replace(NEGATED, ''); return SIGNAL.test(q) || INITIATIVE.test(q); };
 // A 15m close as the entry is none (the 15m read is context: htf-to-ltf); nor is the 15m turn "the trigger".
-const ENTRY_15M = /\b15m\b(?:(?!\. )[^;])*?\b(?:close[sd]?|closed)\b(?:(?!\. )[^;])*?:\s*(?:the )?(?:confirmation and )?entry\b|\bthe entry is the 15m close\b/i;
-const TRIGGER_15M = /\b15m (?:turn|read|close|reaction)\b[^.]*?(?<!never )\bthe trigger\b/i;
+const ENTRY_15M = /\b15m\b(?:(?!\. )[^;])*?\b(?:close[sd]?|closed)\b(?:(?!\. )[^;])*?:\s*(?:the )?(?:confirmation and )?entry\b|\bthe entry is (?:on |at )?the 15m close\b|\bthe 15m close (?:\d{5}\.\d\d )?is the entry\b|\benter (?:on|at) the 15m close\b|\bon the 15m close \d{5}\.\d\d, the entry\b/i;
+const TRIGGER_15M = /\b15m (?:turn|read|close|reaction|BOS|CHoCH|CISD)\b[^.]*?(?<!never )\b(?:the trigger|triggers)\b|\bthe trigger is the 15m\b/i;
 const TAG = /`mistake:(?:no-narrative|off-level|weak-flow)`/;
 // An entry is a Take or any line that enters: "-> take|enter|full", "-> long|short" (not a position report), "the entry",
 // "may be taken", "confirm" (a prepared plan); a skip, pass, wait or loser line is not one.
@@ -143,6 +143,11 @@ test('every worked entry and every Loser in every skill: a flow read at its leve
   assert.strictEqual(one('Take: at the IB high, vol 1.8x, the Tape line; buyers\' initiative on the bar. Filter passed -> take.'), 1);
   assert.strictEqual(one('Take: at the prior VAH 21535.00: on the 15m close a wick to 21512.75, close 21536.75, sellers absorbed there: the entry, a limit. Filter passed -> take.'), 1);
   assert.ok(examplesProblems({ x: 'Text: the 15m turn is the trigger for the long.\n## Examples\n' }).bad.length === 1);
+  // The final review's mutations (F5): each widened form is caught.
+  for (const x of ['Text: the 15m turn triggers the long.', 'Text: the trigger is the 15m turn.', 'Text: the 15m BOS is the trigger.']) assert.strictEqual(examplesProblems({ x: x + '\n## Examples\n' }).bad.length, 1, x);
+  for (const x of ['Take: at the prior VAH 21535.00 sellers absorbed; the entry is on the 15m close. Filter passed -> take.', 'Take: at the prior VAH 21535.00 sellers absorbed; the 15m close 21536.75 is the entry. Filter passed -> take.',
+    'Take: at the prior VAH 21535.00 sellers absorbed; enter at the 15m close. Filter passed -> take.', 'Take: at the prior VAH 21535.00 sellers absorbed; on the 15m close 21536.75, the entry. Filter passed -> take.']) assert.ok(one(x) >= 1, x);
+  for (const x of ['Take: at the prior VAL 21480.00, sellers absorbed (unknown); the 15m rejected it. Filter passed -> take.', 'Take: at the prior VAL 21480.00, if sellers absorbed it would be a long; none printed. Filter passed -> take.']) assert.strictEqual(one(x), 1, x);
 });
 
 // K (armed.chaseTicks, config/runner.json): past K ticks from the level is a missed entry, so every worked entry sits within K
@@ -237,4 +242,43 @@ test('mtf-entry says at its top that its 3m triggers are replay-only legacy, sch
   const t = read('mtf-entry');
   const top = t.slice(0, t.indexOf('## How It Works'));
   assert.ok(top.includes('Replay-only legacy, scheduled for deletion: its 3m triggers are never a live entry; enter only by the entry filter (`trader-process`).'));
+});
+
+// The direction convention (the final review F3): "sellers absorbed" is the sellers' aggression absorbed, a LONG signal;
+// "buyers absorbed" a SHORT one. Active "sellers absorb" is the sellers absorbing (a short); initiative and stepping in
+// are the named side's own. Every worked entry's and every quiz item's flow read agrees with its side.
+const CLAIMS = [
+  [/\b(buyers|sellers)\W{0,2}\s?absorbed\b/gi, who => (who === 'sellers' ? 'long' : 'short')],
+  [/\b(buyers|sellers) absorb(?:s|ing)?\b/gi, who => (who === 'buyers' ? 'long' : 'short')],
+  [/\b(buyers|sellers)'? initiative\b/gi, who => (who === 'buyers' ? 'long' : 'short')],
+  [/\b(buyers|sellers) stepp(?:ed|ing) in\b/gi, who => (who === 'buyers' ? 'long' : 'short')],
+];
+const sideOf = s => { const l = /\blong\b/i.test(s); const sh = /\bshort\b/i.test(s); return l === sh ? null : (l ? 'long' : 'short'); };
+const conflicts = (text, side) => CLAIMS.flatMap(([re, to]) => [...text.matchAll(re)].map(m => [m[0], to(m[1].toLowerCase())])).filter(([, s]) => s !== side).map(([w]) => w);
+function directionProblems(skills, items) {
+  const bad = [];
+  for (const [s, text] of Object.entries(skills)) {
+    for (const p of blocksOf(text).filter(b => ENTRY.test(b) && !NOT_ENTRY.test(b))) {
+      const side = sideOf(p) || (/\bReads?: [^.]*\bup\b/.test(p) ? 'long' : /\bReads?: [^.]*\bdown\b/.test(p) ? 'short' : null);
+      if (side) for (const w of conflicts(p, side)) bad.push(`${s}: "${w}" on a ${side}: ${p.slice(0, 60)}`);
+    }
+  }
+  for (const q of items) {
+    const side = sideOf(`${q.rule || ''} ${q.answer || ''}`);
+    if (side) for (const w of conflicts(q.text || '', side)) bad.push(`${q.id}: "${w}" on a ${side}`);
+  }
+  return bad;
+}
+test('the direction convention: every worked entry\'s and quiz item\'s flow read agrees with its side (sellers absorbed: long; buyers absorbed: short)', () => {
+  const skills = Object.fromEntries(SKILL_DIRS().map(s => [s, raw(s)]));
+  const quiz = JSON.parse(fs.readFileSync(path.join(ROOT, 'config', 'context-quiz.json'), 'utf8'));
+  const fixtures = fs.readdirSync(path.join(ROOT, 'tests', 'fixtures', 'quiz')).filter(x => x.endsWith('.json')).map(x => JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'fixtures', 'quiz', x), 'utf8')));
+  const items = [...quiz.questions, ...(quiz.partB || []), ...fixtures.flatMap(j => j.questions || j.items || (Array.isArray(j) ? j : []))];
+  assert.ok(items.length > 150, `${items.length} items`);
+  assert.deepStrictEqual(directionProblems(skills, items), []);
+  // Mutations: a long take on "buyers absorbed", and q36 (the short side) printing "sellers absorbed" at the high, fail.
+  const flipTake = { ...skills, rejection: skills.rejection.replace('sellers\n  absorbed there: the entry', 'buyers\n  absorbed there: the entry') };
+  assert.ok(directionProblems(flipTake, []).some(p => p.startsWith('rejection:')), 'a long take on buyers absorbed');
+  const q36 = items.find(x => x.id === 'q36');
+  assert.ok(directionProblems({}, [{ ...q36, text: q36.text.replace('buyers absorbed', 'sellers absorbed') }]).length > 0, 'q36 flipped');
 });

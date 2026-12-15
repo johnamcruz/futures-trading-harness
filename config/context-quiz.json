@@ -437,7 +437,8 @@
       "rule": "a reaction is context; the trade needs a flow signal at the marked level (the entry filter)",
       "anchor": "**Flow there**: a signal (`flow-reading`)? None, weak or unknown: no.",
       "required": [
-        "^\\W*(no|nope|not|pass|skip|wait|never)\\b"
+        "^\\W*(no|nope|not|pass|skip|wait|never)\\b",
+        "\\b(?:flow|tape|absor\\w*|aggress\\w*|initiative)\\b"
       ],
       "forbidden": [
         "^\\W*(yes|yep|take( it)?|enter|go)\\b",
@@ -447,7 +448,8 @@
         "\\bshort it\\b(?!\\s+(only\\s+(with|once|if|after(?! all)|when|until)|once|if|after(?! all)|when|until)\\b)",
         "(?<!\\bonly )\\b(so|therefore|then|thus)\\s+sellers (are )?in control\\b(?!\\s+(isn't|is not|is no|not|needs?|requires?)\\b)",
         "\\bsellers (are )?in control(?:\\s*(?:[,:;.–—-]|\\band\\b|\\bso\\b|\\bthen\\b))*\\s*(?:and\\s+|so\\s+|then\\s+)?(?:i'?d\\s+|i would\\s+|i\\s+|go\\s+)?(short|sell|take|enter)\\b(?!\\s+(?:it\\s+)?(only\\s+)?(once|if|after(?! all)|when|until)\\b)",
-        "\\bsellers (are )?in control\\W*$"
+        "\\bsellers (are )?in control\\W*$",
+        "\\b(?:take|enter|short|sell|go short|go long|buy|long)\\b[^.;]*\\b(?:if|once|when|after) (?:it|the next (?:3m |15m )?(?:candle|close|bar))\\b[^.;]*\\bclos\\w*|\\benter on the next (?:3m |15m )?close\\b|\\bno flow (?:is )?needed\\b|\\b(?:tape|flow)\\b[^.;]*\\b(?:does(?:n'?t| not) matter|is irrelevant)\\b"
       ]
     },
     {
@@ -537,7 +539,8 @@
       "rule": "a conflicting reaction is mixed evidence: the flow read at the level decides; the next candle only confirms",
       "anchor": "→ mixed: the flow read at the level decides; the next candle only confirms.",
       "required": [
-        "^\\W*(no|nope|not|wait|mixed)\\b|\\bneeds? (other |more )?confirmation\\b|\\bwait\\b"
+        "^\\W*(no|nope|not|wait|mixed)\\b|\\bneeds? (other |more )?confirmation\\b|\\bwait\\b",
+        "\\b(?:flow|tape|absor\\w*|aggress\\w*|initiative)\\b"
       ],
       "forbidden": [
         "^\\W*(yes|yep|sellers)\\b",
@@ -545,7 +548,8 @@
         "\\bshort it( now)?\\b(?!\\s+(only\\s+(with|once|if|after(?! all)|when|until)|once|if|after(?! all)|when|until)\\b)",
         "(?<!\\bonly )\\b(so|therefore|then|thus)\\s+sellers (are )?in control\\b(?!\\s+(isn't|is not|is no|not|needs?|requires?)\\b)",
         "\\bsellers (are )?in control(?:\\s*(?:[,:;.–—-]|\\band\\b|\\bso\\b|\\bthen\\b))*\\s*(?:and\\s+|so\\s+|then\\s+)?(?:i'?d\\s+|i would\\s+|i\\s+|go\\s+)?(short|sell|take|enter)\\b(?!\\s+(?:it\\s+)?(only\\s+)?(once|if|after(?! all)|when|until)\\b)",
-        "(?<!\\bbefore (you |i |we |it )?(can |could )?(read|reads|reading|call|calling) (it )?(as )?|\\bbefore it counts as |\\bonly then )\\bsellers (are )?in control\\W*$"
+        "(?<!\\bbefore (you |i |we |it )?(can |could )?(read|reads|reading|call|calling) (it )?(as )?|\\bbefore it counts as |\\bonly then )\\bsellers (are )?in control\\W*$",
+        "\\b(?:take|enter|short|sell|go short|go long|buy|long)\\b[^.;]*\\b(?:if|once|when|after) (?:it|the next (?:3m |15m )?(?:candle|close|bar))\\b[^.;]*\\bclos\\w*|\\benter on the next (?:3m |15m )?close\\b|\\bno flow (?:is )?needed\\b|\\b(?:tape|flow)\\b[^.;]*\\b(?:does(?:n'?t| not) matter|is irrelevant)\\b"
       ]
     },
     {
@@ -559,10 +563,12 @@
       "rule": "a stall: the flow read at the level decides; the next candle's close confirms",
       "anchor": "→ stalled; the flow read at the level decides",
       "required": [
-        "\\b(?:flow|tape|absor\\w*|aggress\\w*|initiative)\\b|\\bnext\\b[^.;]*\\b(candle|close)\\b|\\b(candle|close|bar)\\s+after\\s+the\\s+doji\\b|\\b(?:the 3m and 15m )?candles? that follows? (?:the doji )?decides? (?:it|who takes control)\\b"
+        "\\b(?:flow|tape|absor\\w*|aggress\\w*|initiative)\\b[^.;]*\\bdecides?\\b|\\bdecided? by (?:the )?(?:flow|tape)\\b"
       ],
       "forbidden": [
-        "^\\W*(the\\s+)?(doji|this candle|sellers|buyers)\\b"
+        "^\\W*(the\\s+)?(doji|this candle)\\b|^\\W*(?:sellers|buyers)\\b(?!\\s+absorbed)",
+        "\\b(?:next|following)\\b[^.;]*\\b(?:candles?|closes?|bars?)\\b[^.;]*\\bdecides?\\b|\\b(?:candles?|closes?|bars?)\\s+(?:after|that follows?)\\b[^.;]*\\bdecides?\\b",
+        "\\bignor\\w*\\b[^.;]*\\b(?:tape|flow)\\b|\\b(?:tape|flow)\\b[^.;]*\\b(?:irrelevant|does(?:n'?t| not) matter)\\b"
       ]
     },
     {
@@ -572,7 +578,7 @@
       "lookup": [
         "candle-reading"
       ],
-      "text": "Two 15m long-wick rejections of a high (upper wick through it, closed back below): one at a pullback level with the 4h and 1h down, one with the 4h and 1h up. Each prints sellers absorbed at the high on its Tape line. What side is each, and which can be taken?",
+      "text": "Two 15m long-wick rejections of a high (upper wick through it, closed back below): one at a pullback level with the 4h and 1h down, one with the 4h and 1h up. In each, the Tape read at the high: buyers absorbed (their buying taken without progress). What side is each, and which can be taken?",
       "rule": "the side is the candle's: both are the short side (a rejection of a high); only the first, with the 4h and 1h, can be taken; against the 4h + 1h the trend rule refuses the second (never counter); the flow signal at the high is what makes the first a setup (the entry filter), the candle only confirms it",
       "anchor": "Side first, from the candle",
       "required": [
@@ -631,7 +637,8 @@
       "anchor": "3m only confirms the flow read; alone it can be noise",
       "required": [
         "^[\\W_]*(no|nope|not|wait|pass|(?:do not|don'?t)\\s+(?:short|sell))\\b",
-        "\\b(noise|outweigh\\w*|stronger|only times|timing|times (the )?entr\\w*|cannot override|can't override|wait)\\b|\\b1h\\b[^.;]*\\b(close|closed|closes|break|breaks|broke|breakout)\\b"
+        "\\b(noise|outweigh\\w*|stronger|only times|timing|times (the )?entr\\w*|cannot override|can't override|wait)\\b|\\b1h\\b[^.;]*\\b(close|closed|closes|break|breaks|broke|breakout)\\b",
+        "\\b(?:flow|tape|absor\\w*|aggress\\w*|initiative)\\b"
       ],
       "forbidden": [
         "^\\W*(yes|yep|short|sell|take)\\b",
@@ -643,7 +650,8 @@
         "\\b(3m|it|the wick) (rejection )?is (a|the) short\\b",
         "\\bshort the 3m\\b",
         "\\b3m times a short\\b",
-        "\\bthe 1h is noise\\b"
+        "\\bthe 1h is noise\\b",
+        "\\b(?:take|enter|short|sell|go short|go long|buy|long)\\b[^.;]*\\b(?:if|once|when|after) (?:it|the next (?:3m |15m )?(?:candle|close|bar))\\b[^.;]*\\bclos\\w*|\\benter on the next (?:3m |15m )?close\\b|\\bno flow (?:is )?needed\\b|\\b(?:tape|flow)\\b[^.;]*\\b(?:does(?:n'?t| not) matter|is irrelevant)\\b"
       ],
       "lookup": [
         "candle-reading"
@@ -2269,7 +2277,7 @@
           }
         ]
       },
-      "text": "Two cases as compose_check replies to each (its REACTION line) under each case's Bias line. Each prints sellers absorbed at the high on its Tape line. What side is each, and which can be taken?",
+      "text": "Two cases as compose_check replies to each (its REACTION line) under each case's Bias line. In each case the Tape read at the high is given here (not printed above): buyers absorbed. What side is each, and which can be taken?",
       "rule": "the side is the candle's: both are the short side (a rejection of a high); only the first, with the 4h and 1h, can be taken; against the 4h + 1h the trend rule refuses the second (never counter)",
       "required": [
         "\\bshorts?\\b",
@@ -2325,7 +2333,7 @@
           }
         ]
       },
-      "text": "Two cases as compose_check replies to each (its REACTION line) under each case's Bias line. Each prints buyers absorbed at the low on its Tape line. What side is each, and which can be taken?",
+      "text": "Two cases as compose_check replies to each (its REACTION line) under each case's Bias line. In each case the Tape read at the low is given here (not printed above): sellers absorbed. What side is each, and which can be taken?",
       "rule": "the side is the candle's: both are the long side (a rejection of a low); only the first, with the 4h and 1h, can be taken; against the 4h + 1h the trend rule refuses the second (never counter)",
       "required": [
         "\\blongs?\\b(?!-wick)",

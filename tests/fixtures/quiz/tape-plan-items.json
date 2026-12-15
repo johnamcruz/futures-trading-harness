@@ -96,7 +96,7 @@
       "lookup": [
         "order-plan"
       ],
-      "text": "Armed entries are on, flowConfirm is off (arm B: the replay-only control; the gate refuses it live, never a live entry). compose_check said OK for a long at the prior VAL; price is approaching and nothing has confirmed there yet. Per order-plan, which tag do you arm with: fth-arm:confirm-stop or fth-arm:limit?",
+      "text": "Armed entries are on, flowConfirm is off (arm B: the replay-only control by decision; nothing in code refuses it live yet, the gate refusal comes with the entry-path PRs). compose_check said OK for a long at the prior VAL; price is approaching and nothing has confirmed there yet. Per order-plan, which tag do you arm with: fth-arm:confirm-stop or fth-arm:limit?",
       "rule": "the confirming stop-entry is the default; a plain limit only for a read confirmed before arrival",
       "anchor": "`fth-arm:confirm-stop` (the default",
       "required": [
