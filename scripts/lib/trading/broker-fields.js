@@ -191,7 +191,7 @@ function brokerFieldsText(f, max = TEXT_MAX, at = {}) {
   const parts = f.paths.map(p => `${p} ${f.bars.map(b => shown(raw(b, p))).join('/')}`);
   let text = `${head}${parts.join('; ')}.`;
   for (let k = parts.length - 1; Buffer.byteLength(text) > max && k > 0; k -= 1) text = `${head}${parts.slice(0, k).join('; ')}; +${parts.length - k} more.`;
-  return Buffer.byteLength(text) > max ? `${head}${f.paths.length} field${f.paths.length === 1 ? '' : 's'}, too long for this line; in the JSON.` : text;
+  return Buffer.byteLength(text) > max ? `${head}${f.paths.length} field${f.paths.length === 1 ? '' : 's'}, too long for this line; not shown.` : text;
 }
 
 module.exports = { brokerFieldWordsText, describedAt, describedPairsAt, shownValue: shown, barFieldDocsOf, LAST, MAX_BYTES, TEXT_MAX, fieldPathsOf, brokerFieldsAt, brokerFieldsText };

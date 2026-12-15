@@ -59,7 +59,7 @@ test('the summary line: each path with its value on each bar, oldest first; capp
   assert.strictEqual(brokerFieldsText({ paths: [], bars: [] }), null);
   // One field too long for the cap on its own: the count, never a cut value.
   const long = { paths: ['a'], bars: [{ t: '1', fields: { a: 'x'.repeat(400) } }] };
-  assert.strictEqual(brokerFieldsText(long), '- Broker bar fields (last 1 bars, oldest first): 1 field, too long for this line; in the JSON.');
+  assert.strictEqual(brokerFieldsText(long), '- Broker bar fields (last 1 bars, oldest first): 1 field, too long for this line; not shown.');
 });
 
 test('in the briefing: m3.brokerFields from the broker\'s bars, null without them; the text differs only by the summary line, within its cap', () => {
