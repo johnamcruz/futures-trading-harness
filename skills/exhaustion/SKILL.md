@@ -19,6 +19,9 @@ Thresholds are hypotheses; a missing field is `unknown`.
 - **Exhaustion**: aggression spikes then fades at an extension → a new
   extreme the running value or the bar's net does not back, or the `Tape`
   line's net fading while the push stalls.
+- **A deteriorating impulse**: price rises but the net shrinks, each tick
+  costs more effort (the mirror down). When the net and price decouple, a
+  surface read of the number is not enough; healthy: `momentum-and-volume`.
 - Bars only, a climax: a very wide bar (`m3.bar.rangeAtr`) on very high
   volume (`m3.participation`) after an extended move → evidence against
   more of that move.

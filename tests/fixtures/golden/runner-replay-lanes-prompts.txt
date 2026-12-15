@@ -906,6 +906,8 @@ or higher in an attempt:
 closing through it: location `<tf> box at <level>`, setup the break.
   Read
 it with the level's reaction (`levels-and-reactions`).
+  Two-sided
+absorption in it: `absorption` Type 3.
 
 **What fails**: closed back inside: fakeout (`breakout-vs-fakeout`); a
 break against the HTF bias (the trend rule's); a small candle; late.
@@ -925,7 +927,7 @@ Take: (no attempt) 1h up; 3m inside box 27413.00-27422.00 on the prior POC;
   04:39 ET expansion closed 27423.75 (1.13 ATR), Tape: buyers' initiative: the entry, a limit there.
   Reads: 3m compression break up, stop 3m box low 27413.00, target trail.
   Stop 27412.75 (11.00 pts); the
-  prior RTH high 27462.50 at 05:51 was +3.52R (38.75 pts), then the trail exits it.
+  prior RTH high 27462.50 at 05:51 was +3.52R (38.75 pts).
 Skip: pennant: a 20:09 ET pole up, then 2 candles inside 27102.50-27116.25; expansion 27118.50;
   stop 27102.25, the 15m swing high 27155.75 only 1.35R: no runway -> pass.
 Loser: 15m up; 3m inside x3 box 27066.75-27079.75 (prior VAH inside); 03:03 ET expansion 27081.50;
@@ -1237,9 +1239,7 @@ timeframe:
   `m15.indicators.adxSlope`, `m15.indicators.supertrend.direction`;
 - 1h: `h1.h1.ema20`, `h1.h1.ema50`, `h1.h1.adx`.
 
-They confirm that a price-action read has momentum behind it.
-  ADX has no
-side.
+ADX has no side.
   They never trigger an entry and never
 override the price-action read.
   In the count they and the bar's momentum
@@ -1247,7 +1247,7 @@ are structure (`confluence-counting`): all with its side FOR, all against
 AGAINST, mixed neutral.
 
 **The read.** Momentum (this skill owns it; read `<tf> momentum up|down`):
-the 3m candle line's `momentum up|down` (any timeframe's line alike):
+the 3m candle line's `momentum up|down` (any line alike):
 range ≥ 1 ATR, close in the far third, volume ≥ the mean of up to 20 prior
 candles, at least 5.
   A line showing range and vol but no momentum: none.
@@ -1264,6 +1264,9 @@ a level not defended: no rejection read there (a hypothesis).
   The values'
 meaning is `flow-reading`'s; no progress: `absorption`.
 
+**A healthy impulse**: the net rising bar by bar with congruent volume,
+price advancing without friction; deteriorating: `exhaustion`.
+
 **Evidence**: a first close through the IB high on volume lost (F8A,
 docs/research/mtf-setup-catalog.md).
 
@@ -1273,9 +1276,8 @@ docs/research/mtf-setup-catalog.md).
 Take: bar H 21510.00 L 21499.75 C 21509.25: close top third; rangeAtr 1.40; vol 1.8x (context) at the IB high: momentum up; Tape: buyers' initiative.
   Reads: 3m momentum up, 3m close top.
   Filter passed -> take.
-Skip: close middle third, rangeAtr 0.60, relVolLast3VsPrior20 0.7, adxFallingBars 6.
-  Read: fading,
-  no close or momentum read its way; the priority order leaves it to judgement: skip.
+Skip: close middle third, rangeAtr 0.60, relVolLast3VsPrior20 0.7, adxFallingBars 6: fading,
+  no read its way; the priority order: skip.
 Loser: momentum up; long at 21512.50, stop 21508.00 (4.50 pts = 18 ticks, $9.00 on 1 MNQ);
   the next bar reversed on the day's top volume.
   -18 ticks, -$9.00.
@@ -2461,6 +2463,8 @@ or higher in an attempt:
 closing through it: location `<tf> box at <level>`, setup the break.
   Read
 it with the level's reaction (`levels-and-reactions`).
+  Two-sided
+absorption in it: `absorption` Type 3.
 
 **What fails**: closed back inside: fakeout (`breakout-vs-fakeout`); a
 break against the HTF bias (the trend rule's); a small candle; late.
@@ -2480,7 +2484,7 @@ Take: (no attempt) 1h up; 3m inside box 27413.00-27422.00 on the prior POC;
   04:39 ET expansion closed 27423.75 (1.13 ATR), Tape: buyers' initiative: the entry, a limit there.
   Reads: 3m compression break up, stop 3m box low 27413.00, target trail.
   Stop 27412.75 (11.00 pts); the
-  prior RTH high 27462.50 at 05:51 was +3.52R (38.75 pts), then the trail exits it.
+  prior RTH high 27462.50 at 05:51 was +3.52R (38.75 pts).
 Skip: pennant: a 20:09 ET pole up, then 2 candles inside 27102.50-27116.25; expansion 27118.50;
   stop 27102.25, the 15m swing high 27155.75 only 1.35R: no runway -> pass.
 Loser: 15m up; 3m inside x3 box 27066.75-27079.75 (prior VAH inside); 03:03 ET expansion 27081.50;
@@ -2792,9 +2796,7 @@ timeframe:
   `m15.indicators.adxSlope`, `m15.indicators.supertrend.direction`;
 - 1h: `h1.h1.ema20`, `h1.h1.ema50`, `h1.h1.adx`.
 
-They confirm that a price-action read has momentum behind it.
-  ADX has no
-side.
+ADX has no side.
   They never trigger an entry and never
 override the price-action read.
   In the count they and the bar's momentum
@@ -2802,7 +2804,7 @@ are structure (`confluence-counting`): all with its side FOR, all against
 AGAINST, mixed neutral.
 
 **The read.** Momentum (this skill owns it; read `<tf> momentum up|down`):
-the 3m candle line's `momentum up|down` (any timeframe's line alike):
+the 3m candle line's `momentum up|down` (any line alike):
 range ≥ 1 ATR, close in the far third, volume ≥ the mean of up to 20 prior
 candles, at least 5.
   A line showing range and vol but no momentum: none.
@@ -2819,6 +2821,9 @@ a level not defended: no rejection read there (a hypothesis).
   The values'
 meaning is `flow-reading`'s; no progress: `absorption`.
 
+**A healthy impulse**: the net rising bar by bar with congruent volume,
+price advancing without friction; deteriorating: `exhaustion`.
+
 **Evidence**: a first close through the IB high on volume lost (F8A,
 docs/research/mtf-setup-catalog.md).
 
@@ -2828,9 +2833,8 @@ docs/research/mtf-setup-catalog.md).
 Take: bar H 21510.00 L 21499.75 C 21509.25: close top third; rangeAtr 1.40; vol 1.8x (context) at the IB high: momentum up; Tape: buyers' initiative.
   Reads: 3m momentum up, 3m close top.
   Filter passed -> take.
-Skip: close middle third, rangeAtr 0.60, relVolLast3VsPrior20 0.7, adxFallingBars 6.
-  Read: fading,
-  no close or momentum read its way; the priority order leaves it to judgement: skip.
+Skip: close middle third, rangeAtr 0.60, relVolLast3VsPrior20 0.7, adxFallingBars 6: fading,
+  no read its way; the priority order: skip.
 Loser: momentum up; long at 21512.50, stop 21508.00 (4.50 pts = 18 ticks, $9.00 on 1 MNQ);
   the next bar reversed on the day's top volume.
   -18 ticks, -$9.00.
@@ -4025,6 +4029,8 @@ or higher in an attempt:
 closing through it: location `<tf> box at <level>`, setup the break.
   Read
 it with the level's reaction (`levels-and-reactions`).
+  Two-sided
+absorption in it: `absorption` Type 3.
 
 **What fails**: closed back inside: fakeout (`breakout-vs-fakeout`); a
 break against the HTF bias (the trend rule's); a small candle; late.
@@ -4044,7 +4050,7 @@ Take: (no attempt) 1h up; 3m inside box 27413.00-27422.00 on the prior POC;
   04:39 ET expansion closed 27423.75 (1.13 ATR), Tape: buyers' initiative: the entry, a limit there.
   Reads: 3m compression break up, stop 3m box low 27413.00, target trail.
   Stop 27412.75 (11.00 pts); the
-  prior RTH high 27462.50 at 05:51 was +3.52R (38.75 pts), then the trail exits it.
+  prior RTH high 27462.50 at 05:51 was +3.52R (38.75 pts).
 Skip: pennant: a 20:09 ET pole up, then 2 candles inside 27102.50-27116.25; expansion 27118.50;
   stop 27102.25, the 15m swing high 27155.75 only 1.35R: no runway -> pass.
 Loser: 15m up; 3m inside x3 box 27066.75-27079.75 (prior VAH inside); 03:03 ET expansion 27081.50;
@@ -4356,9 +4362,7 @@ timeframe:
   `m15.indicators.adxSlope`, `m15.indicators.supertrend.direction`;
 - 1h: `h1.h1.ema20`, `h1.h1.ema50`, `h1.h1.adx`.
 
-They confirm that a price-action read has momentum behind it.
-  ADX has no
-side.
+ADX has no side.
   They never trigger an entry and never
 override the price-action read.
   In the count they and the bar's momentum
@@ -4366,7 +4370,7 @@ are structure (`confluence-counting`): all with its side FOR, all against
 AGAINST, mixed neutral.
 
 **The read.** Momentum (this skill owns it; read `<tf> momentum up|down`):
-the 3m candle line's `momentum up|down` (any timeframe's line alike):
+the 3m candle line's `momentum up|down` (any line alike):
 range ≥ 1 ATR, close in the far third, volume ≥ the mean of up to 20 prior
 candles, at least 5.
   A line showing range and vol but no momentum: none.
@@ -4383,6 +4387,9 @@ a level not defended: no rejection read there (a hypothesis).
   The values'
 meaning is `flow-reading`'s; no progress: `absorption`.
 
+**A healthy impulse**: the net rising bar by bar with congruent volume,
+price advancing without friction; deteriorating: `exhaustion`.
+
 **Evidence**: a first close through the IB high on volume lost (F8A,
 docs/research/mtf-setup-catalog.md).
 
@@ -4392,9 +4399,8 @@ docs/research/mtf-setup-catalog.md).
 Take: bar H 21510.00 L 21499.75 C 21509.25: close top third; rangeAtr 1.40; vol 1.8x (context) at the IB high: momentum up; Tape: buyers' initiative.
   Reads: 3m momentum up, 3m close top.
   Filter passed -> take.
-Skip: close middle third, rangeAtr 0.60, relVolLast3VsPrior20 0.7, adxFallingBars 6.
-  Read: fading,
-  no close or momentum read its way; the priority order leaves it to judgement: skip.
+Skip: close middle third, rangeAtr 0.60, relVolLast3VsPrior20 0.7, adxFallingBars 6: fading,
+  no read its way; the priority order: skip.
 Loser: momentum up; long at 21512.50, stop 21508.00 (4.50 pts = 18 ticks, $9.00 on 1 MNQ);
   the next bar reversed on the day's top volume.
   -18 ticks, -$9.00.
@@ -5580,6 +5586,8 @@ or higher in an attempt:
 closing through it: location `<tf> box at <level>`, setup the break.
   Read
 it with the level's reaction (`levels-and-reactions`).
+  Two-sided
+absorption in it: `absorption` Type 3.
 
 **What fails**: closed back inside: fakeout (`breakout-vs-fakeout`); a
 break against the HTF bias (the trend rule's); a small candle; late.
@@ -5599,7 +5607,7 @@ Take: (no attempt) 1h up; 3m inside box 27413.00-27422.00 on the prior POC;
   04:39 ET expansion closed 27423.75 (1.13 ATR), Tape: buyers' initiative: the entry, a limit there.
   Reads: 3m compression break up, stop 3m box low 27413.00, target trail.
   Stop 27412.75 (11.00 pts); the
-  prior RTH high 27462.50 at 05:51 was +3.52R (38.75 pts), then the trail exits it.
+  prior RTH high 27462.50 at 05:51 was +3.52R (38.75 pts).
 Skip: pennant: a 20:09 ET pole up, then 2 candles inside 27102.50-27116.25; expansion 27118.50;
   stop 27102.25, the 15m swing high 27155.75 only 1.35R: no runway -> pass.
 Loser: 15m up; 3m inside x3 box 27066.75-27079.75 (prior VAH inside); 03:03 ET expansion 27081.50;
@@ -5911,9 +5919,7 @@ timeframe:
   `m15.indicators.adxSlope`, `m15.indicators.supertrend.direction`;
 - 1h: `h1.h1.ema20`, `h1.h1.ema50`, `h1.h1.adx`.
 
-They confirm that a price-action read has momentum behind it.
-  ADX has no
-side.
+ADX has no side.
   They never trigger an entry and never
 override the price-action read.
   In the count they and the bar's momentum
@@ -5921,7 +5927,7 @@ are structure (`confluence-counting`): all with its side FOR, all against
 AGAINST, mixed neutral.
 
 **The read.** Momentum (this skill owns it; read `<tf> momentum up|down`):
-the 3m candle line's `momentum up|down` (any timeframe's line alike):
+the 3m candle line's `momentum up|down` (any line alike):
 range ≥ 1 ATR, close in the far third, volume ≥ the mean of up to 20 prior
 candles, at least 5.
   A line showing range and vol but no momentum: none.
@@ -5938,6 +5944,9 @@ a level not defended: no rejection read there (a hypothesis).
   The values'
 meaning is `flow-reading`'s; no progress: `absorption`.
 
+**A healthy impulse**: the net rising bar by bar with congruent volume,
+price advancing without friction; deteriorating: `exhaustion`.
+
 **Evidence**: a first close through the IB high on volume lost (F8A,
 docs/research/mtf-setup-catalog.md).
 
@@ -5947,9 +5956,8 @@ docs/research/mtf-setup-catalog.md).
 Take: bar H 21510.00 L 21499.75 C 21509.25: close top third; rangeAtr 1.40; vol 1.8x (context) at the IB high: momentum up; Tape: buyers' initiative.
   Reads: 3m momentum up, 3m close top.
   Filter passed -> take.
-Skip: close middle third, rangeAtr 0.60, relVolLast3VsPrior20 0.7, adxFallingBars 6.
-  Read: fading,
-  no close or momentum read its way; the priority order leaves it to judgement: skip.
+Skip: close middle third, rangeAtr 0.60, relVolLast3VsPrior20 0.7, adxFallingBars 6: fading,
+  no read its way; the priority order: skip.
 Loser: momentum up; long at 21512.50, stop 21508.00 (4.50 pts = 18 ticks, $9.00 on 1 MNQ);
   the next bar reversed on the day's top volume.
   -18 ticks, -$9.00.
@@ -7144,6 +7152,8 @@ or higher in an attempt:
 closing through it: location `<tf> box at <level>`, setup the break.
   Read
 it with the level's reaction (`levels-and-reactions`).
+  Two-sided
+absorption in it: `absorption` Type 3.
 
 **What fails**: closed back inside: fakeout (`breakout-vs-fakeout`); a
 break against the HTF bias (the trend rule's); a small candle; late.
@@ -7163,7 +7173,7 @@ Take: (no attempt) 1h up; 3m inside box 27413.00-27422.00 on the prior POC;
   04:39 ET expansion closed 27423.75 (1.13 ATR), Tape: buyers' initiative: the entry, a limit there.
   Reads: 3m compression break up, stop 3m box low 27413.00, target trail.
   Stop 27412.75 (11.00 pts); the
-  prior RTH high 27462.50 at 05:51 was +3.52R (38.75 pts), then the trail exits it.
+  prior RTH high 27462.50 at 05:51 was +3.52R (38.75 pts).
 Skip: pennant: a 20:09 ET pole up, then 2 candles inside 27102.50-27116.25; expansion 27118.50;
   stop 27102.25, the 15m swing high 27155.75 only 1.35R: no runway -> pass.
 Loser: 15m up; 3m inside x3 box 27066.75-27079.75 (prior VAH inside); 03:03 ET expansion 27081.50;
@@ -7475,9 +7485,7 @@ timeframe:
   `m15.indicators.adxSlope`, `m15.indicators.supertrend.direction`;
 - 1h: `h1.h1.ema20`, `h1.h1.ema50`, `h1.h1.adx`.
 
-They confirm that a price-action read has momentum behind it.
-  ADX has no
-side.
+ADX has no side.
   They never trigger an entry and never
 override the price-action read.
   In the count they and the bar's momentum
@@ -7485,7 +7493,7 @@ are structure (`confluence-counting`): all with its side FOR, all against
 AGAINST, mixed neutral.
 
 **The read.** Momentum (this skill owns it; read `<tf> momentum up|down`):
-the 3m candle line's `momentum up|down` (any timeframe's line alike):
+the 3m candle line's `momentum up|down` (any line alike):
 range ≥ 1 ATR, close in the far third, volume ≥ the mean of up to 20 prior
 candles, at least 5.
   A line showing range and vol but no momentum: none.
@@ -7502,6 +7510,9 @@ a level not defended: no rejection read there (a hypothesis).
   The values'
 meaning is `flow-reading`'s; no progress: `absorption`.
 
+**A healthy impulse**: the net rising bar by bar with congruent volume,
+price advancing without friction; deteriorating: `exhaustion`.
+
 **Evidence**: a first close through the IB high on volume lost (F8A,
 docs/research/mtf-setup-catalog.md).
 
@@ -7511,9 +7522,8 @@ docs/research/mtf-setup-catalog.md).
 Take: bar H 21510.00 L 21499.75 C 21509.25: close top third; rangeAtr 1.40; vol 1.8x (context) at the IB high: momentum up; Tape: buyers' initiative.
   Reads: 3m momentum up, 3m close top.
   Filter passed -> take.
-Skip: close middle third, rangeAtr 0.60, relVolLast3VsPrior20 0.7, adxFallingBars 6.
-  Read: fading,
-  no close or momentum read its way; the priority order leaves it to judgement: skip.
+Skip: close middle third, rangeAtr 0.60, relVolLast3VsPrior20 0.7, adxFallingBars 6: fading,
+  no read its way; the priority order: skip.
 Loser: momentum up; long at 21512.50, stop 21508.00 (4.50 pts = 18 ticks, $9.00 on 1 MNQ);
   the next bar reversed on the day's top volume.
   -18 ticks, -$9.00.
@@ -8699,6 +8709,8 @@ or higher in an attempt:
 closing through it: location `<tf> box at <level>`, setup the break.
   Read
 it with the level's reaction (`levels-and-reactions`).
+  Two-sided
+absorption in it: `absorption` Type 3.
 
 **What fails**: closed back inside: fakeout (`breakout-vs-fakeout`); a
 break against the HTF bias (the trend rule's); a small candle; late.
@@ -8718,7 +8730,7 @@ Take: (no attempt) 1h up; 3m inside box 27413.00-27422.00 on the prior POC;
   04:39 ET expansion closed 27423.75 (1.13 ATR), Tape: buyers' initiative: the entry, a limit there.
   Reads: 3m compression break up, stop 3m box low 27413.00, target trail.
   Stop 27412.75 (11.00 pts); the
-  prior RTH high 27462.50 at 05:51 was +3.52R (38.75 pts), then the trail exits it.
+  prior RTH high 27462.50 at 05:51 was +3.52R (38.75 pts).
 Skip: pennant: a 20:09 ET pole up, then 2 candles inside 27102.50-27116.25; expansion 27118.50;
   stop 27102.25, the 15m swing high 27155.75 only 1.35R: no runway -> pass.
 Loser: 15m up; 3m inside x3 box 27066.75-27079.75 (prior VAH inside); 03:03 ET expansion 27081.50;
@@ -9030,9 +9042,7 @@ timeframe:
   `m15.indicators.adxSlope`, `m15.indicators.supertrend.direction`;
 - 1h: `h1.h1.ema20`, `h1.h1.ema50`, `h1.h1.adx`.
 
-They confirm that a price-action read has momentum behind it.
-  ADX has no
-side.
+ADX has no side.
   They never trigger an entry and never
 override the price-action read.
   In the count they and the bar's momentum
@@ -9040,7 +9050,7 @@ are structure (`confluence-counting`): all with its side FOR, all against
 AGAINST, mixed neutral.
 
 **The read.** Momentum (this skill owns it; read `<tf> momentum up|down`):
-the 3m candle line's `momentum up|down` (any timeframe's line alike):
+the 3m candle line's `momentum up|down` (any line alike):
 range ≥ 1 ATR, close in the far third, volume ≥ the mean of up to 20 prior
 candles, at least 5.
   A line showing range and vol but no momentum: none.
@@ -9057,6 +9067,9 @@ a level not defended: no rejection read there (a hypothesis).
   The values'
 meaning is `flow-reading`'s; no progress: `absorption`.
 
+**A healthy impulse**: the net rising bar by bar with congruent volume,
+price advancing without friction; deteriorating: `exhaustion`.
+
 **Evidence**: a first close through the IB high on volume lost (F8A,
 docs/research/mtf-setup-catalog.md).
 
@@ -9066,9 +9079,8 @@ docs/research/mtf-setup-catalog.md).
 Take: bar H 21510.00 L 21499.75 C 21509.25: close top third; rangeAtr 1.40; vol 1.8x (context) at the IB high: momentum up; Tape: buyers' initiative.
   Reads: 3m momentum up, 3m close top.
   Filter passed -> take.
-Skip: close middle third, rangeAtr 0.60, relVolLast3VsPrior20 0.7, adxFallingBars 6.
-  Read: fading,
-  no close or momentum read its way; the priority order leaves it to judgement: skip.
+Skip: close middle third, rangeAtr 0.60, relVolLast3VsPrior20 0.7, adxFallingBars 6: fading,
+  no read its way; the priority order: skip.
 Loser: momentum up; long at 21512.50, stop 21508.00 (4.50 pts = 18 ticks, $9.00 on 1 MNQ);
   the next bar reversed on the day's top volume.
   -18 ticks, -$9.00.
@@ -10254,6 +10266,8 @@ or higher in an attempt:
 closing through it: location `<tf> box at <level>`, setup the break.
   Read
 it with the level's reaction (`levels-and-reactions`).
+  Two-sided
+absorption in it: `absorption` Type 3.
 
 **What fails**: closed back inside: fakeout (`breakout-vs-fakeout`); a
 break against the HTF bias (the trend rule's); a small candle; late.
@@ -10273,7 +10287,7 @@ Take: (no attempt) 1h up; 3m inside box 27413.00-27422.00 on the prior POC;
   04:39 ET expansion closed 27423.75 (1.13 ATR), Tape: buyers' initiative: the entry, a limit there.
   Reads: 3m compression break up, stop 3m box low 27413.00, target trail.
   Stop 27412.75 (11.00 pts); the
-  prior RTH high 27462.50 at 05:51 was +3.52R (38.75 pts), then the trail exits it.
+  prior RTH high 27462.50 at 05:51 was +3.52R (38.75 pts).
 Skip: pennant: a 20:09 ET pole up, then 2 candles inside 27102.50-27116.25; expansion 27118.50;
   stop 27102.25, the 15m swing high 27155.75 only 1.35R: no runway -> pass.
 Loser: 15m up; 3m inside x3 box 27066.75-27079.75 (prior VAH inside); 03:03 ET expansion 27081.50;
@@ -10585,9 +10599,7 @@ timeframe:
   `m15.indicators.adxSlope`, `m15.indicators.supertrend.direction`;
 - 1h: `h1.h1.ema20`, `h1.h1.ema50`, `h1.h1.adx`.
 
-They confirm that a price-action read has momentum behind it.
-  ADX has no
-side.
+ADX has no side.
   They never trigger an entry and never
 override the price-action read.
   In the count they and the bar's momentum
@@ -10595,7 +10607,7 @@ are structure (`confluence-counting`): all with its side FOR, all against
 AGAINST, mixed neutral.
 
 **The read.** Momentum (this skill owns it; read `<tf> momentum up|down`):
-the 3m candle line's `momentum up|down` (any timeframe's line alike):
+the 3m candle line's `momentum up|down` (any line alike):
 range ≥ 1 ATR, close in the far third, volume ≥ the mean of up to 20 prior
 candles, at least 5.
   A line showing range and vol but no momentum: none.
@@ -10612,6 +10624,9 @@ a level not defended: no rejection read there (a hypothesis).
   The values'
 meaning is `flow-reading`'s; no progress: `absorption`.
 
+**A healthy impulse**: the net rising bar by bar with congruent volume,
+price advancing without friction; deteriorating: `exhaustion`.
+
 **Evidence**: a first close through the IB high on volume lost (F8A,
 docs/research/mtf-setup-catalog.md).
 
@@ -10621,9 +10636,8 @@ docs/research/mtf-setup-catalog.md).
 Take: bar H 21510.00 L 21499.75 C 21509.25: close top third; rangeAtr 1.40; vol 1.8x (context) at the IB high: momentum up; Tape: buyers' initiative.
   Reads: 3m momentum up, 3m close top.
   Filter passed -> take.
-Skip: close middle third, rangeAtr 0.60, relVolLast3VsPrior20 0.7, adxFallingBars 6.
-  Read: fading,
-  no close or momentum read its way; the priority order leaves it to judgement: skip.
+Skip: close middle third, rangeAtr 0.60, relVolLast3VsPrior20 0.7, adxFallingBars 6: fading,
+  no read its way; the priority order: skip.
 Loser: momentum up; long at 21512.50, stop 21508.00 (4.50 pts = 18 ticks, $9.00 on 1 MNQ);
   the next bar reversed on the day's top volume.
   -18 ticks, -$9.00.
@@ -11818,6 +11832,8 @@ or higher in an attempt:
 closing through it: location `<tf> box at <level>`, setup the break.
   Read
 it with the level's reaction (`levels-and-reactions`).
+  Two-sided
+absorption in it: `absorption` Type 3.
 
 **What fails**: closed back inside: fakeout (`breakout-vs-fakeout`); a
 break against the HTF bias (the trend rule's); a small candle; late.
@@ -11837,7 +11853,7 @@ Take: (no attempt) 1h up; 3m inside box 27413.00-27422.00 on the prior POC;
   04:39 ET expansion closed 27423.75 (1.13 ATR), Tape: buyers' initiative: the entry, a limit there.
   Reads: 3m compression break up, stop 3m box low 27413.00, target trail.
   Stop 27412.75 (11.00 pts); the
-  prior RTH high 27462.50 at 05:51 was +3.52R (38.75 pts), then the trail exits it.
+  prior RTH high 27462.50 at 05:51 was +3.52R (38.75 pts).
 Skip: pennant: a 20:09 ET pole up, then 2 candles inside 27102.50-27116.25; expansion 27118.50;
   stop 27102.25, the 15m swing high 27155.75 only 1.35R: no runway -> pass.
 Loser: 15m up; 3m inside x3 box 27066.75-27079.75 (prior VAH inside); 03:03 ET expansion 27081.50;
@@ -12238,9 +12254,7 @@ timeframe:
   `m15.indicators.adxSlope`, `m15.indicators.supertrend.direction`;
 - 1h: `h1.h1.ema20`, `h1.h1.ema50`, `h1.h1.adx`.
 
-They confirm that a price-action read has momentum behind it.
-  ADX has no
-side.
+ADX has no side.
   They never trigger an entry and never
 override the price-action read.
   In the count they and the bar's momentum
@@ -12248,7 +12262,7 @@ are structure (`confluence-counting`): all with its side FOR, all against
 AGAINST, mixed neutral.
 
 **The read.** Momentum (this skill owns it; read `<tf> momentum up|down`):
-the 3m candle line's `momentum up|down` (any timeframe's line alike):
+the 3m candle line's `momentum up|down` (any line alike):
 range ≥ 1 ATR, close in the far third, volume ≥ the mean of up to 20 prior
 candles, at least 5.
   A line showing range and vol but no momentum: none.
@@ -12265,6 +12279,9 @@ a level not defended: no rejection read there (a hypothesis).
   The values'
 meaning is `flow-reading`'s; no progress: `absorption`.
 
+**A healthy impulse**: the net rising bar by bar with congruent volume,
+price advancing without friction; deteriorating: `exhaustion`.
+
 **Evidence**: a first close through the IB high on volume lost (F8A,
 docs/research/mtf-setup-catalog.md).
 
@@ -12274,9 +12291,8 @@ docs/research/mtf-setup-catalog.md).
 Take: bar H 21510.00 L 21499.75 C 21509.25: close top third; rangeAtr 1.40; vol 1.8x (context) at the IB high: momentum up; Tape: buyers' initiative.
   Reads: 3m momentum up, 3m close top.
   Filter passed -> take.
-Skip: close middle third, rangeAtr 0.60, relVolLast3VsPrior20 0.7, adxFallingBars 6.
-  Read: fading,
-  no close or momentum read its way; the priority order leaves it to judgement: skip.
+Skip: close middle third, rangeAtr 0.60, relVolLast3VsPrior20 0.7, adxFallingBars 6: fading,
+  no read its way; the priority order: skip.
 Loser: momentum up; long at 21512.50, stop 21508.00 (4.50 pts = 18 ticks, $9.00 on 1 MNQ);
   the next bar reversed on the day's top volume.
   -18 ticks, -$9.00.
@@ -13468,6 +13484,8 @@ or higher in an attempt:
 closing through it: location `<tf> box at <level>`, setup the break.
   Read
 it with the level's reaction (`levels-and-reactions`).
+  Two-sided
+absorption in it: `absorption` Type 3.
 
 **What fails**: closed back inside: fakeout (`breakout-vs-fakeout`); a
 break against the HTF bias (the trend rule's); a small candle; late.
@@ -13487,7 +13505,7 @@ Take: (no attempt) 1h up; 3m inside box 27413.00-27422.00 on the prior POC;
   04:39 ET expansion closed 27423.75 (1.13 ATR), Tape: buyers' initiative: the entry, a limit there.
   Reads: 3m compression break up, stop 3m box low 27413.00, target trail.
   Stop 27412.75 (11.00 pts); the
-  prior RTH high 27462.50 at 05:51 was +3.52R (38.75 pts), then the trail exits it.
+  prior RTH high 27462.50 at 05:51 was +3.52R (38.75 pts).
 Skip: pennant: a 20:09 ET pole up, then 2 candles inside 27102.50-27116.25; expansion 27118.50;
   stop 27102.25, the 15m swing high 27155.75 only 1.35R: no runway -> pass.
 Loser: 15m up; 3m inside x3 box 27066.75-27079.75 (prior VAH inside); 03:03 ET expansion 27081.50;
@@ -13888,9 +13906,7 @@ timeframe:
   `m15.indicators.adxSlope`, `m15.indicators.supertrend.direction`;
 - 1h: `h1.h1.ema20`, `h1.h1.ema50`, `h1.h1.adx`.
 
-They confirm that a price-action read has momentum behind it.
-  ADX has no
-side.
+ADX has no side.
   They never trigger an entry and never
 override the price-action read.
   In the count they and the bar's momentum
@@ -13898,7 +13914,7 @@ are structure (`confluence-counting`): all with its side FOR, all against
 AGAINST, mixed neutral.
 
 **The read.** Momentum (this skill owns it; read `<tf> momentum up|down`):
-the 3m candle line's `momentum up|down` (any timeframe's line alike):
+the 3m candle line's `momentum up|down` (any line alike):
 range ≥ 1 ATR, close in the far third, volume ≥ the mean of up to 20 prior
 candles, at least 5.
   A line showing range and vol but no momentum: none.
@@ -13915,6 +13931,9 @@ a level not defended: no rejection read there (a hypothesis).
   The values'
 meaning is `flow-reading`'s; no progress: `absorption`.
 
+**A healthy impulse**: the net rising bar by bar with congruent volume,
+price advancing without friction; deteriorating: `exhaustion`.
+
 **Evidence**: a first close through the IB high on volume lost (F8A,
 docs/research/mtf-setup-catalog.md).
 
@@ -13924,9 +13943,8 @@ docs/research/mtf-setup-catalog.md).
 Take: bar H 21510.00 L 21499.75 C 21509.25: close top third; rangeAtr 1.40; vol 1.8x (context) at the IB high: momentum up; Tape: buyers' initiative.
   Reads: 3m momentum up, 3m close top.
   Filter passed -> take.
-Skip: close middle third, rangeAtr 0.60, relVolLast3VsPrior20 0.7, adxFallingBars 6.
-  Read: fading,
-  no close or momentum read its way; the priority order leaves it to judgement: skip.
+Skip: close middle third, rangeAtr 0.60, relVolLast3VsPrior20 0.7, adxFallingBars 6: fading,
+  no read its way; the priority order: skip.
 Loser: momentum up; long at 21512.50, stop 21508.00 (4.50 pts = 18 ticks, $9.00 on 1 MNQ);
   the next bar reversed on the day's top volume.
   -18 ticks, -$9.00.
@@ -15112,6 +15130,8 @@ or higher in an attempt:
 closing through it: location `<tf> box at <level>`, setup the break.
   Read
 it with the level's reaction (`levels-and-reactions`).
+  Two-sided
+absorption in it: `absorption` Type 3.
 
 **What fails**: closed back inside: fakeout (`breakout-vs-fakeout`); a
 break against the HTF bias (the trend rule's); a small candle; late.
@@ -15131,7 +15151,7 @@ Take: (no attempt) 1h up; 3m inside box 27413.00-27422.00 on the prior POC;
   04:39 ET expansion closed 27423.75 (1.13 ATR), Tape: buyers' initiative: the entry, a limit there.
   Reads: 3m compression break up, stop 3m box low 27413.00, target trail.
   Stop 27412.75 (11.00 pts); the
-  prior RTH high 27462.50 at 05:51 was +3.52R (38.75 pts), then the trail exits it.
+  prior RTH high 27462.50 at 05:51 was +3.52R (38.75 pts).
 Skip: pennant: a 20:09 ET pole up, then 2 candles inside 27102.50-27116.25; expansion 27118.50;
   stop 27102.25, the 15m swing high 27155.75 only 1.35R: no runway -> pass.
 Loser: 15m up; 3m inside x3 box 27066.75-27079.75 (prior VAH inside); 03:03 ET expansion 27081.50;
@@ -15532,9 +15552,7 @@ timeframe:
   `m15.indicators.adxSlope`, `m15.indicators.supertrend.direction`;
 - 1h: `h1.h1.ema20`, `h1.h1.ema50`, `h1.h1.adx`.
 
-They confirm that a price-action read has momentum behind it.
-  ADX has no
-side.
+ADX has no side.
   They never trigger an entry and never
 override the price-action read.
   In the count they and the bar's momentum
@@ -15542,7 +15560,7 @@ are structure (`confluence-counting`): all with its side FOR, all against
 AGAINST, mixed neutral.
 
 **The read.** Momentum (this skill owns it; read `<tf> momentum up|down`):
-the 3m candle line's `momentum up|down` (any timeframe's line alike):
+the 3m candle line's `momentum up|down` (any line alike):
 range ≥ 1 ATR, close in the far third, volume ≥ the mean of up to 20 prior
 candles, at least 5.
   A line showing range and vol but no momentum: none.
@@ -15559,6 +15577,9 @@ a level not defended: no rejection read there (a hypothesis).
   The values'
 meaning is `flow-reading`'s; no progress: `absorption`.
 
+**A healthy impulse**: the net rising bar by bar with congruent volume,
+price advancing without friction; deteriorating: `exhaustion`.
+
 **Evidence**: a first close through the IB high on volume lost (F8A,
 docs/research/mtf-setup-catalog.md).
 
@@ -15568,9 +15589,8 @@ docs/research/mtf-setup-catalog.md).
 Take: bar H 21510.00 L 21499.75 C 21509.25: close top third; rangeAtr 1.40; vol 1.8x (context) at the IB high: momentum up; Tape: buyers' initiative.
   Reads: 3m momentum up, 3m close top.
   Filter passed -> take.
-Skip: close middle third, rangeAtr 0.60, relVolLast3VsPrior20 0.7, adxFallingBars 6.
-  Read: fading,
-  no close or momentum read its way; the priority order leaves it to judgement: skip.
+Skip: close middle third, rangeAtr 0.60, relVolLast3VsPrior20 0.7, adxFallingBars 6: fading,
+  no read its way; the priority order: skip.
 Loser: momentum up; long at 21512.50, stop 21508.00 (4.50 pts = 18 ticks, $9.00 on 1 MNQ);
   the next bar reversed on the day's top volume.
   -18 ticks, -$9.00.
@@ -17102,9 +17122,7 @@ timeframe:
   `m15.indicators.adxSlope`, `m15.indicators.supertrend.direction`;
 - 1h: `h1.h1.ema20`, `h1.h1.ema50`, `h1.h1.adx`.
 
-They confirm that a price-action read has momentum behind it.
-  ADX has no
-side.
+ADX has no side.
   They never trigger an entry and never
 override the price-action read.
   In the count they and the bar's momentum
@@ -17112,7 +17130,7 @@ are structure (`confluence-counting`): all with its side FOR, all against
 AGAINST, mixed neutral.
 
 **The read.** Momentum (this skill owns it; read `<tf> momentum up|down`):
-the 3m candle line's `momentum up|down` (any timeframe's line alike):
+the 3m candle line's `momentum up|down` (any line alike):
 range ≥ 1 ATR, close in the far third, volume ≥ the mean of up to 20 prior
 candles, at least 5.
   A line showing range and vol but no momentum: none.
@@ -17129,6 +17147,9 @@ a level not defended: no rejection read there (a hypothesis).
   The values'
 meaning is `flow-reading`'s; no progress: `absorption`.
 
+**A healthy impulse**: the net rising bar by bar with congruent volume,
+price advancing without friction; deteriorating: `exhaustion`.
+
 **Evidence**: a first close through the IB high on volume lost (F8A,
 docs/research/mtf-setup-catalog.md).
 
@@ -17138,9 +17159,8 @@ docs/research/mtf-setup-catalog.md).
 Take: bar H 21510.00 L 21499.75 C 21509.25: close top third; rangeAtr 1.40; vol 1.8x (context) at the IB high: momentum up; Tape: buyers' initiative.
   Reads: 3m momentum up, 3m close top.
   Filter passed -> take.
-Skip: close middle third, rangeAtr 0.60, relVolLast3VsPrior20 0.7, adxFallingBars 6.
-  Read: fading,
-  no close or momentum read its way; the priority order leaves it to judgement: skip.
+Skip: close middle third, rangeAtr 0.60, relVolLast3VsPrior20 0.7, adxFallingBars 6: fading,
+  no read its way; the priority order: skip.
 Loser: momentum up; long at 21512.50, stop 21508.00 (4.50 pts = 18 ticks, $9.00 on 1 MNQ);
   the next bar reversed on the day's top volume.
   -18 ticks, -$9.00.
@@ -18335,6 +18355,8 @@ or higher in an attempt:
 closing through it: location `<tf> box at <level>`, setup the break.
   Read
 it with the level's reaction (`levels-and-reactions`).
+  Two-sided
+absorption in it: `absorption` Type 3.
 
 **What fails**: closed back inside: fakeout (`breakout-vs-fakeout`); a
 break against the HTF bias (the trend rule's); a small candle; late.
@@ -18354,7 +18376,7 @@ Take: (no attempt) 1h up; 3m inside box 27413.00-27422.00 on the prior POC;
   04:39 ET expansion closed 27423.75 (1.13 ATR), Tape: buyers' initiative: the entry, a limit there.
   Reads: 3m compression break up, stop 3m box low 27413.00, target trail.
   Stop 27412.75 (11.00 pts); the
-  prior RTH high 27462.50 at 05:51 was +3.52R (38.75 pts), then the trail exits it.
+  prior RTH high 27462.50 at 05:51 was +3.52R (38.75 pts).
 Skip: pennant: a 20:09 ET pole up, then 2 candles inside 27102.50-27116.25; expansion 27118.50;
   stop 27102.25, the 15m swing high 27155.75 only 1.35R: no runway -> pass.
 Loser: 15m up; 3m inside x3 box 27066.75-27079.75 (prior VAH inside); 03:03 ET expansion 27081.50;
@@ -18755,9 +18777,7 @@ timeframe:
   `m15.indicators.adxSlope`, `m15.indicators.supertrend.direction`;
 - 1h: `h1.h1.ema20`, `h1.h1.ema50`, `h1.h1.adx`.
 
-They confirm that a price-action read has momentum behind it.
-  ADX has no
-side.
+ADX has no side.
   They never trigger an entry and never
 override the price-action read.
   In the count they and the bar's momentum
@@ -18765,7 +18785,7 @@ are structure (`confluence-counting`): all with its side FOR, all against
 AGAINST, mixed neutral.
 
 **The read.** Momentum (this skill owns it; read `<tf> momentum up|down`):
-the 3m candle line's `momentum up|down` (any timeframe's line alike):
+the 3m candle line's `momentum up|down` (any line alike):
 range ≥ 1 ATR, close in the far third, volume ≥ the mean of up to 20 prior
 candles, at least 5.
   A line showing range and vol but no momentum: none.
@@ -18782,6 +18802,9 @@ a level not defended: no rejection read there (a hypothesis).
   The values'
 meaning is `flow-reading`'s; no progress: `absorption`.
 
+**A healthy impulse**: the net rising bar by bar with congruent volume,
+price advancing without friction; deteriorating: `exhaustion`.
+
 **Evidence**: a first close through the IB high on volume lost (F8A,
 docs/research/mtf-setup-catalog.md).
 
@@ -18791,9 +18814,8 @@ docs/research/mtf-setup-catalog.md).
 Take: bar H 21510.00 L 21499.75 C 21509.25: close top third; rangeAtr 1.40; vol 1.8x (context) at the IB high: momentum up; Tape: buyers' initiative.
   Reads: 3m momentum up, 3m close top.
   Filter passed -> take.
-Skip: close middle third, rangeAtr 0.60, relVolLast3VsPrior20 0.7, adxFallingBars 6.
-  Read: fading,
-  no close or momentum read its way; the priority order leaves it to judgement: skip.
+Skip: close middle third, rangeAtr 0.60, relVolLast3VsPrior20 0.7, adxFallingBars 6: fading,
+  no read its way; the priority order: skip.
 Loser: momentum up; long at 21512.50, stop 21508.00 (4.50 pts = 18 ticks, $9.00 on 1 MNQ);
   the next bar reversed on the day's top volume.
   -18 ticks, -$9.00.
@@ -19979,6 +20001,8 @@ or higher in an attempt:
 closing through it: location `<tf> box at <level>`, setup the break.
   Read
 it with the level's reaction (`levels-and-reactions`).
+  Two-sided
+absorption in it: `absorption` Type 3.
 
 **What fails**: closed back inside: fakeout (`breakout-vs-fakeout`); a
 break against the HTF bias (the trend rule's); a small candle; late.
@@ -19998,7 +20022,7 @@ Take: (no attempt) 1h up; 3m inside box 27413.00-27422.00 on the prior POC;
   04:39 ET expansion closed 27423.75 (1.13 ATR), Tape: buyers' initiative: the entry, a limit there.
   Reads: 3m compression break up, stop 3m box low 27413.00, target trail.
   Stop 27412.75 (11.00 pts); the
-  prior RTH high 27462.50 at 05:51 was +3.52R (38.75 pts), then the trail exits it.
+  prior RTH high 27462.50 at 05:51 was +3.52R (38.75 pts).
 Skip: pennant: a 20:09 ET pole up, then 2 candles inside 27102.50-27116.25; expansion 27118.50;
   stop 27102.25, the 15m swing high 27155.75 only 1.35R: no runway -> pass.
 Loser: 15m up; 3m inside x3 box 27066.75-27079.75 (prior VAH inside); 03:03 ET expansion 27081.50;
@@ -20399,9 +20423,7 @@ timeframe:
   `m15.indicators.adxSlope`, `m15.indicators.supertrend.direction`;
 - 1h: `h1.h1.ema20`, `h1.h1.ema50`, `h1.h1.adx`.
 
-They confirm that a price-action read has momentum behind it.
-  ADX has no
-side.
+ADX has no side.
   They never trigger an entry and never
 override the price-action read.
   In the count they and the bar's momentum
@@ -20409,7 +20431,7 @@ are structure (`confluence-counting`): all with its side FOR, all against
 AGAINST, mixed neutral.
 
 **The read.** Momentum (this skill owns it; read `<tf> momentum up|down`):
-the 3m candle line's `momentum up|down` (any timeframe's line alike):
+the 3m candle line's `momentum up|down` (any line alike):
 range ≥ 1 ATR, close in the far third, volume ≥ the mean of up to 20 prior
 candles, at least 5.
   A line showing range and vol but no momentum: none.
@@ -20426,6 +20448,9 @@ a level not defended: no rejection read there (a hypothesis).
   The values'
 meaning is `flow-reading`'s; no progress: `absorption`.
 
+**A healthy impulse**: the net rising bar by bar with congruent volume,
+price advancing without friction; deteriorating: `exhaustion`.
+
 **Evidence**: a first close through the IB high on volume lost (F8A,
 docs/research/mtf-setup-catalog.md).
 
@@ -20435,9 +20460,8 @@ docs/research/mtf-setup-catalog.md).
 Take: bar H 21510.00 L 21499.75 C 21509.25: close top third; rangeAtr 1.40; vol 1.8x (context) at the IB high: momentum up; Tape: buyers' initiative.
   Reads: 3m momentum up, 3m close top.
   Filter passed -> take.
-Skip: close middle third, rangeAtr 0.60, relVolLast3VsPrior20 0.7, adxFallingBars 6.
-  Read: fading,
-  no close or momentum read its way; the priority order leaves it to judgement: skip.
+Skip: close middle third, rangeAtr 0.60, relVolLast3VsPrior20 0.7, adxFallingBars 6: fading,
+  no read its way; the priority order: skip.
 Loser: momentum up; long at 21512.50, stop 21508.00 (4.50 pts = 18 ticks, $9.00 on 1 MNQ);
   the next bar reversed on the day's top volume.
   -18 ticks, -$9.00.
@@ -21623,6 +21647,8 @@ or higher in an attempt:
 closing through it: location `<tf> box at <level>`, setup the break.
   Read
 it with the level's reaction (`levels-and-reactions`).
+  Two-sided
+absorption in it: `absorption` Type 3.
 
 **What fails**: closed back inside: fakeout (`breakout-vs-fakeout`); a
 break against the HTF bias (the trend rule's); a small candle; late.
@@ -21642,7 +21668,7 @@ Take: (no attempt) 1h up; 3m inside box 27413.00-27422.00 on the prior POC;
   04:39 ET expansion closed 27423.75 (1.13 ATR), Tape: buyers' initiative: the entry, a limit there.
   Reads: 3m compression break up, stop 3m box low 27413.00, target trail.
   Stop 27412.75 (11.00 pts); the
-  prior RTH high 27462.50 at 05:51 was +3.52R (38.75 pts), then the trail exits it.
+  prior RTH high 27462.50 at 05:51 was +3.52R (38.75 pts).
 Skip: pennant: a 20:09 ET pole up, then 2 candles inside 27102.50-27116.25; expansion 27118.50;
   stop 27102.25, the 15m swing high 27155.75 only 1.35R: no runway -> pass.
 Loser: 15m up; 3m inside x3 box 27066.75-27079.75 (prior VAH inside); 03:03 ET expansion 27081.50;
@@ -22043,9 +22069,7 @@ timeframe:
   `m15.indicators.adxSlope`, `m15.indicators.supertrend.direction`;
 - 1h: `h1.h1.ema20`, `h1.h1.ema50`, `h1.h1.adx`.
 
-They confirm that a price-action read has momentum behind it.
-  ADX has no
-side.
+ADX has no side.
   They never trigger an entry and never
 override the price-action read.
   In the count they and the bar's momentum
@@ -22053,7 +22077,7 @@ are structure (`confluence-counting`): all with its side FOR, all against
 AGAINST, mixed neutral.
 
 **The read.** Momentum (this skill owns it; read `<tf> momentum up|down`):
-the 3m candle line's `momentum up|down` (any timeframe's line alike):
+the 3m candle line's `momentum up|down` (any line alike):
 range ≥ 1 ATR, close in the far third, volume ≥ the mean of up to 20 prior
 candles, at least 5.
   A line showing range and vol but no momentum: none.
@@ -22070,6 +22094,9 @@ a level not defended: no rejection read there (a hypothesis).
   The values'
 meaning is `flow-reading`'s; no progress: `absorption`.
 
+**A healthy impulse**: the net rising bar by bar with congruent volume,
+price advancing without friction; deteriorating: `exhaustion`.
+
 **Evidence**: a first close through the IB high on volume lost (F8A,
 docs/research/mtf-setup-catalog.md).
 
@@ -22079,9 +22106,8 @@ docs/research/mtf-setup-catalog.md).
 Take: bar H 21510.00 L 21499.75 C 21509.25: close top third; rangeAtr 1.40; vol 1.8x (context) at the IB high: momentum up; Tape: buyers' initiative.
   Reads: 3m momentum up, 3m close top.
   Filter passed -> take.
-Skip: close middle third, rangeAtr 0.60, relVolLast3VsPrior20 0.7, adxFallingBars 6.
-  Read: fading,
-  no close or momentum read its way; the priority order leaves it to judgement: skip.
+Skip: close middle third, rangeAtr 0.60, relVolLast3VsPrior20 0.7, adxFallingBars 6: fading,
+  no read its way; the priority order: skip.
 Loser: momentum up; long at 21512.50, stop 21508.00 (4.50 pts = 18 ticks, $9.00 on 1 MNQ);
   the next bar reversed on the day's top volume.
   -18 ticks, -$9.00.
@@ -23199,6 +23225,8 @@ or higher in an attempt:
 closing through it: location `<tf> box at <level>`, setup the break.
   Read
 it with the level's reaction (`levels-and-reactions`).
+  Two-sided
+absorption in it: `absorption` Type 3.
 
 **What fails**: closed back inside: fakeout (`breakout-vs-fakeout`); a
 break against the HTF bias (the trend rule's); a small candle; late.
@@ -23218,7 +23246,7 @@ Take: (no attempt) 1h up; 3m inside box 27413.00-27422.00 on the prior POC;
   04:39 ET expansion closed 27423.75 (1.13 ATR), Tape: buyers' initiative: the entry, a limit there.
   Reads: 3m compression break up, stop 3m box low 27413.00, target trail.
   Stop 27412.75 (11.00 pts); the
-  prior RTH high 27462.50 at 05:51 was +3.52R (38.75 pts), then the trail exits it.
+  prior RTH high 27462.50 at 05:51 was +3.52R (38.75 pts).
 Skip: pennant: a 20:09 ET pole up, then 2 candles inside 27102.50-27116.25; expansion 27118.50;
   stop 27102.25, the 15m swing high 27155.75 only 1.35R: no runway -> pass.
 Loser: 15m up; 3m inside x3 box 27066.75-27079.75 (prior VAH inside); 03:03 ET expansion 27081.50;
@@ -23619,9 +23647,7 @@ timeframe:
   `m15.indicators.adxSlope`, `m15.indicators.supertrend.direction`;
 - 1h: `h1.h1.ema20`, `h1.h1.ema50`, `h1.h1.adx`.
 
-They confirm that a price-action read has momentum behind it.
-  ADX has no
-side.
+ADX has no side.
   They never trigger an entry and never
 override the price-action read.
   In the count they and the bar's momentum
@@ -23629,7 +23655,7 @@ are structure (`confluence-counting`): all with its side FOR, all against
 AGAINST, mixed neutral.
 
 **The read.** Momentum (this skill owns it; read `<tf> momentum up|down`):
-the 3m candle line's `momentum up|down` (any timeframe's line alike):
+the 3m candle line's `momentum up|down` (any line alike):
 range ≥ 1 ATR, close in the far third, volume ≥ the mean of up to 20 prior
 candles, at least 5.
   A line showing range and vol but no momentum: none.
@@ -23646,6 +23672,9 @@ a level not defended: no rejection read there (a hypothesis).
   The values'
 meaning is `flow-reading`'s; no progress: `absorption`.
 
+**A healthy impulse**: the net rising bar by bar with congruent volume,
+price advancing without friction; deteriorating: `exhaustion`.
+
 **Evidence**: a first close through the IB high on volume lost (F8A,
 docs/research/mtf-setup-catalog.md).
 
@@ -23655,9 +23684,8 @@ docs/research/mtf-setup-catalog.md).
 Take: bar H 21510.00 L 21499.75 C 21509.25: close top third; rangeAtr 1.40; vol 1.8x (context) at the IB high: momentum up; Tape: buyers' initiative.
   Reads: 3m momentum up, 3m close top.
   Filter passed -> take.
-Skip: close middle third, rangeAtr 0.60, relVolLast3VsPrior20 0.7, adxFallingBars 6.
-  Read: fading,
-  no close or momentum read its way; the priority order leaves it to judgement: skip.
+Skip: close middle third, rangeAtr 0.60, relVolLast3VsPrior20 0.7, adxFallingBars 6: fading,
+  no read its way; the priority order: skip.
 Loser: momentum up; long at 21512.50, stop 21508.00 (4.50 pts = 18 ticks, $9.00 on 1 MNQ);
   the next bar reversed on the day's top volume.
   -18 ticks, -$9.00.
@@ -24766,6 +24794,8 @@ or higher in an attempt:
 closing through it: location `<tf> box at <level>`, setup the break.
   Read
 it with the level's reaction (`levels-and-reactions`).
+  Two-sided
+absorption in it: `absorption` Type 3.
 
 **What fails**: closed back inside: fakeout (`breakout-vs-fakeout`); a
 break against the HTF bias (the trend rule's); a small candle; late.
@@ -24785,7 +24815,7 @@ Take: (no attempt) 1h up; 3m inside box 27413.00-27422.00 on the prior POC;
   04:39 ET expansion closed 27423.75 (1.13 ATR), Tape: buyers' initiative: the entry, a limit there.
   Reads: 3m compression break up, stop 3m box low 27413.00, target trail.
   Stop 27412.75 (11.00 pts); the
-  prior RTH high 27462.50 at 05:51 was +3.52R (38.75 pts), then the trail exits it.
+  prior RTH high 27462.50 at 05:51 was +3.52R (38.75 pts).
 Skip: pennant: a 20:09 ET pole up, then 2 candles inside 27102.50-27116.25; expansion 27118.50;
   stop 27102.25, the 15m swing high 27155.75 only 1.35R: no runway -> pass.
 Loser: 15m up; 3m inside x3 box 27066.75-27079.75 (prior VAH inside); 03:03 ET expansion 27081.50;
@@ -25186,9 +25216,7 @@ timeframe:
   `m15.indicators.adxSlope`, `m15.indicators.supertrend.direction`;
 - 1h: `h1.h1.ema20`, `h1.h1.ema50`, `h1.h1.adx`.
 
-They confirm that a price-action read has momentum behind it.
-  ADX has no
-side.
+ADX has no side.
   They never trigger an entry and never
 override the price-action read.
   In the count they and the bar's momentum
@@ -25196,7 +25224,7 @@ are structure (`confluence-counting`): all with its side FOR, all against
 AGAINST, mixed neutral.
 
 **The read.** Momentum (this skill owns it; read `<tf> momentum up|down`):
-the 3m candle line's `momentum up|down` (any timeframe's line alike):
+the 3m candle line's `momentum up|down` (any line alike):
 range ≥ 1 ATR, close in the far third, volume ≥ the mean of up to 20 prior
 candles, at least 5.
   A line showing range and vol but no momentum: none.
@@ -25213,6 +25241,9 @@ a level not defended: no rejection read there (a hypothesis).
   The values'
 meaning is `flow-reading`'s; no progress: `absorption`.
 
+**A healthy impulse**: the net rising bar by bar with congruent volume,
+price advancing without friction; deteriorating: `exhaustion`.
+
 **Evidence**: a first close through the IB high on volume lost (F8A,
 docs/research/mtf-setup-catalog.md).
 
@@ -25222,9 +25253,8 @@ docs/research/mtf-setup-catalog.md).
 Take: bar H 21510.00 L 21499.75 C 21509.25: close top third; rangeAtr 1.40; vol 1.8x (context) at the IB high: momentum up; Tape: buyers' initiative.
   Reads: 3m momentum up, 3m close top.
   Filter passed -> take.
-Skip: close middle third, rangeAtr 0.60, relVolLast3VsPrior20 0.7, adxFallingBars 6.
-  Read: fading,
-  no close or momentum read its way; the priority order leaves it to judgement: skip.
+Skip: close middle third, rangeAtr 0.60, relVolLast3VsPrior20 0.7, adxFallingBars 6: fading,
+  no read its way; the priority order: skip.
 Loser: momentum up; long at 21512.50, stop 21508.00 (4.50 pts = 18 ticks, $9.00 on 1 MNQ);
   the next bar reversed on the day's top volume.
   -18 ticks, -$9.00.
@@ -26663,9 +26693,7 @@ timeframe:
   `m15.indicators.adxSlope`, `m15.indicators.supertrend.direction`;
 - 1h: `h1.h1.ema20`, `h1.h1.ema50`, `h1.h1.adx`.
 
-They confirm that a price-action read has momentum behind it.
-  ADX has no
-side.
+ADX has no side.
   They never trigger an entry and never
 override the price-action read.
   In the count they and the bar's momentum
@@ -26673,7 +26701,7 @@ are structure (`confluence-counting`): all with its side FOR, all against
 AGAINST, mixed neutral.
 
 **The read.** Momentum (this skill owns it; read `<tf> momentum up|down`):
-the 3m candle line's `momentum up|down` (any timeframe's line alike):
+the 3m candle line's `momentum up|down` (any line alike):
 range ≥ 1 ATR, close in the far third, volume ≥ the mean of up to 20 prior
 candles, at least 5.
   A line showing range and vol but no momentum: none.
@@ -26690,6 +26718,9 @@ a level not defended: no rejection read there (a hypothesis).
   The values'
 meaning is `flow-reading`'s; no progress: `absorption`.
 
+**A healthy impulse**: the net rising bar by bar with congruent volume,
+price advancing without friction; deteriorating: `exhaustion`.
+
 **Evidence**: a first close through the IB high on volume lost (F8A,
 docs/research/mtf-setup-catalog.md).
 
@@ -26699,9 +26730,8 @@ docs/research/mtf-setup-catalog.md).
 Take: bar H 21510.00 L 21499.75 C 21509.25: close top third; rangeAtr 1.40; vol 1.8x (context) at the IB high: momentum up; Tape: buyers' initiative.
   Reads: 3m momentum up, 3m close top.
   Filter passed -> take.
-Skip: close middle third, rangeAtr 0.60, relVolLast3VsPrior20 0.7, adxFallingBars 6.
-  Read: fading,
-  no close or momentum read its way; the priority order leaves it to judgement: skip.
+Skip: close middle third, rangeAtr 0.60, relVolLast3VsPrior20 0.7, adxFallingBars 6: fading,
+  no read its way; the priority order: skip.
 Loser: momentum up; long at 21512.50, stop 21508.00 (4.50 pts = 18 ticks, $9.00 on 1 MNQ);
   the next bar reversed on the day's top volume.
   -18 ticks, -$9.00.

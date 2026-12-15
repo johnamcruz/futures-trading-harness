@@ -34,6 +34,11 @@
     "prompt-added/plan": 90
   },
   "approvedGrowth": {
+    "role-full/volume-liquidity-analyst": {
+      "base": 67088,
+      "max": 67429,
+      "why": "feat/absorption-types (the owner, 2026-12-14: \"Let's add these concepts to absorption skill\"; an order flow book, Ch. 6, Confirmation): absorption's three types (at an extreme, on a pullback, two-sided), the concept as the measure of the result, one worked Take per type; exhaustion's deteriorating impulse; momentum-and-volume's healthy impulse. Each skill within its byte cap; this role embeds them in full. (measured: +341 bytes over the base, the max; under the 67750 ceiling)"
+    },
     "role-full/news-calendar-analyst": {
       "base": 11093,
       "max": 11162,
