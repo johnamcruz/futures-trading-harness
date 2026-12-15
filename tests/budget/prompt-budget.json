@@ -103,11 +103,6 @@
       "base": 1413,
       "max": 1987,
       "why": "feat/flow-first (the owner, 2026-12-14: flow is the read at a marked level, price only confirms it, at its earliest): the reading order embedded in a cycle (main's section was cut by feat/expert-skills; this branch's reading order adds the signals, step 5, and the speed rule, step 7) (measured: +574 bytes over main, the max)"
-    },
-    "head-prompt": {
-      "base": 91037,
-      "max": 91053,
-      "why": "feat/flow-first (the owner, 2026-12-14: flow is the read at a marked level, price only confirms it): the head prompt's skills state the 15m read in one wording (owned by htf-to-ltf: narrative context and compose_check's precondition, never the trigger; the entry is the flow signal at the marked level with the earliest price evidence), and their worked examples are priced within K of the prior VAH with their flow read (trade-lifecycle, trade-session, invalidation, confluence-counting) (measured: +16 bytes over main, the max)"
     }
   },
   "retired": {}

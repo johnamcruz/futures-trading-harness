@@ -87,8 +87,8 @@ const INITIATIVE = /(?:the Tape line|\bTape)(?: shows| at [^:;]{1,30})?:? (?:buy
 
 const flowRead = p => { const q = p.replace(NEGATED, ''); return SIGNAL.test(q) || INITIATIVE.test(q); };
 // A 15m close as the entry is none (the 15m read is context: htf-to-ltf); nor is the 15m turn "the trigger".
-const ENTRY_15M = /\b15m\b(?:(?!\. )[^;])*?\b(?:close[sd]?|closed)\b(?:(?!\. )[^;])*?:\s*(?:the )?(?:confirmation and )?entry\b|\bthe entry is (?:on |at )?the 15m close\b|\bthe 15m close (?:\d{5}\.\d\d )?is the entry\b|\benter (?:on|at) the 15m close\b|\bon the 15m close \d{5}\.\d\d, the entry\b/i;
-const TRIGGER_15M = /\b15m (?:turn|read|close|reaction|BOS|CHoCH|CISD)\b[^.]*?(?<!never )\b(?:the trigger|triggers)\b|\bthe trigger is the 15m\b/i;
+const ENTRY_15M = /\b15m\b(?:(?!\. )[^;])*?\b(?:close[sd]?|closed)\b(?:(?!\. )[^;])*?:\s*(?:the )?(?:confirmation and )?entry\b|\bthe entry(?: is)?(?::| on| at)? (?:on |at )?the 15m (?:candle(?:'s)? )?close\b|\bthe 15m (?:candle(?:'s)? )?close (?:\d{5}\.\d\d )?is the entry\b|\b(?:enter|entry|take it|long|short|buy|sell)(?: it)? (?:on|at) the 15m (?:candle(?:'s)? )?close\b|\bon the 15m close \d{5}\.\d\d, the entry\b|\bit is the entry \(step 6\)/i;
+const TRIGGER_15M = /\b15m (?:turn|read|close|reaction|rejection|breakout|BOS|CHoCH|CISD|candle)\b[^.]*?(?<!never |not |never the |not the )\b(?:the trigger|triggers|is our trigger)\b|\bthe trigger(?: is|:) the 15m\b|\btrigger (?:on|at) the 15m\b/i;
 const TAG = /`mistake:(?:no-narrative|off-level|weak-flow)`/;
 // An entry is a Take or any line that enters: "-> take|enter|full", "-> long|short" (not a position report), "the entry",
 // "may be taken", "confirm" (a prepared plan); a skip, pass, wait or loser line is not one.
@@ -109,6 +109,7 @@ function examplesProblems(texts) {
       if (ENTRY.test(p) && !NOT_ENTRY.test(p) && ENTRY_15M.test(p)) bad.push(`${s}: a 15m close as the entry: ${p.slice(0, 90)}`);
       if (ENTRY.test(p) && !NOT_ENTRY.test(p)) { entries += 1; if (!flowRead(p)) bad.push(`${s}: entry without a flow read at its level: ${p.slice(0, 90)}`); }
     }
+    { const body = flat(text).replace(/\b(?:never|not)\b[^.;]*?15m[^.;]*/gi, ''); if (ENTRY_15M.test(body)) bad.push(`${s}: a 15m close as the entry (in its text): ${body.match(ENTRY_15M)[0].slice(0, 80)}`); }
     if (TRIGGER_15M.test(flat(text))) bad.push(`${s}: the 15m read as the trigger: ${flat(text).match(TRIGGER_15M)[0].slice(0, 80)}`);
     // A PLAN example deciding take: its fence carries the flow read (trader-process's line 4).
     for (const fence of text.split('```text').slice(1).map(x => flat(x.split('```')[0]))) {
@@ -141,10 +142,13 @@ test('every worked entry and every Loser in every skill: a flow read at its leve
   // the 15m turn as the trigger.
   assert.strictEqual(one('Take: at the prior VAL 21480.00, sellers absorbed? none seen; the 15m rejected it. Filter passed -> take.'), 1);
   assert.strictEqual(one('Take: at the IB high, vol 1.8x, the Tape line; buyers\' initiative on the bar. Filter passed -> take.'), 1);
-  assert.strictEqual(one('Take: at the prior VAH 21535.00: on the 15m close a wick to 21512.75, close 21536.75, sellers absorbed there: the entry, a limit. Filter passed -> take.'), 1);
+  assert.ok(one('Take: at the prior VAH 21535.00: on the 15m close a wick to 21512.75, close 21536.75, sellers absorbed there: the entry, a limit. Filter passed -> take.') >= 1);
   assert.ok(examplesProblems({ x: 'Text: the 15m turn is the trigger for the long.\n## Examples\n' }).bad.length === 1);
   // The final review's mutations (F5): each widened form is caught.
-  for (const x of ['Text: the 15m turn triggers the long.', 'Text: the trigger is the 15m turn.', 'Text: the 15m BOS is the trigger.']) assert.strictEqual(examplesProblems({ x: x + '\n## Examples\n' }).bad.length, 1, x);
+  for (const x of ['Text: the 15m turn triggers the long.', 'Text: the trigger is the 15m turn.', 'Text: the 15m BOS is the trigger.', 'Text: the 15m close is our trigger.', 'Text: the trigger: the 15m turn.', 'Text: a 15m rejection is the trigger.', 'Text: trigger on the 15m close.']) assert.ok(examplesProblems({ x: x + '\n## Examples\n' }).bad.length >= 1, x);
+  // The last review: a 15m close as the entry anywhere in a skill's text fails, its own negated wording allowed.
+  for (const x of ['Text: the entry: the 15m close.', 'Text: entry at the 15m close.', 'Text: take it on the 15m close.', 'Text: enter on the 15m candle close.', 'Text: the entry is the 15m candle\'s close.', 'Text: long on the 15m close.', 'Text: a 15m rejection the bias\'s way; it is the entry (step 6).']) assert.ok(examplesProblems({ x: x + '\n## Examples\n' }).bad.length >= 1, x);
+  assert.strictEqual(examplesProblems({ x: 'Text: never a 15m close as the entry; the entry is never on the 15m close.\n## Examples\n' }).bad.length, 0);
   for (const x of ['Take: at the prior VAH 21535.00 sellers absorbed; the entry is on the 15m close. Filter passed -> take.', 'Take: at the prior VAH 21535.00 sellers absorbed; the 15m close 21536.75 is the entry. Filter passed -> take.',
     'Take: at the prior VAH 21535.00 sellers absorbed; enter at the 15m close. Filter passed -> take.', 'Take: at the prior VAH 21535.00 sellers absorbed; on the 15m close 21536.75, the entry. Filter passed -> take.']) assert.ok(one(x) >= 1, x);
   for (const x of ['Take: at the prior VAL 21480.00, sellers absorbed (unknown); the 15m rejected it. Filter passed -> take.', 'Take: at the prior VAL 21480.00, if sellers absorbed it would be a long; none printed. Filter passed -> take.']) assert.strictEqual(one(x), 1, x);
@@ -248,37 +252,68 @@ test('mtf-entry says at its top that its 3m triggers are replay-only legacy, sch
 // "buyers absorbed" a SHORT one. Active "sellers absorb" is the sellers absorbing (a short); initiative and stepping in
 // are the named side's own. Every worked entry's and every quiz item's flow read agrees with its side.
 const CLAIMS = [
-  [/\b(buyers|sellers)\W{0,2}\s?absorbed\b/gi, who => (who === 'sellers' ? 'long' : 'short')],
+  // Active: who absorbed whose aggression ("sellers absorbed the buying": sellers passive, a short).
+  [/\b(buyers|sellers) absorbed the (?:buying|selling)\b/gi, who => (who === 'buyers' ? 'long' : 'short')],
   [/\b(buyers|sellers) absorb(?:s|ing)?\b/gi, who => (who === 'buyers' ? 'long' : 'short')],
+  // Passive: whose aggression was absorbed ("sellers absorbed", "sellers were absorbed": a long).
+  [/\b(buyers|sellers)\W{0,2}\s?(?:were |being )?absorbed\b(?! the (?:buying|selling)\b)/gi, who => (who === 'sellers' ? 'long' : 'short')],
   [/\b(buyers|sellers)'? initiative\b/gi, who => (who === 'buyers' ? 'long' : 'short')],
   [/\b(buyers|sellers) stepp(?:ed|ing) in\b/gi, who => (who === 'buyers' ? 'long' : 'short')],
 ];
-const sideOf = s => { const l = /\blong\b/i.test(s); const sh = /\bshort\b/i.test(s); return l === sh ? null : (l ? 'long' : 'short'); };
-const conflicts = (text, side) => CLAIMS.flatMap(([re, to]) => [...text.matchAll(re)].map(m => [m[0], to(m[1].toLowerCase())])).filter(([, s]) => s !== side).map(([w]) => w);
+const hasClaim = s => CLAIMS.some(([re]) => new RegExp(re.source, 'i').test(s));
+const only = (l, s) => (l === s ? null : (l ? 'long' : 'short'));
+/** The side a text states: long or short (one of them only), else its reads' direction (up/down in a read or a Bias line). */
+function sideOf(s) {
+  const words = only(/\blong\b/i.test(s), /\bshort\b/i.test(s));
+  if (words) return words;
+  const dirs = [...s.matchAll(/\b(?:rejected|broke|cisd|bos|choch|momentum|compression break|absorption at [a-z0-9 ]+?)\b[^.;\x60]*?\b(up|down)\b/gi)].map(m => m[1].toLowerCase());
+  const reads = only(dirs.includes('up'), dirs.includes('down'));
+  if (reads) return reads;
+  return only(/\b(?:4h|1h)(?: and 1h)? up\b|\b4h,? 1h up\b|\bbias long\b/i.test(s), /\b(?:4h|1h)(?: and 1h)? down\b|\b4h,? 1h down\b|\bbias short\b/i.test(s));
+}
+const conflicts = (text, side) => {
+  const seen = [];
+  let rest = text;
+  for (const [re, to] of CLAIMS) for (const m of rest.matchAll(re)) seen.push([m[0], to(m[1].toLowerCase())]);
+  // The active "absorbed the buying" also matches the passive's start: drop that double read.
+  const active = new Set(seen.filter(([w]) => / the (?:buying|selling)$/i.test(w)).map(([w]) => w.replace(/ the (?:buying|selling)$/i, '')));
+  return seen.filter(([w]) => !active.has(w)).filter(([, s]) => s !== side).map(([w]) => w);
+};
 function directionProblems(skills, items) {
   const bad = [];
   for (const [s, text] of Object.entries(skills)) {
-    for (const p of blocksOf(text).filter(b => ENTRY.test(b) && !NOT_ENTRY.test(b))) {
-      const side = sideOf(p) || (/\bReads?: [^.]*\bup\b/.test(p) ? 'long' : /\bReads?: [^.]*\bdown\b/.test(p) ? 'short' : null);
-      if (side) for (const w of conflicts(p, side)) bad.push(`${s}: "${w}" on a ${side}: ${p.slice(0, 60)}`);
+    for (const p of blocksOf(text).filter(x => ENTRY.test(x) && !NOT_ENTRY.test(x) && hasClaim(x))) {
+      const side = sideOf(p);
+      if (!side) { bad.push(`${s}: an entry with a flow read and no side stated: ${p.slice(0, 60)}`); continue; }
+      for (const w of conflicts(p, side)) bad.push(`${s}: "${w}" on a ${side}: ${p.slice(0, 60)}`);
     }
   }
   for (const q of items) {
-    const side = sideOf(`${q.rule || ''} ${q.answer || ''}`);
-    if (side) for (const w of conflicts(q.text || '', side)) bad.push(`${q.id}: "${w}" on a ${side}`);
+    if (!hasClaim(q.text || '')) continue;
+    const side = sideOf(`${q.rule || ''} ${q.answer || ''}`) || sideOf(q.text || '');
+    if (!side) { bad.push(`${q.id}: a flow read and no side stated`); continue; }
+    for (const w of conflicts(q.text || '', side)) bad.push(`${q.id}: "${w}" on a ${side}`);
   }
   return bad;
 }
-test('the direction convention: every worked entry\'s and quiz item\'s flow read agrees with its side (sellers absorbed: long; buyers absorbed: short)', () => {
+test('the direction convention fails closed: every flow-bearing worked entry and quiz item states its side, and its flow read agrees (sellers absorbed: long; buyers absorbed: short)', () => {
   const skills = Object.fromEntries(SKILL_DIRS().map(s => [s, raw(s)]));
   const quiz = JSON.parse(fs.readFileSync(path.join(ROOT, 'config', 'context-quiz.json'), 'utf8'));
   const fixtures = fs.readdirSync(path.join(ROOT, 'tests', 'fixtures', 'quiz')).filter(x => x.endsWith('.json')).map(x => JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'fixtures', 'quiz', x), 'utf8')));
   const items = [...quiz.questions, ...(quiz.partB || []), ...fixtures.flatMap(j => j.questions || j.items || (Array.isArray(j) ? j : []))];
   assert.ok(items.length > 150, `${items.length} items`);
   assert.deepStrictEqual(directionProblems(skills, items), []);
-  // Mutations: a long take on "buyers absorbed", and q36 (the short side) printing "sellers absorbed" at the high, fail.
+  // Mutations: a long take on "buyers absorbed"; q36 (short) on "sellers absorbed"; q40 (long) flipped; htf-to-ltf's
+  // initiative flipped; an unsided flow item; the active and "were absorbed" forms.
   const flipTake = { ...skills, rejection: skills.rejection.replace('sellers\n  absorbed there: the entry', 'buyers\n  absorbed there: the entry') };
   assert.ok(directionProblems(flipTake, []).some(p => p.startsWith('rejection:')), 'a long take on buyers absorbed');
   const q36 = items.find(x => x.id === 'q36');
   assert.ok(directionProblems({}, [{ ...q36, text: q36.text.replace('buyers absorbed', 'sellers absorbed') }]).length > 0, 'q36 flipped');
+  const q40 = items.find(x => x.id === 'q40');
+  assert.ok(directionProblems({}, [{ ...q40, text: q40.text.replace('sellers absorbed', 'buyers absorbed') }]).length > 0, 'q40 flipped');
+  const htf = { 'htf-to-ltf': skills['htf-to-ltf'].replace("buyers' initiative", "sellers' initiative") };
+  assert.ok(directionProblems(htf, []).some(p => p.startsWith('htf-to-ltf:')), 'htf-to-ltf initiative flipped');
+  assert.ok(directionProblems({}, [{ id: 'x', text: 'At the level sellers absorbed. Which way?', rule: 'read it' }]).length === 1, 'unsided fails');
+  assert.ok(directionProblems({}, [{ id: 'y', text: 'At the high sellers absorbed the buying.', rule: 'a long' }]).length === 1, 'active absorbed the buying: a short');
+  assert.ok(directionProblems({}, [{ id: 'z', text: 'At the low sellers were absorbed.', rule: 'a short' }]).length === 1, 'were absorbed: a long');
 });

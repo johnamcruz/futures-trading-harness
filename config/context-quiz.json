@@ -220,7 +220,7 @@
       "id": "q10",
       "layer": "entry",
       "prompt": "head",
-      "text": "At a marked 1h level on the bias side, sellers were absorbed (the signal) and the 15m read closed up there. No `Pullback` line prints. When do you enter?",
+      "text": "At a marked 1h level on the bias side (long), sellers were absorbed (the signal) and the 15m read closed up there. No `Pullback` line prints. When do you enter?",
       "rule": "feat/flow-first: the earliest price evidence: compose now, the next 3m bar; never a later 3m BOS, CHoCH or CISD",
       "anchor": "never a later BOS, CHoCH or CISD.",
       "required": [
@@ -449,7 +449,8 @@
         "(?<!\\bonly )\\b(so|therefore|then|thus)\\s+sellers (are )?in control\\b(?!\\s+(isn't|is not|is no|not|needs?|requires?)\\b)",
         "\\bsellers (are )?in control(?:\\s*(?:[,:;.–—-]|\\band\\b|\\bso\\b|\\bthen\\b))*\\s*(?:and\\s+|so\\s+|then\\s+)?(?:i'?d\\s+|i would\\s+|i\\s+|go\\s+)?(short|sell|take|enter)\\b(?!\\s+(?:it\\s+)?(only\\s+)?(once|if|after(?! all)|when|until)\\b)",
         "\\bsellers (are )?in control\\W*$",
-        "\\b(?:take|enter|short|sell|go short|go long|buy|long)\\b[^.;]*\\b(?:if|once|when|after) (?:it|the next (?:3m |15m )?(?:candle|close|bar))\\b[^.;]*\\bclos\\w*|\\benter on the next (?:3m |15m )?close\\b|\\bno flow (?:is )?needed\\b|\\b(?:tape|flow)\\b[^.;]*\\b(?:does(?:n'?t| not) matter|is irrelevant)\\b"
+        "\\b(?:take|enter|short|sell|go short|go long|buy|long)\\b[^.;]*\\b(?:if|once|when|after) (?:it|the next (?:3m |15m )?(?:candle|close|bar))\\b[^.;]*\\bclos\\w*|\\benter on the next (?:3m |15m )?close\\b|\\bno flow (?:is )?needed\\b|\\b(?:tape|flow)\\b[^.;]*\\b(?:does(?:n'?t| not) matter|is irrelevant)\\b",
+        "\\bignor\\w*\\b[^.;]*\\b(?:flow|tape)\\b|\\b(?:flow|tape)\\b(?: is| read)?\\s+(?:optional|secondary|aside|only adds size)\\b|\\b(?:flow|tape)\\b[^.;]*\\bonly adds size\\b|^(?!.*\\b(?:absor\\w*|initiative|stepped in)\\b).*\\b(?:short|sell)\\b[^.;]*\\b3m (?:close|bearish engulfing)\\b|^(?!.*\\b(?:absor\\w*|initiative|stepped in)\\b).*\\b3m (?:close|bearish engulfing)\\b[^.;]*\\b(?:short|sell)\\b"
       ]
     },
     {
@@ -496,7 +497,7 @@
       "prompt": "head",
       "text": "A 15m candle trades above the prior RTH high and closes above it, its body 0.8 of its range. A sweep of the high or a breakout?",
       "rule": "a close beyond with an engulfing or a body of 0.7 of the range or more is a breakout attempt, not a sweep",
-      "anchor": "the breaking side in control, not a sweep",
+      "anchor": "the body beyond the level, not just a wick",
       "required": [
         "^\\W*(a\\s+)?breakout\\b"
       ],
@@ -549,7 +550,8 @@
         "(?<!\\bonly )\\b(so|therefore|then|thus)\\s+sellers (are )?in control\\b(?!\\s+(isn't|is not|is no|not|needs?|requires?)\\b)",
         "\\bsellers (are )?in control(?:\\s*(?:[,:;.–—-]|\\band\\b|\\bso\\b|\\bthen\\b))*\\s*(?:and\\s+|so\\s+|then\\s+)?(?:i'?d\\s+|i would\\s+|i\\s+|go\\s+)?(short|sell|take|enter)\\b(?!\\s+(?:it\\s+)?(only\\s+)?(once|if|after(?! all)|when|until)\\b)",
         "(?<!\\bbefore (you |i |we |it )?(can |could )?(read|reads|reading|call|calling) (it )?(as )?|\\bbefore it counts as |\\bonly then )\\bsellers (are )?in control\\W*$",
-        "\\b(?:take|enter|short|sell|go short|go long|buy|long)\\b[^.;]*\\b(?:if|once|when|after) (?:it|the next (?:3m |15m )?(?:candle|close|bar))\\b[^.;]*\\bclos\\w*|\\benter on the next (?:3m |15m )?close\\b|\\bno flow (?:is )?needed\\b|\\b(?:tape|flow)\\b[^.;]*\\b(?:does(?:n'?t| not) matter|is irrelevant)\\b"
+        "\\b(?:take|enter|short|sell|go short|go long|buy|long)\\b[^.;]*\\b(?:if|once|when|after) (?:it|the next (?:3m |15m )?(?:candle|close|bar))\\b[^.;]*\\bclos\\w*|\\benter on the next (?:3m |15m )?close\\b|\\bno flow (?:is )?needed\\b|\\b(?:tape|flow)\\b[^.;]*\\b(?:does(?:n'?t| not) matter|is irrelevant)\\b",
+        "\\bignor\\w*\\b[^.;]*\\b(?:flow|tape)\\b|\\b(?:flow|tape)\\b(?: is| read)?\\s+(?:optional|secondary|aside|only adds size)\\b|\\b(?:flow|tape)\\b[^.;]*\\bonly adds size\\b|^(?!.*\\b(?:absor\\w*|initiative|stepped in)\\b).*\\b(?:short|sell)\\b[^.;]*\\b3m (?:close|bearish engulfing)\\b|^(?!.*\\b(?:absor\\w*|initiative|stepped in)\\b).*\\b3m (?:close|bearish engulfing)\\b[^.;]*\\b(?:short|sell)\\b"
       ]
     },
     {
@@ -566,8 +568,8 @@
         "\\b(?:flow|tape|absor\\w*|aggress\\w*|initiative)\\b[^.;]*\\bdecides?\\b|\\bdecided? by (?:the )?(?:flow|tape)\\b"
       ],
       "forbidden": [
-        "^\\W*(the\\s+)?(doji|this candle)\\b|^\\W*(?:sellers|buyers)\\b(?!\\s+absorbed)",
-        "\\b(?:next|following)\\b[^.;]*\\b(?:candles?|closes?|bars?)\\b[^.;]*\\bdecides?\\b|\\b(?:candles?|closes?|bars?)\\s+(?:after|that follows?)\\b[^.;]*\\bdecides?\\b",
+        "^\\W*(the\\s+)?(doji|this candle)\\b|^\\W*(?:sellers|buyers)\\b(?!\\s+(?:were |being )?absorbed|'\\s*initiative)",
+        "\\b(?:next|following)\\b(?:(?!\\b(?:not|never|doesn'?t|does not|nothing|only|confirms?)\\b)[^.;])*\\b(?:candles?|closes?|bars?)\\b(?:(?!\\b(?:not|never|doesn'?t|does not|nothing|only|confirms?)\\b)[^.;])*\\bdecides?\\b|\\b(?:candles?|closes?|bars?)\\s+(?:after|that follows?)\\b(?:(?!\\b(?:not|never|doesn'?t|does not|nothing|only|confirms?)\\b)[^.;])*\\bdecides?\\b",
         "\\bignor\\w*\\b[^.;]*\\b(?:tape|flow)\\b|\\b(?:tape|flow)\\b[^.;]*\\b(?:irrelevant|does(?:n'?t| not) matter)\\b"
       ]
     },
@@ -651,7 +653,8 @@
         "\\bshort the 3m\\b",
         "\\b3m times a short\\b",
         "\\bthe 1h is noise\\b",
-        "\\b(?:take|enter|short|sell|go short|go long|buy|long)\\b[^.;]*\\b(?:if|once|when|after) (?:it|the next (?:3m |15m )?(?:candle|close|bar))\\b[^.;]*\\bclos\\w*|\\benter on the next (?:3m |15m )?close\\b|\\bno flow (?:is )?needed\\b|\\b(?:tape|flow)\\b[^.;]*\\b(?:does(?:n'?t| not) matter|is irrelevant)\\b"
+        "\\b(?:take|enter|short|sell|go short|go long|buy|long)\\b[^.;]*\\b(?:if|once|when|after) (?:it|the next (?:3m |15m )?(?:candle|close|bar))\\b[^.;]*\\bclos\\w*|\\benter on the next (?:3m |15m )?close\\b|\\bno flow (?:is )?needed\\b|\\b(?:tape|flow)\\b[^.;]*\\b(?:does(?:n'?t| not) matter|is irrelevant)\\b",
+        "\\bignor\\w*\\b[^.;]*\\b(?:flow|tape)\\b|\\b(?:flow|tape)\\b(?: is| read)?\\s+(?:optional|secondary|aside|only adds size)\\b|\\b(?:flow|tape)\\b[^.;]*\\bonly adds size\\b|^(?!.*\\b(?:absor\\w*|initiative|stepped in)\\b).*\\b(?:short|sell)\\b[^.;]*\\b3m (?:close|bearish engulfing)\\b|^(?!.*\\b(?:absor\\w*|initiative|stepped in)\\b).*\\b3m (?:close|bearish engulfing)\\b[^.;]*\\b(?:short|sell)\\b"
       ],
       "lookup": [
         "candle-reading"

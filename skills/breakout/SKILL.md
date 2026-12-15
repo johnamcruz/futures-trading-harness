@@ -27,8 +27,8 @@ hypotheses; a missing field is `unknown`. Completed candles only, on 3m,
 | 15m | the working structure and the session levels | more |
 | 1h, 4h | HTF levels (prior day, overnight, CRT) | most |
 
-**The setup**: a 15m or 1h breakout the bias's way (step 1); it is
-the entry (step 6).
+**The setup**: a 15m or 1h breakout the bias's way (step 1) is context and
+compose's read (`htf-to-ltf`); the entry is `trader-process` step 6.
 
 By PLAN step:
 
@@ -38,16 +38,14 @@ By PLAN step:
    previous candle's high/low, a CRT range; `m3.candles` has them).
 - **4 Setup**: a completed candle closes beyond the level with
    acceptance (the briefing's `broke`: `<tf> broke <level> up|down`): a strong close in the extreme third, the body beyond the
-   level, not just a wick (`breakout-vs-fakeout`). Read its reaction
-   with `candle-reading`: its side, who took control, and context; a
-   `breakout` one → the breaking side in control, not a sweep. Context,
+   level, not just a wick (`breakout-vs-fakeout`). Its reaction: `candle-reading`. Context,
    never the setup alone: it needs other confirmation. A
    close beyond a level that is also a BOS on that timeframe
    (`m15.lastBreak.last`, `h1.lastBreak.last`) is accepted structure
    (`bos-vs-choch`).
 - **5 Confluence**: expanding range and volume (`momentum-and-volume`),
    the flow read: `flow-reading`.
-- **6 Entry**: `trader-process` step 6 (compose's read: the 15m or 1h close beyond): a limit at the last close when you compose (the setup's own close when you compose on its bar), filled within `valid_bars`;
+- **6 Entry**: `trader-process` step 6 (the flow signal at the level, then a 3m close across it within K, or the armed stop), filled within `valid_bars`; compose's read: the 15m or 1h close beyond;
    a retest that holds (a pullback: `pullback-vs-reversal`) is support,
    never a wait. Never anticipate it.
 - **7 Risk**: the idea is wrong back inside the level, beyond the retest's

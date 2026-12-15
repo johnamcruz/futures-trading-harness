@@ -27,8 +27,8 @@ hypotheses; a missing field is `unknown`. Completed candles only, on 3m,
 | 15m | the working structure and the session levels | more |
 | 1h, 4h | HTF levels (prior day, overnight, CRT) | most |
 
-**The setup**: a 15m or 1h rejection the bias's way (step 1); it is
-the entry (step 6).
+**The setup**: a 15m or 1h rejection the bias's way (step 1) is context and
+compose's read (`htf-to-ltf`); the entry is `trader-process` step 6.
 
 By PLAN step:
 
@@ -50,7 +50,7 @@ By PLAN step:
    refuses it (never counter), whatever CHoCH.
 - **5 Confluence**: volume at the level (`momentum-and-volume`; the flow
    read: `flow-reading`), counted by `confluence-counting`.
-- **6 Entry**: `trader-process` step 6 (compose's read: the 15m or 1h rejection): a limit at the last close when you compose (the setup's own close when you compose on its bar), filled within `valid_bars`;
+- **6 Entry**: `trader-process` step 6 (the flow signal at the level, then a 3m close across it within K, or the armed stop), filled within `valid_bars`; compose's read: the 15m or 1h rejection;
    no 3m turn or break to wait for. Never anticipate it.
 - **7 Risk**: the idea is wrong beyond the rejection wick: the stop read
    names it (`invalidation`). The trail exits (`target trail`,
