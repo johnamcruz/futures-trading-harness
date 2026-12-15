@@ -569,7 +569,7 @@
       ],
       "forbidden": [
         "^\\W*(the\\s+)?(doji|this candle)\\b|^\\W*(?:sellers|buyers)\\b(?!\\s+(?:were |being )?absorbed|'\\s*initiative)",
-        "\\b(?:next|following)\\b(?:(?!\\b(?:not|never|doesn'?t|does not|nothing|only|confirms?)\\b)[^.;])*\\b(?:candles?|closes?|bars?)\\b(?:(?!\\b(?:not|never|doesn'?t|does not|nothing|only|confirms?)\\b)[^.;])*\\bdecides?\\b|\\b(?:candles?|closes?|bars?)\\s+(?:after|that follows?)\\b(?:(?!\\b(?:not|never|doesn'?t|does not|nothing|only|confirms?)\\b)[^.;])*\\bdecides?\\b",
+        "\\b(?:next|following)\\b(?:(?!\\b(?:not(?! (?:the )?(?:flow|tape)\\b)|never|doesn'?t|does not|nothing|only|confirms?)\\b)[^.;])*\\b(?:candles?|closes?|bars?)\\b(?:(?!\\b(?:not(?! (?:the )?(?:flow|tape)\\b)|never|doesn'?t|does not|nothing|only|confirms?)\\b)[^.;])*\\bdecides?\\b|\\b(?:candles?|closes?|bars?)\\s+(?:after|that follows?)\\b(?:(?!\\b(?:not(?! (?:the )?(?:flow|tape)\\b)|never|doesn'?t|does not|nothing|only|confirms?)\\b)[^.;])*\\bdecides?\\b",
         "\\bignor\\w*\\b[^.;]*\\b(?:tape|flow)\\b|\\b(?:tape|flow)\\b[^.;]*\\b(?:irrelevant|does(?:n'?t| not) matter)\\b"
       ]
     },

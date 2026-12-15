@@ -109,7 +109,7 @@ function examplesProblems(texts) {
       if (ENTRY.test(p) && !NOT_ENTRY.test(p) && ENTRY_15M.test(p)) bad.push(`${s}: a 15m close as the entry: ${p.slice(0, 90)}`);
       if (ENTRY.test(p) && !NOT_ENTRY.test(p)) { entries += 1; if (!flowRead(p)) bad.push(`${s}: entry without a flow read at its level: ${p.slice(0, 90)}`); }
     }
-    { const body = flat(text).replace(/\b(?:never|not)\b[^.;]*?15m[^.;]*/gi, ''); if (ENTRY_15M.test(body)) bad.push(`${s}: a 15m close as the entry (in its text): ${body.match(ENTRY_15M)[0].slice(0, 80)}`); }
+    { const body = flat(text).replace(/\b(?:never|not)\b[^.;:,]*?15m[^.;:,]*/gi, ''); if (ENTRY_15M.test(body)) bad.push(`${s}: a 15m close as the entry (in its text): ${body.match(ENTRY_15M)[0].slice(0, 80)}`); }
     if (TRIGGER_15M.test(flat(text))) bad.push(`${s}: the 15m read as the trigger: ${flat(text).match(TRIGGER_15M)[0].slice(0, 80)}`);
     // A PLAN example deciding take: its fence carries the flow read (trader-process's line 4).
     for (const fence of text.split('```text').slice(1).map(x => flat(x.split('```')[0]))) {
@@ -149,6 +149,8 @@ test('every worked entry and every Loser in every skill: a flow read at its leve
   // The last review: a 15m close as the entry anywhere in a skill's text fails, its own negated wording allowed.
   for (const x of ['Text: the entry: the 15m close.', 'Text: entry at the 15m close.', 'Text: take it on the 15m close.', 'Text: enter on the 15m candle close.', 'Text: the entry is the 15m candle\'s close.', 'Text: long on the 15m close.', 'Text: a 15m rejection the bias\'s way; it is the entry (step 6).']) assert.ok(examplesProblems({ x: x + '\n## Examples\n' }).bad.length >= 1, x);
   assert.strictEqual(examplesProblems({ x: 'Text: never a 15m close as the entry; the entry is never on the 15m close.\n## Examples\n' }).bad.length, 0);
+  // The negation strip stops at a colon or a comma: a negated lead-in never hides the entry after it.
+  for (const x of ['Text: Do not wait: enter on the 15m close.', 'Text: Not a CHoCH: the entry is the 15m close.']) assert.ok(examplesProblems({ x: x + '\n## Examples\n' }).bad.length >= 1, x);
   for (const x of ['Take: at the prior VAH 21535.00 sellers absorbed; the entry is on the 15m close. Filter passed -> take.', 'Take: at the prior VAH 21535.00 sellers absorbed; the 15m close 21536.75 is the entry. Filter passed -> take.',
     'Take: at the prior VAH 21535.00 sellers absorbed; enter at the 15m close. Filter passed -> take.', 'Take: at the prior VAH 21535.00 sellers absorbed; on the 15m close 21536.75, the entry. Filter passed -> take.']) assert.ok(one(x) >= 1, x);
   for (const x of ['Take: at the prior VAL 21480.00, sellers absorbed (unknown); the 15m rejected it. Filter passed -> take.', 'Take: at the prior VAL 21480.00, if sellers absorbed it would be a long; none printed. Filter passed -> take.']) assert.strictEqual(one(x), 1, x);
@@ -253,17 +255,19 @@ test('mtf-entry says at its top that its 3m triggers are replay-only legacy, sch
 // are the named side's own. Every worked entry's and every quiz item's flow read agrees with its side.
 const CLAIMS = [
   // Active: who absorbed whose aggression ("sellers absorbed the buying": sellers passive, a short).
-  [/\b(buyers|sellers) absorbed the (?:buying|selling)\b/gi, who => (who === 'buyers' ? 'long' : 'short')],
+  [/\b(buyers|sellers) absorbed the (?:buying|selling|buyers|sellers)\b/gi, who => (who === 'buyers' ? 'long' : 'short')],
   [/\b(buyers|sellers) absorb(?:s|ing)?\b/gi, who => (who === 'buyers' ? 'long' : 'short')],
   // Passive: whose aggression was absorbed ("sellers absorbed", "sellers were absorbed": a long).
-  [/\b(buyers|sellers)\W{0,2}\s?(?:were |being )?absorbed\b(?! the (?:buying|selling)\b)/gi, who => (who === 'sellers' ? 'long' : 'short')],
+  [/\b(buyers|sellers)\W{0,2}\s?(?:were |being )?absorbed\b(?! the (?:buying|selling|buyers|sellers)\b)/gi, who => (who === 'sellers' ? 'long' : 'short')],
   [/\b(buyers|sellers)'? initiative\b/gi, who => (who === 'buyers' ? 'long' : 'short')],
   [/\b(buyers|sellers) stepp(?:ed|ing) in\b/gi, who => (who === 'buyers' ? 'long' : 'short')],
 ];
 const hasClaim = s => CLAIMS.some(([re]) => new RegExp(re.source, 'i').test(s));
 const only = (l, s) => (l === s ? null : (l ? 'long' : 'short'));
 /** The side a text states: long or short (one of them only), else its reads' direction (up/down in a read or a Bias line). */
-function sideOf(s) {
+function sideOf(raw) {
+  // A side named only to refuse it ("no short", "never long") is not the example's side.
+  const s = raw.replace(/\b(?:no|never|not)\s+(?:a\s+)?(?:long|short)s?\b/gi, '');
   const words = only(/\blong\b/i.test(s), /\bshort\b/i.test(s));
   if (words) return words;
   const dirs = [...s.matchAll(/\b(?:rejected|broke|cisd|bos|choch|momentum|compression break|absorption at [a-z0-9 ]+?)\b[^.;\x60]*?\b(up|down)\b/gi)].map(m => m[1].toLowerCase());
@@ -276,13 +280,14 @@ const conflicts = (text, side) => {
   let rest = text;
   for (const [re, to] of CLAIMS) for (const m of rest.matchAll(re)) seen.push([m[0], to(m[1].toLowerCase())]);
   // The active "absorbed the buying" also matches the passive's start: drop that double read.
-  const active = new Set(seen.filter(([w]) => / the (?:buying|selling)$/i.test(w)).map(([w]) => w.replace(/ the (?:buying|selling)$/i, '')));
+  const active = new Set(seen.filter(([w]) => / the (?:buying|selling|buyers|sellers)$/i.test(w)).map(([w]) => w.replace(/ the (?:buying|selling|buyers|sellers)$/i, '')));
   return seen.filter(([w]) => !active.has(w)).filter(([, s]) => s !== side).map(([w]) => w);
 };
 function directionProblems(skills, items) {
   const bad = [];
   for (const [s, text] of Object.entries(skills)) {
-    for (const p of blocksOf(text).filter(x => ENTRY.test(x) && !NOT_ENTRY.test(x) && hasClaim(x))) {
+    // Entries and Losers (a Loser's read is checked for its side too).
+    for (const p of blocksOf(text).filter(x => ((ENTRY.test(x) && !NOT_ENTRY.test(x)) || /^Loser:/.test(x)) && hasClaim(x))) {
       const side = sideOf(p);
       if (!side) { bad.push(`${s}: an entry with a flow read and no side stated: ${p.slice(0, 60)}`); continue; }
       for (const w of conflicts(p, side)) bad.push(`${s}: "${w}" on a ${side}: ${p.slice(0, 60)}`);
@@ -316,4 +321,9 @@ test('the direction convention fails closed: every flow-bearing worked entry and
   assert.ok(directionProblems({}, [{ id: 'x', text: 'At the level sellers absorbed. Which way?', rule: 'read it' }]).length === 1, 'unsided fails');
   assert.ok(directionProblems({}, [{ id: 'y', text: 'At the high sellers absorbed the buying.', rule: 'a long' }]).length === 1, 'active absorbed the buying: a short');
   assert.ok(directionProblems({}, [{ id: 'z', text: 'At the low sellers were absorbed.', rule: 'a short' }]).length === 1, 'were absorbed: a long');
+  // A Loser's read is checked; "<side> absorbed the <other side>" is active.
+  const flipLoser = { rejection: skills.rejection.replace('as context, sellers absorbed: long at', 'as context, buyers absorbed: long at') };
+  assert.ok(directionProblems(flipLoser, []).some(p => p.startsWith('rejection:')), 'a long Loser on buyers absorbed');
+  assert.ok(directionProblems({}, [{ id: 'w', text: 'At the high sellers absorbed the buyers.', rule: 'a long' }]).length === 1, 'sellers absorbed the buyers: a short');
+  assert.strictEqual(directionProblems({}, [{ id: 'v', text: 'At the low buyers absorbed the sellers.', rule: 'a long' }]).length, 0, 'buyers absorbed the sellers: a long');
 });

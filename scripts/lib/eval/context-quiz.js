@@ -397,12 +397,62 @@ function negated(line, index, negations, window) {
   return words.slice(-window).some(w => negations.includes(w) || w.endsWith("n't"));
 }
 
-/** Whether `src` matches `line` outside a negation (every match negated: no match). */
-function matchesUnnegated(line, src, negations, window) {
+/** Whether `src` matches `line` outside a negation (every match negated: no match). `masked` (same length) is the line the
+ * negation window reads: a dismissal of a required term blanked out, so it never suppresses a forbidden match. */
+function matchesUnnegated(line, src, negations, window, masked = line) {
   const g = new RegExp(src, 'gi');
   let m;
   while ((m = g.exec(line)) !== null) {
-    if (!negated(line, m.index, negations, window)) return true;
+    if (!negated(masked, m.index, negations, window)) return true;
+    if (m[0] === '') g.lastIndex += 1;
+  }
+  return false;
+}
+
+// A required term dismissed in its own clause is no match (the final review of feat/flow-first): "flow not required",
+// "the tape is a bonus", "flow doesn't decide", "no need for flow", "without the tape", "not the flow". A line-anchored
+// pattern (a verdict such as "^No") is the answer's own word, never a dismissal.
+const DISMISSED_AFTER = /^\s*(?:(?:is|are|was|were|be|can|could|will|would|does|did|do)\s+)?(?:not|never)\b(?!\s+(?:optional|a bonus|noise|aside|skipped|to be skipped))|^\s*(?:doesn'?t|don'?t|can'?t|cannot|won'?t|isn'?t|aren'?t|wasn'?t|never)\b|^(?:(?!,\s*(?:so|but|and|then)\b)[^.;:!?]){0,40}?\b(?:not (?:required|needed|necessary)|unnecessary|(?<!not )optional|(?<!not )(?:a |the |just )?(?:bonus|noise)|(?<!not )(?:can be |be )?skipped|only adds|(?:won'?t|doesn'?t|does not|will not|can'?t|cannot) (?:matter|change|settle|decide|confirm)|decides nothing|(?<!not )aside|isn'?t needed|not needed)\b/i;
+// Before the term: "no need for", "ignore" (not "don't ignore"), ", not the" (the term set aside for another), and
+// "without" unless the clause says nothing trades without it ("without absorption there is no trade": the necessity).
+const DISMISSED_BEFORE = /(?:\bno need (?:for|of)(?:\s+the)?|(?<!(?:don'?t|not|never|n't)\s)\bignor\w*(?:\s+the)?|(?:^|[,;:]\s*)not(?:\s+the)?|\bwithout(?:\s+the)?)\s+$/i;
+const NECESSITY_AFTER = /^[^.;:!?]{0,60}?\b(?:no trade|nothing|no short|no long|no entry|only context|there'?s no|there is no|no signal)\b/i;
+
+/** The spans of `line` where a required term is dismissed: [from, to). */
+function dismissals(line, required) {
+  const spans = [];
+  for (const src of required) {
+    if (src.startsWith('^')) continue;
+    const g = new RegExp(src, 'gi');
+    let m;
+    while ((m = g.exec(line)) !== null) {
+      // A required pattern that itself states a negation ("may not", "cannot be taken") is its own claim, never dismissed.
+      if (/\b(?:not|never|cannot|without|refus\w*)\b|n'?t\b/i.test(src)) break;
+      const head = (m[0].match(/^[\W_]*[\w']+/) || [''])[0];
+      const at = m.index + head.length;
+      const after = DISMISSED_AFTER.exec(line.slice(at));
+      const before = DISMISSED_BEFORE.exec(line.slice(0, m.index));
+      // "no flow required": the "no" before, the need denied after.
+      const noNeed = /\bno\s+$/i.test(line.slice(0, m.index)) && /^[\w\s]{0,15}?\b(?:required|needed|necessary)\b/i.exec(line.slice(at));
+      if (noNeed) spans.push([m.index - 3, at + noNeed[0].length]);
+      // A dismissal word the pattern itself asks for ("noise" in q32's key) is the answer's claim, not a dismissal.
+      const word = after && (after[0].match(/[\w']+$/) || [''])[0];
+      if (after && !(word && new RegExp(src, 'i').test(word))) spans.push([m.index, at + after[0].length]);
+      if (before && !(/without/i.test(before[0]) && NECESSITY_AFTER.test(line.slice(at)))) spans.push([m.index - before[0].length, at]);
+      if (m[0] === '') g.lastIndex += 1;
+    }
+  }
+  return spans;
+}
+
+/** Whether a required pattern matches the line at least once undismissed. */
+function requiredMatches(line, src) {
+  if (src.startsWith('^')) return re(src).test(line);
+  const g = new RegExp(src, 'gi');
+  let m;
+  while ((m = g.exec(line)) !== null) {
+    const at = m.index + (m[0].match(/^[\W_]*[\w']+/) || [''])[0].length;
+    if (!dismissals(line, [src]).some(([x, y]) => x <= m.index && y >= at)) return true;
     if (m[0] === '') g.lastIndex += 1;
   }
   return false;
@@ -449,8 +499,11 @@ function gradeLine(quiz, q, line, fmt) {
   }
   // Free text: a required pattern passes on the line with or without its leading article; a forbidden one fails on either.
   const lines = [...new Set([line, dropArticle(line)])];
-  const miss = q.required.filter(src => !lines.some(l => re(src).test(l)));
-  const forb = q.forbidden.filter(src => lines.some(l => matchesUnnegated(l, src, quiz.negations, quiz.negationWindow)));
+  const miss = q.required.filter(src => !lines.some(l => requiredMatches(l, src)));
+  // The negation window reads the line with each dismissed required term blanked: "no need for flow" never negates a
+  // forbidden phrase after it.
+  const masked = l => dismissals(l, q.required).reduce((s, [a, b]) => s.slice(0, a) + ' '.repeat(b - a) + s.slice(b), l);
+  const forb = q.forbidden.filter(src => lines.some(l => matchesUnnegated(l, src, quiz.negations, quiz.negationWindow, masked(l))));
   return { id: q.id, line, fmt, pass: !miss.length && !forb.length, miss, forb, unsure: re(quiz.unsure).test(line) };
 }
 
@@ -514,4 +567,4 @@ function compare(a, b) {
   });
 }
 
-module.exports = { normChoice: norm, answerLines, labelLines, VERDICT, LAYERS, PROMPTS, PROMPT_ROLES, loadQuiz, quizErrors, questionErrors, promptKey, buildPrompts, excerptOf, briefingOfText, layersOf, marketStateOfText, questionText, answerLine, negated, gradeAnswer, summarize, compare, quizCommand, replyOf, anchorsMissing };
+module.exports = { normChoice: norm, answerLines, labelLines, VERDICT, LAYERS, PROMPTS, PROMPT_ROLES, loadQuiz, quizErrors, questionErrors, promptKey, buildPrompts, excerptOf, briefingOfText, layersOf, marketStateOfText, questionText, answerLine, negated, dismissals, requiredMatches, gradeAnswer, summarize, compare, quizCommand, replyOf, anchorsMissing };
