@@ -13,11 +13,19 @@
  *   valuesOf(result, price, tick, { since, now })   { complete, values, note }: the described-or-not values of the entry for
  *                                           `price` (its levelPrice within half a tick) from a COMPLETE result; values {}
  *                                           otherwise (an incomplete, malformed or missing result: nothing is read)
- *   tapeLevel(briefing, { tick, maxTicks }) the level price is at or approaching: the nearest of the briefing's levels at
- *                                           price and the nearest above and below, within maxTicks; { name, price } or null
- *   tapeLines(tape, { et })                 the briefing's lines: the values of the described keys (tape.words, the docs
- *                                           kept with it), then their words;
- *                                           [] for no tape, an incomplete one, or no words (a missing source prints nothing)
+ *   tapeLevels(marks, { price, tick, maxTicks, max })   the marks (the briefing's Level lines) within maxTicks of price, nearest first,
+ *                                           one per price, at most max: [{ name, price, reachTicks }] (reachTicks: how near the
+ *                                           window's bars came to it; null unknown). The briefing picks them (m3.tapeWindow.levels);
+ *                                           the runner asks for exactly those
+ *   tapeOf(result, levels, { tick, since, now, words })   one reply read for every level: { since, asOf, bandTicks, words,
+ *                                           levels: [{ ...level, complete, values, note }] }
+ *   tapeFailed(levels, why, { since, words })   a failed read: every level unknown with the reason (one line, capped)
+ *   tapeLineFor(tape, { name, price }, { et })   that Level line's Tape line: the described values; "no trades near" when the
+ *                                           window's bars never came within the server's band of it (bar highs and lows:
+ *                                           price, no value read); "unknown (<why>)" for a failed, incomplete or empty
+ *                                           read; null when the tape has no entry for it (never silent on an asked level)
+ *   tapeWordsLine(tape)                     the broker's words for the keys printed, once; null when none printed
+ *   tapeShown(tape)                         whether any Tape line prints (words and an asked level)
  *   readLevelDocs(home) / writeLevelDocs(home, docs) / clearLevelDocs(home)   the words the runner read, kept for the gateway (its arm reads
  *                                           the described keys from here; none: an arm naming a flow condition is refused)
  */
@@ -54,33 +62,61 @@ function valuesOf(result, price, tick, { since = null, now = null } = {}) {
   return { complete: true, values, note: null };
 }
 
-function tapeLevel(briefing, { tick, maxTicks }) {
-  const m3 = briefing && briefing.sections && briefing.sections.m3 && briefing.sections.m3.data;
-  const price = briefing && briefing.price;
-  if (!m3 || !finite(price) || !(tick > 0)) return null;
-  const room = m3.nearestLiquidity || {};
-  const pool = [...(room.at || []), ...(room.above || []).slice(0, 1), ...(room.below || []).slice(0, 1)].filter(l => isObj(l) && finite(Number(l.price)));
-  let best = null;
-  for (const l of pool) {
-    const d = Math.abs(Number(l.price) - price) / tick;
-    if (d <= maxTicks && (!best || d < best.d)) best = { d, name: typeof l.name === 'string' && l.name ? l.name : 'a level', price: Number(l.price) };
-  }
-  return best ? { name: best.name, price: best.price } : null;
+/** The marks (the briefing's Level lines: { name, price, reachTicks }) within `maxTicks` of price, nearest first, one per price, at most `max`. */
+function tapeLevels(marks, { price, tick, maxTicks, max }) {
+  if (!Array.isArray(marks) || !finite(price) || !(tick > 0)) return [];
+  const near = marks.filter(s => isObj(s) && finite(s.price))
+    .map(s => ({ d: Math.abs(s.price - price) / tick, name: typeof s.name === 'string' && s.name ? s.name : 'a level', price: s.price, reachTicks: finite(s.reachTicks) ? s.reachTicks : null }))
+    .filter(l => l.d <= maxTicks).sort((a, b) => a.d - b.d);
+  const out = [];
+  for (const l of near) if (!out.some(o => Math.abs(o.price - l.price) < tick / 2)) out.push({ name: l.name, price: l.price, reachTicks: l.reachTicks });
+  return out.slice(0, max);
+}
+
+/** The server's text, one line and capped (prompt.brokerFieldChars), never a flood into the prompt. */
+const oneLine = why => String(why || 'unknown').replace(/\s+/g, ' ').trim().slice(0, TEXT_MAX);
+
+/** The tape of one get_level_flow reply for `levels`: each level's values (valuesOf) or its reason; `bandTicks` as the server echoes it. */
+function tapeOf(result, levels, { tick, since = null, now = null, words = null } = {}) {
+  const band = isObj(result) && finite(result.bandTicks) ? result.bandTicks : null;
+  return {
+    since: isObj(result) ? result.since : since, asOf: isObj(result) ? result.asOf : null, bandTicks: band, words,
+    levels: levels.map(l => { const v = valuesOf(result, l.price, tick, { since, now }); return { ...l, complete: v.complete, values: v.values, note: v.note }; }),
+  };
+}
+
+/** A read that failed (lost, late, refused): every level asked is unknown, with the reason. */
+function tapeFailed(levels, why, { since = null, words = null } = {}) {
+  return { since, asOf: null, bandTicks: null, words, levels: levels.map(l => ({ ...l, complete: false, values: {}, note: oneLine(why) })) };
 }
 
 const shown = v => (v === null ? 'null' : String(v));
+const keysOf = (tape, e) => Object.keys(tape.words).filter(k => Object.hasOwn(e.values || {}, k));
+const usable = tape => isObj(tape) && isObj(tape.words) && Array.isArray(tape.levels) && tape.levels.length > 0;
+/** No trade near the level: the window's bars (their highs and lows are its trades) never came within the server's band. */
+const untraded = (tape, e) => finite(tape.bandTicks) && finite(e.reachTicks) && e.reachTicks > tape.bandTicks;
 
-function tapeLines(tape, { et = x => x } = {}) {
-  const docs = isObj(tape) ? tape.words : null;
-  if (!isObj(tape) || tape.complete !== true || !isObj(tape.values) || !isObj(docs) || !isObj(tape.level)) return [];
-  const keys = Object.keys(docs).filter(k => Object.hasOwn(tape.values, k));
-  if (!keys.length) return [];
-  const where = `${tape.level.name} ${tape.level.price}`;
-  return [
-    `- Tape at ${where} (the broker's values, ${et(tape.since)}-${et(tape.asOf)} ET): ${keys.map(k => `${k} ${shown(tape.values[k])}`).join('; ')}.`,
-    `- Tape words (the broker's): ${keys.map(k => `${k}: ${docs[k].meaning}`).join(' | ')}`,
-  ];
+/** The Tape line of the Level line `s` ({ name, price }): its values, no trades near it, or unknown with the reason; null when it has none. */
+function tapeLineFor(tape, s, { et = x => x } = {}) {
+  if (!usable(tape) || !isObj(s)) return null;
+  const e = tape.levels.find(x => isObj(x) && x.name === s.name && x.price === s.price);
+  if (!e) return null;
+  const where = `${e.name} ${e.price}`;
+  const keys = e.complete === true ? keysOf(tape, e) : [];
+  if (e.complete !== true || !keys.length) return `- Tape at ${where}: unknown (${oneLine(e.complete === true ? 'no described value' : e.note)}).`;
+  if (untraded(tape, e)) return `- Tape at ${where} (${et(tape.since)}-${et(tape.asOf)} ET): no trades near ${where} (no bar of the window came within the broker's band of ${tape.bandTicks} ticks of it; the closest was ${e.reachTicks} ticks away).`;
+  return `- Tape at ${where} (the broker's values, ${et(tape.since)}-${et(tape.asOf)} ET): ${keys.map(k => `${k} ${shown(e.values[k])}`).join('; ')}.`;
 }
+
+/** The broker's words for the keys the Tape lines print, once; null when no line printed values. */
+function tapeWordsLine(tape) {
+  if (!usable(tape)) return null;
+  const keys = [...new Set(tape.levels.filter(e => isObj(e) && e.complete === true && !untraded(tape, e)).flatMap(e => keysOf(tape, e)))];
+  return keys.length ? `- Tape words (the broker's): ${keys.map(k => `${k}: ${tape.words[k].meaning}`).join(' | ')}` : null;
+}
+
+/** Whether the briefing prints a Tape line (values, no trades near, or unknown). */
+const tapeShown = tape => usable(tape);
 
 const docsFile = home => path.join(home, 'broker-level-fields.json');
 
@@ -113,4 +149,4 @@ function readLevelDocs(home) {
   }
 }
 
-module.exports = { levelDocsOf, describedOf, valuesOf, tapeLevel, tapeLines, readLevelDocs, writeLevelDocs, clearLevelDocs, keepLevelDocs };
+module.exports = { levelDocsOf, describedOf, valuesOf, tapeLevels, tapeOf, tapeFailed, tapeLineFor, tapeWordsLine, tapeShown, readLevelDocs, writeLevelDocs, clearLevelDocs, keepLevelDocs };

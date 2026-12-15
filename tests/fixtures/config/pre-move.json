@@ -1469,6 +1469,10 @@
    "value": 3,
    "from": "new in config (no pre-move constant): the passes in a row a flat-reading root's stops are kept on uncertainty before runner.js cleanupFlat escalates its ALERT (a fill reported late)"
   },
+  "runner.levelFlowTimeoutMs": {
+   "value": 30000,
+   "from": "new in config (no pre-move constant; feat/payload-cause-first): the runner's tape read used gate.callTimeoutMs (15000) and timed out on every 2024-04-16 replay cycle (a cold first read took 16.4-17.4 s, 3 samples; other days 5.2-7.4 s; the payload audit 2026-12-14): that one read's own wait"
+  },
   "prompt.valuesPerStrategy": {
    "value": 6,
    "from": "trading/rules.js VALUES_PER_STRATEGY"

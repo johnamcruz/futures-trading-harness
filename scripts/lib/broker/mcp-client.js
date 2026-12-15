@@ -8,7 +8,7 @@
  *
  *   createMcpClient({ command, args, env, timeoutMs, spawnFn })
  *     .listTools()              tools/list -> [{ name, inputSchema, ... }]
- *     .call(name, args)         tools/call -> the result's JSON (content[0].text,
+ *     .call(name, args, { timeoutMs }?)   tools/call -> the result's JSON (content[0].text,
  *                               parsed), or throws with the server's text on
  *                               isError or a JSON-RPC error
  *     .callText(name, args)     tools/call -> { text, isError }: the result's text exactly as the server sent it
@@ -48,14 +48,14 @@ function createMcpClient({ command, args = [], env = process.env, cwd = undefine
     }
   };
 
-  function send(method, params) {
+  function send(method, params, wait = timeoutMs) {
     seq += 1;
     const id = seq;
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         pending.delete(id);
-        reject(new McpError(`${method}${params && params.name ? ` ${params.name}` : ''}: no answer in ${timeoutMs / 1000} s`));
-      }, timeoutMs);
+        reject(new McpError(`${method}${params && params.name ? ` ${params.name}` : ''}: no answer in ${wait / 1000} s`));
+      }, wait);
       pending.set(id, { resolve, reject, timer, method, owner: child });
       child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id, method, ...(params ? { params } : {}) })}\n`);
     });
@@ -121,9 +121,9 @@ function createMcpClient({ command, args = [], env = process.env, cwd = undefine
       await connected();
       return send(method, params);
     },
-    async call(name, args = {}) {
+    async call(name, args = {}, { timeoutMs: wait = timeoutMs } = {}) {
       await connected();
-      const res = await send('tools/call', { name, arguments: args });
+      const res = await send('tools/call', { name, arguments: args }, wait);
       const text = res && Array.isArray(res.content) && res.content[0] && typeof res.content[0].text === 'string' ? res.content[0].text : '';
       if (!res || res.isError) throw new McpError(`${name}: ${text.slice(0, 300) || 'error'}`);
       try {

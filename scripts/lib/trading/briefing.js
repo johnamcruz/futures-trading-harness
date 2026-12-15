@@ -118,7 +118,7 @@ const { sessionPathOf, sessionPathLine } = require('./session-path');
 const { isMoving, movingSeriesOf } = require('./moving-levels');
 // The level states (level-states.js): a read of the session's nearest levels from completed bars; no gate, size or exit reads it.
 const LS = require('./level-states');
-const { tapeLines } = require('./level-tape');
+const LT = require('./level-tape');
 const { vsPrice } = require('./gamma-levels');
 const { fvgFrames, fvgLine, fvgEdgesAt } = require('./fvg-frames');
 const { VOLUME_HIGH, netAtrOf } = require('./composed-reads');
@@ -639,7 +639,15 @@ function computeSections({ bars, fine = null, c15, c60, snap, snap15, read, read
   })();
   // The level states (level-states.js): the runner's briefing only (a frame's session facts are the runner's), and only on a
   // root whose tick is known (grid): without it a level is off any grid the states could be read on, so none is said.
-  const levelStates = own || !grid ? null : levelStatesOf();
+  // The tape window (level-tape.js, the runner's Tape lines): the last levelStates.maxAgeBars bars of the session, the look-back
+  // within which a level's probe bar keeps its values, from the first one's open to this bar's close: the runner asks the broker
+  // for the tape at the marked levels over it, and each level carries how near these bars came to it (`reachTicks`).
+  const tapeFrom = own || !grid ? null : Math.max(LS.spanStart(bars), bars.length - AN_STATE.levelStates.maxAgeBars);
+  const levelStates = own || !grid ? null : levelStatesOf().map(x => ({ ...x, reachTicks: LS.closestTicks(bars, x.price, tick, tapeFrom) }));
+  // The marked levels the runner asks the tape for: the Level lines within the armed entries' reach of price (config/runner.json
+  // armed.maxDistanceTicks), at most levelStates.maxLevels, nearest first, one per price (level-tape.js tapeLevels). Picked here,
+  // the level states' one reader: the runner reads only this list (tests/plugin/level-states-readers.test.js).
+  const tapeWindow = tapeFrom === null ? null : { since: bars[tapeFrom].t, until: closedAt.toISOString(), levels: LT.tapeLevels(levelStates, { price, tick, maxTicks: RUNNER_STATE.armed.maxDistanceTicks, max: AN_STATE.levelStates.maxLevels }) };
   function levelStatesOf() {
     // The overnight range is final at 09:30 ET (as the sweeps count it): its states are RTH's, from the RTH open on.
     const lastDay = etInfo(bars[bars.length - 1].t).day;
@@ -771,6 +779,8 @@ function computeSections({ bars, fine = null, c15, c60, snap, snap15, read, read
         sessionPath,
         // The level states (level-states.js): the summary says them (SUMMARY_FIELDS); a read, never a decision input.
         levelStates,
+        // The tape window over which the runner asks for the Tape lines (runner-wiring.js tapeRecorder): the summary's, never in the detail.
+        ...(tapeWindow ? { tapeWindow } : {}),
         // The gamma line's levels against price now (gamma-levels.js): only when the line printed (its levels were given);
         // the summary says it (SUMMARY_FIELDS); display only, never a decision input.
         ...(gammaLevels.length && !own ? (() => { const g = vsPrice(gammaLevels, price, (snap.volatility || {}).atr14, level); return g ? { gammaVsPrice: g } : {}; })() : {}),
@@ -1134,10 +1144,10 @@ function summaryLines(b, et) {
     `- Room below (${roomOf}): ${(room.below || []).map(lvl).join(', ') || 'none found'}.`,
     ...(room.at && room.at.length ? [`- At price: ${room.at.map(x => `${x.name} ${x.price}`).join(', ')}.`] : []),
     ...(room.roundNumbers ? [`- Round numbers: none (${room.roundNumbers}).`] : []),
-    // The level states, one line per level (level-states.js): the runner's briefing only.
-    ...(Array.isArray(m3.levelStates) ? m3.levelStates.map(s => LS.levelStateLine(s, { tf, level: priceOnTick(b.symbol), et, fieldsText: s.fields || null, nowText: s.nowFields || null, nowAt: s.nowAt || null })) : []),
-    // The tape at the level price is at or approaching, the broker's values and words (level-tape.js): only a complete one.
-    ...tapeLines(b.tape, { et }),
+    // The level states, one line per level (level-states.js): the runner's briefing only; under each, the tape at that level
+    // (level-tape.js: the broker's values, no trades near it, or unknown with the reason), then the broker's words once.
+    ...(Array.isArray(m3.levelStates) ? m3.levelStates.flatMap(s => [LS.levelStateLine(s, { tf, level: priceOnTick(b.symbol), et, fieldsText: s.fields || null, nowText: s.nowFields || null, nowAt: s.nowAt || null }), LT.tapeLineFor(b.tape, s, { et })].filter(Boolean)) : []),
+    ...(LT.tapeWordsLine(b.tape) ? [LT.tapeWordsLine(b.tape)] : []),
   );
   const fields = brokerFieldsText(m3.brokerFields);
   if (fields) out.push(fields);
@@ -1254,7 +1264,7 @@ const targets = list => list.reduce((out, x) => {
 
 // The m3 fields the summary says in full (one line each), left out of the detail whole.
 const CHAIN_FRAMES = (C => C.chainOf(C.SHIPPED))(require('./chain'));
-const SUMMARY_FIELDS = ['swingTargets', 'rangeTargets', 'fvgs', 'structure5m', 'compression', 'declared', 'timing', 'pullback', 'layers', 'mtfStructure', 'gamma', 'gammaVsPrice', 'levelStates', 'swingValues', 'sessionPath'];
+const SUMMARY_FIELDS = ['tapeWindow', 'swingTargets', 'rangeTargets', 'fvgs', 'structure5m', 'compression', 'declared', 'timing', 'pullback', 'layers', 'mtfStructure', 'gamma', 'gammaVsPrice', 'levelStates', 'swingValues', 'sessionPath'];
 // What the summary's "This bar's close" line says in full, left out of the detail (only present when it happened).
 const SUMMARY_ONLY = { vwap: ['crossed'], today: ['openingRangeCrossed', 'soFar', 'rthVolatility'], location: ['closesBeyondValue', 'backInsideValue'] };
 /** A break without its displacement read (and its protected status's): the Break quality line's facts. */

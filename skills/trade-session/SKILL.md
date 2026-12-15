@@ -81,8 +81,8 @@ as a step names them.
 
 **Every cycle, first:** the bar briefing (`bar_briefing {"symbol": "<SYMBOL>"}`,
 the `bar-briefing` skill): this bar's analysis by timeframe, computed once by
-the runner (the multi-timeframe read with the alignment per side, the trend
-rule, the setups to check, the snapshot's levels, VWAP,
+the runner (cause first: the day, each `Level` with its `Tape` line, the
+bar flow; then price, structure last; the multi-timeframe read, VWAP,
 participation and liquidity, the session window), each part with its version
 and how long it holds. Read it once per role and reuse it: no role re-runs
 `market_snapshot`, `mtf_read` or `strategies_scan` for what it holds. Without a current briefing (interactively, or when the tool says none or old), the multi-timeframe read on the bars file

@@ -258,3 +258,18 @@ test('a quiet hold at a developing level (session VAH) carries its probe bar\'s 
   const fixed = described(HELD).sections.m3.data.levelStates.filter(x => x.state === 'held' && !/^session /.test(x.name));
   assert.ok(fixed.length && fixed.every(x => !x.fields), 'a fixed level\'s held prints none');
 });
+
+test('the tape window: the last levelStates.maxAgeBars bars to this close; its levels are the Level lines within the armed reach, nearest first, each with how near those bars came', () => {
+  const b = described(675); // four Level lines within reach of price at this bar
+  const m3 = b.sections.m3.data;
+  const w = m3.tapeWindow;
+  const R = T.runner().armed.maxDistanceTicks;
+  assert.ok(w && w.until === b.closedAt && Date.parse(w.since) < Date.parse(w.until), JSON.stringify(w));
+  assert.ok(Date.parse(w.until) - Date.parse(w.since) <= T.analysis().levelStates.maxAgeBars * 3 * 60000, 'at most maxAgeBars bars');
+  const inReach = m3.levelStates.filter(s => Math.abs(s.price - b.price) / 0.25 <= R);
+  assert.ok(w.levels.length > 0 && w.levels.length <= T.analysis().levelStates.maxLevels);
+  for (const l of w.levels) assert.ok(inReach.some(s => s.name === l.name && s.price === l.price && s.reachTicks === l.reachTicks), l.name);
+  for (let i = 1; i < w.levels.length; i += 1) assert.ok(Math.abs(w.levels[i].price - b.price) >= Math.abs(w.levels[i - 1].price - b.price));
+  assert.ok(m3.levelStates.every(s => Number.isInteger(s.reachTicks) && s.reachTicks >= 0), 'every state carries its reach');
+  assert.ok(!/tapeWindow/.test(B.renderBriefing(b, { now: NOW }).split('Detail by timeframe:')[1]), 'never in the detail');
+});

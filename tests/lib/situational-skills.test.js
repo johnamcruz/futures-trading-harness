@@ -439,22 +439,31 @@ test('the flow section: flat with entries allowed embeds it, flat with entries r
   assert.deepStrictEqual(ids({ state: FLAT, briefings: [brief({ brokerFields: { paths: ['a.b'], bars: [] } })] }), [], 'fields without the server\'s words: nothing');
 });
 
-test('the flow section for a Tape line (EXPERT-READS step 5: the head trader reads the tape itself): a printed Tape line embeds it, with or without bar fields; a tape that prints nothing embeds nothing', () => {
+test('the whole flow-reading skill for a Tape line (EXPERT-READS step 5: the head trader reads the tape itself): a printed Tape line embeds it, with or without bar fields, its Reading order section not again; a tape that prints nothing embeds nothing', () => {
   const FLAT = { positions: [], workingOrders: 0 };
   const OPEN = { positions: [{ contractId: 'MNQ', type: 1, size: 1, averagePrice: 21500 }], workingOrders: 1 };
-  const tape = { level: { name: 'prior val', price: 21480 }, since: '2026-10-07T14:30:00Z', asOf: '2026-10-07T14:31:30Z', complete: true, values: { k: 3 }, words: { k: { meaning: 'the broker\'s words' } } };
+  const level = { name: 'prior val', price: 21480, reachTicks: 0 };
+  const tape = { since: '2026-10-07T14:30:00Z', asOf: '2026-10-07T14:31:30Z', bandTicks: 2, words: { k: { meaning: 'the broker\'s words' } }, levels: [{ ...level, complete: true, values: { k: 3 }, note: null }] };
   const brief = (extra = {}) => ({ symbol: 'MNQ', minutes: 3, sections: { m3: { data: { windowEntries: 'allowed' } } }, ...extra });
-  const ids = facts => SS.factsOf(facts).filter(f => f.section === 'flow').map(f => f.id);
+  const ids = facts => SS.factsOf(facts).filter(f => (f.skills || []).includes('flow-reading')).map(f => f.id);
   assert.deepStrictEqual(ids({ state: FLAT, briefings: [brief()] }), [], 'no fields, no tape: nothing');
   assert.deepStrictEqual(ids({ state: FLAT, briefings: [brief({ tape })] }), ['tape']);
   assert.deepStrictEqual(ids({ state: OPEN, briefings: [brief({ tape })] }), ['tape-open']);
-  for (const bad of [{ ...tape, complete: false }, { ...tape, words: null }, { ...tape, values: { other: 1 } }, null]) assert.deepStrictEqual(ids({ state: FLAT, briefings: [brief({ tape: bad })] }), [], JSON.stringify(bad));
-  // With bar fields as well: one section, embedded once, carrying the tape's reaction step.
+  // An unknown line prints too (a failed read is never silent), so it is read with the skill as well.
+  assert.deepStrictEqual(ids({ state: FLAT, briefings: [brief({ tape: { ...tape, levels: [{ ...level, complete: false, values: {}, note: 'no answer' }] } })] }), ['tape']);
+  for (const bad of [{ ...tape, words: null }, { ...tape, levels: [] }, null]) assert.deepStrictEqual(ids({ state: FLAT, briefings: [brief({ tape: bad })] }), [], JSON.stringify(bad));
+  // With bar fields as well: the whole skill, once; its Reading order section is in it, not embedded a second time.
   const described = { paths: ['a.b'], bars: [], shown: [{ path: 'a.b', meaning: 'm', values: [1] }] };
   const both = SS.factsOf({ state: FLAT, briefings: [{ ...brief({ tape }), sections: { m3: { data: { windowEntries: 'allowed', brokerFields: described } } } }] });
   const c = SS.fit(ROOT, both, { loaded: [], budget: 1e9, base: 0, max: 1e9 });
-  assert.deepStrictEqual(c.sections, ['flow']);
-  assert.match(SS.situationText(ROOT, c), /The reaction\*\* to read at arrival, from the `Tape` line/);
+  assert.ok(c.skills.includes('flow-reading'));
+  assert.deepStrictEqual(c.sections, []);
+  const text = SS.situationText(ROOT, c);
+  assert.match(text, /The reaction\*\* to read at arrival, from the `Tape` line/);
+  assert.strictEqual(text.split('**Reading order**').length, 2, 'the Reading order once');
+  // Bar fields without a Tape line: the section alone, as before.
+  const fieldsOnly = SS.fit(ROOT, SS.factsOf({ state: FLAT, briefings: [{ ...brief(), sections: { m3: { data: { windowEntries: 'allowed', brokerFields: described } } } }] }), { loaded: [], budget: 1e9, base: 0, max: 1e9 });
+  assert.deepStrictEqual([fieldsOnly.sections, fieldsOnly.skills.includes('flow-reading')], [['flow'], false]);
 });
 
 test('fit: a required skill (MUST) is never cut for the flow section nor held to the soft budget: the section is judged on the room beyond it', () => {
