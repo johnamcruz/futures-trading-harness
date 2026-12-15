@@ -76,7 +76,7 @@ const { familyRoot } = require('../trading/contracts');
 const { roleOf } = require('./splits');
 const { formOf } = require('./lifecycle-record');
 const { afterTargetStep, swingSeries } = require('../trading/exit-trail');
-const { trailStep } = require('../trading/trail');
+const { trailStep, restAfter } = require('../trading/trail');
 const { cycleClass } = require('./pass-class');
 
 // 2: decisions per cycle, root and side, trades by the gateway's stamp (a version-1 line's id may name another record).
@@ -162,11 +162,11 @@ function limitOutcome({ bars, tfMs, side, entry, stop, target, fromMs, expiresMs
  * taken: the stop is hit when the bar reaches it (filled at the stop with the expected slippage, never at the bar's
  * open, which came before the fill) and the target never is. Every later bar: the stop first (the stop's fill, or the
  * open when the bar gapped through it, each less the expected slippage), then the target, then the end of day (the session's change, or the bar closing
- * at eodMs). Returns { exitPrice, exitMs (the exit bar's close), reason: stop | target | eod, maeR, mfeR }, or null when
+ * at eodMs). Returns { exitPrice, exitMs (the exit bar's close), reason: stop | trail | target | eod, maeR, mfeR }, or null when
  * the bars end first. maeR (<= 0) and mfeR (>= 0): the worst and best move from the fill while held, in R of `risk`,
  * measured as tripOutcome measures a real trade's (only the outcome takes the worse case): the bars held whole (a fill
  * inside bar i leaves it out, its order unknown; a stop or target inside a bar leaves that bar out; an exit at a
- * bar's close, the trail's or end of day's, keeps it) and the exit price.
+ * bar's close, end of day's, keeps it) and the exit price.
  */
 function bracketExit({ bars, i, partial = false, tfMs, side, fill, risk, targetDist = null, eodMs = Infinity, tick, plan = null, swingAt = null }) {
   const s = sgn(side);
@@ -213,8 +213,9 @@ function bracketExit({ bars, i, partial = false, tfMs, side, fill, risk, targetD
       const step = after ? afterTargetStep(t, b, plan, tick, swingAt ? swingAt(j, s) : null) : trailStep(t, b, plan, tick);
       peakR = step.peakR;
       armed = Boolean(step.armed);
-      if (step.close) return out(step.close.price, b, 'trail');
-      stopPx = step.stop;
+      // The new level, or with the bar through it the nearest level that can rest, a tick beyond the close (the runner's
+      // rule: trailing only modifies the resting stop, never a close at market).
+      stopPx = restAfter(stopPx, step.stop, b.c, s, tick, Boolean(step.close));
     }
     if (b.ms + tfMs >= eodMs) return out(b.c, b, 'eod');
     last = b;

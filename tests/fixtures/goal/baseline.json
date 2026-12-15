@@ -11,8 +11,8 @@
     ],
     "summary": {
       "trades": 6,
-      "totalR": -2.4151,
-      "meanR": -0.4025,
+      "totalR": -2.4276,
+      "meanR": -0.4046,
       "caught": 0,
       "fills": 1,
       "blows": 0
@@ -73,8 +73,8 @@
         "kind": "non-trend",
         "trades": 1,
         "caught": false,
-        "R": 2.65,
-        "worstR": 2.65,
+        "R": 2.6375,
+        "worstR": 2.6375,
         "blown": false
       }
     ],
@@ -224,10 +224,12 @@
         "size": 7,
         "entryTime": "2023-12-07T14:42:02.000Z",
         "exitTime": "2023-12-07T14:51:02.000Z",
-        "exitPrice": 18527,
-        "exitReason": "close",
-        "R": 2.65,
-        "trail": [],
+        "exitPrice": 18527.25,
+        "exitReason": "trail",
+        "R": 2.6375,
+        "trail": [
+          18527.25
+        ],
         "steps": [
           "bias",
           "setup",
@@ -237,6 +239,7 @@
           "order",
           "fill",
           "bracket",
+          "trail",
           "exit",
           "eod"
         ]

@@ -8,9 +8,10 @@
  *   broken    first: a 15m candle completing at this close beyond the target past the tie (protected-status.js through,
  *             the module's COMPLETED rule) - ride today's trail; no further target check
  *   rejected  else: the 3m bar touched the target (a long's high at or above it) and closed back on the entry side - the
- *             runner closes at market (the next open), with this reason; a gap through it is the same rule
- * The exit stays brackets + modify_order (the owner's rule): no separate protect order; this close is the runner's market
- * close, recorded with its reason. Pure: no files, no clock.
+ *             runner tightens the resting stop to one tick beyond the close by a modify, every bar until it fills (at
+ *             market only with no working stop), with this reason; a gap through it is the same rule
+ * The exit stays brackets + modify_order (the owner's rule): no separate protect order, no market order while a stop
+ * rests. Pure: no files, no clock.
  *
  *   initial({ target, sign })          { target, sign, state: 'pending', at, why } or null (no target: today's exit)
  *   step(st, { bar, candle15, tie15 }) the state after one closed 3m bar: { ...st, state, exit (send the close now), why }

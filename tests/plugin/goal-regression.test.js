@@ -125,8 +125,9 @@ test('the blow-path allowances are exactly the one-time owner-approved one of 20
 });
 
 // The owner-approved tier 2 allowances, pinned to exactly the one of 2026-10-31 (PR3's setup-is-the-entry on 2023-09-25:
-// one -1R stop for another). A new entry is a new owner approval: it changes this pin too.
-test('the tier 2 allowances are exactly the one-time owner-approved one of 2026-10-31', () => {
+// one -1R stop for another) and the one of 2026-12-14 (trailing exits never send a market order: 2023-12-07's short out
+// on its stop a tick past the close, not at main's market close). A new entry is a new owner approval: it changes this pin too.
+test('the tier 2 allowances are exactly the owner-approved ones of 2026-10-31 and 2026-12-14', () => {
   assert.deepStrictEqual(GP.TIER2_ALLOWANCES.map(a => ({ ...a, trade: { ...a.trade } })), [{
     what: 'tier 2 total R',
     day: '2023-09-25',
@@ -135,6 +136,14 @@ test('the tier 2 allowances are exactly the one-time owner-approved one of 2026-
     trade: { from: '2023-09-25|short|2023-09-25T13:51:00.000Z size 8 R -1.0139', to: '2023-09-25|short|2023-09-25T13:33:00.000Z size 9 R -1.0156' },
     why: 'owner-approved 2026-10-31: PR3\'s setup-is-the-entry enters earlier on 2023-09-25 (the 13:33 1h cisd down short, 9 contracts, -1.0156R, for main\'s 13:51 short, 8 contracts, -1.0139R); one -1R stop swaps for another; tier 1 rises: A pass 0.607 -> 0.7795, mean R -0.337 -> -0.0173, R caught 0.1309 -> 0.2144, legs 3 -> 5',
     approved: '2026-10-31',
+  }, {
+    what: 'tier 2 total R',
+    day: '2023-12-07',
+    from: '-2.4151',
+    to: '-2.4276',
+    trade: { from: '2023-12-07|short|2023-12-07T14:39:00.000Z size 7 R 2.65', to: '2023-12-07|short|2023-12-07T14:39:00.000Z size 7 R 2.6375' },
+    why: 'owner-approved 2026-12-14 ("Approved to rewrite the exit-trail reference results."): trailing exits never send a market order: a stop one tick beyond the close costs about one tick against main\'s market close; 2023-12-07\'s short exits on its stop at 18527.25 (+2.6375R) for main\'s market close at 18527 (+2.65R), the same trade, size and exit bar',
+    approved: '2026-12-14',
   }]);
   assert.ok(Object.isFrozen(GP.TIER2_ALLOWANCES) && GP.TIER2_ALLOWANCES.every(a => Object.isFrozen(a) && Object.isFrozen(a.trade)));
 });

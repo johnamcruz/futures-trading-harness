@@ -75,6 +75,19 @@ test('the bracket rule: no separate [protect] beside the working stop (modify th
   assert.deepStrictEqual(run(order({ side: 'buy', type: 'stop', stopPrice: 9, rationale: '[protect] stop' }), short1, []), []);
 });
 
+test('the gate\'s cover count reads every listed row, as main does (the review\'s round-6 F2): one stop listed twice counts twice, so a [protect] stop beside it is refused as a second stop; no collapse slips in silently', () => {
+  const long2 = [{ contractId: CONTRACT, type: 1, size: 2 }];
+  const stop9 = { id: 9, contractId: CONTRACT, side: 1, type: 4, size: 1, stopPrice: 21490 };
+  const protect = order({ side: 'sell', type: 'stop', stopPrice: 21490, rationale: '[protect] runner: the bracket\'s stop is missing' });
+  for (const twin of [{ ...stop9 }, { ...stop9, id: '9' }]) {
+    const v = evaluateAccount({ input: protect, positions: long2, orders: [stop9, twin], config });
+    assert.deepStrictEqual(checks(v), ['bracket-only'], JSON.stringify(twin));
+    assert.match(v[0].message, /already has working stops for 2/);
+  }
+  // Listed once: one of two uncovered, the stop for the rest goes.
+  assert.deepStrictEqual(evaluateAccount({ input: protect, positions: long2, orders: [stop9], config }), []);
+});
+
 test('a refused config file (config.configCritical): every entry is refused with the critical error, never skippable; exits and stops still go', () => {
   assert.strictEqual(config.configCritical, null, 'the committed files: no critical error');
   const critical = { ...config, configCritical: 'CRITICAL config error: the runner config (x) is refused: gate.x: missing', skipChecks: new Set(['config-critical', 'position-open']) };

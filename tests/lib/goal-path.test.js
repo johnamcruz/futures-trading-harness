@@ -238,6 +238,12 @@ test('tier2RiseProblems: a total R drop is excused only by the pinned allowance\
   const ok = (b, n, o) => GP.tier2RiseProblems(b, n, o);
   // The exact pinned entry: accepted.
   assert.deepStrictEqual(ok(s0, s1, { baseTrades: mainT, nextTrades: prT }), []);
+  // The second pinned entry (2026-12-14): 2023-12-07's short out on its stop a tick past the close, not main's market close.
+  const trailT = [prT[0], T('2023-12-07|short|2023-12-07T14:39:00.000Z', 7, 2.6375), prT[2]];
+  assert.deepStrictEqual(ok(s1, { ...s1, totalR: -2.4276 }, { baseTrades: prT, nextTrades: trailT }), []);
+  assert.match(ok(s1, { ...s1, totalR: -2.4276 }, { baseTrades: prT, nextTrades: [prT[0], T('2023-12-07|short|2023-12-07T14:39:00.000Z', 7, 2.5), prT[2]] }).join(), /totalR/, 'another R');
+  // The two entries never chain: main's 2023-09-25 and 2023-12-07 trades both changed at once is two swaps, refused.
+  assert.match(ok(s0, { ...s1, totalR: -2.4276 }, { baseTrades: mainT, nextTrades: trailT }).join(), /totalR/);
   // No trades given: never excused (fails closed).
   assert.match(ok(s0, s1).join(), /totalR/);
   // Another value, another from, another day's swap, another size or R, an extra change: refused.
