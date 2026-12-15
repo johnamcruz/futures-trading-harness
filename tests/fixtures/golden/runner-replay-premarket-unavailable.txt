@@ -556,10 +556,10 @@ never the composed setup read (`compose_check` takes a live strong one):
   A 15m BOS the side's way after the entry: continuation confirmed →
    hold.
   After a failed pullback, a later 15m BOS is a new broken level:
-   its own pullback and steps 4-6 are the entry, never the BOS bar itself.
+   its own pullback; the entry is step 6, never the BOS bar itself.
 8.
   A 15m CHoCH or CISD against → this pullback failed, a reversal
-   attempt: wait for a new 15m turn the side's way (step 4; context, never the trigger: `htf-to-ltf`); in a trade: the
+   attempt: nothing to take until a new 15m turn (compose's precondition) and a flow signal at a marked level; in a trade: the
    Trade read (`manage-position`); never counter.
   A 3m CHoCH or CISD
    against inside it: the watch restarts.
@@ -1032,10 +1032,10 @@ rejection.
 directional conviction.
   The next candle measures confirmation.
 A stall (a doji, an inside candle) decides nothing, not by its close,
-not by its wick: only the next candle's close decides who takes control.
+not by its wick: the flow read at the level decides; the next close confirms.
 
-Context, never decided on alone: it needs other confirmation (the bias,
-the level, the count: `confluence-counting`).
+Context, never decided on alone: the flow read at the level decides
+(`flow-reading`).
   Read it at that moment
 against all the briefing shows: the bias (4h + 1h), the level (its
 timeframe and kind), where price is in the move (a pullback or an
@@ -1063,12 +1063,11 @@ Read the field, never by eye.
    the level ≥ B and ≥ R/3 → sellers rejected higher prices.
 5.
   conflicting: closes back below with a bullish body, or the 15m
-   rejects while the 1h `broke` it → mixed: needs other confirmation
-   (the count, or the next candle).
+   rejects while the 1h `broke` it → mixed: the flow read at the level
+   decides; the next candle only confirms.
 6.
-  stall: a doji (never conflicting) or inside candle → stalled; the
-   next candle decides who takes control (its close: the confirmation);
-   the doji's own close, wick and body decide nothing.
+  stall: a doji (never conflicting) or inside candle → stalled; the flow
+   read at the level decides; the next candle's close confirms; the doji's own close, wick and body decide nothing.
 7.
   plain: none → not a rejection: no one took control, weak context only.
 

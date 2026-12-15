@@ -85,10 +85,10 @@ The close determines acceptance or
 rejection. The wick measures the failed attempt. The body measures
 directional conviction. The next candle measures confirmation.
 A stall (a doji, an inside candle) decides nothing, not by its close,
-not by its wick: only the next candle's close decides who takes control.
+not by its wick: the flow read at the level decides; the next close confirms.
 
-Context, never decided on alone: it needs other confirmation (the bias,
-the level, the count: `confluence-counting`). Read it at that moment
+Context, never decided on alone: the flow read at the level decides
+(`flow-reading`). Read it at that moment
 against all the briefing shows: the bias (4h + 1h), the level (its
 timeframe and kind), where price is in the move (a pullback or an
 extension), momentum and volume, the other timeframes' reactions. The
@@ -107,11 +107,10 @@ Read the field, never by eye. At a high (a low: the mirror), the first that hold
 4. long-wick rejection: through, closes back below, the wick above
    the level ≥ B and ≥ R/3 → sellers rejected higher prices.
 5. conflicting: closes back below with a bullish body, or the 15m
-   rejects while the 1h `broke` it → mixed: needs other confirmation
-   (the count, or the next candle).
-6. stall: a doji (never conflicting) or inside candle → stalled; the
-   next candle decides who takes control (its close: the confirmation);
-   the doji's own close, wick and body decide nothing.
+   rejects while the 1h `broke` it → mixed: the flow read at the level
+   decides; the next candle only confirms.
+6. stall: a doji (never conflicting) or inside candle → stalled; the flow
+   read at the level decides; the next candle's close confirms; the doji's own close, wick and body decide nothing.
 7. plain: none → not a rejection: no one took control, weak context only.
 
 The close beats the wick: a long wick closing above is no rejection; a

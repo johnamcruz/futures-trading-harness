@@ -21,7 +21,7 @@ const out = (text, session) => [
   { type: 'assistant', message: { content: [{ type: 'text', text }] }, session_id: session },
   { type: 'result', subtype: 'success', result: text, session_id: session },
 ].map(e => JSON.stringify(e)).join('\n');
-const SUFFIX = '\n\nYour plan said: scenario 1: SCENARIO 1: P1 "15m rejected prior vah up" → TAKE if a | PASS if b\nThe flow read at the marked level decides; the closed candle only confirms it: confirm a scenario only if the closed candle meets its TAKE conditions; else pass.';
+const SUFFIX = '\n\nYour plan said: scenario 1: SCENARIO 1: P1 "15m rejected prior vah up" → TAKE if a | PASS if b\nThe flow read at the marked level (`flow-reading`; the entry filter: `trader-process`) decides; the closed candle only confirms it: confirm a scenario only if the closed candle meets its TAKE conditions; else pass.';
 
 /** A run per call: `plays[i]` its result ({ ok, timedOut, text }); every call's argv and options seen. */
 function runOf(seen, plays) {

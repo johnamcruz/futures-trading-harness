@@ -104,7 +104,7 @@ const PINS = {
     'Far past the level, no retest: late, not an entry; wait for the next pullback.',
     'Unfilled or run away: no chase.',
     'A 15m BOS the side\'s way after the entry: continuation confirmed → hold.',
-    'A 15m CHoCH or CISD against → this pullback failed, a reversal attempt: wait for a new 15m turn the side\'s way (step 4; context, never the trigger: `htf-to-ltf`)',
+    'A 15m CHoCH or CISD against → this pullback failed, a reversal attempt: nothing to take until a new 15m turn (compose\'s precondition) and a flow signal at a marked level',
     'A 15m `range` or `transition` here is the pause, not chop.',
     "Three lines hold, whatever the count: the 4h + 1h side; a 15m CHoCH or CISD against → wait; the entry needs a flow signal at the level and a true 15m setup read the side's way (`compose_check` requires the 15m read).",
     'Counter candles that don\'t engulf it: a pullback forming, not a reversal (a 15m CISD or CHoCH against overrides: wait, whatever the depth or the engulfing read); a counter candle engulfing it reads as a CHoCH against: wait.',
@@ -197,7 +197,7 @@ const PINS = {
     'standalone candlestick patterns have weak evidence in general',
     // The owner's core rule of the reaction read, verbatim, and that a reaction is never decided on alone (2026-10-31).
     'The close determines acceptance or rejection. The wick measures the failed attempt. The body measures directional conviction. The next candle measures confirmation.',
-    'Context, never decided on alone: it needs other confirmation (the bias, the level, the count: `confluence-counting`).',
+    'Context, never decided on alone: the flow read at the level decides (`flow-reading`).',
     'The close beats the wick: a long wick closing above is no rejection; a close exactly at the level is no breakout.',
   ],
   rejection: [

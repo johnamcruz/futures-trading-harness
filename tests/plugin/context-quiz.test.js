@@ -80,7 +80,7 @@ test('context quiz: the prepare-ahead questions (q40-q44, b8) are asked against 
   }
   // The rule first and bold: the skill's first rule line.
   const body = fs.readFileSync(path.join(ROOT, 'skills', 'prepare-ahead', 'SKILL.md'), 'utf8');
-  assert.ok(/## How It Works\s+\*\*The flow read at the marked level decides; the closed candle only confirms it: confirm a scenario only if the closed candle meets its TAKE conditions; else pass\.\*\*/.test(body));
+  assert.ok(/## How It Works\s+\*\*The flow read at the marked level \(`flow-reading`; the entry filter: `trader-process`\) decides; the closed candle only confirms it: confirm a scenario only if the closed candle meets its TAKE conditions; else pass\.\*\*/.test(body));
 });
 
 test('context quiz: every layer asked, ids unique, the bar the whole quiz at K 5', () => {
@@ -223,11 +223,11 @@ test('context quiz: the pullback questions (q87-q112) are asked against the prom
     // feat/flow-first (the owner, 2026-12-14): re-keyed: the flow at the level is the read, the 15m turn and 3m breaks are narrative, never a wait.
     ['q87', 'lookup', PB, /\*\*Entry\*\*: `trader-process` step 6: the flow signal at the level/g],
     ['q88', 'lookup', PB, /A 15m BOS the side's way after the entry: continuation confirmed → hold\./g],
-    ['q89', 'lookup', PB, /this pullback failed, a reversal attempt: wait for a new 15m turn the side's way/g],
+    ['q89', 'lookup', PB, /this pullback failed, a reversal attempt: nothing to take until a new 15m turn/g],
     ['q90', 'lookup', PB, /a 3m CHoCH against the side inside an intact 15m trend: a pullback starting, wait\./g],
     ['q91', 'lookup', PB, /A 15m `range` or `transition` here is the pause, not chop\./g],
     ['q92', 'lookup', PB, /Far past the level, no retest: late, not an entry/g],
-    ['q93', 'lookup', PB, /a live strong 15m CISD on the CISD line is compose's setup read even when the last 15m candle line shows no pattern/g],
+    ['q93', 'lookup', PB, /the entry needs a flow signal at the level and a true 15m setup read the side's way/g],
     // Was a strict-side guard (one of the 4h and 1h ranging: unclear to the head trader, whatever the 3m); see below.
     // Re-anchored to the Market state table (PREREG addendum 14): the class rule's sentence is replaced by it.
     // Round 17: re-anchored to the table keyed on the printed line (one authority for the class word). Read audit F1: the
@@ -237,7 +237,7 @@ test('context quiz: the pullback questions (q87-q112) are asked against the prom
     ['q96', 'lookup', PB, /A 3m CHoCH back the side's way: the 3m counter-move ended \(narrative\)\./g],
     ['q97', 'lookup', PB, /no 3m BOS or CISD to wait for, never a limit back at the broken or the CHoCH level\./g],
     ['q98', 'lookup', PB, /a candle at the level is no confirmation alone/g],
-    ['q99', 'lookup', PB, /The level: the broken one or a level next to it \(the RTH VWAP, a 15m swing; within about 0\.25 x the 15m ATR, a hypothesis: one zone; `levels-and-reactions`\)\./g],
+    ['q99', 'lookup', PB, /the entry needs a flow signal at the level and a true 15m setup read the side's way/g],
     ['q101', 'lookup', PB, /the entry needs a flow signal at the level and a true 15m setup read the side's way/g],
     ['q102', 'lookup', PB, /the flow signal at the level, then the earliest price evidence its way/g],
     ['q103', 'lookup', PB, /a 15m CISD or CHoCH against overrides: wait, whatever the depth or the engulfing read/g],
@@ -249,7 +249,7 @@ test('context quiz: the pullback questions (q87-q112) are asked against the prom
     ['q109', 'lookup', PB, /Counter candles that don't engulf it: a pullback forming, not a reversal/g],
     ['q110', 'lookup', PB, /a counter candle engulfing it reads as a CHoCH against: wait/g],
     ['q111', 'head', undefined, /No other row, picture or frame read changes it\. When your frames differ, say why in the PLAN\./g],
-    ['q106', 'lookup', PB, /the CISD line's `strong` is its displacement's strength, not a pattern name/g],
+    ['q106', 'lookup', PB, /the entry needs a flow signal at the level and a true 15m setup read the side's way/g],
   ];
   assert.deepStrictEqual(Q.anchorsMissing(QUIZ, prompts).filter(x => want.some(w => w[0] === x)), []);
   for (const [id, prompt, lookup, re] of want) {

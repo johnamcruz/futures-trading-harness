@@ -84,9 +84,9 @@ never the composed setup read (`compose_check` takes a live strong one):
    level, no retest: late, not an entry; wait for the next pullback.
 7. A 15m BOS the side's way after the entry: continuation confirmed →
    hold. After a failed pullback, a later 15m BOS is a new broken level:
-   its own pullback and steps 4-6 are the entry, never the BOS bar itself.
+   its own pullback; the entry is step 6, never the BOS bar itself.
 8. A 15m CHoCH or CISD against → this pullback failed, a reversal
-   attempt: wait for a new 15m turn the side's way (step 4; context, never the trigger: `htf-to-ltf`); in a trade: the
+   attempt: nothing to take until a new 15m turn (compose's precondition) and a flow signal at a marked level; in a trade: the
    Trade read (`manage-position`); never counter. A 3m CHoCH or CISD
    against inside it: the watch restarts. Most of the leg given back, or
    its 15m swing broken by a close: against in the count; a candle at the

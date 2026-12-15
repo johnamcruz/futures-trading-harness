@@ -79,11 +79,16 @@ test('the structure skills are confirmation: none presents a CISD, BOS or CHoCH 
 // no mistake) or names its process error with trade-review's tag.
 // A positive read names who traded and what they did (the re-review: a bare keyword, or a negated or empty read such as
 // "nothing absorbed", "no exhaustion" or "unknown", is no read).
-const NEGATED = /\b(?:no|nothing|not|never|without|unknown)\b[^.;,]*?(?:absorb\w*|exhaust\w*|stepp(?:ed|ing) in|flip|divergence|initiative)/gi;
-const SIGNAL = /\b(?:buyers|sellers)\W{0,2}\s?(?:absorbed|stepped in|exhausted)|\b(?:buyers|sellers) trade into it[^.]*absorbed|the Tape line[^.;]*absorbed|\bthe flip\b|\(divergence\)|a (?:lower low on a higher|higher high on a lower) (?:running )?value/i;
-const INITIATIVE = /\b(?:buyers|sellers)'? initiative/i;
-const DESCRIBED = /the Tape line|\bTape:|\bnets [+-]?\d/i;
-const flowRead = p => { const q = p.replace(NEGATED, ''); return SIGNAL.test(q) || (INITIATIVE.test(q) && DESCRIBED.test(q)); };
+const NEGATED = /\b(?:no|nothing|not|never|without|unknown)\b[^.;,]*?(?:absorb\w*|exhaust\w*|stepp(?:ed|ing) in|flip|divergence|initiative)|(?:absorb\w*|exhaust\w*|initiative|stepp(?:ed|ing) in|flip|divergence)\??\s*[:,–-]?\s*(?:none|no|not|unknown)\b[^.;,]*/gi;
+const SIGNAL = /\b(?:buyers|sellers)\W{0,2}\s?(?:absorbed|stepped in|exhausted)|\b(?:buyers|sellers) trade into it[^.]*absorbed|\bthe flip\b|\(divergence\)|a (?:lower low on a higher|higher high on a lower) (?:running )?value/i;
+// Initiative counts only as the Tape's (or the nets') own read of who traded: "Tape: buyers' initiative", "the Tape line shows
+// buyers' initiative"; "the Tape line" beside bar volume, with the initiative said of the bar, is none.
+const INITIATIVE = /(?:the Tape line|\bTape)(?: shows| at [^:;]{1,30})?:? (?:buyers|sellers)'? initiative|\bnets [+-]?\d[^.;]*(?:buyers|sellers)'? initiative/i;
+
+const flowRead = p => { const q = p.replace(NEGATED, ''); return SIGNAL.test(q) || INITIATIVE.test(q); };
+// A 15m close as the entry is none (the 15m read is context: htf-to-ltf); nor is the 15m turn "the trigger".
+const ENTRY_15M = /\b15m\b(?:(?!\. )[^;])*?\b(?:close[sd]?|closed)\b(?:(?!\. )[^;])*?:\s*(?:the )?(?:confirmation and )?entry\b|\bthe entry is the 15m close\b/i;
+const TRIGGER_15M = /\b15m (?:turn|read|close|reaction)\b[^.]*?(?<!never )\bthe trigger\b/i;
 const TAG = /`mistake:(?:no-narrative|off-level|weak-flow)`/;
 // An entry is a Take or any line that enters: "-> take|enter|full", "-> long|short" (not a position report), "the entry",
 // "may be taken", "confirm" (a prepared plan); a skip, pass, wait or loser line is not one.
@@ -101,8 +106,10 @@ function examplesProblems(texts) {
   for (const [s, text] of Object.entries(texts)) {
     for (const p of blocksOf(text)) {
       if (/^Loser:/.test(p)) { losers += 1; if (!flowRead(p) && !TAG.test(p)) bad.push(`${s}: loser without a flow read or a process-error tag: ${p.slice(0, 90)}`); continue; }
+      if (ENTRY.test(p) && !NOT_ENTRY.test(p) && ENTRY_15M.test(p)) bad.push(`${s}: a 15m close as the entry: ${p.slice(0, 90)}`);
       if (ENTRY.test(p) && !NOT_ENTRY.test(p)) { entries += 1; if (!flowRead(p)) bad.push(`${s}: entry without a flow read at its level: ${p.slice(0, 90)}`); }
     }
+    if (TRIGGER_15M.test(flat(text))) bad.push(`${s}: the 15m read as the trigger: ${flat(text).match(TRIGGER_15M)[0].slice(0, 80)}`);
     // A PLAN example deciding take: its fence carries the flow read (trader-process's line 4).
     for (const fence of text.split('```text').slice(1).map(x => flat(x.split('```')[0]))) {
       if (/\b8 Decision: take\b/.test(fence)) { entries += 1; if (!flowRead(fence)) bad.push(`${s}: a PLAN deciding take without a flow read`); }
@@ -130,6 +137,12 @@ test('every worked entry and every Loser in every skill: a flow read at its leve
   assert.strictEqual(one('Take: at the prior VAL 21480.00, absorbed; the 15m rejected it. Filter passed -> take.'), 1);
   assert.strictEqual(one('A 15m rejection of the prior RTH high with the 4h and 1h down -> may be taken.'), 1);
   assert.strictEqual(one('- The briefing lists "15m rejected prior vah up" at the close: confirm, compose_check with the at-close reads.'), 1);
+  // The re-review's mutations: a negation after the keyword, the Tape line beside bar volume, a 15m close as the entry,
+  // the 15m turn as the trigger.
+  assert.strictEqual(one('Take: at the prior VAL 21480.00, sellers absorbed? none seen; the 15m rejected it. Filter passed -> take.'), 1);
+  assert.strictEqual(one('Take: at the IB high, vol 1.8x, the Tape line; buyers\' initiative on the bar. Filter passed -> take.'), 1);
+  assert.strictEqual(one('Take: at the prior VAH 21535.00: on the 15m close a wick to 21512.75, close 21536.75, sellers absorbed there: the entry, a limit. Filter passed -> take.'), 1);
+  assert.ok(examplesProblems({ x: 'Text: the 15m turn is the trigger for the long.\n## Examples\n' }).bad.length === 1);
 });
 
 // K (armed.chaseTicks, config/runner.json): past K ticks from the level is a missed entry, so every worked entry sits within K
@@ -155,14 +168,14 @@ const K_EXAMPLES = [
 const K_EXCUSED = [
   ['invalidation', 'Skip: long at 21540.25', 'a skip: the stop under the floor, no entry'],
   ['fair-value-gaps', 'Loser: long at 21503.25', 'no level price beside the entry (the gap edge ahead is the target): a weak-flow mistake'],
-  ['fib-retracement', 'Loser:', 'enters inside the zone, no level price beside it: an anticipation mistake'],
+  ['fib-retracement', 'Loser: long at 21494.75', 'enters inside the zone, no level price beside it: an anticipation mistake (weak-flow)'],
   ['momentum-and-volume', 'Loser: momentum up', 'no level price (a weak-flow mistake)'],
   ['trend-vs-range', 'Loser: not yet declared', 'no level price (a no-narrative mistake)'],
   ['bos-vs-choch', 'Loser: 4h up, 1h ranging', 'a counter-trend short, no level price (a no-narrative mistake)'],
   ['breakout-vs-fakeout', 'Loser: read acceptance', 'no level price beside the entry (a weak-flow mistake)'],
   ['momentum-and-volume', 'Take: bar H 21510.00', 'the IB high is named, not priced; the bar is the read'],
 ];
-const ENTRY_PRICE = /\b(?:long|short) at (\d{5}\.\d\d)|\blimit (?:at )?(\d{5}\.\d\d)|\bclose[sd]? (?:back above |back below )?(\d{5}\.\d\d)|\bclosed (\d{5}\.\d\d)|, (\d{5}\.\d\d)(?: \([^)]*\))? -> enter|\bpast it within K \((\d{5}\.\d\d)/;
+const ENTRY_PRICE = /\bclose, (\d{5}\.\d\d)|\b(?:long|short) at (\d{5}\.\d\d)|\blimit (?:at )?(\d{5}\.\d\d)|\bclose[sd]? (?:back above |back below )?(\d{5}\.\d\d)|\bclosed (\d{5}\.\d\d)|, (\d{5}\.\d\d)(?: \([^)]*\))? -> enter|\bpast it within K \((\d{5}\.\d\d)/;
 function kProblems(texts, K) {
   const bad = [];
   for (const [s, kind, level, entry] of K_EXAMPLES) {
@@ -187,7 +200,12 @@ test('K: every worked entry sits within armed.chaseTicks of its cited level (tic
   const K = require('../../scripts/lib/tunables').runner().armed.chaseTicks;
   const texts = Object.fromEntries(SKILL_DIRS().map(s => [s, raw(s)]));
   assert.deepStrictEqual(kProblems(texts, K), []);
-  for (const [s, o, why] of K_EXCUSED) assert.ok(why && blocksOf(texts[s]).some(b => b.startsWith(o)), `excused ${s} "${o}" is still there`);
+  // Each excuse names one example: exactly one block of its skill starts with its words.
+  for (const [s, o, why] of K_EXCUSED) assert.strictEqual(why && blocksOf(texts[s]).filter(b => b.startsWith(o)).length, 1, `excused ${s} "${o}": one example`);
+  // An entry price written "close, <price>" is caught too (mutation).
+  const FENCE2 = '`'.repeat(3);
+  const closeComma = { ...texts, cisd: texts.cisd.replace(FENCE2 + 'text\n', FENCE2 + 'text\nTake: at the prior VAL 21480.00 sellers absorbed; close, 21490.00. Filter passed -> take.\n') };
+  assert.ok(kProblems(closeComma, K).some(p => /^cisd: an entry example with no K check/.test(p)), '"close, <price>" is caught');
   // The reviewer's mutation: a 40-tick take added to cisd fails (it is checked by no entry, so it is caught).
   const FENCE = '```';
   const mutated = { ...texts, cisd: texts.cisd.replace(FENCE + 'text\n', FENCE + 'text\nTake: at the prior VAL 21480.00 sellers absorbed; long at 21490.00. Filter passed -> take.\n') };
@@ -198,13 +216,17 @@ test('K: every worked entry sits within armed.chaseTicks of its cited level (tic
 // The re-review (F1): one wording for the 15m read in every home that states it, so no home lets the model wait for a
 // structure close or trigger on the 15m read.
 const READ_15M = "The 15m read is narrative context and, until the entry-check code change, compose_check's precondition in a prop attempt; it never triggers the entry. Once it is true, the entry is the flow signal at the marked level with the earliest price evidence: no further structure close to wait for.";
-test('the 15m read: one wording in every home (htf-to-ltf, trade-lifecycle, README); pullback-vs-reversal\'s turn is context and its entries a flow signal within K', () => {
-  for (const f of ['skills/htf-to-ltf/SKILL.md', 'skills/trade-lifecycle/SKILL.md', 'README.md']) {
+test('the 15m read: one owner (htf-to-ltf; the README, a doc, quotes it), one-line pointers elsewhere; pullback-vs-reversal\'s turn is context and its entries a flow signal', () => {
+  for (const f of ['skills/htf-to-ltf/SKILL.md', 'README.md']) {
     const t = flat(fs.readFileSync(path.join(ROOT, f), 'utf8'));
     assert.ok(t.includes(READ_15M.replace(/\.$/, '')), f);
   }
+  // Single responsibility: no other skill restates it; trade-lifecycle points to its owner.
+  for (const s of SKILL_DIRS().filter(x => x !== 'htf-to-ltf')) assert.ok(!flat(raw(s)).includes('compose_check\'s precondition in a prop attempt; it never triggers the entry'), s);
+  assert.ok(read('trade-lifecycle').includes('the 15m read and the entry are `htf-to-ltf`\'s'));
+  assert.ok(read('prepare-ahead').includes('The flow read at the marked level (`flow-reading`; the entry filter: `trader-process`) decides'));
   const pvr = read('pullback-vs-reversal');
-  assert.ok(pvr.includes('attempt: wait for a new 15m turn the side\'s way (step 4; context, never the trigger: `htf-to-ltf`)'), 'step 8: the 15m turn is context');
+  assert.ok(pvr.includes('attempt: nothing to take until a new 15m turn (compose\'s precondition) and a flow signal at a marked level'), 'step 8: the 15m turn is a precondition, the flow signal decides');
   for (const p of blocksOf(fs.readFileSync(path.join(ROOT, 'skills', 'pullback-vs-reversal', 'SKILL.md'), 'utf8')).filter(b => /-> enter\b/.test(b))) {
     assert.match(p, /15m turn: [^;]*\(context\)/, `the 15m turn is context: ${p.slice(0, 60)}`);
     assert.ok(flowRead(p), p.slice(0, 60));

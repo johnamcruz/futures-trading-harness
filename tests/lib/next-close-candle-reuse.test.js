@@ -14,6 +14,8 @@ const CF = require('../../scripts/lib/trading/candle-facts');
 
 const TICK = 0.25;
 const AT = '2021-05-24T13:42:00.000Z';
+const OLD_HEADER = 'at the close the closed candle decides, on the at-close briefing';
+const NEW_HEADER = 'at the close the flow read at the level decides and the closed candle confirms, on the at-close briefing';
 const sha = x => crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 
 /** A reaction candidate as reactionCandidates builds it (only the fields possibleLines reads). */
@@ -107,11 +109,15 @@ test('next close candle reuse: the sections prepared on the fixture are byte-ide
     const i = BARS.findIndex(b => b.t === t);
     const bars = BARS.slice(0, i + 1);
     const sec = NC.possibleAtNextClose({ symbol: 'MNQ', bars, minutes: 3, briefing: B.buildBriefing({ symbol: 'MNQ', bars, minutes: 3, scan: [] }), flat: true, registry: REG });
-    out.push({ t, kinds: sec.candidates.map(c => c.kind), candles: sec.candidates.filter(c => c.kind === 'reaction').map(c => JSON.stringify(c.trigger.candle)), thirds: sec.candidates.filter(c => c.kind === 'momentum').map(c => c.trigger.third), json: sha(JSON.stringify(sec)), lines: sha(NC.possibleLines(sec)) });
+    // feat/flow-first changed only the section header's words (at the close the flow read at the level decides and the
+    // closed candle confirms; was: the closed candle decides): the stored section (json) is unchanged, and the rendered
+    // lines with the old header put back hash to the pinned pre-refactor value (oldLines), so nothing else moved.
+    const rendered = NC.possibleLines(sec);
+    out.push({ t, kinds: sec.candidates.map(c => c.kind), candles: sec.candidates.filter(c => c.kind === 'reaction').map(c => JSON.stringify(c.trigger.candle)), thirds: sec.candidates.filter(c => c.kind === 'momentum').map(c => c.trigger.third), json: sha(JSON.stringify(sec)), lines: sha(rendered), oldLines: sha(rendered.map(l => l.replace(NEW_HEADER, OLD_HEADER))) });
   }
   assert.deepStrictEqual(out, [
-    { t: '2021-05-24T13:39:00.000Z', kinds: ['momentum', 'reaction', 'reaction', 'reaction', 'reaction', 'reaction'], candles: Array(5).fill('{"t":"2021-05-24T13:30:00.000Z","o":16845.25,"h":16916,"l":16829.75}'), thirds: ['top'], json: 'a4034957b309ec4c2bb62ecb87845825abcde07c15c8545b18cbe3d271f6cf5b', lines: '80df13d675fa91c1575f0457a6347ab2f79aaaeab2f0819383e9b2c117fd155e' },
-    { t: '2021-05-20T13:39:00.000Z', kinds: ['momentum', 'reaction', 'reaction'], candles: Array(2).fill('{"t":"2021-05-20T13:30:00.000Z","o":16628.25,"h":16718,"l":16617.5}'), thirds: ['bottom'], json: '4967a66b8a67445017536504a548bc3576413bdbfa66f2f16dfd401089a46702', lines: 'd1307abbe98ea349d36914ece9a6220893a7609b2f8cf0ff595071950860bac4' },
+    { t: '2021-05-24T13:39:00.000Z', kinds: ['momentum', 'reaction', 'reaction', 'reaction', 'reaction', 'reaction'], candles: Array(5).fill('{"t":"2021-05-24T13:30:00.000Z","o":16845.25,"h":16916,"l":16829.75}'), thirds: ['top'], json: 'a4034957b309ec4c2bb62ecb87845825abcde07c15c8545b18cbe3d271f6cf5b', lines: 'f8fc9d90e9f1936d0d49d726be7cb7158dab1a2bfc099ccf8b012d6a22826c99', oldLines: '80df13d675fa91c1575f0457a6347ab2f79aaaeab2f0819383e9b2c117fd155e' },
+    { t: '2021-05-20T13:39:00.000Z', kinds: ['momentum', 'reaction', 'reaction'], candles: Array(2).fill('{"t":"2021-05-20T13:30:00.000Z","o":16628.25,"h":16718,"l":16617.5}'), thirds: ['bottom'], json: '4967a66b8a67445017536504a548bc3576413bdbfa66f2f16dfd401089a46702', lines: '15211dd7c63e49779d9e5ff09ac36eed2bd84d243fde9d31d9394297755530e9', oldLines: 'd1307abbe98ea349d36914ece9a6220893a7609b2f8cf0ff595071950860bac4' },
   ]);
 });
 

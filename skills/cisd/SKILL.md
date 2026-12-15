@@ -64,8 +64,8 @@ closing back the CISD's way in it (`candle-reading`) or flow there
 ```text
 Take: 1h up; pullback to the RTH VWAP 21520.50, sellers absorbed there; 15m
   bullish CISD, strong; the 3m close 21522.25 up (7 ticks past it): the entry, a limit. Reads: 15m cisd up. -> take.
-Take: range 21480.00-21560.00; at the prior VAL 21480.00 a 15m bullish CISD, strong (top third), closed 21481.75,
-  the Tape line absorbed: the confirmation and entry, a limit there. Reads: at prior val, 15m cisd up. Filter passed -> take.
+Take: range 21480.00-21560.00; at the prior VAL 21480.00 a 15m bullish CISD, strong (context); sellers absorbed
+  on the Tape: the entry is the 3m close back above, 21481.75 (7 ticks). Reads: at prior val, 15m cisd up. Filter passed -> take.
 Skip: transition, 15m mixed; 15m bearish CISD at 21640.00.
   Reads: regime transition, 15m cisd down; the priority order (step 3, location) decided skip.
 Loser: 15m bullish CISD after the sweep of the prior RTH low 21402.25;

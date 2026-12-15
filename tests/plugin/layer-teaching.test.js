@@ -107,11 +107,11 @@ test('layer teaching: every home of the entry timing points to the speed rule (t
   const homes = [
     ['skills/trader-process/SKILL.md', /\*\*Entry\.\*\* The earliest price evidence the signal's way \(`flow-reading` step 7\) → `compose_check` now; never a later BOS, CHoCH or CISD\./],
     ['skills/flow-reading/SKILL.md', /on the earliest price evidence its way\*\*: price leaving the level[^.]*never a wait for a BOS, CHoCH or CISD/],
-    ['skills/htf-to-ltf/SKILL.md', /the entry is the flow signal at the marked level with the earliest price evidence: no further structure close to wait for\. No 3m BOS, CISD or turn either \(`trader-process` step 6; waiting cost R\)/],
+    ['skills/htf-to-ltf/SKILL.md', /the entry is the flow signal at the marked level with the earliest price evidence: no further structure close to wait for\. No 3m BOS, CISD or turn either \(waiting cost R\)/],
     ['skills/rejection/SKILL.md', /\*\*6 Entry\*\*: `trader-process` step 6/],
     ['skills/breakout/SKILL.md', /\*\*6 Entry\*\*: `trader-process` step 6/],
     ['skills/top-down-entry/SKILL.md', /\*\*Entry: the earliest price evidence\.\*\* The flow's way \(`trader-process` step 6\)/],
-    ['skills/trade-lifecycle/SKILL.md', /optional\. The 15m read is narrative context and, until the entry-check code change, compose_check's precondition in a prop attempt; it never triggers the entry\. Once it is true, the entry is the flow signal at the marked level with the earliest price evidence: no further structure close to wait for \(`flow-reading` step 7\)\./],
+    ['skills/trade-lifecycle/SKILL.md', /optional: the 15m read and the entry are `htf-to-ltf`'s \(never a structure close to wait for; `flow-reading` step 7\)\./],
     ['skills/confluence-counting/SKILL.md', /→ call `compose_check`\. Its timing: `trader-process` step 6\./],
     ['rules/trading/decision.md', /→ call `compose_check` \(`trader-process` step 6; never wait for a BOS, CHoCH or CISD\)\./],
     ['skills/cisd/SKILL.md', /ends it; the entry: the flow there and the earliest price evidence \(`trader-process`\)/],

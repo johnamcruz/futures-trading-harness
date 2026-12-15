@@ -67,11 +67,11 @@ evidence in general.
 ## Examples
 
 ```text
-Take: at the prior VAH 21535.00, 1h and 15m up: on the 15m close a wick to 21512.75, close 21536.75
-  (top third, 7 ticks past it), sellers absorbed there: the entry, a limit at 21536.75. Reads: 1h up, at prior vah,
+Take: at the prior VAH 21535.00, 1h and 15m up: on the 15m close a rejection (wick 21512.75: context); sellers
+  absorbed there: the entry is the first 3m close back above, 21536.75 (7 ticks). Reads: 1h up, at prior vah,
   15m rejected prior vah up, stop 15m low 21512.75, target trail. Filter passed -> take.
 Skip: at the prior RTH high 21588.25, 1h and 15m up: on the 3m close a shooting star (H 21590.75,
   C 21585.50): a 3m candle is no setup, and a short is against the 1h trend (the trend rule refuses it) -> pass.
-Loser: at the prior VAH 21535.00: on the 15m close a rejection (L 21512.75, C 21536.75), sellers absorbed: long at 21536.75 (a limit at its close), stop 21512.50
+Loser: at the prior VAH 21535.00: the 15m rejection (L 21512.75) as context, sellers absorbed: long at 21536.75 (on the 3m close), stop 21512.50
   (24.25 pts = 97 ticks, $48.50 on 1 MNQ); the next 1h close went back below 21512.75. -97 ticks, -$48.50.
 ```

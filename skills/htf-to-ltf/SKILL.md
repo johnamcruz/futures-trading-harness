@@ -36,7 +36,7 @@ The 15m read is narrative context and, until the entry-check code change,
 compose_check's precondition in a prop attempt; it never triggers the entry.
 Once it is true, the entry is the flow signal at the marked level with the
 earliest price evidence: no further structure close to wait for. No 3m BOS,
-CISD or turn either (`trader-process` step 6; waiting cost R). A 15m break far past
+CISD or turn either (waiting cost R). A 15m break far past
 value (RTH VWAP or EMA20 beyond about ±0.5): late, not an entry.
 **Pullback** (`pullback-vs-reversal`): BOS or CISD the side's way
 confirms the narrative, CHoCH or CISD against warns. In a trade, 15m BOS: hold. A
@@ -63,7 +63,8 @@ levels it met: the `candle-reading` skill. Top down: `top-down-entry`.
 4h UP, 1h UP, 15m DOWN, a Pullback line: at the prior VAH 21600.25 sellers absorbed (the
   signal), the 15m read true (`15m rejected prior vah up`); the first 3m close back above it: the
   entry; target trail.
-4h UP, 1h UP, no Pullback line: at a 1h level 21650.00 the Tape line shows buyers' initiative:
-  the entry is the first 3m close past it within K (21651.50, 6 ticks), never a 15m close.
+4h UP, 1h UP, no Pullback line: at the prior RTH high 21650.00 the Tape line: buyers' initiative,
+  the 15m read true (`15m broke prior rth high up`): the entry is the 3m close past it
+  (21651.50, 6 ticks).
 4h UP, 1h DOWN: no side, no entry. 4h and 1h RANGE, 15m DOWN, declared short: short only.
 ```

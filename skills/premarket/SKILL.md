@@ -58,8 +58,8 @@ description: Read-only game plan for the day, placing no orders. Use at the star
 HYPOTHESIS: rotation: NQ closed 21650 inside last week's value (VAH 21720, VAL 21480).
 LEVELS: 21700-21710 short if sellers absorb there (`flow-reading`); 21610-21620 long at
 the volume node if buyers absorb there.
-INVALID: 21710 broken with buyers' initiative on volume above the first hour's: bullish
-exploration (then buyers absorbing at 21710 from above is the long).
+INVALID: the VAH 21720 broken with buyers' initiative on volume above the first hour's:
+bullish exploration (then buyers absorbing at the VAH 21720 from above is the long).
 Context (18:05 ET, Tuesday's trading day, no macro events): settlement 21655, PDH 21700;
 5-session profile: high-volume node 21620, low-volume node 21530.
 Update before the RTH open (`day-context`): the overnight rose to 21700 (= PDH) on volume well

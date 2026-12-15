@@ -220,6 +220,7 @@ const LATE = {
     { from: "**A setup read, not an entry by itself.** It is stated with the other steps' reads and `compose_check` verifies them (`trade_lifecycle`).", to: "**A confirmation read, not an entry by itself.** It is stated with the other steps' reads and `compose_check` verifies them (`trade_lifecycle`).", reason: REASON_FLOW_FIRST },
     { from: "Take: at the prior VAH 21535.00, 1h and 15m up: on the 15m close a wick to 21512.75, close 21538.50", to: "Take: at the prior VAH 21535.00, 1h and 15m up: on the 15m close a wick to 21512.75, close 21536.75", reason: REASON_FLOW_FIRST + "; then the owner (2026-12-14, delegated): past K (armed.chaseTicks) from the level is a missed entry, so the worked take enters within K of its level" },
     { from: "**5 Confluence**: volume or absorption at the level (`momentum-and-volume`, `absorption`), counted by `confluence-counting`.", to: "**5 Confluence**: volume at the level (`momentum-and-volume`; the flow read: `flow-reading`), counted by `confluence-counting`.", reason: REASON_ONE_HOME },
+    { from: "Take: at the prior VAH 21535.00, 1h and 15m up: on the 15m close a wick to 21512.75, close 21536.75", to: "Take: at the prior VAH 21535.00, 1h and 15m up: on the 15m close a rejection (wick 21512.75: context); sellers", reason: REASON_ONE_HOME + '; then the re-review (2026-12-14): the 15m reaction is context, the entry the first 3m close within K, never the 15m close' },
   ],
   breakout: [
     { from: "**Evidence** (Train, docs/research/mtf-setup-catalog.md): a first 3m close through the IB high lost after costs (F8A); its retest form (F8B) was positive on 38 trades, interval straddling zero.",
@@ -307,6 +308,7 @@ const LATE = {
     { from: "**A setup read, not an entry by itself.** It is stated with the other steps' reads and `compose_check` verifies them (`trade_lifecycle`).", to: "**A confirmation read, not an entry by itself.** It is stated with the other steps' reads and `compose_check` verifies them (`trade_lifecycle`).", reason: REASON_FLOW_FIRST },
     { from: "Take: at the prior RTH low 21385.00, 1h and 15m down: on the 15m close a body beyond, close 21375.25", to: "Take: at the prior RTH low 21385.00, 1h and 15m down: on the 15m close a body beyond, close 21383.25", reason: REASON_FLOW_FIRST + "; then the owner (2026-12-14, delegated): past K (armed.chaseTicks) from the level is a missed entry, so the worked take enters within K of its level" },
     { from: "**5 Confluence**: expanding range and volume (`momentum-and-volume`), no absorption against it (`absorption`).", to: "**5 Confluence**: expanding range and volume (`momentum-and-volume`), the flow read: `flow-reading`.", reason: REASON_ONE_HOME },
+    { from: "Take: at the prior RTH low 21385.00, 1h and 15m down: on the 15m close a body beyond, close 21383.25", to: "Take: at the prior RTH low 21385.00, 1h and 15m down: the 15m broke it (context); Tape: sellers' initiative:", reason: REASON_ONE_HOME + '; then the re-review (2026-12-14): the 15m reaction is context, the entry the first 3m close within K, never the 15m close' },
   ],
 };
 const LATE_STALE = [];

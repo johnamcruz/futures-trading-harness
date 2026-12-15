@@ -91,13 +91,13 @@
     },
     "path/full cycle, no candidate": {
       "base": 93316,
-      "max": 93458,
-      "why": "feat/flow-first (the owner, 2026-12-14: flow is the read at a marked level, price only confirms it, at its earliest): the cycle's embedded flow-reading section (the signals, the speed rule) and the decision rule, net of the removed waits Then the re-review (2026-12-14): the 15m read in one wording (htf-to-ltf, trade-lifecycle), and the worked examples priced within K of the prior VAH with their flow read (trade-lifecycle, trade-session, invalidation, confluence-counting). (measured: +142 bytes over main, the max)"
+      "max": 93455,
+      "why": "feat/flow-first (the owner, 2026-12-14: flow is the read at a marked level, price only confirms it, at its earliest): the cycle's embedded flow-reading section (the signals, the speed rule) and the decision rule, net of the removed waits Then the re-review (2026-12-14): the 15m read in one wording (htf-to-ltf, trade-lifecycle), and the worked examples priced within K of the prior VAH with their flow read (trade-lifecycle, trade-session, invalidation, confluence-counting). (measured: +139 bytes over main, the max)"
     },
     "path/worst entry": {
       "base": 102105,
-      "max": 102247,
-      "why": "feat/flow-first (the owner, 2026-12-14: flow is the read at a marked level, price only confirms it, at its earliest): the cycle's embedded flow-reading section (the signals, the speed rule) and the decision rule, net of the removed waits Then the re-review (2026-12-14): the 15m read in one wording (htf-to-ltf, trade-lifecycle), and the worked examples priced within K of the prior VAH with their flow read (trade-lifecycle, trade-session, invalidation, confluence-counting). (measured: +142 bytes over main, the max)"
+      "max": 102244,
+      "why": "feat/flow-first (the owner, 2026-12-14: flow is the read at a marked level, price only confirms it, at its earliest): the cycle's embedded flow-reading section (the signals, the speed rule) and the decision rule, net of the removed waits Then the re-review (2026-12-14): the 15m read in one wording (htf-to-ltf, trade-lifecycle), and the worked examples priced within K of the prior VAH with their flow read (trade-lifecycle, trade-session, invalidation, confluence-counting). (measured: +139 bytes over main, the max)"
     },
     "section/flow-reading": {
       "base": 1413,
@@ -106,8 +106,8 @@
     },
     "head-prompt": {
       "base": 91037,
-      "max": 91278,
-      "why": "feat/flow-first (the owner, 2026-12-14: flow is the read at a marked level, price only confirms it): the head prompt's skills state the 15m read in one wording (htf-to-ltf, trade-lifecycle: narrative context and compose_check's precondition, never the trigger; the entry is the flow signal at the marked level with the earliest price evidence), and their worked examples are priced within K of the prior VAH with their flow read (trade-lifecycle, trade-session, invalidation, confluence-counting) (measured: +241 bytes over main, the max)"
+      "max": 91053,
+      "why": "feat/flow-first (the owner, 2026-12-14: flow is the read at a marked level, price only confirms it): the head prompt's skills state the 15m read in one wording (htf-to-ltf, trade-lifecycle: narrative context and compose_check's precondition, never the trigger; the entry is the flow signal at the marked level with the earliest price evidence), and their worked examples are priced within K of the prior VAH with their flow read (trade-lifecycle, trade-session, invalidation, confluence-counting) (measured: +16 bytes over main, the max)"
     }
   },
   "retired": {}

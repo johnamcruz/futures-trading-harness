@@ -12,7 +12,7 @@ description: Use when a prompt says Prepare ahead or Your plan said - write the 
 
 ## How It Works
 
-**The flow read at the marked level decides; the closed candle only confirms it: confirm a scenario only if the closed candle meets its TAKE conditions; else pass.**
+**The flow read at the marked level (`flow-reading`; the entry filter: `trader-process`) decides; the closed candle only confirms it: confirm a scenario only if the closed candle meets its TAKE conditions; else pass.**
 
 A side the Bias line or the trend rule refuses: pass, whatever the plan or the candle.
 

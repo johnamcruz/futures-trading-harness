@@ -96,7 +96,7 @@
       "lookup": [
         "order-plan"
       ],
-      "text": "Armed entries are on, flowConfirm is off. compose_check said OK for a long at the prior VAL; price is approaching and nothing has confirmed there yet. Per order-plan, which tag do you arm with: fth-arm:confirm-stop or fth-arm:limit?",
+      "text": "Armed entries are on, flowConfirm is off (arm B: the replay-only control; the gate refuses it live, never a live entry). compose_check said OK for a long at the prior VAL; price is approaching and nothing has confirmed there yet. Per order-plan, which tag do you arm with: fth-arm:confirm-stop or fth-arm:limit?",
       "rule": "the confirming stop-entry is the default; a plain limit only for a read confirmed before arrival",
       "anchor": "`fth-arm:confirm-stop` (the default",
       "required": [
@@ -201,7 +201,7 @@
       ],
       "text": "Armed entries are off. The 4h and 1h are up; price is at the marked session VAL, and the 15m read there would compose. No Tape line prints this bar and the bar fields are null. Per flow-reading, is the missing flow read a reason to pass?",
       "rule": "feat/flow-first: unknown or missing flow is no signal at the level, and no signal is no trade (the entry filter's flow step); context never upgrades it",
-      "anchor": "Context never upgrades a weak signal.",
+      "anchor": "weak, unknown or missing (bar volume alone too) → no signal: no trade.",
       "required": [
         "^\\W*yes\\b"
       ],

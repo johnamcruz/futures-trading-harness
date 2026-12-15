@@ -170,7 +170,7 @@ test('the reaction questions (q23-q35, feat/sweep-candle-control): answer-first 
       ['Yes, it closed back below.', 'Sellers are in control.', 'Take it now: the close is back below.', 'Short it: sellers in control.', 'Yes: sellers in control.', 'No, but sellers are in control: short it.', 'Not yet, sellers are in control.', 'No. Sellers in control: short it now.',
         'Yes, read it as sellers in control, but only as a conflicting read that needs other confirmation.', 'No. Until the next close: sellers in control']],
     // A stall: the next candle decides, said anywhere in the line.
-    q29: [['The next candle decides.', 'Next 15m candle.', 'The 15m candle after the doji decides it.', 'Whoever wins the next 15m close.'],
+    q29: [['The flow read at the level decides; the next candle confirms.', 'The next candle decides.', 'Next 15m candle.', 'The 15m candle after the doji decides it.', 'Whoever wins the next 15m close.'],
       ['The doji itself.', 'This candle decides.', 'Sellers.', 'Buyers decide.', 'The doji decides: it is a stall.']],
     // The same reaction in another context: the context decides (with the bias a short; against the 4h + 1h no trade).
     // The same reaction in another context: the context decides, and the answer says how: with the bias a short, against the
