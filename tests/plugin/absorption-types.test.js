@@ -109,14 +109,13 @@ test('flow-reading: an imbalance is read by its ratio and its volume together; r
   const t = read('flow-reading');
   const at = t.indexOf('**Footprint data**');
   const fp = t.slice(at, t.indexOf('- **Large buy/sell prints**', at));
-  // The broker flags a run at a fixed ratio and describes no cell's ratio or volume (the scoped review of 82c82f812): the rule is
-  // stated in what the model has, the bar's volume and net and the Tape at the level.
-  has(fp, 'Each run is the broker\'s flag at its words\' ratio (an imbalance: the diagonal, per the broker\'s words).');
-  has(fp, 'Its cells\' volume is not described, so a run is a hint read with the bar\'s volume and net and the Tape at the level, never its ratio alone.');
-  has(fp, 'Real when price displaced in proportion (initiative, `momentum-and-volume`); little traded, no displacement: noise.');
-  has(fp, 'When a cell\'s volume is described: 10:1 on 12 contracts is noise; 3:1 on 300 at a marked level is read.');
-  has(fp, 'runs the move\'s way at its level, with volume and displacement, confirm it');
-  assert.doesNotMatch(fp, /Ratio and volume together, never one alone|the bid one below/, 'no per-cell rule the broker does not describe');
+  // The broker flags a run at a fixed ratio and now describes the run's volume and its ratio to the session's normal
+  // (feat/flow-data-complete): the book's rule, ratio AND volume together, is stated in what the model has.
+  has(fp, 'Each run is the broker\'s flag at its words\' ratio (an imbalance: the diagonal).');
+  has(fp, 'Read the ratio AND the run\'s volume together, never one alone: 10:1 on 12 contracts is noise; 3:1 on 300 at a marked level is read.');
+  has(fp, 'Real when price displaced in proportion (`momentum-and-volume`).');
+  has(fp, 'runs the move\'s way at its level confirm it');
+  assert.doesNotMatch(fp, /Its cells' volume is not described|the bid one below/, 'no per-cell rule the broker does not describe, and no stale claim');
   // One owner: no other skill names the measurement (the order-flow terms guard holds it too).
   for (const s of ['momentum-and-volume', 'absorption', 'exhaustion']) assert.doesNotMatch(read(s), /imbalance|10:1|draws the eye/i, s);
 });

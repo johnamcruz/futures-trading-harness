@@ -48,6 +48,9 @@ test('flow-reading: the seven measurements, each with its meaning, limit and rel
     '**Footprint data** (per-price summary of the bar)', 'stacked runs', '3 or more in a row is stacked, unless the words state another convention; a take never needs a run of 3', 'short runs are noise',
     'their zone a level to watch (a hint, never a trigger)',
     'The zone\'s prices are not described: never claim a per-price cell or a zero print.',
+    // A stacked run: the book's rule (ratio AND volume together), and its ratio to normal read against the session so far.
+    'Read the ratio AND the run\'s volume together, never one alone: 10:1 on 12 contracts is noise; 3:1 on 300 at a marked level is read.',
+    'Its volume vs normal (and the Tape\'s ratios) is against the session so far: early RTH reads high, few baseline minutes a partial sample; compare at the same time of day, no fixed threshold.',
     '**Large buy/sell prints**: a share of the bar\'s volume (the words give the print size).', 'Big orders are split, so a low share proves nothing.',
     '**Book imbalance**: `unknown` unless the broker\'s words describe it.',
     '**Completeness**: an incomplete bar\'s flow values are null and say nothing.',
