@@ -521,3 +521,20 @@ test('fit: a Tape line keeps the flow section when the whole flow-reading does n
   assert.deepStrictEqual([roomy.sections, roomy.skills.includes('flow-reading')], [[], true]);
   assert.ok(roomy.why.some(w => /Tape line/.test(w)) && roomy.stages.includes('flow'), 'the upgrade is recorded with its fact');
 });
+
+test('the upgrade: a required skill\'s bytes are not charged against the soft budget, and the whole skill takes the section\'s place in the reading order', () => {
+  const FLAT = { positions: [], workingOrders: 0 };
+  const tape = { since: 'a', asOf: 'b', bandTicks: 2, words: { k: { meaning: 'w' } }, levels: [{ name: 'p', price: 1, reachTicks: 0, complete: true, values: { k: 1 }, note: null }] };
+  const facts = SS.factsOf({ state: FLAT, briefings: [{ symbol: 'MNQ', minutes: 3, sections: { m3: { data: { windowEntries: 'allowed' } } }, tape }] });
+  // A required skill (MUST: candle-reading) beside the Tape line: the soft budget holds the rest alone (fit reserves the
+  // required ones apart), so at the bytes of everything else the upgrade still happens.
+  const must = { id: 'm', stage: 'structure', skills: ['candle-reading'], why: 'm' };
+  assert.ok(require('../../scripts/lib/trading/skills-loaded').headSituationalSkills().includes('candle-reading'), 'candle-reading is required (MUST)');
+  const withMust = SS.choose(ROOT, [...facts, must], { budget: 12385 });
+  assert.deepStrictEqual([withMust.sections, withMust.skills.includes('flow-reading'), withMust.skills.includes('candle-reading')], [[], true, true], JSON.stringify(withMust));
+  // In the section's place: bias, then the Tape line's skill where its section stood, then structure.
+  const bias = { id: 'b', stage: 'bias', skills: ['daily-bias'], why: 'b' };
+  const structure = { id: 's', stage: 'structure', skills: ['pullback-vs-reversal'], why: 's' };
+  const c = SS.choose(ROOT, [bias, ...facts, structure], { budget: 1e9 });
+  assert.deepStrictEqual(c.order, ['daily-bias', 'mtf-bias-filter', 'flow-reading', 'pullback-vs-reversal']);
+});
