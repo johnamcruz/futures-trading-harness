@@ -23,7 +23,7 @@ meaning, the briefing prints it: the line then reads `Broker bar fields as
 the broker describes them`, each described field with its last 3 values
 (shown as the broker says: a ratio of two of its values rounded), and the
 next line gives the broker's words. Read those words as written; the rest
-are in the JSON only. The harness states no meaning and neither does this
+are not printed. The harness states no meaning and neither does this
 skill. A field with no meaning printed, in the line or the JSON, is
 `unknown`; so is one that is null or missing. Never guess a meaning from a
 name, and never work one out from OHLCV.
