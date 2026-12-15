@@ -54,6 +54,8 @@ function valuesOf(result, price, tick, { since = null, until = null, now = null 
   const none = note => ({ complete: false, values: {}, note });
   if (!isObj(result) || !Array.isArray(result.levels)) return none('no result');
   if (result.complete !== true) return none(typeof result.note === 'string' ? result.note : 'incomplete');
+  // The window's times as served, read only with a zone (a zone-less time would be read as local time): else unreadable.
+  if (!isoTime(result.since) || !isoTime(result.asOf)) return none(`a reply with an unreadable time (${oneLine(String(result.since))} to ${oneLine(String(result.asOf))})`);
   // The window asked for: a reply for another start, or one ending before it starts, is not this answer.
   const from = Date.parse(result.since);
   if (!(Date.parse(result.asOf) >= from) || (since !== null && from !== Date.parse(since))) return none(`a reply for another window (${result.since} to ${result.asOf})`);
@@ -101,16 +103,18 @@ function normalOf(result, since = null) {
   if (n === null) return { unknown: 'null' };
   if (!isObj(n)) return { unknown: 'not printable' };
   if (!Object.keys(n).length) return { unknown: 'empty' };
+  // A key over the word limit is never printed: counted with the rest left out, never dropped silently.
+  const tooLong = Object.keys(n).filter(k => k.length > TEXT_MAX).length;
   const from = isoTime(n.from) ? Date.parse(n.from) : NaN;
   if (since !== null && Number.isFinite(from) && from > Date.parse(since)) return { unknown: { startsAt: n.from } };
   const values = Object.entries(n).filter(([k]) => k.length <= TEXT_MAX).map(([k, v]) => [k, k === 'from'
     ? (isoTime(v) ? v : { unknown: v === null ? 'null' : 'unreadable time' })
     : v === null ? { unknown: 'null' } : finite(v) || (typeof v === 'string' && v.length <= TEXT_MAX) ? (typeof v === 'string' ? oneLine(v) : v) : { unknown: 'not printable' }]);
-  return { values };
+  return { values, ...(tooLong ? { tooLong } : {}) };
 }
 
-/** An ISO time string (`YYYY-MM-DDTHH:MM...`) that parses: the one form a served `from` is read in. */
-function isoTime(v) { return typeof v === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(v) && Number.isFinite(Date.parse(v)); }
+/** An ISO time string with its zone (`Z` or an explicit offset) that parses: the one form a served time is read in. */
+function isoTime(v) { return typeof v === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d(?::\d\d(?:\.\d+)?)?(?:Z|[+-]\d\d:?\d\d)$/.test(v) && Number.isFinite(Date.parse(v)); }
 // A served string or key as printed: quoted (JSON), so it can't read as the harness's own text (unknown (null)) or restructure
 // the line; a plain word key prints bare.
 const served = v => (typeof v === 'string' ? JSON.stringify(v) : String(v));
@@ -168,14 +172,15 @@ function tapeWordsLine(tape, { et = x => x } = {}) {
   const n = isObj(tape.normal) ? tape.normal : null;
   const val = (k, v) => (isObj(v) && v.unknown ? 'unknown (' + v.unknown + ')' : k === 'from' ? `${et(v)} ET` : served(v));
   // Whole entries within prompt.brokerFieldsBytes, the rest counted (a server's thousand keys never flood the line).
-  const normalText = values => {
+  const normalText = (values, tooLong = 0) => {
     const parts = values.map(([k, v]) => `${keyText(k)} ${val(k, v)}`);
+    const more = j => parts.length - j + tooLong;
     let j = 0;
-    while (j < parts.length && Buffer.byteLength(`${parts.slice(0, j + 1).join(', ')}${j + 1 < parts.length ? `, +${parts.length - j - 1} more not shown` : ''}`) <= MAX_BYTES) j += 1;
-    return `${parts.slice(0, j).join(', ')}${j < parts.length ? `${j ? ', ' : ''}+${parts.length - j} more not shown` : ''}`;
+    while (j < parts.length && Buffer.byteLength(`${parts.slice(0, j + 1).join(', ')}${more(j + 1) ? `, +${more(j + 1)} more not shown` : ''}`) <= MAX_BYTES) j += 1;
+    return `${parts.slice(0, j).join(', ')}${more(j) ? `${j ? ', ' : ''}+${more(j)} more not shown` : ''}`;
   };
   const normal = !n || !tape.levels.some(e => e.complete === true) ? ''
-    : n.values ? `; its normal: ${normalText(n.values)}`
+    : n.values ? `; its normal: ${normalText(n.values, n.tooLong || 0)}`
       : isObj(n.unknown) ? `; its normal: unknown (it starts ${et(n.unknown.startsAt)} ET, after the window's start)`
         : `; its normal: unknown (${n.unknown})`;
   return `- Tape words (the broker's${normal}): ${keys.map(k => `${k}: ${tape.words[k].meaning}`).join(' | ')}`;

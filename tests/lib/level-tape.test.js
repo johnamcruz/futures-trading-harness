@@ -240,3 +240,22 @@ test('round 3: the served normal is capped at prompt.brokerFieldsBytes (the rest
   assert.match(num, /its normal: from unknown \(unreadable time\), minutes 3\)/);
   assert.doesNotMatch(num, /after the window/);
 });
+
+test('round 4: a normal key over the word limit is counted, never dropped silently; only long keys print the count; a zone-less time is unreadable', () => {
+  const levels = [{ name: 'prior VAL', price: 21530, reachTicks: 0 }];
+  const since = '2026-10-07T13:57:00.000Z';
+  const long = 'k'.repeat(300);
+  const one = LT.tapeWordsLine(LT.tapeOf(result({ normal: { minutes: 5, [long]: 1 } }), levels, { tick: 0.25, since, words }));
+  assert.ok(one.includes('its normal: minutes 5, +1 more not shown)'), one);
+  const only = LT.tapeWordsLine(LT.tapeOf(result({ normal: { [long]: 1, [`${long}x`]: 2 } }), levels, { tick: 0.25, since, words }));
+  assert.ok(only.includes('its normal: +2 more not shown)'), only);
+  assert.doesNotMatch(only, /its normal: \)/);
+  // A served time with no zone (read as local time otherwise) or a zone-less window is unreadable, never guessed.
+  const local = LT.tapeWordsLine(LT.tapeOf(result({ normal: { from: '2026-10-06T22:00:00', minutes: 3 } }), levels, { tick: 0.25, since, words }));
+  assert.match(local, /its normal: from unknown \(unreadable time\), minutes 3\)/);
+  const offset = LT.tapeWordsLine(LT.tapeOf(result({ normal: { from: '2026-10-06T18:00:00-04:00', minutes: 3 } }), levels, { tick: 0.25, since, words }), { et: x => `et(${x})` });
+  assert.ok(offset.includes('from et(2026-10-06T18:00:00-04:00) ET'), offset);
+  const zoneless = LT.valuesOf(result({ since: '2026-10-07T13:57:00', asOf: '2026-10-07T14:00:00' }), 21530, 0.25);
+  assert.strictEqual(zoneless.complete, false);
+  assert.match(zoneless.note, /unreadable time/);
+});
