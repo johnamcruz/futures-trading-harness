@@ -170,6 +170,7 @@ const K_EXAMPLES = [
   ['levels-and-reactions', 'Take', 21520.50, 21521.00], ['levels-and-reactions', 'Loser', 21402.00, 21403.75],
   ['pullback-vs-reversal', 'Take', 21500.00, 21501.50], ['pullback-vs-reversal', 'Loser', 21500.00, 21501.75],
   ['rejection', 'Take', 21535.00, 21536.75], ['rejection', 'Loser', 21535.00, 21536.75],
+  ['absorption', 'Take', 21560.00, 21558.25], ['absorption', 'Take', 21500.00, 21502.00], ['absorption', 'Take', 21540.00, 21541.75],
   ['absorption', 'Loser', 21480.50, 21480.75],
   ['invalidation', 'Take', 21538.50, 21540.25], ['invalidation', 'Loser', 21538.50, 21540.25],
   ['confluence-counting', 'Loser', 21538.50, 21540.25],
