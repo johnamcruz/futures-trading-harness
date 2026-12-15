@@ -932,7 +932,7 @@ test('the Setups line on the bar that closed the setup states the record\'s wind
 // The Market state line (market-state.js, feat/chop-read, MARKET-STATE-SPEC): printed right under the Bias line in the
 // runner's briefing, the text marketStateLine gives on stateOf with the briefing's threshold (config/analysis.json
 // regime.rangeCrosses); a read, not a filter; never a data field; the Class side line is gone.
-test('render: the Market state line follows the Bias line, from market-state.js; no Class side line; no data field', () => {
+test('render: the Market state line opens the structure, after the narrative, the levels with their flow and the price confirmation, from market-state.js; no Class side line; no data field', () => {
   const { biasLine } = require('../../scripts/lib/trading/bias-line');
   const M = require('../../scripts/lib/trading/market-state');
   const AN = require('../../scripts/lib/tunables').analysis();
@@ -941,7 +941,29 @@ test('render: the Market state line follows the Bias line, from market-state.js;
   const text = B.renderBriefing(b, { now: new Date(b.closedAt) });
   const line = M.marketStateLine(M.stateOf(b, TH));
   assert.ok(line && biasLine(b), 'the fixture has both lines');
-  assert.ok(text.includes(`\n- ${biasLine(b)}.\n- ${line}.\n`), line);
+  // Cause before effect (feat/payload-cause-first): the Bias line in the narrative, the Market state line after the levels and
+  // this bar's candles, the MTF structure and the alignment directly under it.
+  const at = l => text.indexOf(`\n${l}`);
+  assert.ok(text.includes(`\n- ${line}.\n- MTF structure`), line);
+  assert.ok(at(`- ${biasLine(b)}.`) < at('- Room below') && at('- Room below') < at('- 3m (entry candle') && at('- 3m (entry candle') < at(`- ${line}.`) && at(`- ${line}.`) < at('- Alignment:'), text.split('Detail by timeframe:')[0]);
   assert.doesNotMatch(text, /Class side/);
   assert.doesNotMatch(JSON.stringify(b.sections), /Market state|marketState/, 'not stored in the briefing\'s data');
+});
+
+test('render: the summary runs cause before effect: narrative, the levels with the read at them, the setups, price confirmation, structure last', () => {
+  const b = build(1300);
+  const lines = B.renderBriefing(b, { now: new Date(b.closedAt) }).split('Detail by timeframe:')[0].split('\n');
+  // The groups' lines in their order (feat/payload-cause-first); each printed one must come after every earlier printed one.
+  const ORDER = [
+    /^- Session:/, /^- Price /, /^- Trend rule:/, /^- Bias:/, /^- Day so far/, /^- Trend declared\?/, /^- Gamma levels vs price/, /^- News:/,
+    /^- VWAP/, /^- Room above/, /^- Room below/, /^- At price:/, /^- Level /, /^- Tape words/, /^- Broker bar fields/, /^- The broker's words/, /^- Swings and/, /^- Session path/,
+    /^- Setups to check/, /^- Standard plan/, /^- (Rules setups|Setups)/,
+    /^- This bar's close:/, /^- 3m \(/, /^- 5m \(/, /^- 3m timing/,
+    /^- Market state/, /^- MTF structure/, /^- Alignment:/, /^- 15m \(/, /^- 1h \(/, /^- 4h \(/, /^- Next swing/, /^- Prior candle range/, /^- FVGs/, /^- 5m structure/, /^- Break/, /^- CISD/, /^- Compression/, /^- Pullback/,
+  ];
+  const rank = l => ORDER.findIndex(re => re.test(l));
+  const ranked = lines.map(rank).filter(k => k >= 0);
+  for (let i = 1; i < ranked.length; i += 1) assert.ok(ranked[i] >= ranked[i - 1], `${ORDER[ranked[i]]} printed after ${ORDER[ranked[i - 1]]}`);
+  // The fixture prints a line from each group.
+  for (const re of [/^- Trend rule:/, /^- Room below/, /^- Level /, /^- This bar's close:|^- 3m \(/, /^- Market state/, /^- Alignment:/]) assert.ok(lines.some(l => re.test(l)), String(re));
 });

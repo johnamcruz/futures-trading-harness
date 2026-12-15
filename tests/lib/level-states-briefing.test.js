@@ -36,12 +36,14 @@ const described = (n, docs = DOCS, bars = BROKER) => B.buildBriefing({ symbol: '
 const N = 705;
 const HELD = 875;
 
-test('every line the briefing said before is still there, in order, byte for byte: the level lines are additions only', () => {
+// The summary's order changed on purpose (feat/payload-cause-first: cause before effect, pinned in briefing.test.js), so the
+// lines are compared as a set: every one still there, byte for byte, the level lines the only additions.
+test('every line the briefing said before is still there, byte for byte: the level lines are additions only', () => {
   for (const [n, before] of Object.entries(BEFORE.renders)) {
     const now = B.renderBriefing(build(Number(n)), { now: NOW }).split('\n');
     const added = now.filter(l => LEVEL.test(l));
     assert.ok(added.length > 0 && added.length <= T.analysis().levelStates.maxLevels, `${n}: ${added.length} level lines`);
-    assert.deepStrictEqual(now.filter(l => !LEVEL.test(l)), before.split('\n'), `${n}`);
+    assert.deepStrictEqual(now.filter(l => !LEVEL.test(l)).sort(), before.split('\n').sort(), `${n}`);
   }
 });
 
