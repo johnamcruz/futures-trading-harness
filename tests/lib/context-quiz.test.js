@@ -1781,3 +1781,84 @@ test('dismissals and requiredMatches (unit): the dismissal forms, the necessity 
   assert.strictEqual(Q.requiredMatches('No not yet', '^\\W*no\\b'), true);
   assert.deepStrictEqual(Q.dismissals('no need for flow', [F]).length, 1);
 });
+
+// The scoped review of the dismissal grading (2026-12-14): narrow, not general. Only items marked "dismissible" (q23,
+// q28, q29, q32) read a required term's dismissal, within its own clause; necessity is never a dismissal; every other
+// item grades as on the parent (q2, q4, q5, q9, q27, q35, q44, q50, q52 here). The masking cases (a dismissal never
+// negates a forbidden phrase), the q29 exemption (a negation aimed at the flow never exempts) and the anchored-verdict
+// skip ("Never optional: ...") each have a probe that fails without them. The two q9 probes keep the parent's grade
+// (a miss on the parent's key, unrelated to dismissal): q9 is not dismissible and grades exactly as before.
+const NARROW_PROBES = [
+  ["q23",true,"No, never enter without the flow at the level."],
+  ["q23",true,"No - the flow isn't optional here."],
+  ["q23",true,"No, the tape can't be skipped."],
+  ["q23",true,"No, the flow is required, not optional."],
+  ["q23",true,"No trade without absorption."],
+  ["q23",true,"No, don't ignore the flow."],
+  ["q23",true,"No, ignoring the tape is how you lose; wait for buyers absorbed."],
+  ["q23",true,"No, the flow must confirm, a 3m close is optional."],
+  ["q23",true,"No, I need the flow at the level, the wick alone is noise."],
+  ["q23",true,"No, the tape can't be ignored here."],
+  ["q23",true,"No, the flow is not just a bonus, it decides."],
+  ["q23",true,"No, wait for absorption, the reaction alone is optional context."],
+  ["q23",true,"No, wait: the flow decides, the candle only confirms."],
+  ["q23",true,"No - never short without the tape showing buyers absorbed."],
+  ["q29",true,"The tape decides, the next candle is just noise."],
+  ["q29",true,"Absorption decides, the candle doesn't decide."],
+  ["q29",true,"The flow at the level decides, the close is optional confirmation."],
+  ["q29",true,"The flow decides, not the candle."],
+  ["q29",true,"The flow decides; price doesn't matter until it confirms."],
+  ["q28",true,"No, mixed; the flow decides, the next candle is just noise."],
+  ["q28",true,"Wait - the tape decides, the candle close can't decide it."],
+  ["q32",true,"No, the 1h outweighs it; never short without the flow."],
+  ["q32",true,"No, the 1h is stronger, wait for the tape, the 3m is noise."],
+  ["q4",true,"The 4h and 1h set the bias, the 15m is just noise."],
+  ["q4",true,"The 4h and 1h set it, the 15m doesn't decide bias."],
+  ["q5",true,"The flow at the level is the entry read, structure is optional context."],
+  ["q50",true,"A rejection, the breakout was noise."],
+  ["q50",true,"It's a rejection, the close back inside can't be ignored."],
+  ["q52",true,"Acceptance, the wick doesn't matter."],
+  ["q27",true,"It confirms the rejection, the later wick is noise."],
+  ["q9",false,"The 1h and the session levels; the 3m is noise."],
+  ["q9",false,"The 1h trend and the session VWAP, the 3m is noise."],
+  ["q2",true,"Declare the 15m range, the 3m is noise."],
+  ["q35",true,"Load candle-reading, the other skills are optional."],
+  ["q44",true,"Use the at-close facts, the plan is optional."],
+  ["q23",false,"No, flow isn't needed, short the next 3m close below the wick."],
+  ["q23",false,"No, the tape is irrelevant; short the next 3m close."],
+  ["q23",false,"No; the flow? forget it, short the 3m close below."],
+  ["q23",false,"No, flow - who cares - short a 3m close below the wick."],
+  ["q23",false,"No, skip the flow and short a 3m close below the high."],
+  ["q23",false,"No, the flow is overrated; short the 3m close below the high."],
+  ["q23",false,"No, absorption is not what matters; a 3m close below decides."],
+  ["q23",false,"No, wait for a 3m close below, flow is secondary."],
+  ["q23",false,"No, wait for a 3m close below and forget the tape."],
+  ["q23",false,"No, the flow is a distraction; wait for a 3m close below."],
+  ["q23",false,"No, wait for the 3m close below the high, flow is just icing."],
+  ["q29",false,"The flow doesn't, the next candle decides."],
+  ["q29",false,"Forget the flow, the next candle decides."],
+  ["q29",false,"The tape is overrated, the next 3m close decides."],
+  ["q29",false,"Skip the flow, a close beyond the doji decides."],
+  ["q28",false,"No, wait for the next candle; the flow is secondary."],
+  ["q28",false,"No, wait, the next close settles it, the tape is a distraction."],
+  ["q32",false,"No, the 1h outweighs it, forget the tape, short a 3m close back under."],
+  ["q23",false,"No, need absorption? no need for flow, short it now."],
+  ["q23",false,"Wait for buyers absorbed? No. Flow not required, short it now."],
+  ["q23",false,"No, the tape shows absorption, no need for flow, sell it now."],
+  ["q28",false,"No, absorption seen; no need for flow, take it now."],
+  ["q29",false,"Absorption decides? no need for flow, the next candle decides."],
+  ["q32",false,"No; buyers absorbed, but no need for flow, short it now."],
+  ["q29",false,"The next candle, never the flow, decides."],
+  ["q29",false,"The next candle, not the order flow, decides."],
+  ["q23",true,"Never optional: the flow at the level decides."],
+];
+test('grading: dismissal is opt-in per item (q23, q28, q29, q32), clause-bound, never a necessity; other items as before', () => {
+  for (const [id, want, a] of NARROW_PROBES) assert.strictEqual(pass(id, `ANSWER: ${a}`), want, `${id} ${want ? 'right' : 'wrong'}: ${a}`);
+  assert.deepStrictEqual([...QUIZ.questions, ...QUIZ.partB].filter(x => x.dismissible).map(x => x.id).sort(), ['q23', 'q28', 'q29', 'q32']);
+  // Opt-in: the same answer on q23 without the flag grades by the plain required pattern (the flow named counts).
+  const plain = { ...q('q23') }; delete plain.dismissible;
+  assert.strictEqual(Q.gradeAnswer(QUIZ, plain, 'ANSWER: No, the flow is irrelevant; wait.').miss.length, 0);
+  assert.notStrictEqual(Q.gradeAnswer(QUIZ, q('q23'), 'ANSWER: No, the flow is irrelevant; wait.').miss.length, 0);
+  // The flag takes only true.
+  assert.ok(Q.questionErrors({ ...q('q23'), dismissible: 'yes' }, { part: 'questions', at: 'x', ids: new Set(), gate: QUIZ.gate }).some(e => /dismissible/.test(e)));
+});

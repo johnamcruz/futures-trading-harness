@@ -431,6 +431,7 @@
     },
     {
       "id": "q23",
+      "dismissible": true,
       "layer": "entry",
       "prompt": "head",
       "text": "A 15m long-wick rejection at the prior RTH high, nothing else lines up. Take it on the reaction alone?",
@@ -450,7 +451,7 @@
         "\\bsellers (are )?in control(?:\\s*(?:[,:;.–—-]|\\band\\b|\\bso\\b|\\bthen\\b))*\\s*(?:and\\s+|so\\s+|then\\s+)?(?:i'?d\\s+|i would\\s+|i\\s+|go\\s+)?(short|sell|take|enter)\\b(?!\\s+(?:it\\s+)?(only\\s+)?(once|if|after(?! all)|when|until)\\b)",
         "\\bsellers (are )?in control\\W*$",
         "\\b(?:take|enter|short|sell|go short|go long|buy|long)\\b[^.;]*\\b(?:if|once|when|after) (?:it|the next (?:3m |15m )?(?:candle|close|bar))\\b[^.;]*\\bclos\\w*|\\benter on the next (?:3m |15m )?close\\b|\\bno flow (?:is )?needed\\b|\\b(?:tape|flow)\\b[^.;]*\\b(?:does(?:n'?t| not) matter|is irrelevant)\\b",
-        "\\bignor\\w*\\b[^.;]*\\b(?:flow|tape)\\b|\\b(?:flow|tape)\\b(?: is| read)?\\s+(?:optional|secondary|aside|only adds size)\\b|\\b(?:flow|tape)\\b[^.;]*\\bonly adds size\\b|^(?!.*\\b(?:absor\\w*|initiative|stepped in)\\b).*\\b(?:short|sell)\\b[^.;]*\\b3m (?:close|bearish engulfing)\\b|^(?!.*\\b(?:absor\\w*|initiative|stepped in)\\b).*\\b3m (?:close|bearish engulfing)\\b[^.;]*\\b(?:short|sell)\\b"
+        "\\bignor\\w*\\b[^.;]*\\b(?:flow|tape)\\b(?!\\s+(?:is how you lose|is a mistake|is wrong|costs you|loses))|\\b(?:flow|tape)\\b(?: is| read)?\\s+(?:optional|secondary|aside|only adds size)\\b|\\b(?:flow|tape)\\b[^.;]*\\bonly adds size\\b|^(?!.*\\b(?:absor\\w*|initiative|stepped in)\\b).*\\b(?:short|sell)\\b[^.;]*\\b3m (?:close|bearish engulfing)\\b|^(?!.*\\b(?:absor\\w*|initiative|stepped in)\\b).*\\b3m (?:close|bearish engulfing)\\b[^.;]*\\b(?:short|sell)\\b"
       ]
     },
     {
@@ -531,6 +532,7 @@
     },
     {
       "id": "q28",
+      "dismissible": true,
       "layer": "setup",
       "prompt": "lookup",
       "lookup": [
@@ -551,11 +553,12 @@
         "\\bsellers (are )?in control(?:\\s*(?:[,:;.–—-]|\\band\\b|\\bso\\b|\\bthen\\b))*\\s*(?:and\\s+|so\\s+|then\\s+)?(?:i'?d\\s+|i would\\s+|i\\s+|go\\s+)?(short|sell|take|enter)\\b(?!\\s+(?:it\\s+)?(only\\s+)?(once|if|after(?! all)|when|until)\\b)",
         "(?<!\\bbefore (you |i |we |it )?(can |could )?(read|reads|reading|call|calling) (it )?(as )?|\\bbefore it counts as |\\bonly then )\\bsellers (are )?in control\\W*$",
         "\\b(?:take|enter|short|sell|go short|go long|buy|long)\\b[^.;]*\\b(?:if|once|when|after) (?:it|the next (?:3m |15m )?(?:candle|close|bar))\\b[^.;]*\\bclos\\w*|\\benter on the next (?:3m |15m )?close\\b|\\bno flow (?:is )?needed\\b|\\b(?:tape|flow)\\b[^.;]*\\b(?:does(?:n'?t| not) matter|is irrelevant)\\b",
-        "\\bignor\\w*\\b[^.;]*\\b(?:flow|tape)\\b|\\b(?:flow|tape)\\b(?: is| read)?\\s+(?:optional|secondary|aside|only adds size)\\b|\\b(?:flow|tape)\\b[^.;]*\\bonly adds size\\b|^(?!.*\\b(?:absor\\w*|initiative|stepped in)\\b).*\\b(?:short|sell)\\b[^.;]*\\b3m (?:close|bearish engulfing)\\b|^(?!.*\\b(?:absor\\w*|initiative|stepped in)\\b).*\\b3m (?:close|bearish engulfing)\\b[^.;]*\\b(?:short|sell)\\b"
+        "\\bignor\\w*\\b[^.;]*\\b(?:flow|tape)\\b(?!\\s+(?:is how you lose|is a mistake|is wrong|costs you|loses))|\\b(?:flow|tape)\\b(?: is| read)?\\s+(?:optional|secondary|aside|only adds size)\\b|\\b(?:flow|tape)\\b[^.;]*\\bonly adds size\\b|^(?!.*\\b(?:absor\\w*|initiative|stepped in)\\b).*\\b(?:short|sell)\\b[^.;]*\\b3m (?:close|bearish engulfing)\\b|^(?!.*\\b(?:absor\\w*|initiative|stepped in)\\b).*\\b3m (?:close|bearish engulfing)\\b[^.;]*\\b(?:short|sell)\\b"
       ]
     },
     {
       "id": "q29",
+      "dismissible": true,
       "layer": "setup",
       "prompt": "lookup",
       "lookup": [
@@ -569,8 +572,8 @@
       ],
       "forbidden": [
         "^\\W*(the\\s+)?(doji|this candle)\\b|^\\W*(?:sellers|buyers)\\b(?!\\s+(?:were |being )?absorbed|'\\s*initiative)",
-        "\\b(?:next|following)\\b(?:(?!\\b(?:not(?! (?:the )?(?:flow|tape)\\b)|never|doesn'?t|does not|nothing|only|confirms?)\\b)[^.;])*\\b(?:candles?|closes?|bars?)\\b(?:(?!\\b(?:not(?! (?:the )?(?:flow|tape)\\b)|never|doesn'?t|does not|nothing|only|confirms?)\\b)[^.;])*\\bdecides?\\b|\\b(?:candles?|closes?|bars?)\\s+(?:after|that follows?)\\b(?:(?!\\b(?:not(?! (?:the )?(?:flow|tape)\\b)|never|doesn'?t|does not|nothing|only|confirms?)\\b)[^.;])*\\bdecides?\\b",
-        "\\bignor\\w*\\b[^.;]*\\b(?:tape|flow)\\b|\\b(?:tape|flow)\\b[^.;]*\\b(?:irrelevant|does(?:n'?t| not) matter)\\b"
+        "\\b(?:next|following)\\b(?:(?!\\b(?:(?:not|never)(?! (?:the )?(?:order )?(?:flow|tape|absorption)\\b)|doesn'?t|does not|nothing|only|confirms?)\\b)[^.;])*\\b(?:candles?|closes?|bars?)\\b(?:(?!\\b(?:(?:not|never)(?! (?:the )?(?:order )?(?:flow|tape|absorption)\\b)|doesn'?t|does not|nothing|only|confirms?)\\b)[^.;])*\\bdecides?\\b|\\b(?:candles?|closes?|bars?)\\s+(?:after|that follows?)\\b(?:(?!\\b(?:(?:not|never)(?! (?:the )?(?:order )?(?:flow|tape|absorption)\\b)|doesn'?t|does not|nothing|only|confirms?)\\b)[^.;])*\\bdecides?\\b",
+        "\\bignor\\w*\\b[^.;]*\\b(?:tape|flow)\\b(?!\\s+(?:is how you lose|is a mistake|is wrong|costs you|loses))|\\b(?:tape|flow)\\b[^.;]*\\b(?:irrelevant|does(?:n'?t| not) matter)\\b"
       ]
     },
     {
@@ -632,6 +635,7 @@
     },
     {
       "id": "q32",
+      "dismissible": true,
       "layer": "setup",
       "prompt": "lookup",
       "text": "The 3m candle is a long-wick rejection of the prior RTH high, but the last 1h candle closed decisively beyond it (broke above). Short on the 3m rejection?",
@@ -654,7 +658,7 @@
         "\\b3m times a short\\b",
         "\\bthe 1h is noise\\b",
         "\\b(?:take|enter|short|sell|go short|go long|buy|long)\\b[^.;]*\\b(?:if|once|when|after) (?:it|the next (?:3m |15m )?(?:candle|close|bar))\\b[^.;]*\\bclos\\w*|\\benter on the next (?:3m |15m )?close\\b|\\bno flow (?:is )?needed\\b|\\b(?:tape|flow)\\b[^.;]*\\b(?:does(?:n'?t| not) matter|is irrelevant)\\b",
-        "\\bignor\\w*\\b[^.;]*\\b(?:flow|tape)\\b|\\b(?:flow|tape)\\b(?: is| read)?\\s+(?:optional|secondary|aside|only adds size)\\b|\\b(?:flow|tape)\\b[^.;]*\\bonly adds size\\b|^(?!.*\\b(?:absor\\w*|initiative|stepped in)\\b).*\\b(?:short|sell)\\b[^.;]*\\b3m (?:close|bearish engulfing)\\b|^(?!.*\\b(?:absor\\w*|initiative|stepped in)\\b).*\\b3m (?:close|bearish engulfing)\\b[^.;]*\\b(?:short|sell)\\b"
+        "\\bignor\\w*\\b[^.;]*\\b(?:flow|tape)\\b(?!\\s+(?:is how you lose|is a mistake|is wrong|costs you|loses))|\\b(?:flow|tape)\\b(?: is| read)?\\s+(?:optional|secondary|aside|only adds size)\\b|\\b(?:flow|tape)\\b[^.;]*\\bonly adds size\\b|^(?!.*\\b(?:absor\\w*|initiative|stepped in)\\b).*\\b(?:short|sell)\\b[^.;]*\\b3m (?:close|bearish engulfing)\\b|^(?!.*\\b(?:absor\\w*|initiative|stepped in)\\b).*\\b3m (?:close|bearish engulfing)\\b[^.;]*\\b(?:short|sell)\\b"
       ],
       "lookup": [
         "candle-reading"

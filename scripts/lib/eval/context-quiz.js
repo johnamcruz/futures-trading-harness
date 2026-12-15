@@ -135,6 +135,7 @@ function questionErrors(q, { part = 'questions', at = 'question', ids = new Set(
     return out;
   }
   for (const k of ['answer', 'format']) if (k in q) out.push(`${at}.${k}: only with choices`);
+  if ('dismissible' in q && q.dismissible !== true) out.push(`${at}.dismissible: true, or left out`);
   out.push(...regexErrors(q.required, `${at}.required`), ...regexErrors(q.forbidden, `${at}.forbidden`));
   if (Array.isArray(q.required) && !q.required.length) out.push(`${at}.required: at least one`);
   return out;
@@ -409,43 +410,56 @@ function matchesUnnegated(line, src, negations, window, masked = line) {
   return false;
 }
 
-// A required term dismissed in its own clause is no match (the final review of feat/flow-first): "flow not required",
-// "the tape is a bonus", "flow doesn't decide", "no need for flow", "without the tape", "not the flow". A line-anchored
-// pattern (a verdict such as "^No") is the answer's own word, never a dismissal.
-const DISMISSED_AFTER = /^\s*(?:(?:is|are|was|were|be|can|could|will|would|does|did|do)\s+)?(?:not|never)\b(?!\s+(?:optional|a bonus|noise|aside|skipped|to be skipped))|^\s*(?:doesn'?t|don'?t|can'?t|cannot|won'?t|isn'?t|aren'?t|wasn'?t|never)\b|^(?:(?!,\s*(?:so|but|and|then)\b)[^.;:!?]){0,40}?\b(?:not (?:required|needed|necessary)|unnecessary|(?<!not )optional|(?<!not )(?:a |the |just )?(?:bonus|noise)|(?<!not )(?:can be |be )?skipped|only adds|(?:won'?t|doesn'?t|does not|will not|can'?t|cannot) (?:matter|change|settle|decide|confirm)|decides nothing|(?<!not )aside|isn'?t needed|not needed)\b/i;
-// Before the term: "no need for", "ignore" (not "don't ignore"), ", not the" (the term set aside for another), and
-// "without" unless the clause says nothing trades without it ("without absorption there is no trade": the necessity).
-const DISMISSED_BEFORE = /(?:\bno need (?:for|of)(?:\s+the)?|(?<!(?:don'?t|not|never|n't)\s)\bignor\w*(?:\s+the)?|(?:^|[,;:]\s*)not(?:\s+the)?|\bwithout(?:\s+the)?)\s+$/i;
-const NECESSITY_AFTER = /^[^.;:!?]{0,60}?\b(?:no trade|nothing|no short|no long|no entry|only context|there'?s no|there is no|no signal)\b/i;
+// An item marked "dismissible" (q23, q28, q29, q32: the flow-first keys) counts a required term only when its own clause
+// does not dismiss it ("flow not required", "the tape is a bonus", "forget the flow", "no need for flow"), and a dismissal
+// never negates a forbidden phrase. Every other item grades as before. A clause ends at , ; : ? ! — – ( ) or before
+// but/and/then/so. Necessity is never a dismissal ("never short without the flow", "the tape can't be skipped").
+const CLAUSE_END = /[,;:?!—–()]|\s-\s|\b(?:but|and|then|so)\b/i;
+const DISMISSED_AFTER = /^\s*(?:(?:is|are|was|were|be|can|could|will|would|does|did|do)\s+)?(?:not|never)\b|^\s*(?:doesn'?t|don'?t|can'?t|cannot|won'?t|isn'?t|aren'?t|wasn'?t)\b|\b(?:not (?:required|needed|necessary|what matters)|unnecessary|optional|bonus|noise|skipped|only adds|irrelevant|overrated|secondary|a distraction|icing|who cares|decides nothing|aside|not needed)\b/i;
+const DISMISSED_BEFORE = /(?:\bno need (?:for|of)|\bignor\w*|\bforget(?: about)?|\bskip|\bnot|\bnever|\bwithout)(?:\s+the)?\s+$/i;
+const NECESSITY = /\b(?:isn'?t|is not|is never|not) (?:just )?(?:optional|a bonus|bonus|noise|secondary)\b|\b(?:can'?t|cannot|must not) be (?:skipped|ignored)\b|\b(?:don'?t|do not|never) ignore\b|\bis required\b|\bmust\b|\bneed(?:s|ed)? (?:the )?(?:order )?(?:flow|tape|absorption)\b|\b(?:never|no|don'?t) (?:enter|entry|short|trade|sell|buy|long|go)\w*\b[^.;]*\bwithout\b|\bno (?:trade|entry|short|long)s? without\b|\bwithout\b[^.;]*\b(?:there'?s no|there is no|no (?:trade|entry|short|long)|nothing)\b/i;
 
-/** The spans of `line` where a required term is dismissed: [from, to). */
+/** The clause around [from, to): from the last clause end before it to the next one after it. */
+function clauseOf(line, from, to) {
+  const before = line.slice(0, from);
+  const marks = [...before.matchAll(new RegExp(CLAUSE_END.source, 'gi'))];
+  const start = marks.length ? marks[marks.length - 1].index + marks[marks.length - 1][0].length : 0;
+  const rest = line.slice(to);
+  const end = rest.search(CLAUSE_END);
+  return { start, before: line.slice(start, from), after: end < 0 ? rest : rest.slice(0, end), text: line.slice(start, end < 0 ? line.length : to + end) };
+}
+
+/** The spans of `line` where a required term is dismissed in its own clause: [from, to). Line-anchored patterns (a verdict),
+ * patterns that state a negation themselves, and a dismissal word the pattern itself asks for are never dismissals. */
 function dismissals(line, required) {
   const spans = [];
   for (const src of required) {
     if (src.startsWith('^')) continue;
+    if (/\b(?:not|never|cannot|without|refus\w*)\b|n'?t\b/i.test(src)) continue;
     const g = new RegExp(src, 'gi');
     let m;
     while ((m = g.exec(line)) !== null) {
-      // A required pattern that itself states a negation ("may not", "cannot be taken") is its own claim, never dismissed.
-      if (/\b(?:not|never|cannot|without|refus\w*)\b|n'?t\b/i.test(src)) break;
       const head = (m[0].match(/^[\W_]*[\w']+/) || [''])[0];
       const at = m.index + head.length;
-      const after = DISMISSED_AFTER.exec(line.slice(at));
-      const before = DISMISSED_BEFORE.exec(line.slice(0, m.index));
-      // "no flow required": the "no" before, the need denied after.
-      const noNeed = /\bno\s+$/i.test(line.slice(0, m.index)) && /^[\w\s]{0,15}?\b(?:required|needed|necessary)\b/i.exec(line.slice(at));
-      if (noNeed) spans.push([m.index - 3, at + noNeed[0].length]);
-      // A dismissal word the pattern itself asks for ("noise" in q32's key) is the answer's claim, not a dismissal.
-      const word = after && (after[0].match(/[\w']+$/) || [''])[0];
-      if (after && !(word && new RegExp(src, 'i').test(word))) spans.push([m.index, at + after[0].length]);
-      if (before && !(/without/i.test(before[0]) && NECESSITY_AFTER.test(line.slice(at)))) spans.push([m.index - before[0].length, at]);
+      const cl = clauseOf(line, m.index, at);
+      if (!NECESSITY.test(cl.text)) {
+        const after = DISMISSED_AFTER.exec(cl.after);
+        const word = after && (after[0].match(/[\w']+$/) || [''])[0];
+        if (after && !(word && new RegExp(src, 'i').test(word))) spans.push([m.index, at + after.index + after[0].length]);
+        const before = DISMISSED_BEFORE.exec(cl.before);
+        if (before) spans.push([cl.start + before.index, at]);
+        // "no flow required": the "no" before, the need denied after.
+        const no = /\bno\s+$/i.exec(cl.before);
+        const need = /^\s*(?:is\s+)?(?:required|needed|necessary)\b/i.exec(cl.after);
+        if (no && need) spans.push([cl.start + no.index, at + need[0].length]);
+      }
       if (m[0] === '') g.lastIndex += 1;
     }
   }
   return spans;
 }
 
-/** Whether a required pattern matches the line at least once undismissed. */
+/** Whether a required pattern matches the line at least once undismissed (an item marked dismissible). */
 function requiredMatches(line, src) {
   if (src.startsWith('^')) return re(src).test(line);
   const g = new RegExp(src, 'gi');
@@ -499,10 +513,11 @@ function gradeLine(quiz, q, line, fmt) {
   }
   // Free text: a required pattern passes on the line with or without its leading article; a forbidden one fails on either.
   const lines = [...new Set([line, dropArticle(line)])];
-  const miss = q.required.filter(src => !lines.some(l => requiredMatches(l, src)));
+  const dis = q.dismissible === true;
+  const miss = q.required.filter(src => !lines.some(l => (dis ? requiredMatches(l, src) : re(src).test(l))));
   // The negation window reads the line with each dismissed required term blanked: "no need for flow" never negates a
   // forbidden phrase after it.
-  const masked = l => dismissals(l, q.required).reduce((s, [a, b]) => s.slice(0, a) + ' '.repeat(b - a) + s.slice(b), l);
+  const masked = l => (dis ? dismissals(l, q.required).reduce((s, [x, y]) => s.slice(0, x) + ' '.repeat(y - x) + s.slice(y), l) : l);
   const forb = q.forbidden.filter(src => lines.some(l => matchesUnnegated(l, src, quiz.negations, quiz.negationWindow, masked(l))));
   return { id: q.id, line, fmt, pass: !miss.length && !forb.length, miss, forb, unsure: re(quiz.unsure).test(line) };
 }

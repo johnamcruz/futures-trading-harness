@@ -109,7 +109,7 @@ function examplesProblems(texts) {
       if (ENTRY.test(p) && !NOT_ENTRY.test(p) && ENTRY_15M.test(p)) bad.push(`${s}: a 15m close as the entry: ${p.slice(0, 90)}`);
       if (ENTRY.test(p) && !NOT_ENTRY.test(p)) { entries += 1; if (!flowRead(p)) bad.push(`${s}: entry without a flow read at its level: ${p.slice(0, 90)}`); }
     }
-    { const body = flat(text).replace(/\b(?:never|not)\b[^.;:,]*?15m[^.;:,]*/gi, ''); if (ENTRY_15M.test(body)) bad.push(`${s}: a 15m close as the entry (in its text): ${body.match(ENTRY_15M)[0].slice(0, 80)}`); }
+    { const body = flat(text).replace(/\b(?:never|not)\b(?:(?!\band\b|\s[-–—]\s)[^.;:,])*?15m(?:(?!\band\b|\s[-–—]\s)[^.;:,])*/gi, ''); if (ENTRY_15M.test(body)) bad.push(`${s}: a 15m close as the entry (in its text): ${body.match(ENTRY_15M)[0].slice(0, 80)}`); }
     if (TRIGGER_15M.test(flat(text))) bad.push(`${s}: the 15m read as the trigger: ${flat(text).match(TRIGGER_15M)[0].slice(0, 80)}`);
     // A PLAN example deciding take: its fence carries the flow read (trader-process's line 4).
     for (const fence of text.split('```text').slice(1).map(x => flat(x.split('```')[0]))) {
@@ -150,7 +150,7 @@ test('every worked entry and every Loser in every skill: a flow read at its leve
   for (const x of ['Text: the entry: the 15m close.', 'Text: entry at the 15m close.', 'Text: take it on the 15m close.', 'Text: enter on the 15m candle close.', 'Text: the entry is the 15m candle\'s close.', 'Text: long on the 15m close.', 'Text: a 15m rejection the bias\'s way; it is the entry (step 6).']) assert.ok(examplesProblems({ x: x + '\n## Examples\n' }).bad.length >= 1, x);
   assert.strictEqual(examplesProblems({ x: 'Text: never a 15m close as the entry; the entry is never on the 15m close.\n## Examples\n' }).bad.length, 0);
   // The negation strip stops at a colon or a comma: a negated lead-in never hides the entry after it.
-  for (const x of ['Text: Do not wait: enter on the 15m close.', 'Text: Not a CHoCH: the entry is the 15m close.']) assert.ok(examplesProblems({ x: x + '\n## Examples\n' }).bad.length >= 1, x);
+  for (const x of ['Text: Do not wait: enter on the 15m close.', 'Text: Not a CHoCH: the entry is the 15m close.', 'Text: Never chase - enter on the 15m close.', 'Text: Not a sweep and the entry is the 15m close.']) assert.ok(examplesProblems({ x: x + '\n## Examples\n' }).bad.length >= 1, x);
   for (const x of ['Take: at the prior VAH 21535.00 sellers absorbed; the entry is on the 15m close. Filter passed -> take.', 'Take: at the prior VAH 21535.00 sellers absorbed; the 15m close 21536.75 is the entry. Filter passed -> take.',
     'Take: at the prior VAH 21535.00 sellers absorbed; enter at the 15m close. Filter passed -> take.', 'Take: at the prior VAH 21535.00 sellers absorbed; on the 15m close 21536.75, the entry. Filter passed -> take.']) assert.ok(one(x) >= 1, x);
   for (const x of ['Take: at the prior VAL 21480.00, sellers absorbed (unknown); the 15m rejected it. Filter passed -> take.', 'Take: at the prior VAL 21480.00, if sellers absorbed it would be a long; none printed. Filter passed -> take.']) assert.strictEqual(one(x), 1, x);
