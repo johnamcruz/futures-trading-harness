@@ -30,6 +30,7 @@ Summary (M2K 3m, 06:33 ET):
 - Level 15m swing low 2280.4 (2.7 below): untouched (no bar within reach in 36 bars of the session).
 - Level 15m swing low 2279.2 (3.9 below): untouched (no bar within reach in 71 bars of the session).
 - Level 15m swing low 2278.6 (4.5 below): untouched (no bar within reach in 86 bars of the session).
+- Level 1h swing low 2277.5 (5.6 below): untouched (no bar within reach in 131 bars of the session).
 - Broker bar fields (last 3 bars, oldest first): ext.a 0.5/0/-0.5; ext.b.flag true/false/false; ext.b.n 4/5/6; flow.complete true/true/true; flow.ofiTrade -0.177/-0.446/-0.86; flow.windows.3.delta null/-5/-85; +3 more.
 - Setups to check (the 15m candle closed 06:30): "15m rejected prior poc down" (short, 2284.48; setup candle: shooting star, close bottom third); "1h cisd down" (short, strong displacement, bounced OTE); the setup still stands: no confirming read needed. Compose and check each (trade-lifecycle, rejection, breakout, cisd); pass unless every read is true; SKIP each one you don't compose, with its reason.
 - Standard plan (code, as compose_check plans it): short "15m rejected prior poc down": plan OK: entry 2283.1, stop 2285.1 (20t), target 2278.6, R:R 2.25; reads "1h range", "vwap above", "15m rejected prior poc down", "3m momentum down", "stop 15m high 2285", "target prior 4h low 2278.6". OK -> compose_check with its reads; never estimate R:R.
@@ -132,6 +133,8 @@ Summary (M2K 3m, 12:33 ET):
 - Level prior RTH low 2275.6 (11.9 above): swept-accepted: the sweep bar (56 bars ago) traded 11 ticks (0.59 x 3m ATR(14)) below it, vol 3.92x; 57 closes below it.
 - Level overnight low 2277.5 (13.8 above): swept-accepted: the sweep bar (56 bars ago) traded 30 ticks (1.6 x 3m ATR(14)) below it, vol 3.92x; 57 closes below it.
 - Level prior VAL 2282.7 (19 above): swept-accepted: the sweep bar (57 bars ago) traded 46 ticks (2.45 x 3m ATR(14)) below it, vol 3.7x; 58 closes below it.
+- Level 15m swing high 2286.7 (23 above): untouched (no bar within reach in 56 bars of the session).
+- Level 15m swing high 2286.8 (23.1 above): held: the busiest touch bar (60 bars ago) 1 tick short, vol 16.37x.
 - Broker bar fields (last 3 bars, oldest first): ext.a -0.7/0.9/0.4; ext.b.flag true/false/false; ext.b.n 5/6/0; flow.complete true/true/true; flow.ofiTrade -0.271/0.217/0.011; flow.windows.3.delta -205/-108/-32; +3 more.
 - Setups to check: "1h compression break down" (short, at prior VAL). Compose and check each (trade-lifecycle, compression); pass unless every read is true; SKIP each one you don't compose, with its reason.
 - Rules setups: none fired on this bar; a composed setup is yours to read and check (trade-lifecycle).
