@@ -62,8 +62,13 @@ function swingValuesLine(data, { level = x => x, et = x => x, maxBytes = CFG.lin
     const whys = [...new Set(all.filter(isUnknown).map(v => v.unknown))];
     const one = whys.length === 1;
     const fix = v => (v === undefined || v === null ? unknownOf('not served') : v);
-    const val = v0 => { const v = fix(v0); return isUnknown(v) ? (one ? 'unknown' : `unknown (${v.unknown})`) : shownValue(v); };
-    return `${label}${one ? ` [unknown = ${whys[0]}]:` : ''} highs ${chain(data.highs, x => val(x.values[label]))}, lows ${chain(data.lows, x => val(x.values[label]))}, latest bar ${val(data.now.values[label])}`;
+    const text = noted => {
+      const val = v0 => { const v = fix(v0); return isUnknown(v) ? (noted ? 'unknown' : `unknown (${v.unknown})`) : shownValue(v); };
+      return `${label}${noted ? ` [unknown = ${whys[0]}]:` : ''} highs ${chain(data.highs, x => val(x.values[label]))}, lows ${chain(data.lows, x => val(x.values[label]))}, latest bar ${val(data.now.values[label])}`;
+    };
+    // One reason: the shorter of it on each unknown point or said once before them (never a bare unknown either way).
+    const inline = text(false);
+    return one && Buffer.byteLength(text(true)) < Buffer.byteLength(inline) ? text(true) : inline;
   };
   const parts = data.paths.map(field);
   let k = 0;
