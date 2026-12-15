@@ -17,7 +17,7 @@
  *       the summary's line: one entry per field across the quarter hours (each point by its bar's open time), then the latest bar; whole fields within maxBytes,
  *       the rest counted; null for none.
  */
-const { describedPairsAt, seriesText } = require('./broker-fields');
+const { describedPairsAt, seriesText, unknownOf } = require('./broker-fields');
 
 const CFG = require('../tunables').analysis().sessionPath; // config/analysis.json sessionPath
 
@@ -39,7 +39,7 @@ function sessionPathOf(bars, docs, { sessionFrom, minutes, points = CFG.points, 
   const shownPaths = [...labelOf.keys()].sort((a, b) => order.indexOf(a) - order.indexOf(b)).slice(0, fields);
   const labels = shownPaths.map(p => labelOf.get(p));
   // A bar without fields has no pairs: its values are unknown with why, never a neighbour's (broker-fields.js shownValue).
-  const valuesOf = r => Object.fromEntries(shownPaths.map(p => [labelOf.get(p), (r.pairs.find(x => x.path === p) || {}).value ?? { unknown: 'no fields on this bar' }]));
+  const valuesOf = r => Object.fromEntries(shownPaths.map(p => [labelOf.get(p), (r.pairs.find(x => x.path === p) || {}).value ?? unknownOf('no fields on this bar')]));
   const mk = r => ({ t: bars[r.j].t, index: r.j, values: valuesOf(r) });
   const body = rows.slice(0, rows.length - 1).map(mk);
   const tail = rows[rows.length - 1];

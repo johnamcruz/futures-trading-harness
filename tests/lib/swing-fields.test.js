@@ -168,3 +168,18 @@ test('the briefing: the fields the Broker bar fields line prints are the swings\
   assert.ok(labels.has('flow.ofiTrade'));
   assert.ok(labels.has('flow.complete'), 'described and on the swing bars: printed, never silently left out');
 });
+
+test('round 2 C: the swings line never prints a bare unknown: one reason is said before the field, several on each point', () => {
+  const { unknownOf } = require('../../scripts/lib/trading/broker-fields');
+  const sw = (v, t) => ({ price: 1, t, index: 0, prior: false, values: { 'g.a': v } });
+  const data = { highs: [sw(1, '2026-04-27T21:00:00Z'), sw(unknownOf('null'), '2026-04-27T21:30:00Z')], lows: [sw(2, '2026-04-27T21:10:00Z')], now: { t: '2026-04-27T22:00:00Z', high: 2, low: 1, values: { 'g.a': unknownOf('null') } }, paths: ['g.a'] };
+  const one = swingValuesLine(data, { maxBytes: 99999 });
+  assert.ok(one.includes('g.a [unknown = null]: highs 1 -> unknown, lows 2, latest bar unknown'), one);
+  data.now.values['g.a'] = unknownOf('not served');
+  const two = swingValuesLine(data, { maxBytes: 99999 });
+  assert.ok(two.includes('g.a highs 1 -> unknown (null), lows 2, latest bar unknown (not served)'), two);
+  for (const l of [one, two]) {
+    const field = l.slice(l.indexOf('g.a'));
+    if (!field.startsWith('g.a [unknown = ')) assert.doesNotMatch(field, /unknown(?! \()/, `a bare unknown: ${field}`);
+  }
+});

@@ -138,8 +138,8 @@ the latest bar apart; `Tape`, each marked level in reach over its window
   session's mean print; a hint only.
 - **The last 30 and 60 seconds' net**: the side pressing now; fading or
   turning against the push is the reaction's event.
-- **Against normal**: size and net against the normal the words give;
-  none given: unknown.
+- **Against normal**: over the normal its words name (`its normal:`,
+  as served).
 
 **Evidence**: as a mechanical confirmer not shown to work (an earlier
 26-month measurement, not re-checked here); reading a stated meaning as the

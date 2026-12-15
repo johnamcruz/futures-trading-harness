@@ -208,3 +208,13 @@ test('as of the decision bar\'s close: a reply ending after the window asked (th
   const early = LT.tapeOf(result({ asOf: '2026-10-07T13:59:58.000Z' }), levels, { tick: 0.25, since, until, now: new Date('2026-10-07T14:00:00Z'), words });
   assert.match(LT.tapeLineFor(early, levels[0], { et: x => x.slice(11, 16) }), /\(the broker's values, 13:57-13:59:58 ET\): a 7/);
 });
+
+test('round 2 D: the reply\'s normal prints every key it serves, as served, in its order; only `from` is formatted, after validation; no key it does not serve', () => {
+  const levels = [{ name: 'prior VAL', price: 21530, reachTicks: 0 }];
+  const normal = { minutes: 958, basis: 'session', extraKey: 4.5, from: '2026-10-06T22:00:00.000Z', blob: { a: 1 } };
+  const tape = LT.tapeOf(result({ normal }), levels, { tick: 0.25, since: '2026-10-07T13:57:00.000Z', words });
+  assert.strictEqual(LT.tapeWordsLine(tape, { et: x => `et(${x})` }).split('): ')[0], "- Tape words (the broker's; its normal: minutes 958, basis session, extraKey 4.5, from et(2026-10-06T22:00:00.000Z) ET, blob unknown (not printable)");
+  const bad = LT.tapeOf(result({ normal: { from: 'yesterday', minutes: 3 } }), levels, { tick: 0.25, since: '2026-10-07T13:57:00.000Z', words });
+  assert.match(LT.tapeWordsLine(bad), /its normal: from unknown \(unreadable time\), minutes 3\)/);
+  assert.doesNotMatch(LT.tapeWordsLine(bad), /not served/, 'no key the server did not serve');
+});

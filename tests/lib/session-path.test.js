@@ -4,6 +4,7 @@
 // so far, the last N, the first K described fields, the latest closed bar apart; closed bars only, nothing before the session start.
 const test = require('node:test');
 const assert = require('node:assert');
+const UK = require('../../scripts/lib/trading/broker-fields').unknownOf;
 const { sessionPathOf, sessionPathLine } = require('../../scripts/lib/trading/session-path');
 const T = require('../../scripts/lib/tunables');
 
@@ -75,10 +76,10 @@ test('a null field is shown as null; a bar without the fields has null values; n
   b[64] = bar(64);
   delete b[64].g;
   const d = sessionPathOf(b, DOCS, OPT);
-  assert.deepStrictEqual(d.points.find(p => p.index === 59).values['g.first'], { unknown: 'null' });
-  assert.deepStrictEqual(d.points.find(p => p.index === 64).values['g.first'], { unknown: 'no fields on this bar' }, 'a bar without fields: unknown, never a neighbour\'s');
+  assert.deepStrictEqual(d.points.find(p => p.index === 59).values['g.first'], UK('null'));
+  assert.deepStrictEqual(d.points.find(p => p.index === 64).values['g.first'], UK('no fields on this bar'), 'a bar without fields: unknown, never a neighbour\'s');
   assert.strictEqual(sessionPathOf(bars(100), null, OPT), null);
-  assert.deepStrictEqual(sessionPathOf(bars(100), { 'no.such': { meaning: 'm' } }, OPT).now.values, { 'no.such': { unknown: 'not served' } }, 'described, never served: unknown (not served), never silent');
+  assert.deepStrictEqual(sessionPathOf(bars(100), { 'no.such': { meaning: 'm' } }, OPT).now.values, { 'no.such': UK('not served') }, 'described, never served: unknown (not served), never silent');
   assert.strictEqual(sessionPathOf(bars(100).map(x => ({ ...x, g: undefined })), DOCS, OPT), null);
   assert.strictEqual(sessionPathOf([], DOCS, { sessionFrom: 0, minutes: 3 }), null);
 });
@@ -159,7 +160,7 @@ test('the briefing hands the session path the fields the Broker bar fields line 
   const docs = { ...WORDS, 'x.gone': { meaning: 'a field only the older bars carry' } };
   const b = B.buildBriefing({ symbol: 'MNQ', bars: old, minutes: 3, blackouts: { items: [] }, barFieldDocs: docs });
   const gone = b.sections.m3.data.brokerFields.shown.find(s => s.path === 'x.gone');
-  assert.deepStrictEqual(gone.values, Array(3).fill({ unknown: 'not served' }), 'printed unknown (not served) on the Broker bar fields line');
+  assert.deepStrictEqual(gone.values, Array(3).fill(UK('not served')), 'printed unknown (not served) on the Broker bar fields line');
   assert.deepStrictEqual(b.sections.m3.data.sessionPath.paths, ['flow.ofiTrade', 'ext.b.flag', 'x.gone'], 'the first K described fields, in the server\'s order, the one not served now among them');
   assert.ok(JSON.stringify(b.sections.m3.data.swingValues || {}).includes('x.gone'), 'and on the swings (its older values differ)');
 });
@@ -181,4 +182,14 @@ test('review round 1: the real-render shape (session cvd null all session, rthCv
   assert.ok(line.includes('flow.cvd unknown (null)'), line);
   assert.match(line, /flow\.rthCvd .*latest bar/, 'rthCvd stays on the line');
   assert.doesNotMatch(line, /\+\d+ more field/, line);
+});
+
+test('round 2 G: on the real-render shape the reason sits before the field\'s points, never right after a real value', () => {
+  const docs = { 'flow.delta': { meaning: 'net' }, 'flow.cvd': { meaning: 'session sum' }, 'flow.rthCvd': { meaning: 'regular-session sum' } };
+  const S0 = Date.parse('2024-05-08T12:00:00Z');
+  const rth = Date.parse('2024-05-08T13:30:00Z');
+  const b = Array.from({ length: 50 }, (_, i) => { const t = S0 + i * 180000; return { t: new Date(t).toISOString(), o: 1, h: 2, l: 0, c: 1, v: 10, flow: { delta: 100 - i, cvd: -3000 + i, rthCvd: t + 180000 > rth ? 1000 + i : null } }; });
+  const line = sessionPathLine(sessionPathOf(b, docs, { sessionFrom: 0, minutes: 3 }), { et: iso => new Date(iso).toISOString().slice(11, 16) });
+  assert.match(line, /flow\.rthCvd \[unknown = null\]: \d\d:\d\d unknown -> /, line);
+  assert.doesNotMatch(line, /-?\d \(unknown/, 'no reason right after a real value');
 });

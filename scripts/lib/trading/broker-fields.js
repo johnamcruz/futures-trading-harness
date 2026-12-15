@@ -79,8 +79,18 @@ function barFieldDocsOf(config, { cap = SHOWN, chars = TEXT_MAX, key = 'barField
 }
 
 /** A value the harness cannot show, with why: shown as `unknown (<why>)` (shownValue), never left out. */
-const unknown = why => ({ unknown: why });
-const isUnknown = v => isObject(v) && typeof v.unknown === 'string' && Object.keys(v).length === 1;
+/**
+ * The harness's own unknown: a class instance, made only here. Written to the briefing file it is tagged (`by: 'harness'`,
+ * toJSON) and read back by that tag. It can't be forged by a server: every SERVED object is neutralised at intake (presented,
+ * the no-words line's raw values) into unknown (not printable), so no served value ever stands where a marker does, and a
+ * plain served `{ unknown }` is never one.
+ */
+class Unknown {
+  constructor(why) { this.unknown = why; }
+  toJSON() { return { unknown: this.unknown, by: 'harness' }; }
+}
+const unknown = why => new Unknown(why);
+const isUnknown = v => v instanceof Unknown || (isObject(v) && v.by === 'harness' && typeof v.unknown === 'string' && Object.keys(v).every(k => k === 'unknown' || k === 'by'));
 
 /**
  * One value as the server's entry says to show it: divided by its `per` on the same bar (a ratio of two values the server
@@ -91,6 +101,7 @@ const isUnknown = v => isObject(v) && typeof v.unknown === 'string' && Object.ke
 function presented(raw, entry, bar) {
   if (raw === undefined) return unknown('not served');
   if (raw === null) return unknown('null');
+  if (raw && typeof raw === 'object') return unknown('not printable'); // a served object: never shown, never a marker
   if (typeof raw !== 'number' || !Number.isFinite(raw)) return raw;
   let x = raw;
   if (entry.per !== undefined) {
@@ -134,20 +145,19 @@ function brokerFieldsAt(bars, i, { last = LAST, maxBytes = MAX_BYTES, docs = nul
 const shown = v => (v === undefined || v === null ? 'unknown' : isUnknown(v) ? `unknown (${v.unknown})` : typeof v === 'number' || typeof v === 'boolean' ? String(v) : JSON.stringify(v));
 const whyOf = v => (isUnknown(v) ? v.unknown : v === undefined || v === null ? 'none' : null);
 /**
- * A field's values across points, compact: unknown on every point for one reason, said once (`unknown (null)`); otherwise
- * each point's value, an unknown one as `unknown`, joined by `join`, with the reasons said once after (`(unknown: null)`).
- * `label(k)` prefixes point k (a time on the session path). Never a value dropped, never the reason per point.
+ * A field's values across points, compact, and a reason never right after a real value: unknown on every point for one
+ * reason, said once (`unknown (null)`); one reason over several points, said once BEFORE the points
+ * (`[unknown = null]: unknown/unknown/3392`) unless the reason on each unknown point is shorter (`5/unknown (null)/8`);
+ * several reasons, each unknown point its own. `label(k)` prefixes point k (a time on the session path).
  */
 function seriesText(values, { join = '/', label = () => '' } = {}) {
   const whys = values.map(whyOf);
   const reasons = [...new Set(whys.filter(w => w !== null))];
   if (values.length && whys.every(w => w !== null) && reasons.length === 1) return `unknown (${reasons[0]})`;
-  const body = values.map((v, k) => `${label(k)}${whys[k] !== null ? 'unknown' : shown(v)}`).join(join);
-  if (!reasons.length) return body;
-  // The shorter of the reason said once after, or at each unknown point (one unknown point: there).
-  const noted = `${body} (unknown: ${reasons.join(', ')})`;
   const inline = values.map((v, k) => `${label(k)}${whys[k] !== null ? `unknown (${whys[k]})` : shown(v)}`).join(join);
-  return Buffer.byteLength(inline) < Buffer.byteLength(noted) ? inline : noted;
+  if (reasons.length !== 1) return inline;
+  const noted = `[unknown = ${reasons[0]}]: ${values.map((v, k) => `${label(k)}${whys[k] !== null ? 'unknown' : shown(v)}`).join(join)}`;
+  return Buffer.byteLength(inline) <= Buffer.byteLength(noted) ? inline : noted;
 }
 /** Named leftovers: their count, then names within `max` bytes, the rest counted. */
 function namedList(items, max = TEXT_MAX) {
@@ -180,13 +190,20 @@ function describedAt(bars, i, docs, { maxBytes = MAX_BYTES } = {}) {
   const known = pairs.filter(x => whyOf(x.value) === null);
   const byWhy = new Map();
   for (const x of pairs.filter(y => whyOf(y.value) !== null)) byWhy.set(whyOf(x.value), [...(byWhy.get(whyOf(x.value)) || []), x.label.slice(head.length)]);
-  const parts = pairs.length === 1 ? [`${pairs[0].label} ${shown(pairs[0].value)}`]
-    : [...known.map(x => `${x.label.slice(head.length)} ${shown(x.value)}`), ...[...byWhy].map(([why, labels]) => `unknown (${why}): ${labels.join(', ')}`)];
+  // Each part with the fields it holds (a reason group holds several), so a cut counts and names fields, never groups.
+  const parts = pairs.length === 1 ? [{ text: `${pairs[0].label} ${shown(pairs[0].value)}`, fields: [pairs[0].label] }]
+    : [...known.map(x => ({ text: `${x.label.slice(head.length)} ${shown(x.value)}`, fields: [x.label.slice(head.length)] })), ...[...byWhy].map(([why, labels]) => ({ text: `unknown (${why}): ${labels.join(', ')}`, fields: labels }))];
   const wrap = body => (head ? `${head}{${body}}` : body);
+  const fit = t => Buffer.byteLength(wrap(t)) <= maxBytes;
   let k = 0;
-  while (k < parts.length && Buffer.byteLength(wrap(parts.slice(0, k + 1).join('; '))) <= maxBytes) k += 1;
+  while (k < parts.length && fit(parts.slice(0, k + 1).map(p => p.text).join('; '))) k += 1;
   if (!k) return null;
-  return wrap(k === parts.length ? parts.join('; ') : `${parts.slice(0, k).join('; ')}; +${parts.length - k} more not shown`);
+  if (k === parts.length) return wrap(parts.map(p => p.text).join('; '));
+  // The values that fit come first; the hidden fields are named when the names fit too, else counted.
+  const hidden = parts.slice(k).flatMap(p => p.fields);
+  const kept = parts.slice(0, k).map(p => p.text).join('; ');
+  const named = `${kept}; not shown (${hidden.length}): ${hidden.join(', ')}`;
+  return wrap(fit(named) ? named : `${kept}; +${hidden.length} more not shown`);
 }
 
 /** The described fields on ONE bar as [{ path, label, value }] in the server's order (value as the server says to show it), or null when the bar has none. */
@@ -230,13 +247,20 @@ function brokerFieldsText(f, max = TEXT_MAX, at = {}) {
     return `${head}${[...parts.slice(0, k).map(p => p.text), ...rest].join('; ')}.`;
   }
   const head = `- Broker bar fields (${barsOf(f, at)}): `;
-  if (!f.paths.length) return `${head}none on these bars; ${namedList(f.leftOut)}.`;
-  const tail = (f.leftOut || []).length ? `; ${namedList(f.leftOut)}` : '';
-  const raw = (b, p) => { if (!b.fields) return unknown(b.omitted || 'no fields on this bar'); const v = valueAt(b.fields, p); return v === undefined ? unknown('not served') : v === null ? unknown('null') : v; };
+  const left = f.leftOut || [];
+  if (!f.paths.length) return `${head}none on these bars; ${namedList(left)}.`;
+  // A served value as the line shows it: never a served object (unknown (not printable)), never a marker it did not make.
+  const raw = (b, p) => { if (!b.fields) return unknown(b.omitted || 'no fields on this bar'); const v = valueAt(b.fields, p); return v === undefined ? unknown('not served') : v === null ? unknown('null') : v && typeof v === 'object' ? unknown('not printable') : v; };
   const parts = f.paths.map(p => `${p} ${seriesText(f.bars.map(b => raw(b, p)))}`);
-  let text = `${head}${parts.join('; ')}${tail}.`;
-  for (let k = parts.length - 1; Buffer.byteLength(text) > max && k > 0; k -= 1) text = `${head}${parts.slice(0, k).join('; ')}; +${parts.length - k} more${tail}.`;
-  return Buffer.byteLength(text) > max ? `${head}${f.paths.length} field${f.paths.length === 1 ? '' : 's'}, too long for this line; not shown${tail}.` : text;
+  // The values first, within `max` less the left-out count; the left-out names take only what is left, then a count.
+  const count = left.length ? `; not shown (${left.length})` : '';
+  let k = parts.length;
+  const valuesText = j => `${head}${parts.slice(0, j).join('; ')}${j < parts.length ? `; +${parts.length - j} more` : ''}`;
+  while (k > 0 && Buffer.byteLength(`${valuesText(k)}${count}.`) > max) k -= 1;
+  if (!k) return `${head}${f.paths.length} field${f.paths.length === 1 ? '' : 's'}, too long for this line; not shown${left.length ? `; ${namedList(left, max - Buffer.byteLength(head))}` : ''}.`;
+  if (!left.length) return `${valuesText(k)}.`;
+  const room = Math.max(0, max - Buffer.byteLength(`${valuesText(k)}; `) - 1);
+  return `${valuesText(k)}; ${namedList(left, room)}.`;
 }
 
-module.exports = { brokerFieldWordsText, describedAt, describedPairsAt, shownValue: shown, seriesText, barFieldDocsOf, LAST, MAX_BYTES, TEXT_MAX, fieldPathsOf, brokerFieldsAt, brokerFieldsText };
+module.exports = { brokerFieldWordsText, describedAt, describedPairsAt, shownValue: shown, seriesText, unknownOf: unknown, isUnknown, Unknown, barFieldDocsOf, LAST, MAX_BYTES, TEXT_MAX, fieldPathsOf, brokerFieldsAt, brokerFieldsText };

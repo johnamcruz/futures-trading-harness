@@ -204,8 +204,9 @@ meaning, and the agent treats it as unknown. A meaning is at most
 and at most `prompt.brokerFieldsShown` entries are printed (16 as shipped), so a server
 lists the fields a reader needs, not all of them. Nothing vanishes silently:
 a described value that is null, not served on its bar, or has no divisor
-prints as `unknown (<why>)` (once for a field unknown on every bar, else
-`unknown` per bar with the why after it); bars without any field print
+prints as `unknown (<why>)` (once for a field unknown on every bar; else
+on each unknown point, or, for one reason over many points, once before
+them: `[unknown = null]: unknown/unknown/3`); bars without any field print
 every described field unknown, never no line. An entry left out (over the
 count, the character limit, or the line's `prompt.brokerFieldsBytes`) is
 counted and named on the line (names within `prompt.brokerFieldChars`), and
@@ -327,7 +328,9 @@ Result:
 
 - `asOf` is the end of the window: `until`, but never later than 2 seconds
   before the server's now (a print stamped before `asOf` has had that long to
-  arrive). A replay server's now is its clock: nothing after it is read.
+  arrive). It is exact, never rounded: a window asked to end at `until`
+  answers `asOf` = `until` to the millisecond when `until` is at least 2
+  seconds before the server's now. A replay server's now is its clock: nothing after it is read.
 - `since` later than `asOf`, or a window longer than 240 minutes, is an error.
 - `levels` has one entry per asked price, in the order asked. `price` is the
   price as asked; `levelPrice` is it on the tick grid (the nearest tick).
@@ -345,9 +348,10 @@ Result:
   lows, no value read), its line says `no trades near` it instead of the
   values. Each line names its window, `since` to the result's `asOf` (to the
   second when `asOf` is not on the minute); the words line prints the
-  reply's `normal` as served (its keys and values, or `unknown (<why>)`:
-  not served, null, or starting after the window's start); each ratio's
-  words say which baseline it is over. A null value, a described key the
+  reply's `normal` as served: every key it serves, in its order, with its
+  value (`from` as a time, or `unknown (unreadable time)`), or
+  `unknown (<why>)` for the whole (not served, null, or starting after the
+  window's start); each ratio's words say which baseline it is over. A null value, a described key the
   entry lacks, or a value too long to print, prints as `unknown (<why>)`. A reply whose `asOf` is after `until` (the bar's
   close) is never read. An armed plan's flow condition reads the values at its level since
   its arm. A failed or incomplete read gives no values: each level's line says

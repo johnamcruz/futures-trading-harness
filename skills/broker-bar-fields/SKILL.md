@@ -7,28 +7,25 @@ description: Use when a briefing has broker bar fields - what the line prints fo
 
 ## When to Use
 
-- The briefing's summary has a `Broker bar fields` line: fields the
-  broker added to its last 3 bars (`m3.brokerFields`).
+- The briefing has a `Broker bar fields` line (`m3.brokerFields`).
 
 ## How It Works
 
 **What they are.** The broker computes them; the harness passes them
-through untouched and gives them no meaning. Without its words, each
-field prints by its dotted path on the last 3 bars, oldest first (in full
-in the JSON, `m3.brokerFields`).
+through untouched and gives them no meaning. Without its words each
+prints by its dotted path, last 3 bars oldest first.
 
-**Their meaning is the broker's.** When the broker publishes a field's
-meaning, the briefing prints it: the line then reads `Broker bar fields as
-the broker describes them`, each described field with its last 3 values
-(as the broker says), and the next line gives the broker's words. Read those words as written; the rest are not printed.
-The harness states no meaning and neither does this skill. A field with
-no meaning printed is `unknown`. Never guess a meaning from a name, and
-never work one out from OHLCV.
+**Their meaning is the broker's.** With its words the line reads
+`Broker bar fields as the broker describes them`, the words on the next
+line; the rest are not printed. The harness states no meaning and neither
+does this skill. Never guess a meaning from a name, and never work one
+out from OHLCV.
 
-**Unknown** prints `unknown (<why>)`: once for a field unknown on every
-bar, else per bar, or `unknown` with the why once after (`null`: the
-words say when).
-A `Level` line gives one bar's values with their shared head once.
+**Unknown** is `unknown (<why>)` (`null`: the words say when), on its
+point, once per field, or once before the points (`[unknown = <why>]:`);
+`all N described fields unknown (<why>)`: no field on any bar; `none on
+these bars`: none served, what was left out named. A `Level` line: one
+bar's values, shared head once.
 
 Reading the values that say who traded aggressively: `flow-reading`.
 
@@ -37,4 +34,5 @@ Reading the values that say who traded aggressively: `flow-reading`.
 ```text
 Described: a.b 0.5/unknown (null)/unknown (null); a.c unknown (null); a Level
   line's a.{b 0.5; unknown (null): c} is one bar's. The words give each meaning.
+Many points: a.b [unknown = null]: unknown/unknown/unknown/0.5.
 ```

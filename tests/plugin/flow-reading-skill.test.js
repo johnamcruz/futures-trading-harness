@@ -53,6 +53,8 @@ test('flow-reading: the seven measurements, each with its meaning, limit and rel
     'Each run is the broker\'s flag at its words\' fixed ratio (an imbalance: the diagonal); no run\'s own ratio is printed.',
     'Judge a run by its volume and volume vs normal together, with the bar\'s volume and net and the Tape: a run on a dozen contracts is noise; one on hundreds, high vs normal, at a marked level is read.',
     'Vs normal is against the session so far: it reads high early and on few baseline minutes; weigh it by that.',
+    // The Tape words line's `its normal:` (the reply's baseline as served), taught where the Tape is.
+    '**Against normal**: over the normal its words name (`its normal:`, as served).',
     '**Large buy/sell prints**: a share of the bar\'s volume (the words give the print size).', 'Big orders are split, so a low share proves nothing.',
     '**Book imbalance**: `unknown` unless the broker\'s words describe it.',
     '**Completeness**: an incomplete bar\'s flow values are null and say nothing.',

@@ -84,4 +84,16 @@ test('broker-bar-fields: its examples are the briefing\'s own output (unknown fo
   assert.strictEqual(level, 'a.{b 0.5; unknown (null): c}');
   assert.ok(f.includes(level), `the skill's Level example is describedAt's: ${level}`);
   assert.ok(f.includes('`unknown (<why>)`') && !/\(`null`: that bar had no value\)/.test(f), 'teaches unknown, not null');
+  // The other forms the line prints, each taught in the words the code prints.
+  const { seriesText, unknownOf } = require('../../scripts/lib/trading/broker-fields');
+  const many = `a.b ${seriesText([unknownOf('null'), unknownOf('null'), unknownOf('null'), 0.5])}`;
+  assert.strictEqual(many, 'a.b [unknown = null]: unknown/unknown/unknown/0.5');
+  assert.ok(f.includes(many), many);
+  assert.ok(f.includes('`[unknown = <why>]:`'));
+  const none = brokerFieldsText(brokerFieldsAt([bar(0), bar(1), bar(2)].map(({ a, ...x }) => x), 2, { docs }));
+  assert.match(none, /: all 2 described fields unknown \(no fields on this bar\)\.$/);
+  assert.ok(f.includes('`all N described fields unknown (<why>)`'));
+  const dropped = brokerFieldsText(brokerFieldsAt([bar(0)].map(({ a, ...x }) => x), 0, { last: 1, leftOut: ['a.b: over the 16 fields printed'] }));
+  assert.match(dropped, /: none on these bars; not shown \(1\): a\.b/);
+  assert.ok(f.includes('`none on these bars`'));
 });

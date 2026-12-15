@@ -89,12 +89,11 @@ function tapeLevels(marks, { price, tick, maxTicks, max }) {
 /** The server's text, one line and capped (prompt.brokerFieldChars), never a flood into the prompt. */
 const oneLine = why => String(why || 'unknown').replace(/\s+/g, ' ').trim().slice(0, TEXT_MAX);
 
-// The reply's baseline keys, as the interface names them (docs/BROKER-MCP-INTERFACE.md, get_level_flow `normal`).
-const NORMAL_KEYS = ['basis', 'from', 'minutes', 'volumePerMin', 'absDeltaPerMin', 'meanPrint', 'restingPerLevel'];
 /**
- * The reply's baseline as served: { values } (each a number, a one-line string or null; another shape unknown (not printable)),
- * or { unknown: why } (not served, null, or starting after the window's start). The harness gives it no meaning: the level
- * keys' words say which baseline each ratio is over.
+ * The reply's baseline as served: { values: [[key, value], ...] } in the server's order, every key it serves (a number or a
+ * one-line string as served; null unknown (null); another shape unknown (not printable)); `from`, the one key the harness
+ * reads, kept only as a readable time (else unknown (unreadable time)). Or { unknown: why } for the whole: null, not an object,
+ * or starting after the window's start. No key is named but `from`; none it does not serve is printed.
  */
 function normalOf(result, since = null) {
   if (!isObj(result) || !Object.hasOwn(result, 'normal')) return { unknown: 'not served' };
@@ -103,11 +102,9 @@ function normalOf(result, since = null) {
   if (!isObj(n)) return { unknown: 'not printable' };
   const from = Date.parse(n.from);
   if (since !== null && Number.isFinite(from) && from > Date.parse(since)) return { unknown: { startsAt: n.from } };
-  const values = {};
-  for (const k of NORMAL_KEYS) {
-    const v = n[k];
-    values[k] = !Object.hasOwn(n, k) ? { unknown: 'not served' } : v === null ? { unknown: 'null' } : finite(v) || (typeof v === 'string' && v.length <= TEXT_MAX) ? (typeof v === 'string' ? oneLine(v) : v) : { unknown: 'not printable' };
-  }
+  const values = Object.entries(n).filter(([k]) => k.length <= TEXT_MAX).map(([k, v]) => [oneLine(k), k === 'from'
+    ? (typeof v === 'string' && Number.isFinite(Date.parse(v)) ? v : { unknown: v === null ? 'null' : 'unreadable time' })
+    : v === null ? { unknown: 'null' } : finite(v) || (typeof v === 'string' && v.length <= TEXT_MAX) ? (typeof v === 'string' ? oneLine(v) : v) : { unknown: 'not printable' }]);
   return { values };
 }
 
@@ -163,7 +160,7 @@ function tapeWordsLine(tape, { et = x => x } = {}) {
   const n = isObj(tape.normal) ? tape.normal : null;
   const val = (k, v) => (isObj(v) && v.unknown ? 'unknown (' + v.unknown + ')' : k === 'from' ? `${et(v)} ET` : String(v));
   const normal = !n || !tape.levels.some(e => e.complete === true) ? ''
-    : n.values ? `; its normal: ${NORMAL_KEYS.map(k => `${k} ${val(k, n.values[k])}`).join(', ')}`
+    : n.values ? `; its normal: ${n.values.map(([k, v]) => `${k} ${val(k, v)}`).join(', ')}`
       : isObj(n.unknown) ? `; its normal: unknown (it starts ${et(n.unknown.startsAt)} ET, after the window's start)`
         : `; its normal: unknown (${n.unknown})`;
   return `- Tape words (the broker's${normal}): ${keys.map(k => `${k}: ${tape.words[k].meaning}`).join(' | ')}`;

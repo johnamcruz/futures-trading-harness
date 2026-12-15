@@ -16,7 +16,7 @@
  *                                           the summary's line (the latest bar apart from the chains), whole fields within maxBytes, the rest counted; null for none
  */
 const { pivots } = require('./structure-events');
-const { describedPairsAt, shownValue, seriesText } = require('./broker-fields');
+const { describedPairsAt, shownValue, isUnknown, unknownOf } = require('./broker-fields');
 
 const CFG = require('../tunables').analysis().swingValues; // config/analysis.json swingValues
 
@@ -55,14 +55,15 @@ function swingValuesLine(data, { level = x => x, et = x => x, maxBytes = CFG.lin
   if (!data || (!data.highs.length && !data.lows.length)) return null;
   const head = `- Swings and the broker's values on their own bars (oldest first; -> joins this session's swings, | marks the session start: nothing before it is comparable; the latest closed bar (${et(data.now.t)} ET) is not a swing and stands apart): `;
   const price = `price highs ${chain(data.highs, x => level(x.price))}, lows ${chain(data.lows, x => level(x.price))}, latest bar (not a swing) high ${level(data.now.high)}, low ${level(data.now.low)}`;
-  // Compact (broker-fields.js seriesText): a point's unknown is short, its reasons said once after the field (a field the same
-  // on every swing, unknown included, is never in `paths`).
-  const isUnk = v => v === null || v === undefined || (v && typeof v === 'object' && typeof v.unknown === 'string');
-  const val = (x, label) => (isUnk(x.values[label]) ? 'unknown' : shownValue(x.values[label]));
+  // Never a bare unknown, never a reason right after a real value: one reason over the field's points is said once before
+  // them (`[unknown = null]: highs 1 -> unknown, ...`); several, each unknown point carries its own (broker-fields.js).
   const field = label => {
-    const all = [...data.highs, ...data.lows].map(x => x.values[label]).concat([data.now.values[label]]);
-    const note = /\(unknown: [^)]*\)$/.exec(seriesText(all));
-    return `${label} highs ${chain(data.highs, x => val(x, label))}, lows ${chain(data.lows, x => val(x, label))}, latest bar ${isUnk(data.now.values[label]) ? 'unknown' : shownValue(data.now.values[label])}${note ? ` ${note[0]}` : ''}`;
+    const all = [...data.highs, ...data.lows].map(x => x.values[label]).concat([data.now.values[label]]).map(v => (v === undefined || v === null ? unknownOf('not served') : v));
+    const whys = [...new Set(all.filter(isUnknown).map(v => v.unknown))];
+    const one = whys.length === 1;
+    const fix = v => (v === undefined || v === null ? unknownOf('not served') : v);
+    const val = v0 => { const v = fix(v0); return isUnknown(v) ? (one ? 'unknown' : `unknown (${v.unknown})`) : shownValue(v); };
+    return `${label}${one ? ` [unknown = ${whys[0]}]:` : ''} highs ${chain(data.highs, x => val(x.values[label]))}, lows ${chain(data.lows, x => val(x.values[label]))}, latest bar ${val(data.now.values[label])}`;
   };
   const parts = data.paths.map(field);
   let k = 0;
