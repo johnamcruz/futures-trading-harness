@@ -144,7 +144,9 @@ const PINS = {
     '**Absorption** (effort without result): much traded into the level, little progress past it',
     'Effort is volume (the last 10 bars\' `V`, `m3.participation`); result is progress (`(c-o)`, `m3.bar.rangeAtr`, past the level).',
     'Bars only → a guess at who traded, never a signal.',
-    'Alone it is not an entry.',
+    // feat/absorption-types: "Alone it is not an entry" was said twice (the Evidence line's "never confirms alone", pinned in
+    // broker-bar-fields-skill.test.js, and the Skip example); the byte cap kept the one pinned there.
+    'never confirms alone',
   ],
   exhaustion: [
     'a new extreme the running value or the bar\'s net does not back',

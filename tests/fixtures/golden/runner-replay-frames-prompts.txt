@@ -1229,8 +1229,7 @@ candle line's `close top|middle|bottom third`.
 
 The code's note (under 1.0 thin, 1.5 or more strong) is a hypothesis.
 
-**Indicators confirm; price action at levels is primary.** As data, by
-timeframe:
+**Indicators**, as data, by timeframe:
 
 - 3m: `m3.trend.ema20`, `m3.trend.ema50`, `m3.regime.metrics.ema20SlopeAtr`
   (EMA(20) now minus 5 bars ago, over ATR(14)), `m3.trend.adx` (ADX(14),
@@ -1279,7 +1278,7 @@ Take: bar H 21510.00 L 21499.75 C 21509.25: close top third; rangeAtr 1.40; vol 
   Reads: 3m momentum up, 3m close top.
   Filter passed -> take.
 Skip: close middle third, rangeAtr 0.60, relVolLast3VsPrior20 0.7, adxFallingBars 6: fading,
-  no read its way; the priority order: skip.
+  no close or momentum read its way; the priority order leaves it to judgement: skip.
 Loser: momentum up; long at 21512.50, stop 21508.00 (4.50 pts = 18 ticks, $9.00 on 1 MNQ);
   the next bar reversed on the day's top volume.
   -18 ticks, -$9.00.
@@ -2800,8 +2799,7 @@ candle line's `close top|middle|bottom third`.
 
 The code's note (under 1.0 thin, 1.5 or more strong) is a hypothesis.
 
-**Indicators confirm; price action at levels is primary.** As data, by
-timeframe:
+**Indicators**, as data, by timeframe:
 
 - 3m: `m3.trend.ema20`, `m3.trend.ema50`, `m3.regime.metrics.ema20SlopeAtr`
   (EMA(20) now minus 5 bars ago, over ATR(14)), `m3.trend.adx` (ADX(14),
@@ -2850,7 +2848,7 @@ Take: bar H 21510.00 L 21499.75 C 21509.25: close top third; rangeAtr 1.40; vol 
   Reads: 3m momentum up, 3m close top.
   Filter passed -> take.
 Skip: close middle third, rangeAtr 0.60, relVolLast3VsPrior20 0.7, adxFallingBars 6: fading,
-  no read its way; the priority order: skip.
+  no close or momentum read its way; the priority order leaves it to judgement: skip.
 Loser: momentum up; long at 21512.50, stop 21508.00 (4.50 pts = 18 ticks, $9.00 on 1 MNQ);
   the next bar reversed on the day's top volume.
   -18 ticks, -$9.00.
