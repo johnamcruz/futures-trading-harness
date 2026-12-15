@@ -117,8 +117,8 @@ never paste a long `get_bars` reply into a file.
    accepted or rejected it, what the described bar values show there (each
    with its bar and time), the skill's signal (or none), the flip status
    (flip, divergence without a flip, or none), and what is `unknown`: a
-   measurement the briefing does not describe or leaves null, or a `Tape`
-   line saying `unknown`. Reads, never advice or a trigger.
+   measurement the briefing does not describe or leaves null, or an `unknown`
+   `Tape` line. Reads, never advice or a trigger.
 
 ## Output (keep it under 335 words)
 
