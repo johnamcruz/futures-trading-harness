@@ -201,9 +201,13 @@ entry is valid and its bar carries the field; a field without an entry, or a
 server without `barFields`, is printed as the values it was served with no
 meaning, and the agent treats it as unknown. A meaning is at most
 `prompt.brokerFieldChars` characters (`config/runner.json`, 250 as shipped)
-and at most `prompt.brokerFieldsShown` entries are printed (11 as shipped), so a server
-lists the fields a reader needs, not all of them: the rest stay in the
-bar's JSON. The conformance check refuses a malformed entry and warns about
+and at most `prompt.brokerFieldsShown` entries are printed (16 as shipped), so a server
+lists the fields a reader needs, not all of them. Nothing vanishes silently:
+a described value that is null, not served on its bar, or has no divisor
+prints as `unknown (<why>)`; an entry left out (over the count or the
+character limit) is named on the line, and the served fields without an
+entry are counted there. The line names the bars it reads by their open
+times and the last one's close (the decision bar's). The conformance check refuses a malformed entry and warns about
 one the harness would leave out. What the live and replay servers add:
 [ORDER-FLOW-BAR-FIELDS-HANDOFF.md](ORDER-FLOW-BAR-FIELDS-HANDOFF.md).
 `levelFields` (optional, with `get_level_flow`) is the same for the keys of a
@@ -335,7 +339,12 @@ Result:
   line under each `Level` line with the server's words once. When no bar of
   the window came within the result's `bandTicks` of a level (bar highs and
   lows, no value read), its line says `no trades near` it instead of the
-  values. An armed plan's flow condition reads the values at its level since
+  values. Each line names its window, `since` to the result's `asOf` (to the
+  second when `asOf` is not on the minute); the words line says the
+  ratios' baseline (`normal`: its basis, minutes and first minute, or
+  `unknown`). A null value, or a described key the entry lacks, prints as
+  `unknown (<why>)`. A reply whose `asOf` is after `until` (the bar's
+  close) is never read. An armed plan's flow condition reads the values at its level since
   its arm. A failed or incomplete read gives no values: each level's line says
   `unknown` with the reason, no order is placed on it, and a flow condition
   against the plan never cancels on it (the price rules still do).

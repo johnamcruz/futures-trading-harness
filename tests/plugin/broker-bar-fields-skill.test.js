@@ -37,7 +37,7 @@ test('broker-bar-fields: the sections in order, small, no meaning of its own, no
 
 test('broker-bar-fields: the lines it names are the briefing\'s', () => {
   const line = brokerFieldsText({ paths: ['x.a'], bars: [{ t: '1', fields: { x: { a: 1 } } }, { t: '2', fields: null }, { t: '3', fields: { x: { a: 2 } } }] });
-  assert.strictEqual(line, '- Broker bar fields (last 3 bars, oldest first): x.a 1/null/2.');
+  assert.strictEqual(line, '- Broker bar fields (last 3 bars, oldest first): x.a 1/unknown (no fields on this bar)/2.');
   const f = { paths: ['x.a'], bars: [{ t: '1', fields: { x: { a: 5 } } }], shown: [{ path: 'x.a', per: 'v', meaning: 'the broker\'s words', values: [0.25] }] };
   assert.ok(brokerFieldsText(f).startsWith('- Broker bar fields as the broker describes them ') && !brokerFieldsText(f).includes('the broker\'s words)'));
   assert.strictEqual(brokerFieldWordsText(f), '- The broker\'s words for those fields: x.a per v (the broker\'s words).');

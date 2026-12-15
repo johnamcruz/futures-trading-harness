@@ -22,9 +22,14 @@
  *                                                  those once): "a.b 0.5; c.d per e.f 0.012", whole fields within
  *                                                  maxBytes, the rest counted; null when the bar has none of them
  *   brokerFieldWordsText(f)                        the words legend (described fields only), the line after the values line
- *   brokerFieldsText(f, max)                       the summary's line: each path with its value on each bar, oldest
- *                                                  first ("a.b 0.5/null/0.3"), at most `max` bytes (the rest counted);
+ *   brokerFieldsText(f, max, { et, minutes })      the summary's line: each path with its value on each bar, oldest
+ *                                                  first ("a.b 0.5/unknown (null)/0.3"), the bars named by their times
+ *                                                  (as of the last one's close), at most `max` bytes (the rest counted);
  *                                                  null without fields
+ *
+ * Never silent: a described value that is null, not served on its bar, or has no divisor is `unknown (<why>)` (an
+ * `{ unknown }` value, shownValue), never left out; a described field the cap or the character limit left out
+ * (barFieldDocsOf's `dropped`) and the served fields without the server's words are named or counted on the line.
  */
 
 // A bar's own keys (and their long names, indicators.js BAR_KEYS), and `ms`, the time stamp the harness's bar loaders
@@ -53,7 +58,8 @@ function fieldPathsOf(obj, prefix = '') {
 /** A bar's own fields (the broker's), as served: a copy, or null when it has none. */
 function fieldsOf(bar) {
   const own = Object.entries(bar || {}).filter(([k]) => !OWN.has(k));
-  return own.length ? JSON.parse(JSON.stringify(Object.fromEntries(own))) : null;
+  const copy = own.length ? JSON.parse(JSON.stringify(Object.fromEntries(own))) : null;
+  return copy && Object.keys(copy).length ? copy : null; // a key whose value JSON drops (undefined) is no field
 }
 
 function barFieldDocsOf(config, { cap = SHOWN, chars = TEXT_MAX, key = 'barFields' } = {}) {
@@ -72,25 +78,31 @@ function barFieldDocsOf(config, { cap = SHOWN, chars = TEXT_MAX, key = 'barField
   return { docs: Object.keys(docs).length ? docs : null, dropped };
 }
 
+/** A value the harness cannot show, with why: shown as `unknown (<why>)` (shownValue), never left out. */
+const unknown = why => ({ unknown: why });
+const isUnknown = v => isObject(v) && typeof v.unknown === 'string' && Object.keys(v).length === 1;
+
 /**
  * One value as the server's entry says to show it: divided by its `per` on the same bar (a ratio of two values the server
- * gave; null when either is missing, the divisor is not above 0, or the ratio is not finite) and rounded to its `digits`. Presentation only: the harness
- * knows neither field's meaning. A value that is not a number is shown as served.
+ * gave; unknown when either is missing, the divisor is not above 0, or the ratio is not finite) and rounded to its `digits`.
+ * Presentation only: the harness knows neither field's meaning. A value that is not a number is shown as served; a null
+ * one is unknown (the server's words say when it is null), a missing one unknown (not served).
  */
 function presented(raw, entry, bar) {
-  if (raw === undefined || raw === null) return null;
+  if (raw === undefined) return unknown('not served');
+  if (raw === null) return unknown('null');
   if (typeof raw !== 'number' || !Number.isFinite(raw)) return raw;
   let x = raw;
   if (entry.per !== undefined) {
     const d = valueAt(bar, entry.per);
-    if (typeof d !== 'number' || !(d > 0) || !Number.isFinite(d)) return null;
+    if (typeof d !== 'number' || !(d > 0) || !Number.isFinite(d)) return unknown(`no ${entry.per} to divide by`);
     x = raw / d;
-    if (!Number.isFinite(x)) return null;
+    if (!Number.isFinite(x)) return unknown('not finite');
   }
   return entry.digits === undefined ? x : Number(x.toFixed(entry.digits));
 }
 
-function brokerFieldsAt(bars, i, { last = LAST, maxBytes = MAX_BYTES, docs = null } = {}) {
+function brokerFieldsAt(bars, i, { last = LAST, maxBytes = MAX_BYTES, docs = null, leftOut = [] } = {}) {
   if (!(i >= 0 && i < bars.length)) return null;
   const window = bars.slice(Math.max(0, i - last + 1), i + 1);
   const fields = window.map(fieldsOf);
@@ -105,12 +117,20 @@ function brokerFieldsAt(bars, i, { last = LAST, maxBytes = MAX_BYTES, docs = nul
     return { t: b.t, fields: f };
   });
   const result = { paths: [...paths].sort(), bars: out };
-  // The server's own words for the fields it described, each with its values as it says to show them (barFieldDocsOf).
-  const described = docs ? Object.entries(docs).filter(([p]) => paths.has(p)) : [];
-  if (described.length) result.shown = described.map(([path, e]) => ({ path, ...(e.per !== undefined ? { per: e.per } : {}), meaning: e.meaning, values: window.map((b, k) => (fields[k] && !out[k].omitted ? presented(valueAt(fields[k], path), e, b) : null)) }));
+  // The server's own words for the fields it described, each with its values as it says to show them (barFieldDocsOf); a
+  // described field these bars do not carry is shown unknown (not served), never left out.
+  const described = docs ? Object.entries(docs) : [];
+  const valueOn = (k, path, e, b) => (!fields[k] ? unknown('no fields on this bar') : out[k].omitted ? unknown(out[k].omitted) : presented(valueAt(fields[k], path), e, b));
+  if (described.length) {
+    result.shown = described.map(([path, e]) => ({ path, ...(e.per !== undefined ? { per: e.per } : {}), meaning: e.meaning, values: window.map((b, k) => valueOn(k, path, e, b)) }));
+    // What the line leaves out, said on it: the served fields without words, and the described ones the cap or the limit dropped.
+    result.undescribed = result.paths.filter(p => !Object.hasOwn(docs, p)).length;
+    const dropped = (Array.isArray(leftOut) ? leftOut : []).filter(x => typeof x === 'string');
+    if (dropped.length) result.leftOut = dropped;
+  }
   return result;
 }
-const shown = v => (v === undefined || v === null ? 'null' : typeof v === 'number' || typeof v === 'boolean' ? String(v) : JSON.stringify(v));
+const shown = v => (v === undefined || v === null ? 'unknown' : isUnknown(v) ? `unknown (${v.unknown})` : typeof v === 'number' || typeof v === 'boolean' ? String(v) : JSON.stringify(v));
 // A described field's label as both lines print it: its path, and the divisor the server named.
 const labelOf = s => `${s.path}${s.per !== undefined ? ` per ${s.per}` : ''}`;
 
@@ -123,11 +143,16 @@ const labelOf = s => `${s.path}${s.per !== undefined ? ` per ${s.per}` : ''}`;
 function describedAt(bars, i, docs, { maxBytes = MAX_BYTES } = {}) {
   const pairs = describedPairsAt(bars, i, docs);
   if (!pairs) return null;
-  const parts = pairs.map(x => `${x.label} ${shown(x.value)}`);
+  // The paths' shared first segment said once (`a.{b 1; c 2}` for a.b and a.c): the same labels in fewer bytes, so more of
+  // the bar's values fit the line's budget. Presentation only: no path is named here.
+  const heads = new Set(pairs.map(x => x.path.split('.')[0]));
+  const head = pairs.length > 1 && heads.size === 1 && pairs.every(x => x.path.includes('.')) ? `${[...heads][0]}.` : '';
+  const parts = pairs.map(x => `${x.label.slice(head.length)} ${shown(x.value)}`);
+  const wrap = body => (head ? `${head}{${body}}` : body);
   let k = 0;
-  while (k < parts.length && Buffer.byteLength(parts.slice(0, k + 1).join('; ')) <= maxBytes) k += 1;
+  while (k < parts.length && Buffer.byteLength(wrap(parts.slice(0, k + 1).join('; '))) <= maxBytes) k += 1;
   if (!k) return null;
-  return k === parts.length ? parts.join('; ') : `${parts.slice(0, k).join('; ')}; +${parts.length - k} more not shown`;
+  return wrap(k === parts.length ? parts.join('; ') : `${parts.slice(0, k).join('; ')}; +${parts.length - k} more not shown`);
 }
 
 /** The described fields on ONE bar as [{ path, label, value }] in the server's order (value as the server says to show it), or null when the bar has none. */
@@ -143,15 +168,27 @@ function brokerFieldWordsText(f) {
   return `- The broker's words for those fields: ${f.shown.map(s => `${labelOf(s)} (${s.meaning})`).join('; ')}.`;
 }
 
-function brokerFieldsText(f, max = TEXT_MAX) {
+/** The bars the line reads, by their open times, and the last one's close: what its values are as of. */
+function barsOf(f, { et = null, minutes = null } = {}) {
+  if (typeof et !== 'function' || !f.bars.every(b => Number.isFinite(Date.parse(b.t)))) return `last ${f.bars.length} bars, oldest first`;
+  const close = minutes > 0 ? `, the last closing ${et(new Date(Date.parse(f.bars[f.bars.length - 1].t) + minutes * 60000).toISOString())} ET` : '';
+  return `the bars opening ${f.bars.map(b => et(b.t)).join('/')} ET, oldest first${close}`;
+}
+
+function brokerFieldsText(f, max = TEXT_MAX, at = {}) {
   if (!f || !f.paths.length) return null;
   // The server described fields: those, each with its own words, as the server's text, never ours (BROKER-MCP-INTERFACE.md).
   if (Array.isArray(f.shown) && f.shown.length) {
-    const head = `- Broker bar fields as the broker describes them (last ${f.bars.length} bars, oldest first; the words are on the next line; the rest are in the JSON): `;
-    return `${head}${f.shown.map(s => `${labelOf(s)} ${s.values.map(shown).join('/')}`).join('; ')}.`;
+    const head = `- Broker bar fields as the broker describes them (${barsOf(f, at)}; the words are on the next line): `;
+    const rest = [
+      ...(f.undescribed ? [`+${f.undescribed} served field${f.undescribed === 1 ? '' : 's'} without the broker's words, not shown`] : []),
+      ...(f.leftOut || []).map(x => `not shown: ${x}`),
+    ];
+    return `${head}${[...f.shown.map(s => `${labelOf(s)} ${s.values.map(shown).join('/')}`), ...rest].join('; ')}.`;
   }
-  const head = `- Broker bar fields (last ${f.bars.length} bars, oldest first): `;
-  const parts = f.paths.map(p => `${p} ${f.bars.map(b => shown(b.fields ? valueAt(b.fields, p) : null)).join('/')}`);
+  const head = `- Broker bar fields (${barsOf(f, at)}): `;
+  const raw = (b, p) => { if (!b.fields) return unknown(b.omitted || 'no fields on this bar'); const v = valueAt(b.fields, p); return v === undefined ? unknown('not served') : v === null ? unknown('null') : v; };
+  const parts = f.paths.map(p => `${p} ${f.bars.map(b => shown(raw(b, p))).join('/')}`);
   let text = `${head}${parts.join('; ')}.`;
   for (let k = parts.length - 1; Buffer.byteLength(text) > max && k > 0; k -= 1) text = `${head}${parts.slice(0, k).join('; ')}; +${parts.length - k} more.`;
   return Buffer.byteLength(text) > max ? `${head}${f.paths.length} field${f.paths.length === 1 ? '' : 's'}, too long for this line; in the JSON.` : text;

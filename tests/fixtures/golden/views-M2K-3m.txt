@@ -31,7 +31,7 @@ Summary (M2K 3m, 06:33 ET):
 - Level 15m swing low 2279.2 (3.9 below): untouched (no bar within reach in 71 bars of the session).
 - Level 15m swing low 2278.6 (4.5 below): untouched (no bar within reach in 86 bars of the session).
 - Level 1h swing low 2277.5 (5.6 below): untouched (no bar within reach in 131 bars of the session).
-- Broker bar fields (last 3 bars, oldest first): ext.a 0.5/0/-0.5; ext.b.flag true/false/false; ext.b.n 4/5/6; flow.complete true/true/true; flow.ofiTrade -0.177/-0.446/-0.86; flow.windows.3.delta null/-5/-85; +3 more.
+- Broker bar fields (the bars opening 06:24/06:27/06:30 ET, oldest first, the last closing 06:33 ET): ext.a 0.5/0/-0.5; ext.b.flag true/false/false; ext.b.n 4/5/6; flow.complete true/true/true; flow.ofiTrade -0.177/-0.446/-0.86; +4 more.
 - Setups to check (the 15m candle closed 06:30): "15m rejected prior poc down" (short, 2284.48; setup candle: shooting star, close bottom third); "1h cisd down" (short, strong displacement, bounced OTE); the setup still stands: no confirming read needed. Compose and check each (trade-lifecycle, rejection, breakout, cisd); pass unless every read is true; SKIP each one you don't compose, with its reason.
 - Standard plan (code, as compose_check plans it): short "15m rejected prior poc down": plan OK: entry 2283.1, stop 2285.1 (20t), target 2278.6, R:R 2.25; reads "1h range", "vwap above", "15m rejected prior poc down", "3m momentum down", "stop 15m high 2285", "target prior 4h low 2278.6". OK -> compose_check with its reads; never estimate R:R.
 - Rules setups: none fired on this bar; a composed setup is yours to read and check (trade-lifecycle).
@@ -135,7 +135,7 @@ Summary (M2K 3m, 12:33 ET):
 - Level prior VAL 2282.7 (19 above): swept-accepted: the sweep bar (57 bars ago) traded 46 ticks (2.45 x 3m ATR(14)) below it, vol 3.7x; 58 closes below it.
 - Level 15m swing high 2286.7 (23 above): untouched (no bar within reach in 56 bars of the session).
 - Level 15m swing high 2286.8 (23.1 above): held: the busiest touch bar (60 bars ago) 1 tick short, vol 16.37x.
-- Broker bar fields (last 3 bars, oldest first): ext.a -0.7/0.9/0.4; ext.b.flag true/false/false; ext.b.n 5/6/0; flow.complete true/true/true; flow.ofiTrade -0.271/0.217/0.011; flow.windows.3.delta -205/-108/-32; +3 more.
+- Broker bar fields (the bars opening 12:24/12:27/12:30 ET, oldest first, the last closing 12:33 ET): ext.a -0.7/0.9/0.4; ext.b.flag true/false/false; ext.b.n 5/6/0; flow.complete true/true/true; flow.ofiTrade -0.271/0.217/0.011; +4 more.
 - Setups to check: "1h compression break down" (short, at prior VAL). Compose and check each (trade-lifecycle, compression); pass unless every read is true; SKIP each one you don't compose, with its reason.
 - Rules setups: none fired on this bar; a composed setup is yours to read and check (trade-lifecycle).
 - This bar's close: 20+ closes in a row below prior value.
@@ -240,7 +240,7 @@ Summary (M2K 3m, 09:51 ET):
 - Level prior RTH low 2254.4 (6.8 below): untouched (no bar within reach in 315 bars of the session).
 - Level session VAL 2268.5 (7.3 above): swept-accepted: the sweep bar (5 bars ago) traded 18 ticks (0.61 x 3m ATR(14)) below it as it stood then (2273.1), vol 3.4x; 6 closes below it as it stood at each bar.
 - Level prior VAH 2269.3 (8.1 above): swept-reclaimed: the sweep bar (1 bar ago) traded 3 ticks (0.1 x 3m ATR(14)) above it, vol 1.49x; closed back below it in 1 bar.
-- Broker bar fields (last 3 bars, oldest first): ext.a 1/0.5/0; ext.b.flag false/true/false; ext.b.n 3/4/5; flow.complete true/true/true; flow.ofiTrade -0.957/0.699/-0.327; flow.windows.3.delta -2893/145/-836; +3 more.
+- Broker bar fields (the bars opening 09:42/09:45/09:48 ET, oldest first, the last closing 09:51 ET): ext.a 1/0.5/0; ext.b.flag false/true/false; ext.b.n 3/4/5; flow.complete true/true/true; flow.ofiTrade -0.957/0.699/-0.327; +4 more.
 - Setups to check (the 15m candle closed 09:45): "15m broke 15m fvg low down" (short, 2276.2; setup candle: bearish engulfing, close bottom third); "15m cisd down" (short, strong displacement, fresh confirmation); the setup still stands: no confirming read needed. Compose and check each (trade-lifecycle, rejection, breakout, cisd); pass unless every read is true; SKIP each one you don't compose, with its reason.
 - Standard plan (code, as compose_check plans it): short "15m broke 15m fvg low down": plan refused (no level at 2:1 or more (R:R 0.116 is under the strategy's min 2)).
 - Setups:
@@ -346,7 +346,7 @@ Summary (M2K 3m, 10:06 ET):
 - Level session VAL 2266.5 (13 above): swept-accepted: the sweep bar (10 bars ago) traded 18 ticks (0.56 x 3m ATR(14)) below it as it stood then (2273.1), vol 3.4x; 11 closes below it as it stood at each bar.
 - Level prior POC 2266.8 (13.3 above): accepted-below: the crossing bar (5 bars ago) traded 56 ticks (1.74 x 3m ATR(14)) below it, vol 2.04x; 6 closes below it.
 - Level prior VAH 2269.3 (15.8 above): swept-reclaimed: the sweep bar (6 bars ago) traded 3 ticks (0.09 x 3m ATR(14)) above it, vol 1.49x; closed back below it in 1 bar.
-- Broker bar fields (last 3 bars, oldest first): ext.a 0.6/0.1/-0.4; ext.b.flag false/false/true; ext.b.n 1/2/3; flow.complete true/true/true; flow.ofiTrade -0.159/-0.811/-1; flow.windows.3.delta null/-3677/-5244; +3 more.
+- Broker bar fields (the bars opening 09:57/10:00/10:03 ET, oldest first, the last closing 10:06 ET): ext.a 0.6/0.1/-0.4; ext.b.flag false/false/true; ext.b.n 1/2/3; flow.complete true/true/true; flow.ofiTrade -0.159/-0.811/-1; +4 more.
 - Setups to check (the 15m candle closed 10:00): "15m rejected prior rth close down" (short, 2267.1; setup candle: no pattern, close bottom third); "15m rejected prior vah down" (short, 2269.26; setup candle: no pattern, close bottom third); "15m rejected prior poc down" (short, 2266.84; setup candle: no pattern, close bottom third); "15m broke opening range low down" (short, 2265.7; setup candle: no pattern, close bottom third); "1h cisd down" (short, strong displacement, fresh confirmation); the setup still stands: no confirming read needed. Compose and check each (trade-lifecycle, rejection, breakout, cisd); pass unless every read is true; SKIP each one you don't compose, with its reason.
 - Standard plan (code, as compose_check plans it): short "15m rejected prior rth close down": plan OK: entry 2253.5, stop 2269.7 (162t), target 2221.1, R:R 2; reads "1h range", "vwap below", "15m rejected prior rth close down", "3m close bottom", "stop 15m high 2269.6", "target 2r". OK -> compose_check with its reads; never estimate R:R.
 - Setups:

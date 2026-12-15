@@ -38,7 +38,8 @@ function sessionPathOf(bars, docs, { sessionFrom, minutes, points = CFG.points, 
   for (const r of rows) for (const x of r.pairs) if (!labelOf.has(x.path)) labelOf.set(x.path, x.label);
   const shownPaths = [...labelOf.keys()].sort((a, b) => order.indexOf(a) - order.indexOf(b)).slice(0, fields);
   const labels = shownPaths.map(p => labelOf.get(p));
-  const valuesOf = r => Object.fromEntries(shownPaths.map(p => [labelOf.get(p), (r.pairs.find(x => x.path === p) || {}).value ?? null]));
+  // A bar without fields has no pairs: its values are unknown with why, never a neighbour's (broker-fields.js shownValue).
+  const valuesOf = r => Object.fromEntries(shownPaths.map(p => [labelOf.get(p), (r.pairs.find(x => x.path === p) || {}).value ?? { unknown: 'no fields on this bar' }]));
   const mk = r => ({ t: bars[r.j].t, index: r.j, values: valuesOf(r) });
   const body = rows.slice(0, rows.length - 1).map(mk);
   const tail = rows[rows.length - 1];

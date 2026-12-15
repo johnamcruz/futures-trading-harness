@@ -75,10 +75,10 @@ test('a null field is shown as null; a bar without the fields has null values; n
   b[64] = bar(64);
   delete b[64].g;
   const d = sessionPathOf(b, DOCS, OPT);
-  assert.strictEqual(d.points.find(p => p.index === 59).values['g.first'], null);
-  assert.strictEqual(d.points.find(p => p.index === 64).values['g.first'], null, 'a bar without fields: null, never a neighbour\'s');
+  assert.deepStrictEqual(d.points.find(p => p.index === 59).values['g.first'], { unknown: 'null' });
+  assert.deepStrictEqual(d.points.find(p => p.index === 64).values['g.first'], { unknown: 'no fields on this bar' }, 'a bar without fields: unknown, never a neighbour\'s');
   assert.strictEqual(sessionPathOf(bars(100), null, OPT), null);
-  assert.strictEqual(sessionPathOf(bars(100), { 'no.such': { meaning: 'm' } }, OPT), null);
+  assert.deepStrictEqual(sessionPathOf(bars(100), { 'no.such': { meaning: 'm' } }, OPT).now.values, { 'no.such': { unknown: 'not served' } }, 'described, never served: unknown (not served), never silent');
   assert.strictEqual(sessionPathOf(bars(100).map(x => ({ ...x, g: undefined })), DOCS, OPT), null);
   assert.strictEqual(sessionPathOf([], DOCS, { sessionFrom: 0, minutes: 3 }), null);
 });
@@ -154,11 +154,12 @@ test('a frame briefing (15m up, built from the runner\'s) never carries a sessio
   assert.ok(!B.renderBriefing(f, { now: new Date(f.closedAt) }).split('\n').some(l => l.startsWith('- Session path')));
 });
 
-test('the briefing hands the session path only the fields the Broker bar fields line printed: a described field that the last 3 bars do not carry is not on the path', () => {
+test('the briefing hands the session path the fields the Broker bar fields line printed: a described field the last 3 bars lack is printed there unknown (not served), and so is on the path', () => {
   const old = BROKER.map((b, i) => (i < BROKER.length - 3 ? { ...b, x: { gone: i } } : b));
   const docs = { ...WORDS, 'x.gone': { meaning: 'a field only the older bars carry' } };
   const b = B.buildBriefing({ symbol: 'MNQ', bars: old, minutes: 3, blackouts: { items: [] }, barFieldDocs: docs });
-  assert.ok(!b.sections.m3.data.brokerFields.shown.some(s => s.path === 'x.gone'), 'not printed on the Broker bar fields line');
-  assert.deepStrictEqual(b.sections.m3.data.sessionPath.paths, ['flow.ofiTrade', 'ext.b.flag'], 'nor on the session path');
-  assert.ok(!JSON.stringify(b.sections.m3.data.swingValues || {}).includes('x.gone'), 'nor on the swings');
+  const gone = b.sections.m3.data.brokerFields.shown.find(s => s.path === 'x.gone');
+  assert.deepStrictEqual(gone.values, Array(3).fill({ unknown: 'not served' }), 'printed unknown (not served) on the Broker bar fields line');
+  assert.deepStrictEqual(b.sections.m3.data.sessionPath.paths, ['flow.ofiTrade', 'ext.b.flag', 'x.gone'], 'the first K described fields, in the server\'s order, the one not served now among them');
+  assert.ok(JSON.stringify(b.sections.m3.data.swingValues || {}).includes('x.gone'), 'and on the swings (its older values differ)');
 });

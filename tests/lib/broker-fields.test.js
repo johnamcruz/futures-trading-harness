@@ -10,6 +10,9 @@ const B = require('../../scripts/lib/trading/briefing');
 const G = require('../fixtures/golden-bars');
 
 const S = G.SERIES.find(s => s.label === 'MNQ 3m');
+// The briefing's own ET clock (HH:MM), as its lines name bars.
+const ET_CLOCK = x => new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(x));
+const AT3 = { et: ET_CLOCK, minutes: 3 };
 const PLAIN = G.served(G.load(S));
 const BROKER = G.served(G.broker(G.load(S)));
 
@@ -72,7 +75,11 @@ test('in the briefing: m3.brokerFields from the broker\'s bars, null without the
     const now = new Date(withF.closedAt);
     const lines = B.renderBriefing({ ...withF, builtAt: without.builtAt }, { now }).split('\n');
     const line = lines.find(l => l.startsWith('- Broker bar fields'));
-    assert.strictEqual(line, brokerFieldsText(d));
+    assert.strictEqual(line, brokerFieldsText(d, undefined, AT3));
+    // As of the decision bar's close: the line names the bars it reads by their open times, and the last one's close.
+    const lastT = d.bars[d.bars.length - 1].t;
+    assert.ok(line.includes(`the bars opening ${d.bars.map(x => ET_CLOCK(x.t)).join('/')} ET, oldest first, the last closing ${ET_CLOCK(Date.parse(lastT) + 180000)} ET`), line);
+    assert.strictEqual(Date.parse(lastT) + 180000, Date.parse(withF.closedAt), 'the last bar read closes at the briefing\'s close, never later or earlier');
     assert.strictEqual(lines.filter(l => l !== line).join('\n'), B.renderBriefing(without, { now }), `bar ${n - 1}: only the line differs`);
     assert.ok(Buffer.byteLength(line) <= TEXT_MAX);
     most = Math.max(most, Buffer.byteLength(JSON.stringify(d)));
@@ -93,21 +100,49 @@ test('barFieldDocsOf: the valid entries as the server gave them; none given is n
   assert.strictEqual(r.dropped.length, 2);
   assert.match(r.dropped.join(), /x\.y: meaning/);
   assert.match(r.dropped.join(), new RegExp(`x\\.z: meaning is over ${TEXT_MAX} characters`));
-  const many = Object.fromEntries(Array.from({ length: 12 }, (_x, k) => [`f.${k}`, { meaning: `m${k}` }]));
+  const many = Object.fromEntries(Array.from({ length: 20 }, (_x, k) => [`f.${k}`, { meaning: `m${k}` }]));
   const cut = barFieldDocsOf({ barFields: many });
   assert.strictEqual(Object.keys(cut.docs).length, require('../../scripts/lib/tunables').runner().prompt.brokerFieldsShown);
-  assert.strictEqual(cut.dropped.length, 12 - Object.keys(cut.docs).length);
+  assert.strictEqual(cut.dropped.length, 20 - Object.keys(cut.docs).length);
   assert.deepStrictEqual(barFieldDocsOf({ barFields: [] }).docs, null);
 });
 
-test('barFieldDocsOf: eleven described fields with words at the character cap all print, the twelfth is dropped and says why', () => {
+test('barFieldDocsOf: sixteen described fields with words at the character cap all print (the servers describe sixteen), the seventeenth is dropped and says why', () => {
   const at = n => ({ barFields: Object.fromEntries(Array.from({ length: n }, (_x, k) => [`f.${k}`, { meaning: 'w'.repeat(TEXT_MAX) }])) });
-  assert.strictEqual(require('../../scripts/lib/tunables').runner().prompt.brokerFieldsShown, 11);
-  const all = barFieldDocsOf(at(11));
-  assert.strictEqual(Object.keys(all.docs).length, 11);
+  assert.strictEqual(require('../../scripts/lib/tunables').runner().prompt.brokerFieldsShown, 16);
+  const all = barFieldDocsOf(at(16));
+  assert.strictEqual(Object.keys(all.docs).length, 16);
   assert.deepStrictEqual(all.dropped, []);
-  const over = barFieldDocsOf(at(12));
-  assert.deepStrictEqual(over.dropped, ['f.11: over the 11 fields printed']);
+  const over = barFieldDocsOf(at(17));
+  assert.deepStrictEqual(over.dropped, ['f.16: over the 16 fields printed']);
+});
+
+test('never silent: a described field left out (over the cap) is named on the line, the served fields without words are counted, and one the bars do not carry is unknown (not served)', () => {
+  const bars = normalizeBars(BROKER.slice(0, 400));
+  const i = bars.length - 1;
+  const docs = { ...WORDS, 'no.such': { meaning: 'a field the bars do not carry' } };
+  const f = brokerFieldsAt(bars, i, { docs, leftOut: ['f.16: over the 16 fields printed'] });
+  assert.deepStrictEqual(f.shown.map(s => s.path), Object.keys(docs), 'every described field, in the server\'s order');
+  assert.deepStrictEqual(f.shown[3].values, [{ unknown: 'not served' }, { unknown: 'not served' }, { unknown: 'not served' }]);
+  assert.strictEqual(f.undescribed, f.paths.filter(p => !Object.hasOwn(docs, p)).length);
+  assert.ok(f.undescribed > 0);
+  const line = brokerFieldsText(f, undefined, AT3);
+  assert.ok(line.includes('no.such unknown (not served)/unknown (not served)/unknown (not served)'), line);
+  assert.ok(line.includes(`+${f.undescribed} served fields without the broker's words, not shown`), line);
+  assert.ok(line.endsWith('; not shown: f.16: over the 16 fields printed.'), line);
+  assert.doesNotMatch(line, /\bnull\b(?!\))/, 'no bare null: a null value is unknown (null)');
+});
+
+test('the runner keeps what the server\'s words left out on the client, and the briefing line names it', async () => {
+  const { barFieldDocsFrom } = require('../../scripts/lib/runner-wiring');
+  const client = {};
+  const many = Object.fromEntries(Array.from({ length: 17 }, (_x, k) => [`f.${k}`, { meaning: `m${k}` }]));
+  const docs = await barFieldDocsFrom(client, { barFields: many }, () => {});
+  assert.strictEqual(Object.keys(docs).length, 16);
+  assert.deepStrictEqual(client.barFieldsLeftOut, ['f.16: over the 16 fields printed']);
+  const b = B.buildBriefing({ symbol: 'MNQ', bars: BROKER.slice(0, 400), minutes: 3, blackouts: { items: [] }, barFieldDocs: WORDS, barFieldsLeftOut: client.barFieldsLeftOut });
+  const line = B.renderBriefing(b, { now: new Date(b.closedAt) }).split('\n').find(l => l.startsWith('- Broker bar fields'));
+  assert.ok(line.includes('not shown: f.16: over the 16 fields printed'), line);
 });
 
 test('with the server\'s words: only the described fields, each with its meaning verbatim and its values as the server says; the raw line otherwise', () => {
@@ -120,23 +155,22 @@ test('with the server\'s words: only the described fields, each with its meaning
   d.values.forEach((x, k) => {
     const b = bars[i - 2 + k];
     const raw = b.flow.windows[3].delta;
-    assert.strictEqual(x, raw === null ? null : Number((raw / b.v).toFixed(3)), `bar ${k}`);
+    assert.deepStrictEqual(x, raw === null ? { unknown: 'null' } : Number((raw / b.v).toFixed(3)), `bar ${k}`);
   });
-  assert.deepStrictEqual(f.shown[2].values, f.bars.map(b => (b.fields.flow.ofiTrade === null ? null : Number(b.fields.flow.ofiTrade.toFixed(2)))));
+  assert.deepStrictEqual(f.shown[2].values, f.bars.map(b => (b.fields.flow.ofiTrade === null ? { unknown: 'null' } : Number(b.fields.flow.ofiTrade.toFixed(2)))));
   assert.deepStrictEqual(f.shown[1].values, f.bars.map(b => b.fields.ext.b.flag));
   const line = brokerFieldsText(f);
-  assert.ok(line.startsWith('- Broker bar fields as the broker describes them (last 3 bars, oldest first; the words are on the next line; the rest are in the JSON): flow.windows.3.delta per v '), line);
+  assert.ok(line.startsWith('- Broker bar fields as the broker describes them (last 3 bars, oldest first; the words are on the next line): flow.windows.3.delta per v '), line);
   assert.ok(!line.includes(WORDS['flow.ofiTrade'].meaning) && line.endsWith('.'), 'the values line carries no words');
   const words = brokerFieldWordsText(f);
   assert.ok(words.startsWith('- The broker\'s words for those fields: ') && words.includes(`flow.ofiTrade (${WORDS['flow.ofiTrade'].meaning})`) && words.includes(`flow.windows.3.delta per v (${WORDS['flow.windows.3.delta'].meaning})`) && words.endsWith('.'), words);
   assert.strictEqual(brokerFieldWordsText(brokerFieldsAt(bars, i)), null, 'no described fields: no words line');
   assert.strictEqual(brokerFieldWordsText(null), null);
   assert.doesNotMatch(line, /ext\.a|complete/, 'a field the server did not describe is not printed');
-  // No words, or words for fields the bars do not carry: the line as before, nothing invented.
+  // No words: the line as before, nothing invented. Words for a field the bars do not carry: unknown (not served), never left out.
   assert.strictEqual(brokerFieldsAt(bars, i, { docs: null }).shown, undefined);
-  assert.strictEqual(brokerFieldsAt(bars, i, { docs: { 'no.such': { meaning: 'm' } } }).shown, undefined);
+  assert.deepStrictEqual(brokerFieldsAt(bars, i, { docs: { 'no.such': { meaning: 'm' } } }).shown[0].values, Array(3).fill({ unknown: 'not served' }));
   assert.deepStrictEqual(brokerFieldsAt(bars, i, { docs: null }), brokerFieldsAt(bars, i));
-  assert.strictEqual(brokerFieldsText(brokerFieldsAt(bars, i, { docs: { 'no.such': { meaning: 'm' } } })), brokerFieldsText(brokerFieldsAt(bars, i)));
 });
 
 test('a ratio is shown only when both values are there: no volume, a zero volume or a value that is not a number gives null or the value as served', () => {
@@ -145,15 +179,15 @@ test('a ratio is shown only when both values are there: no volume, a zero volume
   const at = (v, x) => brokerFieldsAt([mk(v, x)], 0, { last: 1, docs }).shown[0].values[0];
   assert.strictEqual(at(200, 50), 0.3);
   assert.strictEqual(at(200, -50), -0.3);
-  assert.strictEqual(at(0, 5), null);
-  assert.strictEqual(at(undefined, 5), null);
-  assert.strictEqual(at(200, null), null);
+  assert.deepStrictEqual(at(0, 5), { unknown: 'no v to divide by' });
+  assert.deepStrictEqual(at(undefined, 5), { unknown: 'no v to divide by' });
+  assert.deepStrictEqual(at(200, null), { unknown: 'null' });
   assert.strictEqual(at(200, 'n/a'), 'n/a');
   assert.strictEqual(at(3, true), true);
   // A tiny divisor never prints Infinity, and a divisor that is not above 0 gives no value.
-  assert.strictEqual(at(1e-320, 1e10), null);
-  assert.strictEqual(at(-200, 50), null);
-  assert.strictEqual(at(5e-324, 1), null);
+  assert.deepStrictEqual(at(1e-320, 1e10), { unknown: 'not finite' });
+  assert.deepStrictEqual(at(-200, 50), { unknown: 'no v to divide by' });
+  assert.deepStrictEqual(at(5e-324, 1), { unknown: 'not finite' });
 });
 
 test('in the briefing: the summary line carries the server\'s words when given, in the JSON and the text; the other lines are unchanged', () => {
@@ -165,7 +199,7 @@ test('in the briefing: the summary line carries the server\'s words when given, 
   const now = new Date(worded.closedAt);
   const lines = B.renderBriefing({ ...worded, builtAt: plain.builtAt }, { now }).split('\n');
   const line = lines.find(l => l.startsWith('- Broker bar fields'));
-  assert.strictEqual(line, brokerFieldsText(worded.sections.m3.data.brokerFields));
+  assert.strictEqual(line, brokerFieldsText(worded.sections.m3.data.brokerFields, undefined, AT3));
   assert.match(line, /describes them/);
   assert.strictEqual(lines[lines.indexOf(line) + 1], brokerFieldWordsText(worded.sections.m3.data.brokerFields), 'the words line directly after the values line');
   const base = B.renderBriefing(plain, { now }).split('\n');
@@ -181,9 +215,9 @@ test('wireRunner: the words the server gave (client.barFieldDocs) reach the brie
   const bars = BROKER.slice(0, 400);
   const last = bars[bars.length - 1];
   const at = new Date(Date.parse(last.t) + 3 * 60000 + 2000);
-  const run = async barFieldDocs => {
+  const run = async (barFieldDocs, barFieldsLeftOut) => {
     const home = tmpDir();
-    const client = { barFieldDocs, async activeContract(symbol) { return { id: symbol, tickSize: 0.25 }; }, async closedBars() { return bars; } };
+    const client = { barFieldDocs, barFieldsLeftOut, async activeContract(symbol) { return { id: symbol, tickSize: 0.25 }; }, async closedBars() { return bars; } };
     const cfg = validateConfig({ harness: 'custom', command: ['x', '{prompt}'], symbols: ['MNQ'], timeframe: 3, premarketAt: '', eodAt: '15:50@America/New_York', trigger: 'bar' });
     const runner = wireRunner({ cfg, root: ROOT, home, env: { FTH_HOME: home }, client, dataDir: require('path').join(home, 'bars'), now: () => at, runCycle: async () => ({ ok: true }), loadState: () => null, saveState: () => {}, killSwitchFile: require('path').join(home, 'STOP'), log: () => {}, event: () => {} });
     await runner.step();
@@ -193,6 +227,8 @@ test('wireRunner: the words the server gave (client.barFieldDocs) reach the brie
   };
   const words = await run(WORDS);
   assert.deepStrictEqual(words.shown.map(s => s.path), Object.keys(WORDS));
+  // What the server's words left out (client.barFieldsLeftOut, barFieldDocsFrom) reaches the line the runner's briefing prints.
+  assert.deepStrictEqual((await run(WORDS, ['f.16: over the 16 fields printed'])).leftOut, ['f.16: over the 16 fields printed']);
   assert.strictEqual(words.shown[0].meaning, WORDS['flow.windows.3.delta'].meaning);
   assert.strictEqual((await run(null)).shown, undefined);
   assert.strictEqual((await run(undefined)).shown, undefined);
@@ -216,40 +252,43 @@ const FLOWS = [
 
 test('describedAt: the probe bar\'s values only, as the server says to show them, no meaning repeated; each bar its own', () => {
   const bars = FLOWS.map((f, i) => flowBar(i, f));
-  assert.strictEqual(describedAt(bars, 0, FOUR), 'flow.ofiTrade 0.31; flow.complete true; flow.largeBuy per flow.volume 0.012; flow.largeSell per flow.volume 0.003');
-  assert.strictEqual(describedAt(bars, 1, FOUR), 'flow.ofiTrade -0.42; flow.complete true; flow.largeBuy per flow.volume 0.004; flow.largeSell per flow.volume 0.02');
-  assert.strictEqual(describedAt(bars, 3, FOUR), 'flow.ofiTrade 0.05; flow.complete true; flow.largeBuy per flow.volume 0; flow.largeSell per flow.volume 0.003');
+  // The paths' shared head said once (flow.{...}): the same labels in fewer bytes.
+  assert.strictEqual(describedAt(bars, 0, FOUR), 'flow.{ofiTrade 0.31; complete true; largeBuy per flow.volume 0.012; largeSell per flow.volume 0.003}');
+  assert.strictEqual(describedAt(bars, 1, FOUR), 'flow.{ofiTrade -0.42; complete true; largeBuy per flow.volume 0.004; largeSell per flow.volume 0.02}');
+  assert.strictEqual(describedAt(bars, 3, FOUR), 'flow.{ofiTrade 0.05; complete true; largeBuy per flow.volume 0; largeSell per flow.volume 0.003}');
+  assert.strictEqual(describedAt(bars, 0, { 'flow.ofiTrade': FOUR['flow.ofiTrade'], 'ext.flag': { meaning: 'm' } }), 'flow.ofiTrade 0.31; ext.flag unknown (not served)', 'no shared head: the full labels');
   for (let i = 0; i < bars.length; i += 1) {
     const text = describedAt(bars, i, FOUR);
     for (const e of Object.values(FOUR)) assert.ok(!text.includes(e.meaning), `bar ${i}: the meaning is the main line's, not repeated`);
     // The same values the main line's presentation gives for that one bar (one path for both lines).
     const one = brokerFieldsAt(bars, i, { last: 1, docs: FOUR }).shown.map(s => s.values[0]);
-    assert.strictEqual(text, Object.keys(FOUR).map((p, k) => `${p}${FOUR[p].per ? ` per ${FOUR[p].per}` : ''} ${one[k] === null ? 'null' : String(one[k])}`).join('; '));
+    assert.strictEqual(text, `flow.{${Object.keys(FOUR).map((p, k) => `${p.slice(5)}${FOUR[p].per ? ` per ${FOUR[p].per}` : ''} ${one[k] && one[k].unknown ? `unknown (${one[k].unknown})` : String(one[k])}`).join('; ')}}`);
   }
 });
 
-test('describedAt: an incomplete bar prints the server\'s nulls (never 0, never a neighbour\'s value); no fields, no docs, or none described: nothing', () => {
+test('describedAt: an incomplete bar prints the server\'s nulls as unknown (never 0, never a neighbour\'s value); a described field the bar lacks is unknown (not served); no fields or no docs: nothing', () => {
   const bars = FLOWS.map((f, i) => flowBar(i, f));
-  assert.strictEqual(describedAt(bars, 2, FOUR), 'flow.ofiTrade null; flow.complete false; flow.largeBuy per flow.volume null; flow.largeSell per flow.volume null');
-  // A zero or missing divisor gives null, never a share invented from another field.
-  assert.strictEqual(describedAt([flowBar(0, { largeBuy: 5, volume: 0 })], 0, FOUR), 'flow.largeBuy per flow.volume null');
-  assert.strictEqual(describedAt([flowBar(0, { largeBuy: 5 })], 0, FOUR), 'flow.largeBuy per flow.volume null');
+  assert.strictEqual(describedAt(bars, 2, FOUR), 'flow.{ofiTrade unknown (null); complete false; largeBuy per flow.volume unknown (null); largeSell per flow.volume unknown (null)}');
+  // A zero or missing divisor gives unknown with why, never a share invented from another field.
+  assert.strictEqual(describedAt([flowBar(0, { largeBuy: 5, volume: 0 })], 0, FOUR), 'flow.{ofiTrade unknown (not served); complete unknown (not served); largeBuy per flow.volume unknown (no flow.volume to divide by); largeSell per flow.volume unknown (not served)}');
+  assert.strictEqual(describedAt([flowBar(0, { largeBuy: 5 })], 0, { 'flow.largeBuy': FOUR['flow.largeBuy'] }), 'flow.largeBuy per flow.volume unknown (no flow.volume to divide by)');
   // A bar without fields of its own, between two with them: nothing for it.
   const gap = [flowBar(0, FLOWS[0]), flowBar(1), flowBar(2, FLOWS[1])];
   assert.strictEqual(describedAt(gap, 1, FOUR), null);
   assert.strictEqual(describedAt(bars, 0, null), null, 'no docs: no values (unknown)');
-  assert.strictEqual(describedAt(bars, 0, { 'no.such': { meaning: 'm' } }), null);
+  assert.strictEqual(describedAt(bars, 0, { 'no.such': { meaning: 'm' } }), 'no.such unknown (not served)');
   assert.strictEqual(describedAt(bars, 99, FOUR), null);
   assert.strictEqual(describedAt(bars, -1, FOUR), null);
 });
 
 test('describedAt: rounding as the server says (a tiny negative at 2 digits prints 0, its sign gone: neutral); whole fields within the byte budget, the rest counted', () => {
-  assert.strictEqual(describedAt([flowBar(0, { ofiTrade: -0.004 })], 0, FOUR), 'flow.ofiTrade 0');
-  assert.strictEqual(describedAt([flowBar(0, { ofiTrade: -0.006 })], 0, FOUR), 'flow.ofiTrade -0.01');
+  const ofi = { 'flow.ofiTrade': FOUR['flow.ofiTrade'] };
+  assert.strictEqual(describedAt([flowBar(0, { ofiTrade: -0.004 })], 0, ofi), 'flow.ofiTrade 0');
+  assert.strictEqual(describedAt([flowBar(0, { ofiTrade: -0.006 })], 0, ofi), 'flow.ofiTrade -0.01');
   const bars = [flowBar(0, FLOWS[0])];
   const full = describedAt(bars, 0, FOUR);
-  const two = full.split('; ').slice(0, 2).join('; ');
-  assert.strictEqual(describedAt(bars, 0, FOUR, { maxBytes: Buffer.byteLength(two) }), `${two}; +2 more not shown`);
+  const two = `${full.split('; ').slice(0, 2).join('; ')}}`;
+  assert.strictEqual(describedAt(bars, 0, FOUR, { maxBytes: Buffer.byteLength(two) }), `${two.slice(0, -1)}; +2 more not shown}`);
   assert.strictEqual(describedAt(bars, 0, FOUR, { maxBytes: 5 }), null, 'not even one whole field: nothing');
   assert.ok(Buffer.byteLength(full) <= require('../../scripts/lib/tunables').analysis().levelStates.fieldBytes, 'the four fit the line\'s budget');
 });

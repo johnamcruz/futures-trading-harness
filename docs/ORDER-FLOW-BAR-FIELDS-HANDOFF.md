@@ -39,7 +39,8 @@ path on a bar.
 - `digits`: decimals to show (0 to 6). Required with `per`; give it on a
   bounded score too (two is enough for a value in -1 to 1) so the line is
   not 17 decimals wide.
-- At most 6 entries are printed. Choose the few that matter for a decision
+- At most `prompt.brokerFieldsShown` entries are printed (16 as shipped;
+  one left out is named on the line). Choose the few that matter for a decision
   once per completed bar, and describe only values whose meaning the server
   can state truly on both servers. The approved set is the four below: the
   trade-based share (already a bounded ratio, no `per`), whether the bar is

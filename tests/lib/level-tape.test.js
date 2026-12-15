@@ -61,7 +61,7 @@ test('tapeOf and the lines: each level\'s own line (values, no trades near it, o
   assert.strictEqual(line('gone', 21550), '- Tape at gone 21550: unknown (no entry for 21550).');
   assert.strictEqual(line('prior VAH', 21541), null, 'another price: not this level\'s');
   assert.strictEqual(line('other name', 21540), null, 'a second name on the price: the line is the first one\'s');
-  assert.strictEqual(LT.tapeWordsLine(tape), '- Tape words (the broker\'s): a: a count at the price | b: where price came from');
+  assert.strictEqual(LT.tapeWordsLine(tape), '- Tape words (the broker\'s; the ratios\' normal: unknown (none served)): a: a count at the price | b: where price came from');
   assert.strictEqual(LT.tapeShown(tape), true);
   // The band unknown (a server that echoes none): the values print as they are, never "no trades".
   const noBand = LT.tapeOf(result(), levels, { tick: 0.25, words });
@@ -70,7 +70,7 @@ test('tapeOf and the lines: each level\'s own line (values, no trades near it, o
   const bare = LT.tapeOf(result({ levels: [{ price: 21530, levelPrice: 21530, z: 1 }] }), levels.slice(0, 1), { tick: 0.25, words });
   assert.strictEqual(LT.tapeLineFor(bare, { name: 'opening range low', price: 21530 }), '- Tape at opening range low 21530: unknown (no described value).');
   // The words print whenever a Tape line prints: they are the keys a plan's flow condition may name.
-  assert.strictEqual(LT.tapeWordsLine(bare), '- Tape words (the broker\'s): a: a count at the price | b: where price came from', 'no values printed: the words still print');
+  assert.strictEqual(LT.tapeWordsLine(bare), '- Tape words (the broker\'s; the ratios\' normal: unknown (none served)): a: a count at the price | b: where price came from', 'no values printed: the words still print');
   // An incomplete result: every level unknown, with the server's note.
   const part = LT.tapeOf(result({ complete: false, note: 'book reset' }), levels, { tick: 0.25, words });
   assert.deepStrictEqual(levels.map(l => LT.tapeLineFor(part, l)), levels.map(l => `- Tape at ${l.name} ${l.price}: unknown (book reset).`));
@@ -85,7 +85,7 @@ test('tapeFailed: a failed read is every level\'s unknown line with the reason, 
   assert.strictEqual(LT.tapeWordsLine(t), '- Tape words (the broker\'s): a: a count at the price | b: where price came from', 'a failed read: the words still print');
   const noTrades = LT.tapeOf(result({ bandTicks: 2 }), [{ name: 'far', price: 21540, reachTicks: 9 }], { tick: 0.25, words });
   assert.match(LT.tapeLineFor(noTrades, { name: 'far', price: 21540 }), /no trades near/);
-  assert.strictEqual(LT.tapeWordsLine(noTrades), '- Tape words (the broker\'s): a: a count at the price | b: where price came from', 'only no-trades lines: the words still print');
+  assert.strictEqual(LT.tapeWordsLine(noTrades), '- Tape words (the broker\'s; the ratios\' normal: unknown (none served)): a: a count at the price | b: where price came from', 'only no-trades lines: the words still print');
   for (const none of [null, {}, { ...t, words: null }, { ...t, levels: [] }]) {
     assert.strictEqual(LT.tapeShown(none), false);
     assert.strictEqual(LT.tapeWordsLine(none), null, 'no Tape line: no words');
@@ -126,7 +126,7 @@ test('the runner\'s tape step: one read for every level in reach over the briefi
     '- Level prior VAH 21540 (9 above): untouched (no bar within reach in 10 bars of the session).',
     '- Tape at prior VAH 21540 (09:30-10:00 ET): no trades near prior VAH 21540 (no bar of the window came within the broker\'s band of 2 ticks of it; the closest was 12 ticks away).',
     '- Level far 21600 (69 above): untouched (no bar within reach in 10 bars of the session).',
-    '- Tape words (the broker\'s): a: a count at the price | b: where price came from',
+    '- Tape words (the broker\'s; the ratios\' normal: unknown (none served)): a: a count at the price | b: where price came from',
   ]);
   // Without a test's timeoutMs (as wireRunner builds it): the config's runner.levelFlowTimeoutMs, never the adapter default.
   brief(21531);
@@ -143,6 +143,10 @@ test('the runner\'s tape step: one read for every level in reach over the briefi
     assert.strictEqual(tapeLines.length, 2, tapeLines.join('\n'));
     for (const l of tapeLines) { assert.match(l, /^- Tape at .*: unknown \(/); assert.match(l, why); }
   }
+  // The runner passes the window's end (the decision bar's close): a reply past it is unknown even when the clock is later (live).
+  brief(21531);
+  await tapeRecorder({ home, client: client(result({ since: '2026-10-07T13:30:00.000Z', asOf: '2026-10-07T14:00:30.000Z' })), now: () => new Date('2026-10-07T14:05:00Z') })(item);
+  for (const l of renderBriefing(readBriefing(home, 'MNQ')).split('\n').filter(x => x.startsWith('- Tape at'))) assert.match(l, /unknown \(a reply ending after the bar's close/);
   // No words (a server without the tool), no level in reach, no window: no tape, nothing printed, nothing asked.
   asks.length = 0;
   for (const [c, price, extra] of [[{ levelDocs: null, levelFlow: async () => reply }, 21531, {}], [client(reply), 21700, {}], [client(reply), 21531, { tapeWindow: null }]]) {
@@ -167,4 +171,30 @@ test('review round 1: a reply for another window, an over-long string, the kept 
   assert.strictEqual(LT.readLevelDocs(home), null, 'a server without words removes the earlier copy');
   const { flowHolds } = require('../../scripts/lib/trading/armed-entry');
   assert.strictEqual(flowHolds([{ field: 'constructor', op: '!=', value: 'z' }], {}, new Set(['constructor'])), false);
+});
+
+test('never silent: a null value is unknown (null), a described key the entry lacks is unknown (not served); the ratios\' normal is said, or unknown', () => {
+  const levels = [{ name: 'prior VAL', price: 21530, reachTicks: 0 }];
+  const r = result({ normal: { basis: 'session', from: '2026-10-06T22:00:00.000Z', minutes: 958, volumePerMin: 300 }, levels: [{ price: 21530, levelPrice: 21530, a: null }] });
+  const tape = LT.tapeOf(r, levels, { tick: 0.25, since: '2026-10-07T13:57:00.000Z', words });
+  assert.strictEqual(LT.tapeLineFor(tape, levels[0]), '- Tape at prior VAL 21530 (the broker\'s values, 2026-10-07T13:57:00.000Z-2026-10-07T14:00:00.000Z ET): a unknown (null); b unknown (not served).');
+  assert.deepStrictEqual(tape.normal, { basis: 'session', from: '2026-10-06T22:00:00.000Z', minutes: 958 });
+  assert.strictEqual(LT.tapeWordsLine(tape, { et: x => `et(${x})` }), "- Tape words (the broker's; the ratios' normal: session, 958 minutes, from et(2026-10-06T22:00:00.000Z) ET): a: a count at the price | b: where price came from");
+  // A failed or incomplete read says no normal: its lines are unknown already.
+  assert.strictEqual(LT.tapeOf(result({ complete: false, normal: { basis: 'session', minutes: 1 } }), levels, { tick: 0.25, words }).normal, null);
+  assert.strictEqual(LT.tapeFailed(levels, 'x', { words }).normal, null);
+  assert.ok(!LT.tapeWordsLine(LT.tapeFailed(levels, 'x', { words })).includes('normal'));
+});
+
+test('as of the decision bar\'s close: a reply ending after the window asked (the bar\'s close) is never read; an end off the minute prints to the second', () => {
+  const levels = [{ name: 'prior VAL', price: 21530, reachTicks: 0 }];
+  const since = '2026-10-07T13:57:00.000Z';
+  const until = '2026-10-07T14:00:00.000Z';
+  const late = LT.tapeOf(result({ asOf: '2026-10-07T14:00:01.000Z' }), levels, { tick: 0.25, since, until, now: new Date('2026-10-07T14:05:00Z'), words });
+  assert.strictEqual(LT.tapeLineFor(late, levels[0]), '- Tape at prior VAL 21530: unknown (a reply ending after the bar\'s close (2026-10-07T14:00:01.000Z)).');
+  const onClose = LT.tapeOf(result(), levels, { tick: 0.25, since, until, now: new Date('2026-10-07T14:05:00Z'), words });
+  assert.match(LT.tapeLineFor(onClose, levels[0], { et: x => x.slice(11, 16) }), /\(the broker's values, 13:57-14:00 ET\): a 7/);
+  // The server ended it 2 s before its now (read within 2 s of the close): the line says so, never the close.
+  const early = LT.tapeOf(result({ asOf: '2026-10-07T13:59:58.000Z' }), levels, { tick: 0.25, since, until, now: new Date('2026-10-07T14:00:00Z'), words });
+  assert.match(LT.tapeLineFor(early, levels[0], { et: x => x.slice(11, 16) }), /\(the broker's values, 13:57-13:59:58 ET\): a 7/);
 });

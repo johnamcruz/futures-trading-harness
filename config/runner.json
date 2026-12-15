@@ -107,7 +107,7 @@
     "brokerFieldsKept": 3,
     "brokerFieldsBytes": 1200,
     "brokerFieldChars": 250,
-    "brokerFieldsShown": 11,
+    "brokerFieldsShown": 16,
     "cycleDataMaxBytes": 48000,
     "situationalSkillBytes": 93514,
     "maxPromptBytes": 126976,

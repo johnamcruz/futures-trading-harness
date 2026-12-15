@@ -85,7 +85,7 @@ test('a server that describes fields: a swept or held-absorbed line ends with IT
     assert.strictEqual(s.barsAgo, bars.length - 1 - s.index, 'the line\'s "ago" is the probe bar\'s');
     assert.strictEqual(s.fields, describedAt(bars, s.index, DOCS, { maxBytes: T.analysis().levelStates.fieldBytes }));
     const f = bars[s.index].flow;
-    assert.strictEqual(s.fields, `flow.ofiTrade ${f.ofiTrade === null ? 'null' : String(Number(f.ofiTrade.toFixed(2)))}; flow.complete ${f.complete}`);
+    assert.strictEqual(s.fields, `flow.{ofiTrade ${f.ofiTrade === null ? 'unknown (null)' : String(Number(f.ofiTrade.toFixed(2)))}; complete ${f.complete}}`);
     const line = lines.find(l => LEVEL.test(l) && l.includes(`Level ${s.name} `));
     assert.ok(line.includes(`; broker values on the ${etClock(s.at)} ET bar: ${s.fields}`), line);
     if (s.nowFields) assert.ok(line.endsWith(`; on this bar (${etClock(s.nowAt)} ET; ${MEET(s)}): ${s.nowFields}.`), line); else assert.ok(line.endsWith(`${s.fields}.`), line);
@@ -100,7 +100,7 @@ test('the probe bar\'s values are its own: a neighbour\'s different values never
   const bars = BROKER.slice(0, N).map((x, i) => (Math.abs(i - s0.index) <= 1 ? { ...x, flow: { ...x.flow, ofiTrade: i === s0.index ? null : 0.77, complete: i !== s0.index } } : x));
   const s = described(N, DOCS, bars).sections.m3.data.levelStates.find(x => x.name === s0.name);
   assert.strictEqual(s.index, s0.index, 'the same probe bar (prices and volume unchanged)');
-  assert.strictEqual(s.fields, 'flow.ofiTrade null; flow.complete false');
+  assert.strictEqual(s.fields, 'flow.{ofiTrade unknown (null); complete false}');
 });
 
 test('no words from the server, or no meaning printed for a field on the main line: no values on a level line (unknown, nothing invented)', () => {
@@ -111,10 +111,13 @@ test('no words from the server, or no meaning printed for a field on the main li
   const bare = BROKER.slice(0, N).map((x, i) => (i >= N - 3 ? { t: x.t, o: x.o, h: x.h, l: x.l, c: x.c, v: x.v } : x));
   const b = described(N, DOCS, bare);
   assert.ok(b.sections.m3.data.levelStates.every(x => !x.fields), 'values only beside meanings the briefing prints');
-  // A field the server describes but the main line does not show (not on the last 3 bars) is left out of the level line too.
+  // A field the server describes but the last 3 bars lack: the main line says it unknown (not served), with its meaning, so
+  // a level line's older probe bar still prints its value beside it (never silent).
   const half = BROKER.slice(0, N).map((x, i) => (i >= N - 3 ? { ...x, flow: { ofiTrade: x.flow.ofiTrade } } : x));
-  const h = described(N, DOCS, half).sections.m3.data.levelStates.filter(x => x.fields);
-  assert.ok(h.length && h.every(x => /^flow\.ofiTrade [^;]+$/.test(x.fields)), JSON.stringify(h.map(x => x.fields)));
+  const hb = described(N, DOCS, half);
+  const h = hb.sections.m3.data.levelStates.filter(x => x.fields);
+  assert.ok(h.length && h.every(x => /^flow\.\{ofiTrade [^;]+; complete (true|false)\}$/.test(x.fields)), JSON.stringify(h.map(x => x.fields)));
+  assert.match(B.renderBriefing(hb, { now: NOW }), /flow\.complete unknown \(not served\)\/unknown \(not served\)\/unknown \(not served\)/);
 });
 
 test('H2: values print only for a probe bar within levelStates.maxAgeBars; an older accepted state keeps its line, without values', () => {
@@ -166,8 +169,8 @@ test('H6: the briefing holds a level line\'s values to levelStates.fieldBytes, w
   for (const s of withFields) {
     assert.strictEqual(s.fields, describedAt(bars, s.index, many, { maxBytes: budget }));
     assert.notStrictEqual(s.fields, describedAt(bars, s.index, many, { maxBytes: 10000 }), 'the budget cut it');
-    assert.match(s.fields, /; \+\d+ more not shown$/);
-    assert.ok(Buffer.byteLength(s.fields.replace(/; \+\d+ more not shown$/, '')) <= budget);
+    assert.match(s.fields, /; \+\d+ more not shown\}$/);
+    assert.ok(Buffer.byteLength(`${s.fields.replace(/; \+\d+ more not shown\}$/, '')}}`) <= budget);
   }
 });
 
