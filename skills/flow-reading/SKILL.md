@@ -106,14 +106,14 @@ values since the bar opened, then the words.
 - **Footprint data** (per-price summary of the bar): stacked runs (3 or
   more in a row is stacked, unless the words state another convention; a
   take never needs a run of 3) and the bar's own POC; short runs are noise.
-  Each run cell is an imbalance (the diagonal: the ask at a price against
-  the bid one below, or the mirror). Ratio and volume together,
-  never one alone: real when price displaces in proportion (initiative,
-  `momentum-and-volume`); a high ratio on little volume (10:1 on 12
-  contracts) is noise: no signal; a 3:1 on 300 contracts at a marked level
-  is read. The ratio only draws the eye; the volume and the context decide.
-  With price: runs
-  the move's way at its level confirm it, their zone a level to watch (a
+  Each run is the broker's flag at its words' ratio (an imbalance: the
+  diagonal, per the broker's words). Its cells' volume is not described,
+  so a run is a hint read with the bar's volume and net and the Tape at the
+  level, never its ratio alone. Real when price displaced in proportion
+  (initiative, `momentum-and-volume`); little traded, no displacement:
+  noise. When a cell's volume is described: 10:1 on
+  12 contracts is noise; 3:1 on 300 at a marked level is read. With price:
+  runs the move's way at its level, with volume and displacement, confirm it, their zone a level to watch (a
   hint, never a trigger); runs against weigh against. The zone's prices are
   not described: never claim a per-price cell or a zero print.
 - **Large buy/sell prints**: a share of the bar's volume (the words give
@@ -124,8 +124,7 @@ values since the bar opened, then the words.
 - **Completeness**: an incomplete bar's flow values are null and say
   nothing.
 
-**The tape at the level** (the `Tape` line; only a complete read prints; a
-key without words is unknown):
+**The tape at the level** (the `Tape` line; only a complete read prints):
 
 - **Traded at and near the level, by side**: the aggression into it;
   little traded is no test yet.
@@ -138,8 +137,8 @@ key without words is unknown):
   session's mean print; a hint only.
 - **The last 30 and 60 seconds' net**: the side pressing now; fading or
   turning against the push is the reaction's event.
-- **Against normal**: size and net against the normal the words give; a
-  ratio with no baseline is unknown.
+- **Against normal**: size and net against the normal the words give;
+  none given: unknown.
 
 **Evidence**: as a mechanical confirmer not shown to work (an earlier
 26-month measurement, not re-checked here); reading a stated meaning as the
