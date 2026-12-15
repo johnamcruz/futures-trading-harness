@@ -530,7 +530,9 @@ test('the upgrade: a required skill\'s bytes are not charged against the soft bu
   // required ones apart), so at the bytes of everything else the upgrade still happens.
   const must = { id: 'm', stage: 'structure', skills: ['candle-reading'], why: 'm' };
   assert.ok(require('../../scripts/lib/trading/skills-loaded').headSituationalSkills().includes('candle-reading'), 'candle-reading is required (MUST)');
-  const withMust = SS.choose(ROOT, [...facts, must], { budget: 12385 });
+  // The budget: exactly what everything but the required skill needs with the upgrade (measured, not a literal size).
+  const need = SS.choose(ROOT, facts, { budget: 1e9 }).bytes;
+  const withMust = SS.choose(ROOT, [...facts, must], { budget: need });
   assert.deepStrictEqual([withMust.sections, withMust.skills.includes('flow-reading'), withMust.skills.includes('candle-reading')], [[], true, true], JSON.stringify(withMust));
   // In the section's place: bias, then the Tape line's skill where its section stood, then structure.
   const bias = { id: 'b', stage: 'bias', skills: ['daily-bias'], why: 'b' };
