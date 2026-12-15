@@ -33,9 +33,8 @@ From the highest timeframe down, for each side (`m15.alignment`; read
 an attempt): each trending 4h or 1h your way, neither against; both ranging: the 15m and `Trend declared?` your way;
 else no trade. A CHoCH against the bias is context, never a way in.
 The 15m (or higher) reaction or break the bias's way is narrative and
-compose's setup read; the entry is the earliest price evidence the flow's
-way at the level (`trader-process` step 6): no confirming close, no 3m
-BOS, CISD or turn to wait for (waiting cost R). A 15m break far past
+compose's setup read; the flow signal at the level is the entry, price
+confirms it (`trader-process` step 6): no structure close, no 3m BOS, CISD or turn to wait for (waiting cost R). A 15m break far past
 value (RTH VWAP or EMA20 beyond about ±0.5): late, not an entry.
 **Pullback** (`pullback-vs-reversal`): BOS or CISD the side's way
 confirms the narrative, CHoCH or CISD against warns; the entry is step 6's,

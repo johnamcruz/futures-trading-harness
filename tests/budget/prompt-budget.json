@@ -36,93 +36,73 @@
   "approvedGrowth": {
     "role-full/news-calendar-analyst": {
       "base": 11093,
-      "max": 11192,
-      "why": "feat/flow-first (the owner, 2026-12-14: flow is the read, price only confirms): trader-process, which the role embeds, carries the entry filter (narrative, level, flow at the level; the first No ends it) in place of \"it adds no filter; a valid setup is the trade\", with its Read pointers kept (+99)"
+      "max": 11162,
+      "why": "feat/flow-first (the owner, 2026-12-14: flow is the read, price only confirms): trader-process, which the role embeds, carries the entry filter (narrative, level, flow at the level; the first No ends it) in place of \"it adds no filter; a valid setup is the trade\", with its Read pointers kept (measured: +69 bytes over main, the max)"
     },
     "role-full/trade-reviewer": {
       "base": 10891,
       "max": 11047,
-      "why": "feat/flow-first (the owner, 2026-12-14; the book's review of the decision filter): trade-review grades the entry filter (met and lost: no mistake) and teaches its three process-error tags (no-narrative, off-level, weak-flow), the closed vocabulary lesson-advice.js lets through (+156)"
+      "why": "feat/flow-first (the owner, 2026-12-14; the book's review of the decision filter): trade-review grades the entry filter (met and lost: no mistake) and teaches its three process-error tags (no-narrative, off-level, weak-flow), the closed vocabulary lesson-advice.js lets through (measured: +156 bytes over main, the max)"
     },
     "role-index/news-calendar-analyst": {
       "base": 11093,
-      "max": 11192,
-      "why": "feat/flow-first: as role-full/news-calendar-analyst (trader-process's entry filter, +99)"
+      "max": 11162,
+      "why": "feat/flow-first: as role-full/news-calendar-analyst (trader-process's entry filter) (measured: +69 bytes over main, the max)"
     },
     "role-index/trade-reviewer": {
       "base": 10891,
       "max": 11047,
-      "why": "feat/flow-first: as role-full/trade-reviewer (the entry filter's grade line and its three tags, +156)"
+      "why": "feat/flow-first: as role-full/trade-reviewer (the entry filter's grade line and its three tags) (measured: +156 bytes over main, the max)"
     },
     "skill/trader-process": {
       "base": 5361,
-      "max": 5458,
-      "why": "feat/flow-first (the owner, 2026-12-14: \"order flow is the cause and price action is the effect\"; the book's Chapter 3 decision filter): the entry filter (narrative, level, flow at the level; the first No ends it) and the speed rule's pointer (step 6: the earliest price evidence, never a later BOS, CHoCH or CISD) in place of \"it adds no filter; a valid setup is the trade\" and the 3m-turn entry; net +97 after cutting the replaced text"
+      "max": 5428,
+      "why": "feat/flow-first (the owner, 2026-12-14: \"order flow is the cause and price action is the effect\"; the book's Chapter 3 decision filter): the entry filter (narrative, level, flow at the level; the first No ends it) and the speed rule's pointer (step 6: the earliest price evidence, never a later BOS, CHoCH or CISD) in place of \"it adds no filter; a valid setup is the trade\" and the 3m-turn entry; net +67 after cutting the replaced text (measured: +67 bytes over main, the max)"
     },
     "block/read-template": {
       "base": 369,
       "max": 377,
-      "why": "feat/flow-first: the READ Day line carries the pre-open hypothesis held|changed (day-context), the At level line the marked level and its signal (`<level | none>; <signal | none | unknown>`), the unknown slot shortened (+8)"
-    },
-    "head-prompt": {
-      "base": 91037,
-      "max": 91048,
-      "why": "feat/flow-first (the owner, 2026-12-14: flow is the read at a marked level, price only confirms it, at its earliest): the decision rule names the entry filter and the earliest evidence, the catalog descriptions of the structure skills say \"Confirmation only\", trade_lifecycle's When to Use names the filter (+11)"
+      "why": "feat/flow-first: the READ Day line carries the pre-open hypothesis held|changed (day-context), the At level line the marked level and its signal (`<level | none>; <signal | none | unknown>`), the unknown slot shortened (measured: +8 bytes over main, the max)"
     },
     "role-full/risk-manager": {
       "base": 97351,
-      "max": 97472,
-      "why": "feat/flow-first (the owner, 2026-12-14: flow is the read at a marked level, price only confirms it, at its earliest): the skills the role embeds: trader-process carries the entry filter, confluence-counting sets the size after it, invalidation's and strategy-library's lines point to the filter (+121)"
+      "max": 97468,
+      "why": "feat/flow-first (the owner, 2026-12-14: flow is the read at a marked level, price only confirms it, at its earliest): the skills the role embeds: trader-process carries the entry filter, confluence-counting sets the size after it, invalidation's and strategy-library's lines point to the filter (measured: +117 bytes over main, the max)"
     },
     "role-full/strategy-researcher": {
       "base": 25768,
       "max": 25782,
-      "why": "feat/flow-first (the owner, 2026-12-14: flow is the read at a marked level, price only confirms it, at its earliest): the strategy-library priority-order line and the structure skills' descriptions in the role's catalog point to the entry filter (+14)"
-    },
-    "role-full/volume-liquidity-analyst": {
-      "base": 67088,
-      "max": 67397,
-      "why": "feat/flow-first (the owner, 2026-12-14: flow is the read at a marked level, price only confirms it, at its earliest): the embedded flow-reading carries the four signals, \"a signal off a marked level is no trade\" and the speed rule; the embedded structure skills' role lines and filter-passed examples; the Flow line's signal word (+309)"
+      "why": "feat/flow-first (the owner, 2026-12-14: flow is the read at a marked level, price only confirms it, at its earliest): the strategy-library priority-order line and the structure skills' descriptions in the role's catalog point to the entry filter (measured: +14 bytes over main, the max)"
     },
     "role-index/risk-manager": {
       "base": 83239,
-      "max": 83360,
-      "why": "feat/flow-first (the owner, 2026-12-14: flow is the read at a marked level, price only confirms it, at its earliest): the skills the role embeds: trader-process carries the entry filter, confluence-counting sets the size after it, invalidation's and strategy-library's lines point to the filter (+121)"
+      "max": 83356,
+      "why": "feat/flow-first (the owner, 2026-12-14: flow is the read at a marked level, price only confirms it, at its earliest): the skills the role embeds: trader-process carries the entry filter, confluence-counting sets the size after it, invalidation's and strategy-library's lines point to the filter (measured: +117 bytes over main, the max)"
     },
     "role-index/strategy-researcher": {
       "base": 25768,
       "max": 25782,
-      "why": "feat/flow-first (the owner, 2026-12-14: flow is the read at a marked level, price only confirms it, at its earliest): the strategy-library priority-order line and the structure skills' descriptions in the role's catalog point to the entry filter (+14)"
+      "why": "feat/flow-first (the owner, 2026-12-14: flow is the read at a marked level, price only confirms it, at its earliest): the strategy-library priority-order line and the structure skills' descriptions in the role's catalog point to the entry filter (measured: +14 bytes over main, the max)"
     },
     "role-index/trend-momentum-analyst": {
       "base": 50780,
-      "max": 50822,
-      "why": "feat/flow-first (the owner, 2026-12-14: flow is the read at a marked level, price only confirms it, at its earliest): the embedded structure skills' role lines and filter-passed examples (momentum-and-volume, trend-vs-range, bos-vs-choch, pullback-vs-reversal) (+42)"
-    },
-    "role-index/volume-liquidity-analyst": {
-      "base": 49835,
-      "max": 50048,
-      "why": "feat/flow-first (the owner, 2026-12-14: flow is the read at a marked level, price only confirms it, at its earliest): the embedded flow-reading carries the four signals, \"a signal off a marked level is no trade\" and the speed rule; the embedded structure skills' role lines and filter-passed examples; the Flow line's signal word (+213)"
+      "max": 50787,
+      "why": "feat/flow-first (the owner, 2026-12-14: flow is the read at a marked level, price only confirms it, at its earliest): the embedded structure skills' role lines and filter-passed examples (momentum-and-volume, trend-vs-range, bos-vs-choch, pullback-vs-reversal) (measured: +7 bytes over main, the max)"
     },
     "path/full cycle, no candidate": {
       "base": 93316,
-      "max": 93375,
-      "why": "feat/flow-first (the owner, 2026-12-14: flow is the read at a marked level, price only confirms it, at its earliest): the cycle's embedded flow-reading section (the signals, the speed rule) and the decision rule, net of the removed waits (+59)"
+      "max": 93356,
+      "why": "feat/flow-first (the owner, 2026-12-14: flow is the read at a marked level, price only confirms it, at its earliest): the cycle's embedded flow-reading section (the signals, the speed rule) and the decision rule, net of the removed waits (measured: +40 bytes over main, the max)"
     },
     "path/worst entry": {
       "base": 102105,
-      "max": 102164,
-      "why": "feat/flow-first (the owner, 2026-12-14: flow is the read at a marked level, price only confirms it, at its earliest): the cycle's embedded flow-reading section (the signals, the speed rule) and the decision rule, net of the removed waits (+59)"
-    },
-    "skill/flow-reading": {
-      "base": 11393,
-      "max": 11513,
-      "why": "feat/flow-first (the owner, 2026-12-14: flow is the read at a marked level, price only confirms it, at its earliest): the four signals at a marked level, \"a signal off a marked level is no trade\", \"weak, unknown or missing is no signal\", the owner's one-line rule and the speed rule (step 7), net of the removed never-a-trigger lines (+120)"
+      "max": 102145,
+      "why": "feat/flow-first (the owner, 2026-12-14: flow is the read at a marked level, price only confirms it, at its earliest): the cycle's embedded flow-reading section (the signals, the speed rule) and the decision rule, net of the removed waits (measured: +40 bytes over main, the max)"
     },
     "section/flow-reading": {
       "base": 1413,
-      "max": 1990,
-      "why": "feat/flow-first (the owner, 2026-12-14: flow is the read at a marked level, price only confirms it, at its earliest): the reading order embedded in a cycle (main's section was cut by feat/expert-skills; this branch's reading order adds the signals, step 5, and the speed rule, step 7) (+577)"
+      "max": 1987,
+      "why": "feat/flow-first (the owner, 2026-12-14: flow is the read at a marked level, price only confirms it, at its earliest): the reading order embedded in a cycle (main's section was cut by feat/expert-skills; this branch's reading order adds the signals, step 5, and the speed rule, step 7) (measured: +574 bytes over main, the max)"
     }
   },
   "retired": {}

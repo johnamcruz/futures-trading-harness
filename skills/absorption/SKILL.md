@@ -21,12 +21,12 @@ Thresholds are hypotheses; a missing field is `unknown`.
   little progress past it, the passive side (or a hidden order) taking it.
 - `Tape` line: traded, size refilled, no progress → absorbed; size pulled
   before it trades → no defence.
-- Bars only → a guess at who traded, never a measurement. Effort is volume
+- Bars only → a guess at who traded, never a signal. Effort is volume
   (the last 10 bars' `V`, `m3.participation`); result is progress (`(c-o)`,
   `m3.bar.rangeAtr`, past the level). Volume about 1.5 times its neighbours
   with little progress, or bars pushing in on rising volume with no close
-  beyond → absorption. High volume with progress: initiative
-  (`momentum-and-volume`); low volume, little progress: no interest.
+  beyond → absorption (a candidate; the signal is the Tape line's).
+  Initiative: `momentum-and-volume`.
 - At support → `up`; at resistance → `down`: `<tf> absorption at <level> up|down`
   (`compose_check` checks the candle's volume and net move at the level).
 - Alone it is not an entry.
@@ -42,6 +42,6 @@ Take: 1h up; prior VAL 21480.00; sellers trade into it, the bid refills: absorbe
   prior val up. Filter passed -> take.
 Skip: the absorption read alone, no setup read: compose_check refuses.
   Priority order (step 1): skip.
-Loser: absorption at 21480.50; long at 21480.75, stop 21474.25 (6.50 pts = 26 ticks,
+Loser: sellers absorbed at 21480.50 (the Tape line); long at 21480.75, stop 21474.25 (6.50 pts = 26 ticks,
   $13.00 on 1 MNQ); closes through on rising volume. -26 ticks, -$13.00.
 ```

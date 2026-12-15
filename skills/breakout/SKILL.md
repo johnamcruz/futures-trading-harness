@@ -72,12 +72,12 @@ best.
 
 ```text
 Take: at the prior RTH low 21385.00, 1h and 15m down: on the 15m close a body beyond, close 21383.25
-  (bottom third, 7 ticks past it), sellers' initiative: the entry. Reads: 1h down, below prior rth low, at prior rth low,
+  (bottom third, 7 ticks past it), Tape: sellers' initiative: the entry. Reads: 1h down, below prior rth low, at prior rth low,
   15m broke prior rth low down, stop 15m high 21392.50, target trail.
   short limit 21383.25, stop 21392.75 (38 ticks, $19.00/MNQ); the 2R mark 21364.25 arms the trail -> take.
 Skip: at the IB high 21560.00: on the 15m close only a wick beyond, close 21556.25 (touched, no broke
   read): no setup read -> pass. The session VAH 0.5R ahead is a read, not the reason.
 Loser: at the overnight high 21614.75: on the 1h close a body beyond, close 21616.50:
-  long at 21616.50 (a limit at its close), stop 21608.75 (7.75 pts = 31 ticks, $15.50 on 1 MNQ);
-  a 15m close back inside at 21611.00, then stopped. -31 ticks, -$15.50.
+  long at 21616.50, stop 21608.75 (7.75 pts = 31 ticks, $15.50 on 1 MNQ);
+  a 15m close back inside at 21611.00, then stopped. -31 ticks, -$15.50. `mistake:weak-flow`
 ```

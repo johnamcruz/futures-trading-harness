@@ -125,7 +125,7 @@ read at the level.
 | Setup | A flow signal the side's way at a marked level (`flow-reading`). The 15m pullback turning (a live strong 15m CISD, a 15m BOS, a 15m CHoCH back, or a 15m reaction at the level) is narrative and compose's 15m setup read. | No signal at a marked level: no trade. |
 | Entry | The earliest price evidence the signal's way: an armed confirm-stop off the reaction's extreme, or the first 3m close back across the level, while compose's 15m read is true. | Compose on that bar; more than K ticks from the level is a miss: pass. Never a limit back at the broken level, and never a chase. |
 | Manage | A later 15m BOS the side's way. | Hold. |
-| Manage | A 15m CHoCH or CISD against. | This pullback failed. Flat: wait for a new 15m turn. In a trade: `manage-position` acts. Never counter. |
+| Manage | A 15m CHoCH or CISD against. | This pullback failed. Flat: wait for the next marked level and a flow signal there. In a trade: `manage-position` acts. Never counter. |
 
 A CISD the side's way reads like a BOS; a CISD against reads like a CHoCH. A
 CISD confirmed by an engulfing or displacement candle is the strong form.
@@ -220,7 +220,7 @@ The harness ships one active strategy stack, written as documents in
 | Strategy | What it is |
 |---|---|
 | `trade_lifecycle` | The model's own trade: it composes bias, location, setup, entry, stop and target from its skills as one record, and code checks every read in it before the order can go ([docs/COMPOSED-ENTRY.md](docs/COMPOSED-ENTRY.md)). |
-| `momentum_continuation` | A rules strategy (a closed 3m momentum candle the prevailing trend's way, in the morning window). It never trades on its own: a composed record may cite it as a setup. |
+| `momentum_continuation` | A rules strategy (a closed 3m momentum candle the prevailing trend's way, in the morning window). It never trades on its own: a composed record may cite it as a setup, and the entry filter (a flow signal at a marked level) applies to it as to any setup. |
 | `level_flow` | A rules strategy: a 15m candle rejects or breaks a printed level (value area, point of control, VWAP and others) on the allowed side, and a strong order-flow reading from the broker backs it. Shipped disabled: inert until the owner lists and activates it. |
 | `prop_portfolio` | The account layer: a policy strategy that sizes each composed trade within the account's budget (or skips it) and exits it by the account's rulebook. |
 
@@ -229,9 +229,9 @@ What the trade looks like:
 - **Style:** trend following on index futures (Nasdaq, S&P, Dow, Russell, in
   micro or mini form; the selected contract trades). Replay testing so far
   has used Nasdaq data.
-- **When:** when price reaches a marked level, during RTH within the gate's
-  entry hours (`noEntryWindows` in `config/runner.json`): the level is the
-  filter, not the clock. The runner's clock and the gate set the hours, and
+- **When:** whenever price reaches a marked level, within the gate's entry
+  hours (no entries 09:30-09:35 and 15:45-16:00 ET: `noEntryWindows` in
+  `config/runner.json`): the level is the filter, not the clock. The runner's clock and the gate set the hours, and
   everything is flat before the session closes.
 - **Side:** never against a trending 4h or 1h. A trade against it is a pass.
 - **Entry:** only through the entry filter (a narrative, a marked level, a

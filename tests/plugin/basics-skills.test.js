@@ -143,7 +143,7 @@ const PINS = {
   absorption: [
     '**Absorption** (effort without result): much traded into the level, little progress past it',
     'Effort is volume (the last 10 bars\' `V`, `m3.participation`); result is progress (`(c-o)`, `m3.bar.rangeAtr`, past the level).',
-    'Bars only → a guess at who traded, never a measurement.',
+    'Bars only → a guess at who traded, never a signal.',
     'Alone it is not an entry.',
   ],
   exhaustion: [
@@ -716,7 +716,7 @@ test('compression: the skill states the code\'s numbers (config/analysis.json co
   assert.ok(!states({ ...P, nr: [P.nr[0] + 1] }));
   // Each read the skill teaches parses into the checker's form and step.
   const CR = require('../../scripts/lib/trading/composed-reads');
-  const reads = /Reads: (.+?) \(\d+\.\d+R\); hit/.exec(t)[1].split(', ');
+  const reads = /Reads: (.+?)\. Stop \d/.exec(t)[1].split(', ');
   // The setup is the entry (the owner, 2026-10-30): the example states no entry read (the limit at the expansion's close).
   assert.deepStrictEqual(reads.map(x => CR.parseRead(x).kind), ['compression', 'stop', 'target'], reads.join('; '));
   // candle-reading's displacement and breakout point to it.

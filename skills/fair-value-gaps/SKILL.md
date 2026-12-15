@@ -61,7 +61,7 @@ read in the count, never a pass alone.
 Take: bullish 15m gap partly filled, unfilled 21512.00-21515.25; a 15m close back above: held, sellers absorbed in it.
   Reads: at 15m fvg, 15m rejected 15m fvg high up, 3m close top. Filter passed -> take.
 Skip: short at 21481.25, stop 8.00 points; open gap edge 21477.50 = 0.47R,
-  inTheWay at 0.6R; the entry close not in yet -> pass. The edge is a read, not the reason.
+  inTheWay at 0.6R; the entry close not in yet -> pass.
 Loser: long at 21503.25, stop 21499.00 (4.25 pts = 17 ticks, $8.50 on 1 MNQ); gap edge
-  21509.50 = 1.47R ahead; it stalled: -17 ticks, -$8.50.
+  21509.50 = 1.47R ahead; it stalled: -17 ticks, -$8.50. `mistake:weak-flow`
 ```

@@ -10,7 +10,7 @@
  *   - the prepare: one SCENARIO line per candidate the prepare briefing's "Possible at the next close" lists (its read
  *     in quotes), STAND DOWN and INVALID; it keeps the briefing it was made on (preparedBriefing);
  *   - the head trader's run, a fresh one or the confirm: the world's own plan-following mock (goal-world.js headScript)
- *     on the AT-CLOSE briefing: the candle decides, so "on" trades as "off" does;
+ *     on the AT-CLOSE briefing: the flow read decides and the closed candle confirms, so "on" trades as "off" does;
  *   - the negative control (`trusting`): a confirm that trusts the plan decides on the briefing the prepare was made on
  *     instead (the prepared facts over the at-close ones), and only at a close whose plan was void, which `voidBypass`
  *     (the runner's validity check broken) lets through to it. tier2-prepare.goal.js shows it makes "on" differ;

@@ -257,7 +257,7 @@ to watch next. After the position closes, run trade-review.
 ```text
 READ:
 Day: directional up, efficiency 0.82, RTH VWAP crosses 1; hypothesis held; Market state class trend-up, matches
-At level: prior VAH 21600.25; absorption: sellers met, bid refilled, net buying 310 on the 10:03 bar
+At level: prior VAH 21600.25; absorption: net -310 on the 10:03 bar, bid refilled, no progress
 Lean: long inside bias long, the pullback held prior VAH
 unknown: no per-price volume
 ```

@@ -172,5 +172,5 @@ Skip: 1h trending up; a 15m CHoCH down through 21512.50: a 15m pullback. A short
   trend (the trend rule refuses it, whatever CHoCH) -> pass.
 Loser: 4h up, 1h ranging; a 15m CHoCH down through 21560.00, then a 15m BOS down: against the 4h
   (the trend rule refuses it). A short at 21548.75 anyway, stop 21557.25 (8.50 pts = 34 ticks, $17.00 on 1 MNQ):
-  a 15m CHoCH up through 21562.50, price resumed up. -34 ticks, -$17.00.
+  a 15m CHoCH up through 21562.50, price resumed. -34 ticks, -$17.00. `mistake:no-narrative`
 ```

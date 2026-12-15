@@ -105,7 +105,8 @@ from here.
 ### Trigger: the level event
 
 Read on the 15m candle that just completed (the setup frame of the
-owner's chain; the 3m only times the entry). The scan fires once, on the
+owner's chain; the earliest price evidence confirms the flow read at the
+level). The scan fires once, on the
 3m bar that closes that candle.
 
 - **Rejection**: the candle traded through the level and closed back on

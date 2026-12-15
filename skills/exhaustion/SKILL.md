@@ -37,9 +37,9 @@ Thresholds are hypotheses; a missing field is `unknown`.
 ```text
 Take: 4h and 1h up; the session VAL 21480.00 is the location. Price trades to 21478.50 (6 ticks
   below), the running value 3350 against 2900 at the prior low 21480.25: a lower low on a higher
-  value (divergence). The next bar nets +180 and closes 21482.25 (9 ticks back above VAL): the
+  value (divergence). The next bar nets +180 and closes 21482.00 (8 ticks back above VAL): the
   flip, price confirms. Filter passed -> take.
 Skip: a climax bar mid-range, no marked level: a level to watch. Priority order (step 1): skip.
-Loser: the same divergence at VAL; long at 21482.25, stop 21477.25 (5.00 pts = 20 ticks,
-  $10.00 on 1 MNQ); the next bar closes 21477.00 through it. -20 ticks, -$10.00.
+Loser: the same divergence and flip at VAL 21480.00; long at 21482.00, stop 21477.00 (5.00 pts = 20 ticks,
+  $10.00 on 1 MNQ); the next bar closes 21476.75 through it. -20 ticks, -$10.00.
 ```

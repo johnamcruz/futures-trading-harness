@@ -55,9 +55,9 @@ zero; level retests (F9) fired too rarely to say.
 
 ```text
 Take: prior RTH high 21615.00; closes 21615.75, 21616.75, 21616.50; retest low 21615.25 held.
-  Read: acceptance, 3m broke prior rth high up; buyers' initiative. Filter passed -> take.
+  Read: acceptance, 3m broke prior rth high up; Tape: buyers' initiative. Filter passed -> take.
 Skip: m3.sweeps: prior RTH high 21625.00, key, wick 21629.50, back in 1 bar. Long at 21616.50:
-  a fakeout against the long, no acceptance read -> pass. The swept high 0.6R ahead is a read.
+  a fakeout against the long, no acceptance read -> pass.
 Loser: read acceptance (closes 21616.25, 21616.50); long at 21616.50, stop 21612.00
-  (4.50 pts = 18 ticks, $9.00 on 1 MNQ); low 21611.75, now a sweep (bars 3). -18 ticks, -$9.00.
+  (4.50 pts = 18 ticks, $9.00 on 1 MNQ); low 21611.75, now a sweep. -18 ticks, -$9.00. `mistake:weak-flow`
 ```

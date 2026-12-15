@@ -147,7 +147,7 @@ Pause: 4h, 1h up; after the 15m break up, 15m transition, inside candles, swing 
   Market state line prints the pullback -> class trend-up (the line's).
 Skip: 15m, then 1h CHoCH down, the 1h ranging; 15m swing low broken; wide down bars, rising V:
   reversal attempt. A long: the 1h CHoCH against is decisive (`confluence-counting`) -> pass.
-Loser: long at 21501.75, stop 21493.75 (8.00 pts = 32 ticks, $16.00 on 1 MNQ); a 15m close
+Loser: absorbed at 21500.00; long at 21501.75, stop 21493.75 (8.00 pts = 32 ticks, $16.00 on 1 MNQ); a 15m close
   back below 21500.00, then a 15m CHoCH down: failed, stopped: -32 ticks, -$16.00. Wait; no short.
 Down: short (4h, 1h down); 15m pullback to the broken prior RTH low 21400.00; buyers absorbed
   there; 15m turn: CISD down, strong; the 3m close back below it -> enter, a limit there.

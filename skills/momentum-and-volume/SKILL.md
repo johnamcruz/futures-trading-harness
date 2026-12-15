@@ -63,16 +63,16 @@ runs the move's way, with the next bar holding beyond and no net turning, is
 a level not defended: no rejection read there (a hypothesis). The values'
 meaning is `flow-reading`'s; no progress: `absorption`.
 
-**Evidence**: above-average volume on a first close through the IB high
-did not save it on Train (F8A, docs/research/mtf-setup-catalog.md).
+**Evidence**: a first close through the IB high on volume lost (F8A,
+docs/research/mtf-setup-catalog.md).
 
 ## Examples
 
 ```text
-Take: bar H 21510.00 L 21499.75 C 21509.25: close top third; rangeAtr 1.40; vol 1.8x at the IB high: momentum up, buyers' initiative.
-  Trend: adxSlope +3.2. Reads: 3m momentum up, 3m close top. Filter passed -> take.
+Take: bar H 21510.00 L 21499.75 C 21509.25: close top third; rangeAtr 1.40; vol 1.8x (context) at the IB high: momentum up; Tape: buyers' initiative.
+  Reads: 3m momentum up, 3m close top. Filter passed -> take.
 Skip: close middle third, rangeAtr 0.60, relVolLast3VsPrior20 0.7, adxFallingBars 6. Read: fading,
   no close or momentum read its way; the priority order leaves it to judgement: skip.
 Loser: momentum up; long at 21512.50, stop 21508.00 (4.50 pts = 18 ticks, $9.00 on 1 MNQ);
-  the next bar reversed on the day's top volume. -18 ticks, -$9.00.
+  the next bar reversed on the day's top volume. -18 ticks, -$9.00. `mistake:weak-flow`
 ```

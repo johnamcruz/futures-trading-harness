@@ -65,7 +65,7 @@ A level may be a first touch or a later one: say which, from the candles shown; 
 Take: m3.vwap.rth 21520.50; lows 21520.75, 21519.50, 21521.00, closes back above. Read: rejection,
   3m rejected vwap rth up, sellers absorbed; the session VAH ahead, a read. Filter passed -> take.
 Skip: short at 21481.25, prior VAL 21480.00 5 ticks below, inTheWay 0.3R.
-  No rejection read -> pass. That level is a read, not the reason.
+  No rejection read -> pass.
 Loser: rejection at prior RTH low 21402.00 (wick 21401.25); long at 21403.75, stop 21399.75
-  (4.00 pts = 16 ticks, $8.00 on 1 MNQ); a close at 21398.00, acceptance below. -16 ticks, -$8.00.
+  (4.00 pts = 16 ticks, $8.00 on 1 MNQ); a close at 21398.00, acceptance below. -16 ticks, -$8.00. `mistake:weak-flow`
 ```

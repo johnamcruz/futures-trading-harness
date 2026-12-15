@@ -129,11 +129,11 @@ test('flow-reading: one short tick-correct worked example (the owner: at most on
   // No trade: 21501.00 - 21500.00 = 4 ticks.
   has(SKILL, 'No trade: 4h and 1h down; at the prior POC 21500.00 a bar nets +520 and closes 21501.00 (4 ticks up) on a stacked buy run of 4: buyers aggressive, but a long is against the bias and a short has no signal. A signal never sets the side.');
   assert.strictEqual((read('skills/flow-reading/SKILL.md').split('## Examples')[1].match(/^\S/gm) || []).filter(l => l !== '`').length, 1, 'one example');
-  // Long: 21480.00 - 21478.50 = 1.50 pts = 6 ticks; 21482.25 - 21480.00 = 2.25 = 9 ticks. The divergence compares the RUNNING value across swings.
+  // Long: 21480.00 - 21478.50 = 1.50 pts = 6 ticks; 21482.00 - 21480.00 = 2.00 = 8 ticks. The divergence compares the RUNNING value across swings.
   for (const pin of [
     'That is the delta divergence. The flip: the net turning to the buyers after the divergence, at the level, with price confirming (the mirror at highs), is a confirming hint for the timing.',
     'Price trades to 21478.50 (6 ticks below), the running value 3350 against 2900 at the prior low 21480.25: a lower low on a higher value (divergence).',
-    'closes 21482.25 (9 ticks back above VAL): the flip, price confirms.',
+    'closes 21482.00 (8 ticks back above VAL): the flip, price confirms.',
   ]) has(EXHAUST, pin);
 });
 
@@ -204,8 +204,9 @@ test('SRP: each flow concept has one owner skill, in neutral words, pointing to 
   // exhaustion owns exhaustion and the other side stepping in.
   has(ABSORB, '**Absorption** (effort without result): much traded into the level, little progress past it, the passive side (or a hidden order) taking it.');
   has(ABSORB, '`Tape` line: traded, size refilled, no progress → absorbed; size pulled before it trades → no defence.');
-  has(ABSORB, 'Bars only → a guess at who traded, never a measurement. Effort is volume');
-  has(ABSORB, 'Volume about 1.5 times its neighbours with little progress, or bars pushing in on rising volume with no close beyond → absorption.');
+  has(ABSORB, 'Bars only → a guess at who traded, never a signal. Effort is volume');
+  has(ABSORB, 'Volume about 1.5 times its neighbours with little progress, or bars pushing in on rising volume with no close beyond → absorption (a candidate; the signal is the Tape line\'s).');
+  assert.doesNotMatch(ABSORB, /High volume with progress/, 'initiative is momentum-and-volume\'s: a pointer only');
   // One home for "price against the signal": the hub's rule (absorption does not restate it).
   assert.doesNotMatch(ABSORB, /close through the level/);
   has(MAV, '(closes beyond the level, else the prior bar\'s high; the mirror short)');
@@ -251,6 +252,11 @@ test('one owner per flow concept (the owner, 2026-12-14): its defining words are
     'The other side steps in': 'skills/exhaustion/SKILL.md',
     'delta divergence': 'skills/exhaustion/SKILL.md',
     'a guess at who traded': 'skills/absorption/SKILL.md',
+    // Paraphrases each concept's owner uses (the final review: a restatement in other words is a second home too).
+    'traded, size refilled, no progress': 'skills/absorption/SKILL.md',
+    'aggression that moves the candle': 'skills/momentum-and-volume/SKILL.md',
+    'aggression spikes then fades': 'skills/exhaustion/SKILL.md',
+    'the net turns against the push': 'skills/exhaustion/SKILL.md',
   };
   const files = [
     ...fs.readdirSync(path.join(ROOT, 'skills')).map(s => `skills/${s}/SKILL.md`).filter(f => fs.existsSync(path.join(ROOT, f))),
@@ -281,4 +287,8 @@ test('one owner per flow concept (the owner, 2026-12-14): its defining words are
   assert.ok(homesProblems(twice).some(p => /^effort without result: in .*rejection/.test(p)), 'a second home is caught');
   const cut = { ...texts, 'skills/exhaustion/SKILL.md': texts['skills/exhaustion/SKILL.md'].replace('delta divergence', '') };
   assert.ok(homesProblems(cut).some(p => /^delta divergence: in no file/.test(p)), 'a concept cut from its owner is caught');
+  const para = { ...texts, 'skills/breakout/SKILL.md': `${texts['skills/breakout/SKILL.md']} Aggression that moves the candle.` };
+  assert.ok(homesProblems(para).some(p => /^aggression that moves the candle: in .*breakout/.test(p)), 'a paraphrase in a second skill is caught');
+  // Initiative is momentum-and-volume's: absorption names it only as a pointer.
+  assert.doesNotMatch(texts['skills/absorption/SKILL.md'], /effort with result|aggression that moves|volume with progress/i);
 });

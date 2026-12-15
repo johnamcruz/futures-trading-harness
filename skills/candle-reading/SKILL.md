@@ -28,7 +28,7 @@ hypotheses; a missing field is `unknown`.
 **The stack**: each timeframe's last completed candle. The reaction
 rules (below) hold on every timeframe; a higher frame's reaction is
 stronger confirmation than a lower one's (`rejection`, `breakout`). The
-3m only times the entry; alone it can be noise.
+3m only confirms the flow read; alone it can be noise.
 
 - 3m, 5m, 15m, 1h and 4h: `m3.candles` (`bar-briefing`), its
   `pattern` and the levels it
@@ -140,9 +140,7 @@ Skip: at the session POC 21522.00, on the 3m close a doji (body 0.25, range 5.50
   no setup yet -> pass. The session VAH 0.4R ahead is a read, not the reason.
 Loser: at the prior VAL 21480.00, on the 15m close a hammer (L 21474.50, C 21481.50).
   long at 21481.50, stop 21474.25 (7.25 pts = 29 ticks, $14.50 on 1 MNQ);
-  closes below the VAL. -29 ticks, -$14.50.
-Side, then the trend rule: a 15m long-wick rejection of the prior RTH high (closed back
-  below) is the short side: with the 4h and 1h down -> may be taken; with them up -> refused,
-  still a short, not a long. Of the prior RTH low (closed back above), the mirror: the long
-  side; with the 4h and 1h up -> may be taken; with them down -> refused, still a long.
+  closes below the VAL. -29 ticks, -$14.50. `mistake:weak-flow`
+Side, then the trend rule: a 15m long-wick rejection of the prior RTH high is the short side:
+  with the 4h and 1h down -> may be taken; up -> refused, still a short. The low: the mirror.
 ```

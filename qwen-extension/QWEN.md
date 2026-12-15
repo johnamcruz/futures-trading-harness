@@ -57,8 +57,8 @@ Always on, every harness, every bar (the detail: `confluence-counting`).
   among them) → half; decisive against (`confluence-counting`) → pass. Refused → pass. The head trader's own
   STATE read, the last line of its PLAN, off the setup's side
   (`trade-session`) → pass.
-- Thin volume, the first level ahead, VWAP distance, no pullback yet:
-  minor, never a reason not to compose. Past K ticks from the level: missed,
+- Thin bar volume, the first level ahead, VWAP distance, no pullback yet:
+  minor, never a reason not to compose; weak flow is no signal. Past K ticks from the level: missed,
   pass (armed on: the gate's `[chase]`, `trade-lifecycle`). A setup past
   `htf-to-ltf`'s late line is none.
 

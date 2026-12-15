@@ -1015,14 +1015,14 @@ function checkReads({ reads, side, briefing, skills = null, tick = 0.25, entryRu
   if (SIDES.includes(side)) {
     if (!missingSteps.includes('setup') && !pointing('setup').length) problems.push(`the setup has no read pointing ${side === 'long' ? 'up (long)' : 'down (short)'}: state the reaction the trade's way`);
     // The owner's chain (2026-10-29, "Yes enforce 15min setup"): the 4h and 1h set the side, the 15m (or higher) holds
-    // the setup the side's way, the 3m only times the entry. Under a policy whose entry rule holds the HTF agreement
+    // the setup the side's way; the 3m only confirms the flow read at the level. Under a policy whose entry rule holds the HTF agreement
     // (bias_agree on or neutral-15m-declared: topDown), a setup pointing the side must be on the 15m or higher (its form's first word). Stated exemption: a
     // cited setup's `fired` read (momentum_continuation: its setup is the prevailing HTF trend plus its momentum
     // candle). The 15m trend itself may run against the side (a 15m pullback): only the setup read's frame is held.
     const setups = pointing('setup');
     const setupTf = entryRule && entryRule.chain ? entryRule.chain.setup : '15m';
     if (topDown(entryRule) && setups.length && !setups.some(r => r.kind === 'fired' || r.kind === 'mtf' || (TF_MIN[String(r.form || '').split(' ')[0]] || 0) >= (TF_MIN[setupTf] || Infinity))) {
-      problems.push(`entry rule: the setup must be on the ${setupTf} or higher (a ${entryRule.chain ? entryRule.chain.entry : '3m'} read only times the entry): state the ${(l => (l.length > 1 ? `${l.slice(0, -1).join(', ')} or ${l[l.length - 1]}` : l[0]))(LADDER.slice(LADDER.indexOf(setupTf)))} reaction or break the ${side}'s way, or pass`);
+      problems.push(`entry rule: the setup must be on the ${setupTf} or higher (a ${entryRule.chain ? entryRule.chain.entry : '3m'} read only confirms the flow read at the level): state the ${(l => (l.length > 1 ? `${l.slice(0, -1).join(', ')} or ${l[l.length - 1]}` : l[0]))(LADDER.slice(LADDER.indexOf(setupTf)))} reaction or break the ${side}'s way, or pass`);
     }
   }
   // The policy's entry rule (entry-rule.js, its rulebook's `entry`): the bias frames, the regime, the leg turned, on

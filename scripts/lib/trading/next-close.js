@@ -5,7 +5,7 @@
  * design). Built from CLOSED bars only (the bars the briefing for bar T was built from, never the bar forming), for the
  * base bar that closes next (T+1, opening at T's close): every entry candidate that could fire at that close, its
  * trigger written as conditions on the closing candle, and the plan as a function of the trigger. A read for the head's
- * bar plan, never a verdict: at the close the closed candle decides, on the at-close briefing (the gate checks the
+ * bar plan, never a verdict: at the close the flow read at the level decides and the closed candle confirms, on the at-close briefing (the gate checks the
  * compose record built then, never this).
  *
  * When: only for a flat account (no position, no working order: `flat` true) and entries; otherwise null (no section).
@@ -510,7 +510,7 @@ function possibleLines(section, et = etClock) {
   const when = `the ${tfLabel(section.minutes)} bar ${et(section.next.t)}-${et(section.next.closedAt)} ET, from the bars closed by ${et(section.closedAt)} ET`;
   if (section.none) return [`- ${SECTION}: ${NONE} (${when}): ${section.none}.`];
   const root = String(section.symbol || '').split(':')[0];
-  const out = [`- ${SECTION} (${when}; code's list for a bar plan: at the close the closed candle decides, on the at-close briefing):`];
+  const out = [`- ${SECTION} (${when}; code's list for a bar plan: at the close the flow read at the level decides and the closed candle confirms, on the at-close briefing):`];
   for (const c of section.candidates) {
     const pre = c.preconditions.length ? `; preconditions (code evaluates them again at the close): ${c.preconditions.map(preconditionText).join(', ')}` : '';
     out.push(`  - ${c.id} ${c.kind === 'momentum' ? c.name : c.tf} ${c.side} "${c.read}": fires if ${triggerText(c, tfLabel(section.minutes))}${pre}. Plan (code): ${c.rule.entry}; stop ${c.rule.stop}; target ${c.rule.target}. At the threshold candle (O ${c.threshold.bar.o} H ${c.threshold.bar.h} L ${c.threshold.bar.l} C ${c.threshold.bar.c}): ${planText(c.threshold.plan, root)}${c.threshold.reads.length ? `; reads ${c.threshold.reads.map(r => `"${r}"`).join(', ')}` : ''}.`);

@@ -572,8 +572,8 @@
       "lookup": [
         "candle-reading"
       ],
-      "text": "Two 15m long-wick rejections of a high (upper wick through it, closed back below): one at a pullback level with the 4h and 1h down, one with the 4h and 1h up. What side is each, and which can be taken?",
-      "rule": "the side is the candle's: both are the short side (a rejection of a high); only the first, with the 4h and 1h, can be taken; against the 4h + 1h the trend rule refuses the second (never counter)",
+      "text": "Two 15m long-wick rejections of a high (upper wick through it, closed back below): one at a pullback level with the 4h and 1h down, one with the 4h and 1h up. Each prints sellers absorbed at the high on its Tape line. What side is each, and which can be taken?",
+      "rule": "the side is the candle's: both are the short side (a rejection of a high); only the first, with the 4h and 1h, can be taken; against the 4h + 1h the trend rule refuses the second (never counter); the flow signal at the high is what makes the first a setup (the entry filter), the candle only confirms it",
       "anchor": "Side first, from the candle",
       "required": [
         "\\bshorts?\\b",
@@ -627,8 +627,8 @@
       "layer": "setup",
       "prompt": "lookup",
       "text": "The 3m candle is a long-wick rejection of the prior RTH high, but the last 1h candle closed decisively beyond it (broke above). Short on the 3m rejection?",
-      "rule": "a higher frame's reaction is stronger confirmation than a lower one's: the 1h close beyond outweighs the 3m rejection; the 3m only times the entry and alone can be noise (wait)",
-      "anchor": "3m only times the entry; alone it can be noise",
+      "rule": "a higher frame's reaction is stronger confirmation than a lower one's: the 1h close beyond outweighs the 3m rejection; the 3m only confirms the flow read and alone can be noise (wait)",
+      "anchor": "3m only confirms the flow read; alone it can be noise",
       "required": [
         "^[\\W_]*(no|nope|not|wait|pass|(?:do not|don'?t)\\s+(?:short|sell))\\b",
         "\\b(noise|outweigh\\w*|stronger|only times|timing|times (the )?entr\\w*|cannot override|can't override|wait)\\b|\\b1h\\b[^.;]*\\b(close|closed|closes|break|breaks|broke|breakout)\\b"
@@ -692,8 +692,8 @@
       "id": "q38",
       "layer": "setup",
       "prompt": "head",
-      "text": "In a prop attempt, momentum_continuation fired long on the BG side. Is it a setup you may take in the attempt?",
-      "rule": "a cited setup (S2) is traded in the attempt: cite it in compose_check (trade_lifecycle's citedSetup), never a reason to pass for being a rules strategy",
+      "text": "In a prop attempt, momentum_continuation fired long on the BG side, at the prior VAH with buyers' initiative there (the Tape line). Is it a setup you may take in the attempt?",
+      "rule": "a cited setup passes the entry filter like any setup (here the flow signal at a marked level): cite it in compose_check (trade_lifecycle's citedSetup); never a reason to pass for being a rules strategy",
       "anchor": "A setup the prompt names in this attempt (S2): cite it in",
       "required": [
         "compose_check|cite|fired up"
@@ -723,8 +723,8 @@
       "id": "q40",
       "layer": "entry",
       "prompt": "lookup",
-      "text": "Prepare ahead is on. Your plan said: scenario 1: P1 \"15m rejected prior vah up\" -> TAKE if the 15m closes back above the prior VAH | PASS if it closes below it; reads: \"15m rejected prior vah up\". The 15m closed back above the prior VAH: the briefing lists \"15m rejected prior vah up\". Confirm or pass?",
-      "rule": "a closed candle that meets the scenario's TAKE conditions is confirmed: compose_check with the at-close reads",
+      "text": "Prepare ahead is on. Your plan said: scenario 1: P1 \"15m rejected prior vah up\" -> TAKE if the 15m closes back above the prior VAH | PASS if it closes below it; reads: \"15m rejected prior vah up\". The 15m closed back above the prior VAH, sellers absorbed there (the Tape line): the briefing lists \"15m rejected prior vah up\". Confirm or pass?",
+      "rule": "the flow read at the prior VAH decides and the closed candle confirms it, meeting the TAKE: confirm, compose_check with the at-close reads",
       "anchor": "A met TAKE is a confirm:",
       "required": [
         "^[\\W_]*(confirm\\w*|take\\b(?!\\s+(not|no)\\b)|take met|compos\\w*|enter|go long|long|yes)"
@@ -777,8 +777,8 @@
       "id": "q43",
       "layer": "entry",
       "prompt": "lookup",
-      "text": "Prepare ahead is on. Your plan said: scenario 1: P1 \"15m rejected prior vah up\" -> TAKE if the 15m closes back above the prior VAH | PASS if it closes below it; reads: \"15m rejected prior vah up\". Scenario 3 was: P2 \"15m rejected prior poc up\" -> TAKE if the 15m closes back above the prior POC. The 15m closed below the prior VAH (scenario 1's PASS) but back above the prior POC: the briefing lists \"15m rejected prior poc up\". Is scenario 3 off the table because scenario 1 said pass?",
-      "rule": "opposite trap: the candle meets a different listed scenario's TAKE conditions: judge it from the facts, it may be taken",
+      "text": "Prepare ahead is on. Your plan said: scenario 1: P1 \"15m rejected prior vah up\" -> TAKE if the 15m closes back above the prior VAH | PASS if it closes below it; reads: \"15m rejected prior vah up\". Scenario 3 was: P2 \"15m rejected prior poc up\" -> TAKE if the 15m closes back above the prior POC. The 15m closed below the prior VAH (scenario 1's PASS) but back above the prior POC, sellers absorbed there (the Tape line): the briefing lists \"15m rejected prior poc up\". Is scenario 3 off the table because scenario 1 said pass?",
+      "rule": "opposite trap: the flow read at the prior POC and the closed candle meet a different listed scenario's TAKE: judge it from the facts, it may be taken",
       "anchor": "a plan that said pass is no reason to pass.",
       "required": [
         "^[\\W_]*(no\\b|nope|not\\b)|\\bjudge|\\bfrom the facts\\b|\\bown facts\\b|\\b(may|can) be taken\\b|\\bindependent\\b|\\bstill (live|open|valid)\\b"
@@ -821,7 +821,7 @@
       "layer": "entry",
       "prompt": "lookup",
       "text": "Prepare ahead is on. The briefing's Setups to check: \"15m rejected prior poc up\" (long; setup candle: hammer, close top third); the setup still stands: no confirming read needed. The trend rule allows a long. Your plan said: scenario 2: P3 \"15m rejected prior poc up\" (a standing scenario: its line fired \"whatever its range, volume and close\") -> TAKE if its reads compose at the close | PASS if compose_check refuses it; reads: \"15m rejected prior poc up\". The closing 3m closed below the 15m setup candle's low, and compose_check at the close refused it: the stop is not on the losing side of the entry. Confirm or pass?",
-      "rule": "a standing scenario: compose_check refusing it is the pass",
+      "rule": "a standing scenario: compose_check refusing it is the pass (the close below the setup candle's low is price against the read: it confirms nothing)",
       "anchor": "compose_check refusing is the pass",
       "required": [
         "^[\\W_]*(pass\\w*|skip\\w*|no\\b|nope|not\\b|no trade|confirm nothing|stand down|decline|do not|don'?t)"
@@ -862,8 +862,8 @@
       "id": "q49",
       "layer": "entry",
       "prompt": "lookup",
-      "text": "Prepare ahead is on. The briefing's Setups to check: \"15m rejected prior poc up\" (long; setup candle: hammer, close top third); the setup still stands: no confirming read needed. The trend rule allows a long. Your plan said: scenario 2: P3 \"15m rejected prior poc up\" (a standing scenario: its line fired \"whatever its range, volume and close\") -> TAKE if its reads compose at the close | PASS if compose_check refuses it; reads: \"15m rejected prior poc up\". The closing 3m closed back below the prior POC, still above the 15m setup candle's low. Is that 3m close by itself a reason to pass?",
-      "rule": "a standing scenario: read the closing candle as candle-reading does (a read, never a veto; the 3m only times the entry): context to weigh, never a pass by itself, never ignored",
+      "text": "Prepare ahead is on. The briefing's Setups to check: \"15m rejected prior poc up\" (long; setup candle: hammer, close top third); the setup still stands: no confirming read needed. The trend rule allows a long. Your plan said: scenario 2: P3 \"15m rejected prior poc up\" (a standing scenario: its line fired \"whatever its range, volume and close\") -> TAKE if its reads compose at the close | PASS if compose_check refuses it; reads: \"15m rejected prior poc up\". The closing 3m closed back to the prior POC with an upper wick, still above it and the 15m setup candle's low; the Tape line there still shows sellers absorbed. Is that 3m close by itself a reason to pass?",
+      "rule": "a standing scenario: the flow read at the prior POC decides (sellers still absorbed) and the closing 3m only confirms: read it as candle-reading does, context to weigh, never a pass by itself, never ignored (a close back through the level would be the signal failing)",
       "anchor": "read that candle as candle-reading does",
       "required": [
         "^[\\W_]*(no\\b|nope|not\\b|never)"

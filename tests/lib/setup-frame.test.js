@@ -18,7 +18,7 @@ const OFF = { chain: '4h', bias_frames: 'off', bias_agree: 'off', regime_against
 const AGREE = entryRuleOf({ ...OFF, bias_frames: ['4h', '1h'], bias_agree: 'on' });
 const FRAMES_ONLY = entryRuleOf({ ...OFF, bias_frames: ['4h', '1h'] });
 const BG = entryRuleOf({ ...OFF, bias_frames: ['4h', '1h'], bias_agree: 'neutral-15m-declared' });
-const MSG = /^entry rule: the setup must be on the 15m or higher \(a 3m read only times the entry\)/;
+const MSG = /^entry rule: the setup must be on the 15m or higher \(a 3m read only confirms the flow read at the level\)/;
 const REL = dir => [{ name: 'prior VAH', price: 21530.13, rel: 'rejected', dir }];
 
 /** Scenario 1 with the 3m, 5m and 1h candles also rejecting the prior VAH (`dir`, up unless said). */
@@ -78,7 +78,7 @@ test('the setup frame: the gate\'s re-check refuses what compose_check refuses (
     LC.writeScenario(home, { b: briefing(), reads: withSetup(read) });
     return composedRefusal({ name: 'trade_lifecycle', strategy: DOC, home, root: 'MNQ', input: LC.order(), now: new Date('2026-10-07T14:00:02Z'), cycleBars: { MNQ: LC.BAR }, entries: [], specOf: () => ({ tickSize: 0.25, tickValue: 0.5 }), entryRule: AGREE }).message;
   };
-  assert.match(judge('3m rejected prior vah up') || '', /the setup must be on the 15m or higher \(a 3m read only times the entry\)/);
+  assert.match(judge('3m rejected prior vah up') || '', /the setup must be on the 15m or higher \(a 3m read only confirms the flow read at the level\)/);
   assert.strictEqual(judge('15m rejected prior vah up'), null);
   assert.strictEqual(judge('1h rejected prior vah up'), null);
 });

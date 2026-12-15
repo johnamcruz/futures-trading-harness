@@ -436,7 +436,7 @@ test('prepare-ahead "on": the confirm\'s user message after the at-close facts: 
   const text = PA.confirmSuffix({ scenario: plan.scenarios[0], unplanned: ['15m rejected VWAP up'] });
   assert.ok(text.startsWith('\n'));
   const said = text.indexOf('Your plan said: scenario 1:');
-  const rule = text.indexOf('The candle decides: confirm a scenario only if the closed candle meets its TAKE conditions; else pass.');
+  const rule = text.indexOf('The flow read at the marked level decides; the closed candle only confirms it: confirm a scenario only if the closed candle meets its TAKE conditions; else pass.');
   assert.ok(said >= 0 && rule > said, 'the plan, then the rule');
   assert.ok(text.includes(plan.scenarios[0].line));
   assert.match(text, /compose_check/);
@@ -477,12 +477,12 @@ test('prepare-ahead "on": confirmPath names the matched candidate\'s kind (the s
 // --- Several scenarios fired at one close (PR C3): each named, in plan order --------------------------------------------
 
 // Today's messages, captured as literals before PR C3 (computed from the function itself, a changed header would pass).
-const SUFFIX_ONE = '\n\nPrepare ahead: you planned this close during the bar (above in this session, from closed bars only). Your plan said: scenario 1:\nSCENARIO 1: L\nThe candle decides: confirm a scenario only if the closed candle meets its TAKE conditions; else pass. The at-close facts above decide, never the plan: confirming is compose_check with the reads as these facts give them, then as this cycle\'s prompt says; passing is its CYCLE RESULT with why.\nAlso fired at this close, outside your plan: "x up": judge it from the facts above, in full.';
-const SUFFIX_STANDING = '\n\nPrepare ahead: you planned this close during the bar (above in this session, from closed bars only). Your plan said: scenario 2:\nSCENARIO 2: P2 "15m rejected prior poc up" (code: fires if FIRES) → TAKE: its reads compose at the close | PASS: compose_check refuses it\nThe candle decides: confirm a scenario only if the closed candle meets its TAKE conditions; else pass. The at-close facts above decide, never the plan: confirming is compose_check with the reads as these facts give them, then as this cycle\'s prompt says; passing is its CYCLE RESULT with why. Scenario 2 is a standing setup: the setup is the reaction the briefing lists, its candle already closed, so its TAKE needs nothing of the closing candle; compose_check on the at-close reads is the check.';
+const SUFFIX_ONE = '\n\nPrepare ahead: you planned this close during the bar (above in this session, from closed bars only). Your plan said: scenario 1:\nSCENARIO 1: L\nThe flow read at the marked level decides; the closed candle only confirms it: confirm a scenario only if the closed candle meets its TAKE conditions; else pass. The at-close facts above decide, never the plan: confirming is compose_check with the reads as these facts give them, then as this cycle\'s prompt says; passing is its CYCLE RESULT with why.\nAlso fired at this close, outside your plan: "x up": judge it from the facts above, in full.';
+const SUFFIX_STANDING = '\n\nPrepare ahead: you planned this close during the bar (above in this session, from closed bars only). Your plan said: scenario 2:\nSCENARIO 2: P2 "15m rejected prior poc up" (code: fires if FIRES) → TAKE: its reads compose at the close | PASS: compose_check refuses it\nThe flow read at the marked level decides; the closed candle only confirms it: confirm a scenario only if the closed candle meets its TAKE conditions; else pass. The at-close facts above decide, never the plan: confirming is compose_check with the reads as these facts give them, then as this cycle\'s prompt says; passing is its CYCLE RESULT with why. Scenario 2 is a standing setup: the setup is the reaction the briefing lists, its candle already closed, so its TAKE needs nothing of the closing candle; compose_check on the at-close reads is the check.';
 // A standing scenario as a model may write it (an invented candle condition: the live quiz's q46) and its candidate.
 const ST_SCEN = PA.parsePlan('SCENARIO 2: P2 "15m rejected prior poc up" → TAKE if the 3m closes with a lower wick | PASS if it has none; reads: "15m rejected prior poc up"; why: the level held').scenarios[0];
 const ST_CAND = { id: 'P2', kind: 'standing', read: '15m rejected prior poc up', side: 'long', tf: '15m', fires: 'FIRES' };
-const PROMPT_ONE = 'The bar opening T has closed (C). The at-close facts (code, read fresh at the close; they decide, never the plan):\nF\nWhat fired at the close: "a".\nYour plan said: scenario 1:\nSCENARIO 1: L\nThe candle decides: confirm a scenario only if the closed candle meets its TAKE conditions; else pass.\nThis is a shadow run beside the real cycle: do not call compose_check, place no order and launch no role. End with exactly one line: DECISION: TAKE 1 | DECISION: PASS - <why>.';
+const PROMPT_ONE = 'The bar opening T has closed (C). The at-close facts (code, read fresh at the close; they decide, never the plan):\nF\nWhat fired at the close: "a".\nYour plan said: scenario 1:\nSCENARIO 1: L\nThe flow read at the marked level decides; the closed candle only confirms it: confirm a scenario only if the closed candle meets its TAKE conditions; else pass.\nThis is a shadow run beside the real cycle: do not call compose_check, place no order and launch no role. End with exactly one line: DECISION: TAKE 1 | DECISION: PASS - <why>.';
 // The standing line: C2's one sentence (prepare-ahead.js standingLine; its words pinned by the C2 test above and SUFFIX_STANDING).
 const STANDING_LINE = PA.standingLine;
 const NOW_NEXT = { t: 'T', closedAt: 'C' };
@@ -562,7 +562,7 @@ test('prepare-ahead C3 "on": the confirm message names each matched scenario\'s 
   const S2 = { k: 2, line: 'SCENARIO 2: L2' };
   const S4 = { k: 4, line: 'SCENARIO 4: L4' };
   const text = PA.confirmSuffix({ matched: [{ scenario: S1, kind: 'momentum' }, { scenario: S2, kind: 'standing' }, { scenario: S4, kind: 'standing' }], unplanned: ['x up'] });
-  const RULE = 'The candle decides: confirm a scenario only if the closed candle meets its TAKE conditions; else pass. The at-close facts above decide, never the plan: confirming is compose_check with the reads as these facts give them, then as this cycle\'s prompt says; passing is its CYCLE RESULT with why.';
+  const RULE = 'The flow read at the marked level decides; the closed candle only confirms it: confirm a scenario only if the closed candle meets its TAKE conditions; else pass. The at-close facts above decide, never the plan: confirming is compose_check with the reads as these facts give them, then as this cycle\'s prompt says; passing is its CYCLE RESULT with why.';
   assert.strictEqual(text, `\n\nPrepare ahead: you planned this close during the bar (above in this session, from closed bars only). Your plan said: scenario 1:\nSCENARIO 1: L1\nscenario 2:\n${PA.standingScenarioLine(S2)}\nscenario 4:\n${PA.standingScenarioLine(S4)}\n${RULE} ${STANDING_LINE(2)} ${STANDING_LINE(4)}\nAlso fired at this close, outside your plan: "x up": judge it from the facts above, in full.`);
   assert.ok(!text.includes(STANDING_LINE(1)), 'no standing line for the momentum scenario');
   // A standing scenario second, not first: its line all the same (the bug before C3: the primary's kind only).
@@ -570,7 +570,7 @@ test('prepare-ahead C3 "on": the confirm message names each matched scenario\'s 
   // Only "standing" adds it, exactly.
   for (const kind of [null, 'reaction', 'Standing', 'standing ']) assert.ok(!/standing setup/.test(PA.confirmSuffix({ matched: [{ scenario: S1, kind: 'momentum' }, { scenario: S2, kind }] })), String(kind));
   // The rule once, never a DECISION line.
-  assert.strictEqual(text.split('The candle decides').length, 2);
+  assert.strictEqual(text.split('The flow read at the marked level decides').length, 2);
   assert.doesNotMatch(text, /DECISION:/);
 });
 
@@ -578,7 +578,7 @@ test('prepare-ahead C3 shadow: the shadow confirm prompt carries what "on" sends
   const S1 = { k: 1, line: 'SCENARIO 1: L1' };
   const S3 = { k: 3, line: 'SCENARIO 3: L3' };
   const p = PA.confirmPrompt({ atCloseText: 'F', fired: ['a', 'b'], matched: [{ scenario: S1, kind: 'momentum' }, { scenario: S3, kind: 'standing' }], next: NOW_NEXT });
-  assert.strictEqual(p, `The bar opening T has closed (C). The at-close facts (code, read fresh at the close; they decide, never the plan):\nF\nWhat fired at the close: "a", "b".\nYour plan said: scenario 1:\nSCENARIO 1: L1\nscenario 3:\n${PA.standingScenarioLine(S3)}\nThe candle decides: confirm a scenario only if the closed candle meets its TAKE conditions; else pass. ${STANDING_LINE(3)}\nThis is a shadow run beside the real cycle: do not call compose_check, place no order and launch no role. End with exactly one line: DECISION: TAKE 1 | DECISION: TAKE 3 | DECISION: PASS - <why>.`);
+  assert.strictEqual(p, `The bar opening T has closed (C). The at-close facts (code, read fresh at the close; they decide, never the plan):\nF\nWhat fired at the close: "a", "b".\nYour plan said: scenario 1:\nSCENARIO 1: L1\nscenario 3:\n${PA.standingScenarioLine(S3)}\nThe flow read at the marked level decides; the closed candle only confirms it: confirm a scenario only if the closed candle meets its TAKE conditions; else pass. ${STANDING_LINE(3)}\nThis is a shadow run beside the real cycle: do not call compose_check, place no order and launch no role. End with exactly one line: DECISION: TAKE 1 | DECISION: TAKE 3 | DECISION: PASS - <why>.`);
   // A single standing match: the line too (shadow parity with "on"), the DECISION line as before.
   const one = PA.confirmPrompt({ atCloseText: 'F', fired: ['a'], scenario: S3, kind: 'standing', next: NOW_NEXT });
   assert.ok(one.includes(`else pass. ${STANDING_LINE(3)}\nThis is a shadow run`), one);
@@ -752,7 +752,7 @@ test('prepare-ahead: the confirm prompt gives the at-close facts first, then "yo
   const said = p.indexOf('Your plan said: scenario 1');
   assert.ok(facts >= 0 && said > facts, 'facts first');
   assert.ok(p.includes(s.line), 'the scenario as written');
-  assert.match(p, /The candle decides: confirm a scenario only if the closed candle meets its TAKE conditions; else pass\./);
+  assert.match(p, /The flow read at the marked level decides; the closed candle only confirms it: confirm a scenario only if the closed candle meets its TAKE conditions; else pass\./);
   assert.match(p, /DECISION: TAKE 1 \| DECISION: PASS/);
   assert.match(p, /do not call compose_check/);
 });

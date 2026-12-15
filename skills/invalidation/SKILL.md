@@ -47,10 +47,10 @@ Line 9: `9 Manage: invalidation <price, what>, exit <target|trail>`.
 ## Examples
 
 ```text
-Take: long at 21540.25, invalidation the 15m low 21512.75 (the candle that rejected prior VAH):
+Take: long at 21540.25, invalidation the 15m low 21512.75 (the candle that rejected prior VAH, sellers absorbed):
   stop 15m low 21512.75 -> stop 21512.50, 111 ticks. 9 Manage: invalidation 21512.75, exit trail.
 Skip: long at 21540.25, invalidation the 3m low 21538.75: stop 21538.50 is 7 ticks, under the
   8-tick floor; compose_check refuses it, no farther level: priority order (step 1): skip.
-Loser: long at 21540.25, stop 21512.50 (27.75 pts = 111 ticks, $55.50 on 1 MNQ); the next bars
+Loser: the same absorbed long at 21540.25, stop 21512.50 (27.75 pts = 111 ticks, $55.50 on 1 MNQ); the next bars
   traded through the 15m low and the stop in one move: stopped at 21512.50. -111 ticks, -$55.50.
 ```

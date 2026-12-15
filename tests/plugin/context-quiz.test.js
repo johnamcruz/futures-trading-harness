@@ -44,7 +44,7 @@ test('context quiz: a lookup question is asked against the head prompt plus the 
   assert.ok(!prompts.head.includes('<skill name="candle-reading">'), 'not embedded in the head prompt alone');
   // The owner's stack line deleted from candle-reading: both anchors go missing.
   const flat = t => t.replace(/\s+/g, ' ');
-  const cut = Object.fromEntries(Object.entries(prompts).map(([k, v]) => [k, flat(v).replace(/The reaction rules \(below\) hold on every timeframe;[^.]*\. The 3m only times the entry; alone it can be noise\./, '')]));
+  const cut = Object.fromEntries(Object.entries(prompts).map(([k, v]) => [k, flat(v).replace(/The reaction rules \(below\) hold on every timeframe;[^.]*\. The 3m only confirms the flow read; alone it can be noise\./, '')]));
   assert.deepStrictEqual(Q.anchorsMissing(QUIZ, cut).filter(x => x === 'q31' || x === 'q32'), ['q31', 'q32']);
   assert.ok(Q.quizErrors({ ...QUIZ, questions: [{ ...QUIZ.questions.find(x => x.id === 'q31'), lookup: undefined }] }).some(e => /lookup/.test(e)));
 });
@@ -80,7 +80,7 @@ test('context quiz: the prepare-ahead questions (q40-q44, b8) are asked against 
   }
   // The rule first and bold: the skill's first rule line.
   const body = fs.readFileSync(path.join(ROOT, 'skills', 'prepare-ahead', 'SKILL.md'), 'utf8');
-  assert.ok(/## How It Works\s+\*\*The candle decides: confirm a scenario only if the closed candle meets its TAKE conditions; else pass\.\*\*/.test(body));
+  assert.ok(/## How It Works\s+\*\*The flow read at the marked level decides; the closed candle only confirms it: confirm a scenario only if the closed candle meets its TAKE conditions; else pass\.\*\*/.test(body));
 });
 
 test('context quiz: every layer asked, ids unique, the bar the whole quiz at K 5', () => {
