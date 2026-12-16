@@ -108,7 +108,7 @@ test('barFieldDocsOf: the valid entries as the server gave them; none given is n
   assert.deepStrictEqual(barFieldDocsOf({ barFields: [] }).docs, null);
 });
 
-test('barFieldDocsOf: twenty-three described fields with words at the character cap all print (the servers describe twenty-three once their stack-zone change merges), the twenty-fourth is dropped and says why', () => {
+test('barFieldDocsOf: twenty-three described fields with words at the character cap all print (the servers describe twenty-three), the twenty-fourth is dropped and says why', () => {
   const at = n => ({ barFields: Object.fromEntries(Array.from({ length: n }, (_x, k) => [`f.${k}`, { meaning: 'w'.repeat(TEXT_MAX) }])) });
   assert.strictEqual(require('../../scripts/lib/tunables').runner().prompt.brokerFieldsShown, 23);
   const all = barFieldDocsOf(at(23));

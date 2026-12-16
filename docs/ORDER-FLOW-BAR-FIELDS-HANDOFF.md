@@ -65,8 +65,7 @@ the server's configured large-print size, filled in when the text is built):
 
 ## What the reference servers describe
 
-Sixteen entries today; twenty-three once the servers' stack-zone change
-merges. All are printed (`prompt.brokerFieldsShown` 23; the owner asked
+Twenty-three entries, all printed (`prompt.brokerFieldsShown` 23; the owner asked
 that the model get every value served):
 
 - the bar's net, its running sums since the session start and since the
@@ -85,9 +84,9 @@ that the model get every value served):
   of the bar's session (from the session start, not the regular-session
   open).
 
-The last seven are added by the servers' stack-zone change; until a server
-describes one, the line does not show it and the agents read it as
-unknown. Their meaning is the servers' words, as with every entry.
+A server that does not describe one of them gets no value printed for it,
+and the agents read it as unknown. Their meaning is the servers' words,
+as with every entry.
 
 ## Parity
 

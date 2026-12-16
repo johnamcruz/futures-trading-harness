@@ -22,7 +22,7 @@ const flat = t => t.replace(/\s+/g, ' ');
 const OWNER = 'skills/flow-reading/SKILL.md';
 
 /** The reference live server's described bar fields (get_server_config barFields), as of 2026-12-15: the sixteen it serves, and
- * the seven its stack-zone change adds (the run's zone, its weakest level ratio, the volume against the recent spans). */
+ * the seven its stack-zone change added (the run's zone, its weakest level ratio, the volume against the recent spans). */
 const BAR_KEYS = ['flow.delta', 'flow.cvd', 'flow.rthCvd', 'flow.stackedBuy', 'flow.stackedSell', 'flow.poc', 'flow.ofiTrade', 'flow.ofiQuote', 'flow.largeBuy', 'flow.largeSell', 'flow.complete',
   'flow.stackedBuyVolume', 'flow.stackedBuyVsNormal', 'flow.stackedSellVolume', 'flow.stackedSellVsNormal', 'flow.normalMinutes',
   'flow.stackedBuyLow', 'flow.stackedBuyHigh', 'flow.stackedSellLow', 'flow.stackedSellHigh', 'flow.stackedBuyMinRatio', 'flow.stackedSellMinRatio', 'flow.volumeVsRecent'];
