@@ -55,7 +55,7 @@ signal, nothing to confirm):
    - weak, unknown or missing (bar volume alone too) → no signal: no trade.
 6. **The plan, written before arrival** (`trade-lifecycle`): the side and
    the entry; armed, the reaction it waits for (`order-plan`).
-7. **Enter with a resting limit at the level** (within K ticks), placed while the flow read holds, cancelled when it turns (armed: `order-plan`; else you cancel it); never a market or stop entry, never a wait for a BOS,
+7. **Enter with a resting limit at the level** (within K ticks), placed while the flow read holds, cancelled when it turns (armed: `order-plan`; else it expires, `valid_bars`); never a market or stop entry, never a wait for a BOS,
    CHoCH or CISD. No 15m form true then (compose needs one): pass; never
    an untrue form. Past K ticks
    (`trade-lifecycle`'s `[chase]`): missed, pass (L12).

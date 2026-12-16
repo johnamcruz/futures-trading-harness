@@ -46,8 +46,8 @@
     },
     "role-full/volume-liquidity-analyst": {
       "base": 67526,
-      "max": 67706,
-      "why": "feat/reads-book-ch7-9 (the owner's book Ch.7, 8, 9 and 12, owner-asked 2026-12-15: every flow read the book teaches, concise, and every value the brokers serve): flow-reading's one at-level sequence (approach, absorption, trigger; the stack's pullback, the sweep, the failure and the look-alikes as deltas), the stack zone, the weakest level's ratio, volume vs recent with its early nulls, a wall with no executions is no support, the iceberg, no new read after a stop; trimmed in the same role for it (the volume analyst's Method, participation, liquidity and profile steps, the analysts' timeframe paragraph, vwap-volume-profile's price-action wording), embedded by this role (measured: +180 bytes over main, the max)."
+      "max": 67717,
+      "why": "feat/reads-book-ch7-9 (the owner's book Ch.7, 8, 9 and 12, owner-asked 2026-12-15: every flow read the book teaches, concise, and every value the brokers serve): flow-reading's one at-level sequence (approach, absorption, trigger; the stack's pullback, the sweep, the failure and the look-alikes as deltas), the stack zone, the weakest level's ratio, volume vs recent with its early nulls, a wall with no executions is no support, the iceberg, no new read after a stop; trimmed in the same role for it (the volume analyst's Method, participation, liquidity and profile steps, the analysts' timeframe paragraph, vwap-volume-profile's price-action wording), embedded by this role (measured: +191 bytes over main, the max)."
     },
     "role-index/news-calendar-analyst": {
       "base": 11162,
@@ -61,8 +61,8 @@
     },
     "role-index/volume-liquidity-analyst": {
       "base": 46700,
-      "max": 46888,
-      "why": "feat/reads-book-ch7-9 (the owner's book Ch.7, 8, 9 and 12, owner-asked 2026-12-15: every flow read the book teaches, concise, and every value the brokers serve): flow-reading's one at-level sequence (approach, absorption, trigger; the stack's pullback, the sweep, the failure and the look-alikes as deltas), the stack zone, the weakest level's ratio, volume vs recent with its early nulls, a wall with no executions is no support, the iceberg, no new read after a stop; trimmed in the same role for it (the volume analyst's Method, participation, liquidity and profile steps, the analysts' timeframe paragraph, vwap-volume-profile's price-action wording), embedded by this role (measured: +188 bytes over main, the max)."
+      "max": 46899,
+      "why": "feat/reads-book-ch7-9 (the owner's book Ch.7, 8, 9 and 12, owner-asked 2026-12-15: every flow read the book teaches, concise, and every value the brokers serve): flow-reading's one at-level sequence (approach, absorption, trigger; the stack's pullback, the sweep, the failure and the look-alikes as deltas), the stack zone, the weakest level's ratio, volume vs recent with its early nulls, a wall with no executions is no support, the iceberg, no new read after a stop; trimmed in the same role for it (the volume analyst's Method, participation, liquidity and profile steps, the analysts' timeframe paragraph, vwap-volume-profile's price-action wording), embedded by this role (measured: +199 bytes over main, the max)."
     },
     "skill/trader-process": {
       "base": 5428,
@@ -71,8 +71,8 @@
     },
     "skill/flow-reading": {
       "base": 8165,
-      "max": 10623,
-      "why": "feat/reads-book-ch7-9 (the owner's book Ch.7, 8, 9 and 12, owner-asked 2026-12-15: every flow read the book teaches, concise, and every value the brokers serve): flow-reading's one at-level sequence (approach, absorption, trigger; the stack's pullback, the sweep, the failure and the look-alikes as deltas), the stack zone, the weakest level's ratio, volume vs recent with its early nulls, a wall with no executions is no support, the iceberg, no new read after a stop; trimmed in the same role for it (the volume analyst's Method, participation, liquidity and profile steps, the analysts' timeframe paragraph, vwap-volume-profile's price-action wording) (measured: +2458 bytes over main, the max)."
+      "max": 10634,
+      "why": "feat/reads-book-ch7-9 (the owner's book Ch.7, 8, 9 and 12, owner-asked 2026-12-15: every flow read the book teaches, concise, and every value the brokers serve): flow-reading's one at-level sequence (approach, absorption, trigger; the stack's pullback, the sweep, the failure and the look-alikes as deltas), the stack zone, the weakest level's ratio, volume vs recent with its early nulls, a wall with no executions is no support, the iceberg, no new read after a stop; trimmed in the same role for it (the volume analyst's Method, participation, liquidity and profile steps, the analysts' timeframe paragraph, vwap-volume-profile's price-action wording) (measured: +2469 bytes over main, the max)."
     },
     "role-full/trade-executor": {
       "base": 31021,

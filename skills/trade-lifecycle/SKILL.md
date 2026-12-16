@@ -71,7 +71,7 @@ description: Use before a trade_lifecycle entry - compose the trade as reads wit
    missed the plan's entry, or price past its stop before the order went
    → pass, never late. `[chase]` (armed on): over K ticks
    (`config/runner.json` `armed.chaseTicks`) past your cited level → pass, never chase.
-   **Armed on**: after compose OK, arm a resting limit at the cited level as price nears: compose_check's `arm`, kind `"limit"` (`confirmed: <read>`; optional `invalidation`, `expiresInMin`), placed while the flow read holds, cancelled when it turns (the runner with the flow condition on, else you). The order carries it, unsent, one at a time (`order-plan`). Exits and protective orders are never held.
+   **Armed on**: after compose OK, arm a resting limit at the cited level as price nears: compose_check's `arm`, kind `"limit"` (`confirmed: <read>`; optional `invalidation`, `expiresInMin`), placed while the flow read holds, cancelled when it turns (the runner with the flow condition on; else it expires). The order carries it, unsent, one at a time (`order-plan`). Exits and protective orders are never held.
 
 | Tool | Arguments | What it returns | Script (people) |
 | --- | --- | --- | --- |

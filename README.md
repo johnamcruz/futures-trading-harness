@@ -177,7 +177,7 @@ it, when to cancel and an expiry. The runner places a resting limit at the level
 `armedEntries`: off (the default), on, or shadow (every step runs, nothing is
 sent). With it on, an entry citing a level that is priced more than 8 ticks
 past it is refused (`[chase]`): pass. Three arms compare on the
-same days: A off, B on with price confirming alone, and C on with order flow
+same days: A off, B on without the flow condition, and C on with order flow
 at the level confirming (`flowConfirm`); C arms only when the broker
 serves its optional at-level read (`get_level_flow`: the trades and the book
 at given prices, shown as a `Tape at <level>` line), and the comparison has not run yet.
