@@ -30,7 +30,7 @@ const PINS = [
   '1. Displacement is a read, never a setup and never a wait. The entry is the setup skill\'s (`breakout`, `top-down-entry`, `pullback-vs-reversal`), unchanged.',
   '2. A big candle that breaks no swing is a candle (`candle-reading`), not a structure change.',
   '3. An FVG marks a past displacement. It does not make the current move displaced; the break\'s own word does.',
-  'An invalidating close shows its displacement too: the close decides, displacement tells how strongly. Displacement alone never invalidates.',
+  'An invalidating close reads its displacement too: the close decides, displacement tells how strongly. Displacement alone never invalidates.',
   'BOS, CHoCH, CISD and the invalidating close each read strength by this one rule.',
   'For a breakout trade that close is `breakout`\'s failure; the break\'s structure ends only at its protected swing.',
   'By timeframe the break\'s own weight is `bos-vs-choch`\'s (a 3m break is a candle fact; a 15m break is the working structure); its strength reads the same on every timeframe.',

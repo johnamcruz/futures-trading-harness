@@ -27,6 +27,9 @@ const ALLOWED = [
   // flow-reading's step 7 is the entry step the entry-limit change rewrites (feat/entry-limit-only); compose_check still
   // requires a 15m-or-higher setup form in an attempt (composed-reads.js), which the step names by its old word.
   { file: 'skills/flow-reading/SKILL.md', text: 'No 15m read true' },
+  // displacement's text is pinned by hash to its build (tests/lib/mtf-structure-briefing.test.js): "a BOS's broken swing ends
+  // that BOS's read" (the BOS's own trend) stays until that pin moves.
+  { file: 'skills/displacement/SKILL.md', text: "ends that BOS's read" },
 ];
 
 const flat = t => t.replace(/\s+/g, ' ');

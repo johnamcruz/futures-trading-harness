@@ -1880,7 +1880,7 @@
       ],
       "text": "Briefing lines (synthetic, 11:03 ET), flat:\n- Break quality (strength, not a forecast; `displacement`): 3m BOS up 21412.25 15 min ago: displaced, closed back below 21412.25 9 min ago; cleared 0.6 ATR; no FVG; from protected low 21380.5: broken by a weak close (wicks) 3 min ago.\nIs the protected low 21380.5 broken?",
       "rule": "a close through the protected swing breaks it, weak or displaced; displacement says how strongly",
-      "anchor": "An invalidating close shows its displacement too: the close decides, displacement tells how strongly.",
+      "anchor": "An invalidating close reads its displacement too: the close decides, displacement tells how strongly.",
       "choices": [
         "no: a weak close does not break it",
         "only once a displaced close breaks it",

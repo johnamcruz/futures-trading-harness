@@ -505,14 +505,15 @@ test('fit: a Tape line keeps the flow section when the whole flow-reading does n
   const later = SS.choose(ROOT, [...flowOnly, { id: 'x', stage: 'risk', skills: ['position-sizing'], why: 'x' }], { budget: section + 50 + Buffer.byteLength(SS.situationText(ROOT, SS.choose(ROOT, [{ id: 'x', stage: 'risk', skills: ['position-sizing'], why: 'x' }], { budget: 1e9 }))), loaded: [] });
   assert.ok(later.skills.includes('position-sizing'), JSON.stringify(later));
   // Strict order: once an earlier fact did not fit (`full`), the upgrade is not embedded either, even with room left.
-  const big = { id: 'big', stage: 'bias', skills: ['pullback-vs-reversal'], why: 'big' };
+  // A skill larger than flow-reading (feat/reads-book-ch7-9: flow-reading outgrew pullback-vs-reversal, the old pick).
+  const big = { id: 'big', stage: 'bias', skills: ['trade-session'], why: 'big' };
   const room = Buffer.byteLength(SS.situationText(ROOT, SS.choose(ROOT, [{ id: 'u', stage: 'flow', skills: ['flow-reading'], why: 'u' }], { budget: 1e9 }))) + 50;
   const after = SS.choose(ROOT, [big, ...flowOnly], { budget: room, loaded: [] });
   assert.deepStrictEqual([after.skills, after.sections], [[], []], JSON.stringify(after));
   // Decided last: a later fact that does not fit leaves the section as it is, even with room for the difference.
   const skillBytes = SS.choose(ROOT, [{ id: 'u', stage: 'flow', skills: ['flow-reading'], why: 'u' }], { budget: 1e9 }).bytes;
   const dropped = SS.choose(ROOT, [...flowOnly, { ...big, stage: 'risk' }], { budget: skillBytes + 100, loaded: [] });
-  assert.deepStrictEqual([dropped.sections, dropped.skills, dropped.over], [['flow'], [], ['pullback-vs-reversal']], JSON.stringify(dropped));
+  assert.deepStrictEqual([dropped.sections, dropped.skills, dropped.over], [['flow'], [], ['trade-session']], JSON.stringify(dropped));
   // Exactly the whole skill's bytes: it fits in the section's place (the section's bytes counted once).
   const exact = SS.choose(ROOT, flowOnly, { budget: skillBytes, loaded: [] });
   assert.deepStrictEqual([exact.sections, exact.skills, exact.bytes], [[], ['flow-reading'], skillBytes]);
