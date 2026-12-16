@@ -32,7 +32,7 @@ From the highest timeframe down, for each side (`m15.alignment`; read
 **The side rule** (side only; the class is the Market state line's; in
 an attempt): each trending 4h or 1h your way, neither against; both ranging: the 15m and `Trend declared?` your way;
 else no trade. A CHoCH against the bias is context, never a way in.
-The 15m read is narrative context and, until the entry-check code change,
+The 15m confirmation is narrative context and, until the entry-check code change,
 compose_check's precondition in a prop attempt; it never triggers the entry.
 Once it is true, the entry is the flow signal at the marked level with the
 earliest price evidence: no further structure close to wait for. No 3m BOS,
@@ -61,10 +61,8 @@ levels it met: the `candle-reading` skill. Top down: `top-down-entry`.
 
 ```text
 4h UP, 1h UP, 15m DOWN, a Pullback line: at the prior VAH 21600.25 sellers absorbed (the
-  signal), the 15m read true (`15m rejected prior vah up`); the first 3m close back above it: the
-  entry; target trail.
+  signal), the 15m confirmation true (`15m rejected prior vah up`); the entry: a limit at the level; target trail.
 4h UP, 1h UP, no Pullback line: at the prior RTH high 21650.00 the Tape line: buyers' initiative,
-  the 15m read true (`15m broke prior rth high up`): the entry is the 3m close past it
-  (21651.50, 6 ticks).
+  the 15m confirmation true (`15m broke prior rth high up`); the entry: a buy limit 21651.50 (6 ticks past).
 4h UP, 1h DOWN: no side, no entry. 4h and 1h RANGE, 15m DOWN, declared short: short only.
 ```

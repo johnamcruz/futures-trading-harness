@@ -29,8 +29,7 @@ points to the read it uses.
    reversal (`pullback-vs-reversal`, `bos-vs-choch`); the read is the flow
    at the level (`flow-reading`).
 3. **Entry: the earliest price evidence.** The flow's way (`trader-process`
-   step 6): no 3m turn or break to wait for; a 3m read
-   (`candle-reading`, `momentum-and-volume`) is timing context.
+   step 6): no 3m turn or break to wait for; a 3m candle (`candle-reading`, `momentum-and-volume`) is timing context.
 4. **Stop: compose's.** One tick beyond the setup's invalidation, as
    a rule its candle's extreme (`invalidation`); never tighter.
 5. **Exit: the trail.** `target trail`: the 2R mark that arms the trail, not the exit (`take-profit`;

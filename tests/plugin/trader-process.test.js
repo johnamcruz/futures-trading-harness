@@ -89,7 +89,7 @@ test('trader-process: the entry filter (narrative, level, flow at the level) bef
     "**Entry.** The earliest price evidence the signal's way (`flow-reading` step 7) → `compose_check` now; never a later BOS, CHoCH or CISD.",
     'Never loosen the stop.',
     // The side is the trend's (the owner's trend-following decision): a pullback's end with it, against it only on the CHoCH tier.
-    "**Setup.** The signal (filter 3); compose's setup reads (`trade-lifecycle`).",
+    "**Setup.** The signal (filter 3); compose's setup forms (`trade-lifecycle`).",
     '**Risk.** Stop (`invalidation`) and target (`take-profit`) reads, size; R:R: the compose record\'s, never yours.',
     // The bias is the 4h and 1h (feat/bias-bg, the chain): never counter.
     '1. **HTF.** The bias (4h + 1h) sets the side (the side rule, `htf-to-ltf`); never counter.',
@@ -159,7 +159,7 @@ test('trader-process: the PLAN is reasoning, not a claim list, and its fields ar
   const setupLine = /^4 Setup: (long|short), ([^;]+); (.+)$/.exec(example[3]);
   assert.ok(setupLine && FLOW_SIGNAL.test(setupLine[2]), `line 4 names the flow signal first: ${example[3]}`);
   assert.ok(!/^4 Setup: (long|short), ([^;]+); (.+)$/.test('4 Setup: long, 15m rejected prior vah up'), 'a price-only setup line fails');
-  assert.ok(flat(read('skills/trader-process/SKILL.md')).includes('4 Setup: <side, flow signal; setup reads | none>'));
+  assert.ok(flat(read('skills/trader-process/SKILL.md')).includes('4 Setup: <side, flow signal; setup forms | none>'));
   // The example's setup and entry reads are in compose_check's closed forms (composed-reads.js), each of its step's
   // kind, agreeing with the side: a retired strategy's name, or a read of another step, fails.
   const { parseRead } = require('../../scripts/lib/trading/composed-reads');

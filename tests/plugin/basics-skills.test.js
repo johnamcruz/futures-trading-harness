@@ -100,14 +100,14 @@ const PINS = {
     'a CISD reads as the same: the side\'s way as a BOS, against as a CHoCH, earlier (`cisd`).',
     "A 3m CHoCH back the side's way: the 3m counter-move ended (narrative).",
     // The speed rule (the owner: "some price action concepts are after the fact so could be slow"): trader-process step 6.
-    "**Entry**: `trader-process` step 6: the flow signal at the level, then the earliest price evidence its way, composed with the reads true then (the step 4 read: `15m cisd up` or the 15m candle's read; `trade-lifecycle`); no 3m BOS or CISD to wait for, never a limit back at the broken or the CHoCH level.",
+    "**Entry**: `trader-process` step 6: the flow signal at the level, then the earliest price evidence its way, composed with the forms true then (the step 4 form: `15m cisd up` or the 15m candle's form; `trade-lifecycle`); no 3m BOS or CISD to wait for.",
     'Far past the level, no retest: late, not an entry; wait for the next pullback.',
     'Unfilled or run away: no chase.',
     'A 15m BOS the side\'s way after the entry: continuation confirmed → hold.',
     'A 15m CHoCH or CISD against → this pullback failed, a reversal attempt: nothing to take until a new 15m turn (compose\'s precondition) and a flow signal at a marked level',
     'A 15m `range` or `transition` here is the pause, not chop.',
-    "Three lines hold, whatever the count: the 4h + 1h side; a 15m CHoCH or CISD against → wait; the entry needs a flow signal at the level and a true 15m setup read the side's way (`compose_check` requires the 15m read).",
-    'Counter candles that don\'t engulf it: a pullback forming, not a reversal (a 15m CISD or CHoCH against overrides: wait, whatever the depth or the engulfing read); a counter candle engulfing it reads as a CHoCH against: wait.',
+    "Three lines hold, whatever the count: the 4h + 1h side; a 15m CHoCH or CISD against → wait; the entry needs a flow signal at the level and a true 15m setup form the side's way (`compose_check` requires the 15m form).",
+    'Counter candles that don\'t engulf it: a pullback forming, not a reversal (a 15m CISD or CHoCH against overrides: wait, whatever the depth or the engulfing label); a counter candle engulfing it counts as a CHoCH against: wait.',
   ],
   'breakout-vs-fakeout': [
     'a level traded through from inside and closed back inside within 1-3 bars, in the last 10 bars',
@@ -129,13 +129,13 @@ const PINS = {
     '`m3.fvgs` holds the 5m, 15m and 1h gaps, the last 3 of each kind (the entry frame gives none)',
     'a filled gap is in neither list. Never mark one by eye.',
     'The briefing does not rank gaps among the levels in a setup\'s way',
-    'Like the first level ahead, a read in the count, never a pass alone.',
+    'Like the first level ahead, it counts, never a pass alone.',
     'Evidence**: not measured;',
   ],
   'momentum-and-volume': [
     'over the mean of the bars before them (the code takes 21)',
     '`m3.trend.adxSlope` (now minus 5 bars ago)',
-    'They never trigger an entry and never override the price-action read.',
+    'They are context, never an entry or a read.',
     'all with its side FOR, all against AGAINST, mixed neutral',
     'ADX has no side',
     'The code\'s note (under 1.0 thin, 1.5 or more strong) is a hypothesis.',
@@ -170,7 +170,7 @@ const PINS = {
     '**Six independent categories**, one vote each, so for + against + neutral = 6: reads of one price move are one piece of evidence.',
     // The margin sizes it (the owner's principle 3: strong is full size, marginal reduced or a pass).
     // Compose first (fix/confluence-not-vetoes): the plan, never the model, works out R:R.
-    '**After the entry filter** (`trader-process`: a No is a pass before any count). The side rule\'s side (never counter), the earliest price evidence at the marked level, with compose\'s setup read true (a 15m rejection or breakout there) (the entry: a limit at the last close when you compose (the setup\'s own close when you compose on its bar), filled within `valid_bars`) → call `compose_check`.',
+    '**After the entry filter** (`trader-process`: a No is a pass before any count). The side rule\'s side (never counter), the earliest price evidence at the marked level, with compose\'s setup form true (a 15m rejection or breakout there) (the entry: a limit at the last close when you compose (the setup\'s own close when you compose on its bar), filled within `valid_bars`) → call `compose_check`.',
     'Never estimate room or R:R: the briefing\'s "Standard plan" line states it; OK → compose with its reads, refused → pass, naming it.',
     'OK → the count sets the size. In a prop attempt nothing halves: a serious factor against doesn\'t cut the size; the code sets the full size. The against:',
     // A swing broken is serious, never decisive: decisive is a real HTF reversal (the owner: a sweep misread as a pass).
@@ -229,14 +229,14 @@ const PINS = {
     'Confirmed when a completed candle CLOSES above that level, within 6 candles of the run',
     'The CISD usually comes first: an early sign, not yet a change of structure.',
     // feat/flow-first: a CISD is compose's read, narrative and management; never a trade or a wait of its own.
-    "It is compose's setup read (`<tf> cisd up|down`), never a trade of its own: narrative and management (`trader-process`).",
+    "It is compose's setup form (`<tf> cisd up|down`), never a trade of its own: narrative and management (`trader-process`).",
     'A CISD after a sweep of a key level is stronger confluence; one without is still a CISD.',
     'A doji, a small body or a mid-range close is weak: no zone, no fib',
     // The setup is the entry (the CONF3M study): the next close, not a later confirming one.
     // feat/pullback-concept: the 15m CISD is the setup; inside a pullback the entry is its 3m BOS or CISD.
     "price pulls back to a level, then a CISD back the trend's way ends it; the entry: the flow there and the earliest price evidence (`trader-process`).",
     'a CISD back toward the middle, aiming at the other side.',
-    "a 15m (or 1h) CISD the bias's way is compose's read; a 3m or 5m one a candle fact, never a wait",
+    "a 15m (or 1h) CISD the bias's way is compose's form; a 3m or 5m one a candle fact, never a wait",
     'Never anticipate the bounce.',
   ],
   compression: [
@@ -288,7 +288,7 @@ const PINS = {
     "CHoCH then BOS the same way: a confirmed transition; a reversal once a close goes through the old leg's protected level.",
     'An internal CHoCH against the leg while its protected level holds is pullback or consolidation evidence, never a trend change.',
     // Round 17 (q131): the printed BOS keeps its label; the line's status decides what it means now.
-    'A BOS stays labelled BOS after its protected swing breaks; the Market state line\'s status (`holds` or `broken by a close`) decides what it means now: a broken protected swing ends that BOS\'s trend read.',
+    'A BOS stays labelled BOS after its protected swing breaks; the Market state line\'s status (`holds` or `broken by a close`) decides what it means now: a broken protected swing ends that BOS\'s trend.',
     // The owner's invalidation rule (round 15): each break's protected swing, close only.
     'Each break has a protected swing: a BOS holds until the leg\'s higher low (lower high) breaks; a CHoCH holds until the low (high) that started the shift breaks. Only a close through it counts; a wick is not.',
     'No one timeframe is the signal; read them top-down.',

@@ -47,9 +47,9 @@ Also: `leg` (`origin`, the run's extreme; `extreme`), `ote`, `status`
 
 **CISD vs CHoCH.** A CHoCH rests on swing points (`m3.lastBreak`). The
 CISD usually comes first: an early sign, not yet a change of structure.
-It is compose's setup read (`<tf> cisd up|down`), never a trade of its
+It is compose's setup form (`<tf> cisd up|down`), never a trade of its
 own: narrative and management (`trader-process`). By timeframe: a 15m
-(or 1h) CISD the bias's way is compose's read; a 3m
+(or 1h) CISD the bias's way is compose's form; a 3m
 or 5m one a candle fact, never a wait; against the bias,
 noise. The stronger one has a strong displacement candle (its strength
 and close: an engulfing ranks with other strong ones).

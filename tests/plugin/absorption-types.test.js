@@ -100,7 +100,7 @@ test('the Type 2 Take: a full compose (bias, location, setup, stop, target; the 
 
 test('the Loser names the Tape line as the source of its read; momentum-and-volume\'s Skip leaves it to judgement', () => {
   assert.ok(examples().find(b => b.startsWith('Loser')).includes('sellers absorbed at 21480.50 (the Tape line)'));
-  has(read('momentum-and-volume'), 'no close or momentum read its way; the priority order leaves it to judgement: skip.');
+  has(read('momentum-and-volume'), 'no close or momentum confirmation its way; the priority order leaves it to judgement: skip.');
 });
 
 // Ch. 6 §4, "Imbalances: the microstructure of urgency" (the owner, 2026-12-14): the measurement's meaning is flow-reading's
@@ -111,7 +111,7 @@ test('flow-reading: an imbalance is read by its ratio and its volume together; r
   const fp = t.slice(at, t.indexOf('- **Large buy/sell prints**', at));
   // The broker flags a run at a fixed ratio and now describes the run's volume and its ratio to the session's normal
   // (feat/flow-data-complete): the book's rule, ratio AND volume together, is stated in what the model has.
-  has(fp, 'Each run is the broker\'s flag at its words\' fixed ratio (an imbalance: the diagonal); no run\'s own ratio is printed.');
+  has(fp, 'Each run is the broker\'s flag at its words\' fixed ratio (an imbalance: the diagonal); its weakest level\'s ratio, where described: 4 or more strong, under 4 weak.');
   has(fp, 'Judge a run by its volume and volume vs normal together, with the bar\'s volume and net and the Tape: a run on a dozen contracts is noise; one on hundreds, high vs normal, at a marked level is read.');
   has(fp, 'Real when price displaced in proportion (`momentum-and-volume`).');
   has(fp, 'runs the move\'s way at its level confirm it');

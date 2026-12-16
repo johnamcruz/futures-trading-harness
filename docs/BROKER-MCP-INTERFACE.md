@@ -201,7 +201,7 @@ entry is valid and its bar carries the field; a field without an entry, or a
 server without `barFields`, is printed as the values it was served with no
 meaning, and the agent treats it as unknown. A meaning is at most
 `prompt.brokerFieldChars` characters (`config/runner.json`, 250 as shipped)
-and at most `prompt.brokerFieldsShown` entries are printed (16 as shipped), so a server
+and at most `prompt.brokerFieldsShown` entries are printed (23 as shipped), so a server
 lists the fields a reader needs, not all of them. Nothing vanishes silently:
 a described value that is null, not served on its bar, or has no divisor
 prints as `unknown (<why>)` (once for a field unknown on every bar; else

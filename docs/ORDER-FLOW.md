@@ -54,8 +54,7 @@ at its earliest (`skills/flow-reading`).
 values the broker's words describe mean against price (the measurements,
 their limits, the reading order, the distinctions, the rules). It teaches
 meaning and reading, not order-flow math: it computes nothing and names no
-field path. Where it states a convention of the values (a stacked run's
-diagonal, when a value is null, that a zone's prices are not described) it
+field path. Where it states a convention of the values (a stacked run's diagonal, when a value is null, that no per-price cell is described, that a value whose words are not served is unknown) it
 says so "per the broker's words", the words the live server's `barFields`
 give; a measurement whose words are not printed is `unknown`. Every other
 skill, agent and rule only points to it. That is the one exception to "the

@@ -111,7 +111,7 @@ test('layer teaching: every home of the entry timing points to the speed rule (t
     ['skills/rejection/SKILL.md', /\*\*6 Entry\*\*: `trader-process` step 6/],
     ['skills/breakout/SKILL.md', /\*\*6 Entry\*\*: `trader-process` step 6/],
     ['skills/top-down-entry/SKILL.md', /\*\*Entry: the earliest price evidence\.\*\* The flow's way \(`trader-process` step 6\)/],
-    ['skills/trade-lifecycle/SKILL.md', /optional: the 15m read and the entry are `htf-to-ltf`'s \(never a structure close to wait for; `flow-reading` step 7\)\./],
+    ['skills/trade-lifecycle/SKILL.md', /optional: the 15m form and the entry are `htf-to-ltf`'s \(never a structure close to wait for; `flow-reading` step 7\)\./],
     ['skills/confluence-counting/SKILL.md', /→ call `compose_check`\. Its timing: `trader-process` step 6\./],
     ['rules/trading/decision.md', /→ call `compose_check` \(`trader-process` step 6; never wait for a BOS, CHoCH or CISD\)\./],
     ['skills/cisd/SKILL.md', /ends it; the entry: the flow there and the earliest price evidence \(`trader-process`\)/],
@@ -130,7 +130,7 @@ test('layer teaching: every home of the entry timing points to the speed rule (t
 // (compose_check counts only a live strong one); trade-session's chain names it as compose's read; a late break is no entry.
 test('layer teaching: the 15m turn is narrative and compose\'s read, stated with "strong" where it is defined; a late break is no entry', () => {
   assert.ok(read('pullback-vs-reversal').includes("4. **The 15m turn** (narrative: the pullback ended): a live strong 15m CISD, a 15m BOS, a 15m CHoCH back or a 15m reaction at the level, the side's way"), 'pullback-vs-reversal: the 15m turn');
-  assert.ok(read('trade-session').includes("compose's 15m read (a live strong 15m CISD, BOS, CHoCH back or reaction at the level; a weak CISD is none)"), 'trade-session: the chain');
+  assert.ok(read('trade-session').includes("compose's 15m form (a live strong 15m CISD, BOS, CHoCH back or reaction at the level; a weak CISD is none)"), 'trade-session: the chain');
   assert.ok(read('trade-session').includes("The 15m turn and 3m breaks are narrative, never a wait: the entry is `trader-process` step 6's."), 'trade-session: no wait');
   assert.ok(read('htf-to-ltf').includes('A 15m break far past value (RTH VWAP or EMA20 beyond about ±0.5): late, not an entry.'), 'htf-to-ltf: late');
   assert.ok(read('pullback-vs-reversal').includes('Far past the level, no retest: late, not an entry'), 'pullback-vs-reversal: late');
@@ -138,7 +138,7 @@ test('layer teaching: the 15m turn is narrative and compose\'s read, stated with
   // README's Setup row (merged from #407, updated here): the flow signal at a marked level is the setup; the 15m turn is
   // narrative and compose's 15m read, with "strong" on the CISD.
   const readme = flat(fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8'));
-  assert.ok(readme.includes("| Setup | A flow signal the side's way at a marked level (`flow-reading`). The 15m pullback turning (a live strong 15m CISD, a 15m BOS, a 15m CHoCH back, or a 15m reaction at the level): The 15m read is narrative context and, until the entry-check code change, compose_check's precondition in a prop attempt; it never triggers the entry. Once it is true, the entry is the flow signal at the marked level with the earliest price evidence: no further structure close to wait for. |"), 'README: the Setup row');
+  assert.ok(readme.includes("| Setup | A flow signal the side's way at a marked level (`flow-reading`). The 15m pullback turning (a live strong 15m CISD, a 15m BOS, a 15m CHoCH back, or a 15m reaction at the level): The 15m confirmation is narrative context and, until the entry-check code change, compose_check's precondition in a prop attempt; it never triggers the entry. Once it is true, the entry is the flow signal at the marked level with the earliest price evidence: no further structure close to wait for. |"), 'README: the Setup row');
   assert.doesNotMatch(readme, /one vote|never decisive on its own|the default entry is a confirming 3m close/, 'README: no old-order sentence');
   assert.match(read('pullback-vs-reversal'), /5\. A 3m CHoCH back the side's way: the 3m counter-move ended \(narrative\)\./);
 });

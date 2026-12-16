@@ -586,7 +586,7 @@ test('the count is of independent categories, never labels, and every restatemen
   // The six categories, in order, each once; labels of one price move are one piece of evidence.
   assert.deepStrictEqual([...cc.matchAll(/\| (\w+) \| [^|]+ \|/g)].map(m => m[1]).filter(c => c !== 'Category'), ['structure', 'location', 'liquidity', 'trigger', 'participation', 'context']);
   // A valid setup is the trade (the owner, 2026-10-21): the categories describe the evidence; the against sets the size.
-  for (const rule of ['**After the entry filter** (`trader-process`: a No is a pass before any count).', 'with compose\'s setup read true (a 15m rejection or breakout there) (the entry: a limit at the last close when you compose (the setup\'s own close when you compose on its bar), filled within `valid_bars`) → call `compose_check`.', 'Never estimate room or R:R: the briefing\'s "Standard plan" line states it',
+  for (const rule of ['**After the entry filter** (`trader-process`: a No is a pass before any count).', 'with compose\'s setup form true (a 15m rejection or breakout there) (the entry: a limit at the last close when you compose (the setup\'s own close when you compose on its bar), filled within `valid_bars`) → call `compose_check`.', 'Never estimate room or R:R: the briefing\'s "Standard plan" line states it',
     'refused → pass, naming it.', 'OK → the count sets the size. In a prop attempt nothing halves: a serious factor against doesn\'t cut the size; the code sets the full size. The against:',
     'no pullback yet',
     '**Decisive** → pass: a 1h CHoCH against, unless the 4h and 1h both trend your way (context; the 4h ranging: decisive), or a hard step fails.', 'Serious (2+ categories against, the setup into the other side\'s level',

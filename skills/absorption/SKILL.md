@@ -59,7 +59,7 @@ Take: Type 2, 4h and 1h up; session POC 21500.00, the bars' described values: se
   up, at session poc, 15m rejected session poc up, 3m absorption at session poc up, stop 15m low
   21493.75, target trail. Filter passed -> take.
 Take: Type 3, 4h and 1h up; two-sided under the IB high 21540.00, sellers exhausted;
-  the break on 2x volume, Tape: buyers' initiative: long at 21541.75. Filter passed -> take.
+  Tape: buyers' initiative: long at 21541.75. Filter passed -> take.
 Skip: the absorption read alone: compose_check refuses; priority
   order: skip.
 Loser: sellers absorbed at 21480.50 (the Tape line); long at 21480.75, stop 21474.25 (6.50 pts = 26 ticks,

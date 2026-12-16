@@ -40,7 +40,7 @@ same way (`premium`, `discount`, `equilibrium`), not a swing leg.
 **The bounce.** Price trades into the zone; THEN a completed candle closes
 back in the leg's direction: for a bullish leg, above the zone's top, or
 bullish with its close in the upper third of its range from inside the
-zone (`candle-reading` reads the candle). Never anticipate it: a touch is
+zone (`candle-reading` grades the candle). Never anticipate it: a touch is
 not a bounce. A close through the origin, or well beyond 0.79, says the leg
 failed.
 
@@ -60,7 +60,7 @@ Take: bullish leg 21478.25 -> 21530.25; ote 21489.25-21498.00;
   in the zone). Reads: 15m cisd up, 15m in ote,
   3m close top. Filter passed -> take.
 Skip: bearish leg 21560.00 -> 21500.00, price 21520.00 = 0.333, not in the
-  zone (21537.25-21547.50); no candle closed back, no close read yet. Priority order (step 1): skip.
+  zone (21537.25-21547.50); no candle closed back, no close yet. Priority order (step 1): skip.
 Loser: long at 21494.75, stop 21477.25 (17.50 pts = 70 ticks, $35.00 on 1 MNQ);
   inside the zone, the next 3m bar closed through the origin: -70 ticks, -$35.00.
   `mistake:weak-flow` (it anticipated the bounce).

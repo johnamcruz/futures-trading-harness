@@ -285,7 +285,7 @@ const LATE = {
       to: "Aim for the next swing (`m3.swingTargets`); the first level ahead (`inTheWay`) is a read (step 3).",
       reason: "fix/confluence-not-vetoes: the first level ahead is a read, never a no trade (the room rule selected nothing in a census of 27,698 moments)" },
     { from: "read); the session VAH 0.5R in the way. Priority order (step 3, room): skip.",
-      to: "read): no setup read -> pass. The session VAH 0.5R ahead is a read, not the reason.",
+      to: "form): no setup form -> pass. The session VAH 0.5R ahead is context, not the reason.",
       reason: "fix/confluence-not-vetoes: the first level ahead is a read, never a no trade (the room rule selected nothing in a census of 27,698 moments)" },
     { from: "**6 Entry**: a completed candle confirms: a retest of the broken level that holds (a pullback: `pullback-vs-reversal`), with a rejection candle there (preferred), or a continuation displacement.", to: null,
       reason: "feat/bias-bg (never counter): the setup is the 15m or higher, the next 3m close times the entry (no 3m confirmation to wait for), the trail exits; the rewritten text is new" },

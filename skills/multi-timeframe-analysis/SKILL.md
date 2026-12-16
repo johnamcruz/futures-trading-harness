@@ -6,7 +6,7 @@ description: Use when reading each timeframe's trend and the trend rule the gate
 # Multi-Timeframe Analysis
 
 The bias (4h + 1h) sets the side, the flow at a marked level is the read,
-the earliest price evidence its way the entry (`trader-process`). This skill makes the trend read the same every
+the earliest price evidence its way the entry (`trader-process`). This skill makes the trend call the same every
 time: one tool reads the trend on each higher timeframe from the bars you
 already have, and labels each side.
 

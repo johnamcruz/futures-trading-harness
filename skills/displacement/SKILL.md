@@ -44,7 +44,7 @@ invalidation."
 3. An FVG marks a past displacement. It does not make the current move
    displaced; the break's own word does.
 
-An invalidating close reads its displacement too: the close decides,
+An invalidating close shows its displacement too: the close decides,
 displacement tells how strongly. Displacement alone never invalidates.
 By timeframe the break's own weight is `bos-vs-choch`'s (a 3m break is a
 candle fact; a 15m break is the working structure); its strength reads the
@@ -86,7 +86,7 @@ body 2.1x prior; leg 4 bars, efficiency 0.74, overlap 0.31.
   close (why)`: broken either way; the close decides, not its strength.
   `holds`: not broken (`holds (tested, a tie)`: a close only at the level,
   within the tie). A BOS's broken swing
-  ends that BOS's read; a CHoCH's means the shift failed. The Market
+  ends that BOS's leg; a CHoCH's means the shift failed. The Market
   state's leg level is its own (the Market state line).
 - `body` (against the prior 10 candles) and `leg` (efficiency 1 = no
   hesitation; overlap): the owner's candle strength and momentum, printed

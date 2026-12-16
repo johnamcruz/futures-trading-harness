@@ -77,7 +77,7 @@ test('gap: the head wrote the printed class as its day read. Step 3 asks for its
   const f = flat(read(TS));
   for (const p of [
     'Day is your own read of the day from `Day so far`, in its printed word (`day-context`). The `Market state` line is evidence for the Day read only, not the answer; say when its class differs. A differing Day is recorded and acted on by nothing: no table row, no abstention (a printed pullback inside `trend-up` or `trend-down` with a `rotational` Day so far is expected, and the class stays the printed one). It never replaces the printed class in STATE and changes no row of the table below.',
-    'Write the class the `Market state` line prints after `class`; your own 4h/1h/15m reads stay in STATE.',
+    'Write the class the `Market state` line prints after `class`; your own 4h/1h/15m calls stay in STATE.',
   ]) assert.ok(f.includes(p), p);
 });
 

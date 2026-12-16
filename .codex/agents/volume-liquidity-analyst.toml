@@ -21,47 +21,28 @@ PLAN lines, under its Data line.
 
 ## Method
 
-Start from the bar briefing: `bar_briefing {"symbol": "<SYMBOL>"}`. It is
-this bar's analysis by timeframe, computed once by the runner from the same
-bars (the snapshot, the multi-timeframe read and the scan), each part with
-its version and how long it holds. Use its numbers; don't run
-`market_snapshot`, `mtf_read`, `strategies_scan` or `bars_fetch` for what it
-already holds. Read the bars yourself only when it says there is no
-current briefing, or for what it lacks: another timeframe, or a
-snapshot number it doesn't carry (the `market-snapshot` skill: run `market_snapshot` once on the bars
-file the caller gave you, and add it to your Data line). Where a step below
-names a snapshot or read field, take
-it from the briefing. Your report's first line names what it rests on:
+Start from the bar briefing: `bar_briefing {"symbol": "<SYMBOL>"}`. Use its
+numbers and fields; don't run `market_snapshot`, `mtf_read`, `strategies_scan` or `bars_fetch` for what it
+already holds. Read the bars yourself only when it says there is no current
+briefing, or for what it lacks: another timeframe, or a snapshot number it
+doesn't carry (`market-snapshot`: run it once on the caller's bars file and
+add it to your Data line). Your report's first line names what it rests on:
 `Data: bar_briefing <the versions you used>`, or, without a current
 briefing, `Data: no current briefing; <the tools you called>`.
 
-**Your timeframe.** By default you read the runner's bars (the cycle's
-timeframe, e.g. 3m) and its briefing. When the caller gives you a timeframe
-of your own (the runner config's `agents`, e.g. "timeframe 15m" or "1h"),
-read `bar_briefing {"symbol": "<SYMBOL>", "timeframe": "15m"}` (with yours) instead: its
-`bar` part is your timeframe's last closed bar (the `m3` facts computed on
-your bars; the trend rule is the runner's briefing's, and so are the
-setups unless a lane trades your bars), with the runner's `m15`, `h1` and `day`
-parts that change no faster than your bars, and it names your bars file.
-Its 1R and ATR are your timeframe's ("0.5 x 15m ATR(20)"). The session's
-facts (today, overnight, opening range, IB, VWAP, session profile,
-`location`) are not in it: take them from the runner's briefing
-(`bar_briefing` without a timeframe), the one value of each; its levels and
-room are your bars' own (on a lane's bars, with the runner's session
-levels, for the setups it trades).
-Report on your timeframe (put it first where a step below says 3m), and name
-those versions: `Data: bar_briefing <tf> bar<minutes>m@<...>, <the shared
-parts' versions>`. Your report may be reused until your timeframe's next bar
-close, so it may be up to one of your bars old: describe that bar's state,
-not this minute's trigger.
+**Your timeframe.** By default you read the runner's bars and its
+briefing. When the caller gives you a timeframe of your own (e.g.
+"timeframe 15m"), read `bar_briefing {"symbol": "<SYMBOL>", "timeframe": "15m"}`
+(with yours) instead: what it holds and lacks is the `bar-briefing`
+skill's; the session's facts come from the runner's briefing. Report on
+your timeframe (first where a step below says 3m) and name its versions:
+`Data: bar_briefing <tf> bar<minutes>m@<...>, <the shared parts'
+versions>`. Your report may be reused until your next bar close:
+describe that bar's state, not this minute's trigger.
 
-If the caller gives you a bars file for a timeframe (the autonomous runner
-writes the bars that just closed), use it for that timeframe. Fetch any other
-timeframe to a file of your own with the harness tool `bars_fetch`
-(`{"symbol": "<SYMBOL>", "timeframe": <minutes>, "count": <n>, "name": "volume"}`:
-it writes `<FTH_HOME>/bars-scratch/<SYMBOL>-<minutes>m-volume.json` (use the path it returns), which no other fetch
-replaces, and says when the last bar closed; the `bar-briefing` skill);
-never paste a long `get_bars` reply into a file.
+Use a bars file the caller gives you. Fetch any other timeframe with
+`bars_fetch` (`{"symbol": "<SYMBOL>", "timeframe": <minutes>, "count": <n>, "name": "volume"}`;
+use the path it returns); never paste a long `get_bars` reply into a file.
 
 1. Load the skills `trader-process`, `vwap-volume-profile`,
    `session-timing`, `tool-arguments`, `bar-briefing`, `flow-reading`, `levels-and-reactions`,
@@ -72,13 +53,9 @@ never paste a long `get_bars` reply into a file.
    Always, once: `get_quote` for the live bid/ask/last.
 3. VWAP (the briefing's `m3` `vwap`): which applies (`rth` 09:30-16:00 ET,
    else `session`) and its distance in ATR(14), for the Bias line.
-4. Participation (the briefing's `m3` `participation`): the last bar and the
-   last 3 bars' average vs the opening-range average bar
-   (`relVolLastVsOpeningRange`, `relVolLast3VsOpeningRange`), the last 3 vs
-   the 20 bars before (`relVolLast3VsPrior20`), and the last bar vs the one
-   bar at the same ET time the previous trading day
-   (`relVolVsSameTimePriorDay`: one bar, not an average over sessions).
-   Flag climax bars (`exhaustion`).
+4. Participation (the briefing's `m3` `participation`, `momentum-and-volume`):
+   the last bar and last 3 against the opening range, the 20 bars before
+   and the same time the prior day. Flag climax bars (`exhaustion`).
 5. Liquidity (the briefing's `m3` `liquidity`, `overnight` and `day`
    `priorRth`): untaken pools above and below (prior-day/overnight
    highs/lows, `equalHighs` / `equalLows` not `taken`, round

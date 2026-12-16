@@ -62,8 +62,7 @@ prior candle, ATR(14) as of prev):
   tweezers: read their reaction at the level; rising three methods, mat
   hold: a pole, then an inside stack (`compression`'s pennant).
 
-A CISD's strong displacement: `cisd`. **Context decides**: with the HTF
-read (`trend-vs-range`, `pullback-vs-reversal`) and momentum and volume
+A CISD's strong displacement: `cisd`. **Context decides**: with the HTF context (`trend-vs-range`, `pullback-vs-reversal`) and momentum and volume
 (`momentum-and-volume`, `flow-reading`).
 The stack counts once (`confluence-counting`, trigger).
 
@@ -121,8 +120,7 @@ can read `breakout`.
 **Evidence** (15m sweeps, two halves, descriptive): standalone
 candlestick patterns have weak evidence in general; a name adds no
 strength, the reaction reads who took control; a CISD's `strong` is the
-CISD's own strength rule (`cisd`), not a name. Breakout read as a
-sweep: worst on both (false starts ~70%, mean R ~-0.34), skipping them
+CISD's own strength rule (`cisd`), not a name. A breakout taken as a sweep: worst on both (false starts ~70%, mean R ~-0.34), skipping them
 did not raise the pass rate. Long-wick alone (measured on the whole wick): no edge (0.00 / -0.05 R).
 Engulfing: +0.20 / -0.11 R. Confirmed: false starts 36% / 45% vs 57% /
 55%, +0.31 / +0.02 R, intervals span 0, stop ~2x wider. Conflicting:

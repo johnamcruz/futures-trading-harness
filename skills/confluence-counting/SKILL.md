@@ -13,7 +13,7 @@ description: Trader-process step 5 - after the entry filter, six independent cat
 
 **After the entry filter** (`trader-process`: a No is a pass before any
 count). The side rule's side (never counter), the earliest price evidence
-at the marked level, with compose's setup read true (a 15m rejection or
+at the marked level, with compose's setup form true (a 15m rejection or
 breakout there) (the entry: a limit at the last
 close when you compose (the setup's own close when you compose on its
 bar), filled within `valid_bars`) → call

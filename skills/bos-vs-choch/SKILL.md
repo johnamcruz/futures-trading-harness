@@ -66,7 +66,7 @@ overlapping, consolidating, or repeatedly failing to continue."
 - Behavior: `behavior` (rotation/weakening/transition), 15m words.
 - A BOS stays labelled BOS after its protected swing breaks; the Market
   state line's status (`holds` or `broken by a close`) decides what it
-  means now: a broken protected swing ends that BOS's trend read.
+  means now: a broken protected swing ends that BOS's trend.
   - `LH X broken by a close`, `range: no leg holds` or `transition` ->
     the new side's swing is `new protected low Y`.
   - `LH X broken by a close ..., closed back below`, any state -> a close
@@ -123,8 +123,7 @@ for down:
   and the structural stop: the structure's level, a fact, never an
   order's stop (flat or not, an order's stop is the STOP line's). `Entry: none: <why>` -> context only
   (against the side, no side, a warning, the stop already traded).
-- `1h structure` is the 1h break record; the Bias line's 1h is the
-  trend read; they can differ, and the line says so: the side is the
+- `1h structure` is the 1h break record; the Bias line's 1h is the trend; they can differ, and the line says so: the side is the
   Bias line's. The `Pullback` line measures the trend rule's leg and
   its own swings: a swing can be broken there and hold here; neither
   changes the class word or the side.

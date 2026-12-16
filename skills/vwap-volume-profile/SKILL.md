@@ -9,7 +9,7 @@ description: Use when judging trend vs rotation day, a breakout's participation,
 
 - Deciding trend day vs rotation day.
 - Grading a breakout's participation.
-- Choosing pullback entry areas.
+- Marking pullback levels.
 - Placing targets and judging room: the next high or low volume node.
 
 ## How It Works
@@ -25,18 +25,17 @@ In an autonomous cycle the bar briefing (`bar_briefing`, the
    or `session`), the distance in ATR(14) (`distanceAtr`), and the closes
    crossing each VWAP in the last 30 bars (`rthCrossesLast30`,
    `sessionCrossesLast30`; read the one that applies).
-   - Price above a rising RTH VWAP, with pullbacks holding it → buyers in
-     control; buy pullbacks to VWAP.
-   - Price crossing VWAP repeatedly → rotation day: a read against trend
+   - Price above a rising RTH VWAP, pullbacks holding it → buyers in
+     control (context); VWAP is a level to watch.
+   - Price crossing VWAP repeatedly → rotation day: against trend
      entries; at a range day's edge the side's way, the rotation is the
      location, not an against (`trend-vs-range`).
-   - Distance from VWAP in ATRs: a read, never a pass alone (far from
+   - Distance from VWAP in ATRs: context, never a pass alone (far from
      VWAP did no worse in the census).
 2. **Relative volume**: the participation fields, as computed, are the
    `momentum-and-volume` skill's.
 3. **Volume profile.** Don't estimate it by hand: market-snapshot's
-   `volumeProfile` has three, computed from closed bars
-   (`scripts/lib/trading/volume-profile.js`):
+   `volumeProfile` has three, computed from closed bars:
    - `priorRth`: the last complete RTH day. The reference for the day; fixed.
    - `session`: this Globex session from 18:00 ET, developing.
    - `rolling`: the last 360 bars (`vpLookback`).
@@ -48,11 +47,10 @@ In an autonomous cycle the bar briefing (`bar_briefing`, the
    and the nodes: `hvn` (high volume:
    acceptance, where moves stall and rotate) and `lvn` (low volume:
    rejection, where price moves fast), with the nearest above and below
-   (`hvnAbove`, `lvnBelow`, ...). Strategies read the same levels as
-   `prior_poc prior_vah prior_val`, `session_*`, `vp_*(n)`, and the nodes.
+   (`hvnAbove`, `lvnBelow`, ...).
    - Open outside the prior value area, then back inside for two 30m
      closes (a 15m close at :00 or :30) → rotation toward the far side:
-     reached in 45% of NQ cases, not 80% (3m closes unmeasured; a read,
+     reached in 45% of NQ cases, not 80% (3m closes unmeasured; context,
      never a forecast).
    - Two closes outside value on above-average volume → value is moving;
      the next HVN is taught as the stall, an LVN
@@ -65,10 +63,8 @@ In an autonomous cycle the bar briefing (`bar_briefing`, the
      touched no more often than a copy of it shifted away): judge a node by
      the reaction there (`levels-and-reactions`).
    - `session` develops from the 18:00 ET Globex open and moves as it
-     builds: weigh it below the fixed prior-day levels; the briefing's
-     reads at it stand. Its POC, VAH and VAL have `Level` lines: the entry
-     read pairs that location with the flow on the reaction candle there
-     (`flow-reading`).
+     builds: weigh it below the fixed prior-day levels. Its POC, VAH and
+     VAL have `Level` lines: the read is the flow there (`flow-reading`).
    - Levels are computed on a 100-row grid over the day's range, and shown
      on the contract's tick (as in the briefing) for a harness bars file or
      with `symbol`; otherwise to two decimals, between ticks: round to
@@ -94,12 +90,9 @@ In an autonomous cycle the bar briefing (`bar_briefing`, the
 ```text
 10:09 ET: MNQ opened 21462.50, below the prior day's VAL 21480.00
 (volumeProfile.priorRth: POC 21522.00, VAH 21560.00). Two 3m closes back
-inside, 21486.00 and 21490.25 → reads value inside, 3m rejected prior val
-up; VAH 21560.00 is 69.75 points away (room, not the 45% rule); the POC at 21522.00 is the halfway mark.
+inside, 21486.00 and 21490.25 → value inside (context); VAH 21560.00 is
+69.75 points away (room, not the 45% rule); the POC at 21522.00 is the halfway mark.
 
-09:52 ET: 3m close above OR high, v = 2,140 vs OR average 1,180 (1.8×), price
-0.6 ATR above rising RTH VWAP → participation confirmed: 3m momentum up.
-
-11:30 ET: 6 crosses of RTH VWAP in 90 min, ADX 14 → rotation: a read against
+11:30 ET: 6 crosses of RTH VWAP in 90 min, ADX 14 → rotation: against
 trend entries until a range break.
 ```

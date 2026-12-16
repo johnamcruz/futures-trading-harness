@@ -37,7 +37,7 @@ Then price confirms (`trade-session` step 3); step 8 decides.
    Attempt).
 3. **Location.** The marked level (filter 2); VWAP, value, sweeps.
    Read: `levels-and-reactions`, `breakout-vs-fakeout`.
-4. **Setup.** The signal (filter 3); compose's setup reads (`trade-lifecycle`).
+4. **Setup.** The signal (filter 3); compose's setup forms (`trade-lifecycle`).
    Read: `pullback-vs-reversal`, `cisd`, `rejection`, `breakout`, `fair-value-gaps`.
 5. **Confluence.** The six categories of `confluence-counting`: size.
 6. **Entry.** The earliest price evidence the signal's way (`flow-reading`
@@ -81,7 +81,7 @@ PLAN:
 1 HTF: 4h <h1.h4.trend>, 1h <h1.h1.trend>, 15m <m15.frame.trend>, bias <long|short|neutral>, rule <m3.trendRule>
 2 Context: window <m3.window>, entries <m3.windowEntries>, news <clear|blackout: m3.news.inBlackout>, regime <m3.regime.primary>, account <phase 1 Budget, Attempt>
 3 Location: vwap <m3.vwap.side>, value <m3.location.priorValue>, nearest <m3.nearestLiquidity>
-4 Setup: <side, flow signal; setup reads | none>
+4 Setup: <side, flow signal; setup forms | none>
 5 Confluence: for <n>, against <n>, neutral <n>: <each category for|against|neutral>
 6 Entry: <entry reads | none>
 7 Risk: stop <ticks>, target <R> (compose_check), size <n>, ahead <level R|none>

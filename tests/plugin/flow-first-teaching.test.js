@@ -137,7 +137,7 @@ test('every worked entry and every Loser in every skill: a flow read at its leve
   assert.strictEqual(one('Take: at the prior VAL 21480.00 nothing absorbed, no exhaustion; the 15m rejected it. Filter passed -> take.'), 1);
   assert.strictEqual(one('Take: at the prior VAL 21480.00, absorbed; the 15m rejected it. Filter passed -> take.'), 1);
   assert.strictEqual(one('A 15m rejection of the prior RTH high with the 4h and 1h down -> may be taken.'), 1);
-  assert.strictEqual(one('- The briefing lists "15m rejected prior vah up" at the close: confirm, compose_check with the at-close reads.'), 1);
+  assert.strictEqual(one('- The briefing lists "15m rejected prior vah up" at the close: confirm, compose_check with the forms true at the close.'), 1);
   // The re-review's mutations: a negation after the keyword, the Tape line beside bar volume, a 15m close as the entry,
   // the 15m turn as the trigger.
   assert.strictEqual(one('Take: at the prior VAL 21480.00, sellers absorbed? none seen; the 15m rejected it. Filter passed -> take.'), 1);
@@ -227,7 +227,7 @@ test('K: every worked entry sits within armed.chaseTicks of its cited level (tic
 
 // The re-review (F1): one wording for the 15m read in every home that states it, so no home lets the model wait for a
 // structure close or trigger on the 15m read.
-const READ_15M = "The 15m read is narrative context and, until the entry-check code change, compose_check's precondition in a prop attempt; it never triggers the entry. Once it is true, the entry is the flow signal at the marked level with the earliest price evidence: no further structure close to wait for.";
+const READ_15M = "The 15m confirmation is narrative context and, until the entry-check code change, compose_check's precondition in a prop attempt; it never triggers the entry. Once it is true, the entry is the flow signal at the marked level with the earliest price evidence: no further structure close to wait for.";
 test('the 15m read: one owner (htf-to-ltf; the README, a doc, quotes it), one-line pointers elsewhere; pullback-vs-reversal\'s turn is context and its entries a flow signal', () => {
   for (const f of ['skills/htf-to-ltf/SKILL.md', 'README.md']) {
     const t = flat(fs.readFileSync(path.join(ROOT, f), 'utf8'));
@@ -235,7 +235,7 @@ test('the 15m read: one owner (htf-to-ltf; the README, a doc, quotes it), one-li
   }
   // Single responsibility: no other skill restates it; trade-lifecycle points to its owner.
   for (const s of SKILL_DIRS().filter(x => x !== 'htf-to-ltf')) assert.ok(!flat(raw(s)).includes('compose_check\'s precondition in a prop attempt; it never triggers the entry'), s);
-  assert.ok(read('trade-lifecycle').includes('the 15m read and the entry are `htf-to-ltf`\'s'));
+  assert.ok(read('trade-lifecycle').includes('the 15m form and the entry are `htf-to-ltf`\'s'));
   assert.ok(read('prepare-ahead').includes('The flow read at the marked level (`flow-reading`; the entry filter: `trader-process`) decides'));
   const pvr = read('pullback-vs-reversal');
   assert.ok(pvr.includes('attempt: nothing to take until a new 15m turn (compose\'s precondition) and a flow signal at a marked level'), 'step 8: the 15m turn is a precondition, the flow signal decides');

@@ -227,7 +227,7 @@ test('context quiz: the pullback questions (q87-q112) are asked against the prom
     ['q90', 'lookup', PB, /a 3m CHoCH against the side inside an intact 15m trend: a pullback starting, wait\./g],
     ['q91', 'lookup', PB, /A 15m `range` or `transition` here is the pause, not chop\./g],
     ['q92', 'lookup', PB, /Far past the level, no retest: late, not an entry/g],
-    ['q93', 'lookup', PB, /the entry needs a flow signal at the level and a true 15m setup read the side's way/g],
+    ['q93', 'lookup', PB, /the entry needs a flow signal at the level and a true 15m setup form the side's way/g],
     // Was a strict-side guard (one of the 4h and 1h ranging: unclear to the head trader, whatever the 3m); see below.
     // Re-anchored to the Market state table (PREREG addendum 14): the class rule's sentence is replaced by it.
     // Round 17: re-anchored to the table keyed on the printed line (one authority for the class word). Read audit F1: the
@@ -235,21 +235,21 @@ test('context quiz: the pullback questions (q87-q112) are asked against the prom
     ['q112', 'head', undefined, /\| `trend-up`, `trend-down` \| setups the side's way \(what the line prints picks the setup, below\) \|/g],
     ['q95', 'head', undefined, /`forming`: no narrative yet: the first RTH 3m break forms it\./g],
     ['q96', 'lookup', PB, /A 3m CHoCH back the side's way: the 3m counter-move ended \(narrative\)\./g],
-    ['q97', 'lookup', PB, /no 3m BOS or CISD to wait for, never a limit back at the broken or the CHoCH level\./g],
+    ['q97', 'lookup', PB, /no 3m BOS or CISD to wait for\. The step 4 form gone: no setup until a new 15m one\./g],
     ['q98', 'lookup', PB, /a candle at the level is no confirmation alone/g],
-    ['q99', 'lookup', PB, /the entry needs a flow signal at the level and a true 15m setup read the side's way/g],
-    ['q101', 'lookup', PB, /the entry needs a flow signal at the level and a true 15m setup read the side's way/g],
+    ['q99', 'lookup', PB, /the entry needs a flow signal at the level and a true 15m setup form the side's way/g],
+    ['q101', 'lookup', PB, /the entry needs a flow signal at the level and a true 15m setup form the side's way/g],
     ['q102', 'lookup', PB, /the flow signal at the level, then the earliest price evidence its way/g],
-    ['q103', 'lookup', PB, /a 15m CISD or CHoCH against overrides: wait, whatever the depth or the engulfing read/g],
+    ['q103', 'lookup', PB, /a 15m CISD or CHoCH against overrides: wait, whatever the depth or the engulfing label/g],
     // The old answers (the 15m setup is the entry; wait for the first 3m BOS or CISD) as distractors: no flow signal printed, no trade.
     ['q104', 'head', undefined, /The 15m turn and 3m breaks are narrative, never a wait/g],
     ['q105', 'lookup', PB, /A 3m CHoCH or CISD against inside it: the watch restarts\./g],
     ['q107', 'head', undefined, /your PLAN's `4 Setup` line: side; 15m pullback to <level>; the signal there/g],
     // q108 retired (PREREG addendum 16): q92 asks the late 15m BOS on the same briefing.
     ['q109', 'lookup', PB, /Counter candles that don't engulf it: a pullback forming, not a reversal/g],
-    ['q110', 'lookup', PB, /a counter candle engulfing it reads as a CHoCH against: wait/g],
-    ['q111', 'head', undefined, /No other row, picture or frame read changes it\. When your frames differ, say why in the PLAN\./g],
-    ['q106', 'lookup', PB, /the entry needs a flow signal at the level and a true 15m setup read the side's way/g],
+    ['q110', 'lookup', PB, /a counter candle engulfing it counts as a CHoCH against: wait/g],
+    ['q111', 'head', undefined, /No other row, picture or frame call changes it\. When your frames differ, say why in the PLAN\./g],
+    ['q106', 'lookup', PB, /the entry needs a flow signal at the level and a true 15m setup form the side's way/g],
   ];
   assert.deepStrictEqual(Q.anchorsMissing(QUIZ, prompts).filter(x => want.some(w => w[0] === x)), []);
   for (const [id, prompt, lookup, re] of want) {

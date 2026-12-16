@@ -111,7 +111,7 @@ test('market state authority: the head core\'s table maps the printed class to o
   // No exception inside the table, and no state word keys a row (the class is the line's, printed).
   assert.doesNotMatch(raw, /\bunless\b|\bexcept\b|but if/i);
   for (const r of ROWS) assert.doesNotMatch(r.split('|')[1], /forming|ranging|`trend`|not aligned|pullback/, r);
-  assert.ok(ts.includes('Write the class the `Market state` line prints after `class`; your own 4h/1h/15m reads stay in STATE.'));
+  assert.ok(ts.includes('Write the class the `Market state` line prints after `class`; your own 4h/1h/15m calls stay in STATE.'));
   // The setup bullets under a trend class carry the precedence (review round 18): a pullback printed first, else the state
   // word; under that order exactly one bullet fits every trend-class line the code prints.
   assert.ok(ts.includes('Under a trend class, the confirmation by what the line prints (a pullback printed first; else its state word):'));
@@ -133,10 +133,10 @@ test('market state authority: the head core says once that the class word follow
   const head = flat(H.headPrompt(H.headPlan(ROOT, 'index')));
   const ONE = 'Write the class the `Market state` line prints after `class`';
   assert.strictEqual(head.split(ONE).length, 2, 'said once');
-  assert.ok(head.includes('No other row, picture or frame read changes it. When your frames differ, say why in the PLAN.'));
+  assert.ok(head.includes('No other row, picture or frame call changes it. When your frames differ, say why in the PLAN.'));
   // Round 19 (q118: "the 15m is in transition, which the trend-class rules mark `unclear`"): the 15m frame read feeds the
   // setup, never the class, said once; and the computed regime (its values share the class spelling) is a read, not the class.
-  const FRAME = 'Your 15m `range` or `transition` is a frame read: it feeds the setup, not the class.';
+  const FRAME = 'Your 15m `range` or `transition` is a frame call: it feeds the setup, not the class.';
   assert.strictEqual(head.split(FRAME).length, 2, 'the frame-read sentence, once');
   assert.strictEqual(head.split('plus volatility: a read, not the class (the `Market state` line\'s).').length, 2, 'setup-judgment\'s regime: a read');
   // The chop picture lives in trend-vs-range only (a lookup, reference), pointed to once. The one exception is the
@@ -303,7 +303,7 @@ test('bos-vs-choch: a BOS stays labelled BOS after its protected swing breaks; t
   // Round 20: the line's status words for a protected swing: `holds` and `broken by a close`.
   const hw = word(holding, /HL 21480\.25 (holds)/);
   const bw = word(broken, /HL 21480\.25 (broken by a close)/);
-  assert.ok(t.includes(`A BOS stays labelled BOS after its protected swing breaks; the Market state line's status (\`${hw}\` or \`${bw}\`) decides what it means now: a broken protected swing ends that BOS's trend read.`));
+  assert.ok(t.includes(`A BOS stays labelled BOS after its protected swing breaks; the Market state line's status (\`${hw}\` or \`${bw}\`) decides what it means now: a broken protected swing ends that BOS's trend.`));
 });
 
 // Round 19 (q102: "a CISD is not a BOS: ... the entry needs a 3m BOS up near value"): the owner's chain (the first 3m BOS
