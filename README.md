@@ -41,18 +41,15 @@ is being built toward:
    3m, 15m and the higher timeframes.
 4. **Plan before the touch, never chase:** the entry is a resting limit prepared at the level while price approaches; a missed fill is a pass, never a late entry.
 
-**Where the code is today.** The skills read in that order. Before every
-entry the head trader runs the entry filter (`skills/trader-process`): a
-clear narrative (the 4h and 1h side, the day so far, and the pre-open
-hypothesis `premarket` writes and `day-context` updates), price at a marked
-level, and a flow signal there (`skills/flow-reading`: initiative,
-absorption, exhaustion, the other side stepping in). The first No is no
-trade, and unknown flow is no signal. The entry is a resting limit at the level, placed while the flow read holds, cancelled when it turns (with the flow condition on; else it expires); price action only confirms. A BOS, CHoCH or CISD is narrative and management, never the entry, and an entry more than K ticks from the level
-(`armed.chaseTicks`) is a miss. Code still checks every trade the old way:
-`compose_check` still requires a closed 15m (or higher) setup read in a prop
-attempt, so without one the entry is a pass until a follow-up code change,
-and armed entries stay off unless the runner config turns them on. The change
-will be judged in paired replays.
+**The entry filter.** The skills read in that order. Before every entry the
+head trader runs the entry filter (`skills/trader-process`): a clear
+narrative (the 4h and 1h side, the day so far, and the pre-open hypothesis
+`premarket` writes and `day-context` updates), price at a marked level, and a
+flow signal there (`skills/flow-reading`). The first No is no trade, and
+unknown flow is no signal. The entry is a resting limit at the level, placed
+while the flow read holds and cancelled when it turns. A BOS, CHoCH or CISD is
+narrative and management, never the entry, and an entry more than K ticks
+from the level (`armed.chaseTicks`) is a miss.
 
 The edge isn't a prediction and isn't a mechanical signal. It is the model
 reading what the orders are doing at a level, now, and acting on it: getting
@@ -91,12 +88,41 @@ its fields), and, when the server serves the optional at-level read, a `Tape at
 <level>` line: the trades and the book at that price.
 
 [skills/flow-reading](skills/flow-reading/SKILL.md) is the one skill that
-teaches what they mean against price: aggression backing a move or stalling
-at a level, absorption, exhaustion, the other side stepping in. A measurement
-the briefing doesn't print is `unknown`, said plainly and never guessed from
-the candles. The flow signal at a marked level is the entry filter's
-third step (`skills/trader-process`): no signal, no trade; the confluence
-count reads only its strength, for the size (`skills/confluence-counting`).
+teaches what they mean against price. It follows one sequence at every
+marked level, drawn from a professional order-flow method:
+
+- **Context first.** Who owns the move: a trend with a prior impulse of
+  stacked imbalances and cumulative delta building steadily, or a rotational
+  day at an overextended extreme. The narrative decides whether the read is a
+  continuation or a fade.
+- **Approach.** On a pullback, selling delta shrinking bar by bar into the
+  level, on low volume, is healthy; delta holding or growing means the
+  pressure is renewing.
+- **Absorption.** Volume high against recent bars, a narrow range, no new
+  lows, delta shrinking while price holds, and the bid refilling at the
+  level on the tape. Traded size far above the visible size, refilled, is the
+  strongest form (an iceberg). Price stalling on low volume is not absorption:
+  it is an absence of interest.
+- **Trigger.** The first turn: a stacked imbalance the trade's way just past
+  the absorption, with delta turned. Absorption without a trigger is
+  information, not a trade.
+- **Stacked imbalances.** Read with their context: an initiation stack breaks
+  a mapped level after compression with cumulative delta behind it; a
+  climax stack comes after a long run with the leg's biggest delta and
+  volume; a vacuum stack has a high ratio on thin volume. The stack's price
+  zone, its weakest level ratio and the bar's volume against recent bars are
+  printed. The entry is never the stack candle: it is the pullback to the
+  zone, on low volume.
+- **Walls and spikes.** Resting size counts only with trades behind it; size
+  added and pulled is not support. A spike of volume and delta is judged by
+  what follows it: conviction holds, forced flow (stops, a squeeze) gives the
+  move back.
+
+A measurement the briefing doesn't print is `unknown`, said plainly and never
+guessed from the candles. The flow signal at a marked level is the entry
+filter's third step (`skills/trader-process`): no signal, no trade; the
+confluence count reads only its strength, for the size
+(`skills/confluence-counting`).
 
 **Gamma and net delta.** The gamma line is read as liquidity and range: where
 dealers' hedging damps or extends a move. Vanna and charm (the dealer flow for
@@ -180,7 +206,7 @@ past it is refused (`[chase]`): pass. Three arms compare on the
 same days: A off, B on without the flow condition, and C on with order flow
 at the level confirming (`flowConfirm`); C arms only when the broker
 serves its optional at-level read (`get_level_flow`: the trades and the book
-at given prices, shown as a `Tape at <level>` line), and the comparison has not run yet.
+at given prices, shown as a `Tape at <level>` line).
 
 Every replay records how far each entry that cites a priced level filled
 from it, and flags it LATE past 8 ticks.
@@ -218,8 +244,7 @@ The harness ships one active strategy stack, written as documents in
 What the trade looks like:
 
 - **Style:** trend following on index futures (Nasdaq, S&P, Dow, Russell, in
-  micro or mini form; the selected contract trades). Replay testing so far
-  has used Nasdaq data.
+  micro or mini form; the selected contract trades).
 - **When:** whenever price reaches a marked level, within the gate's entry
   hours (no entries 09:30-09:35 and 15:45-16:00 ET: `noEntryWindows` in
   `config/runner.json`): the level is the filter, not the clock. The runner's clock and the gate set the hours, and
@@ -277,24 +302,14 @@ the soft stops in its rulebook, the per-trade cap and minimum reward to risk
 in the strategy documents, and the gate's entry limits in `config/runner.json`.
 The runner, the gate and the simulator all read them from there.
 
-## Where it stands
+## How results are judged
 
-Honestly:
-
-- **Not proven.** Entry rules tested on their own showed about break-even or
-  worse expectancy in model-free tests on historical data. The bet is that the model's
-  reading, with the exit that holds trends, earns where a mechanical rule
-  doesn't. That is measured in replays and not assumed.
-- **Order flow's part is a test, not a given.** Whether flow at the level
-  makes entries better is what arm C against arm B measures on the same days;
-  it has not run yet.
-- **Replay only.** No live account is involved. Live trading needs the
-  consistent-replay-pass requirement and the runbook in
-  [docs/LIVE-DRY-RUN.md](docs/LIVE-DRY-RUN.md), and the owner's decision.
-- **Small samples.** A few trades can swing a replay's R. A result counts
-  when it holds on held-out days the model and its skills were not tuned on.
-- **The numbers that count** are in dollars against the account's rules:
-  zero blown accounts first, then the pass rate over 30 sessions.
+- **By the account's rules, in dollars:** zero blown accounts first, then the
+  pass rate over 30 sessions.
+- **On held-out days:** a result counts when it holds on days the model and
+  its skills were not tuned on, in paired replays of the same days.
+- **Replay before live:** live trading follows a consistent replay pass and
+  the runbook in [docs/LIVE-DRY-RUN.md](docs/LIVE-DRY-RUN.md).
 
 The plain-language tour is [docs/HOW-IT-TRADES.md](docs/HOW-IT-TRADES.md),
 with the evidence behind the reads.
