@@ -67,28 +67,23 @@ unknown, or the bars disagree), from a described value against price. It
 describes this bar, never a forecast (an earlier NQ 1m measurement, not
 re-checked here: one-sided bars closed that way 93%, near-neutral ones
 66%; the next bar followed 49%). At a burst, absorbed and a real push look
-alike: state the side, not which; the reaction decides which. Price against
-it (a close through the absorbed level, no progress after initiative)
-confirms nothing: the signal failed, no trade.
+alike: state the side, not which; the reaction decides which. Price against it (a close through the absorbed level, the net the break's way, unrecovered; no progress after initiative) confirms nothing: the signal failed, no trade.
 
-- **Approach, absorption, trigger** at a marked level (`absorption`; NQ points; a field not described: unknown, no read from it, step 5 stands):
+- **Approach, absorption, trigger** at a marked level (`absorption`; NQ points; "vs recent": the field, else the printed bars' `V`; "strong": its ratio where described, else any run):
   - context: compression into the level, the running value tilting its way;
     for continuation, a trend with an owner (an earlier stacked run, the
-    running value rising steadily, not vertical; seen absent: a trend on
-    air, no continuation; unprinted: unknown; its structure: `pullback-vs-reversal`);
+    running value rising steadily, not vertical; no run and the running value flat or diverging, both printed: on air, no continuation; unprinted: unknown, no continuation; its structure: `pullback-vs-reversal`);
   - approach: a pullback, the push's net shrinking bar by bar, volume low
-    vs recent (fast: better); an attack at an extreme, a loaded net and
-    runs its way: watch;
+    vs recent (fast: better); an attack at an extreme, a loaded net, runs its way: watch;
   - absorption: volume high vs recent, a narrow range, no new extreme,
-    the net shrinking while price holds, the running value flattening,
+    the net shrinking, then neutral or slightly its way while price holds, the running value flattening,
     the defender refilling on the Tape (clearest: a bar piercing on a big
     net, closing back): watch, no read yet;
-  - trigger: a strong run just past the absorption range, a
-    clear net turned (small: none), the running value turning: the read
+  - trigger: the first bar with a clear net turned (small: none), a strong run past the absorption range, volume over the absorption bars', the running value turning: the read
     (price confirms: a far-third close past the prior bar's); plan a
     limit at the level once it prints. No trigger: no trade;
   - after a run through the level, held on the pullback if: volume low
-    vs recent (under half the run bar's if in the last 3), no run
+    vs recent (under half the run bar's), no run
     against, no close past the stack zone's far edge, the net turning
     back; heavy volume, run and net against: a counterattack;
   - a 3-5 point pierce that closes back, no run against: a sweep, not a
@@ -114,7 +109,7 @@ bar, `->` joining this session's, `|` its start, the latest bar apart;
 the latest bar apart; `Tape`, each marked level in reach over its window
 (`no trades near`: no test), then the words.
 
-**The bar measurements**:
+**The bar measurements** (no words on the line: unknown):
 
 - **Trade delta** (per bar): one bar's net, not a trend. With price: net
   and progress the same way → with the move; a big net on a small move →
@@ -163,7 +158,7 @@ the latest bar apart; `Tape`, each marked level in reach over its window
   low**: how far the push got; with aggression, acceptance building
   (`breakout-vs-fakeout`).
 - **Resting size, added, pulled, refilled**: who defends it; it counts once
-  it rests and trades, never on display alone (spoofed). Added and pulled with little traded: no support, whatever the cause. Traded far past the resting size, refilled, no progress → an iceberg, the best absorption.
+  it rests and trades, never on display alone (spoofed; pulled: no support, any cause).
 - **The largest print**: one print, its side and price, against the
   session's mean print; a hint only.
 - **The last 30 and 60 seconds' net**: the side pressing now; fading or

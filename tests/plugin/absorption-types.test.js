@@ -30,14 +30,15 @@ test('absorption Type 1: at an extreme, abrupt, buyers absorbed is a short (the 
   has(t, 'Type 1 only with the 4h/1h bias, or as the side rule allows with no 4h/1h trend (`htf-to-ltf`; never counter).');
 });
 
-test('absorption Type 2: on a pullback, gradual not abrupt, the first pressure bar the bias\'s way ends the pullback', () => {
+test('absorption Type 2: on a pullback, gradual not abrupt; its stages and its end (the first bar with a clear net the bias\'s way) are flow-reading\'s one sequence', () => {
   const t = howItWorks(read('absorption'));
   has(t, '**Type 2, on a pullback** (defends the bias)');
   has(t, 'gradual, not abrupt like Type 1');
   // feat/reads-book-ch7-9 (the owner: no redundancy): its stages (the net shrinking while price holds, the turn) are the one
   // sequence in flow-reading, pointed to; the trigger there is the first run the bias's way.
   has(t, 'its stages: `flow-reading` (Approach, absorption, trigger) → sellers absorbed, long (mirror: short).');
-  has(read('flow-reading'), 'the net shrinking while price holds');
+  has(read('flow-reading'), 'the net shrinking, then neutral or slightly its way while price holds');
+  has(read('flow-reading'), 'trigger: the first bar with a clear net turned (small: none)');
 });
 
 test('absorption Type 3: two-sided, a state; no direction inside it; act on one side exhausted and the break with volume and the net its way', () => {

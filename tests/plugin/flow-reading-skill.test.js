@@ -122,7 +122,7 @@ test('flow-reading: the rules; the read at a marked level, price confirms it, ne
     // The owner's one-line rule (2026-12-14), here because the term lives only in this skill (no-order-flow-terms).
     'Order flow is the read at a marked level: the entry filter\'s flow step (`trader-process`). Price action confirms what we are reading from order flow. It never moves a stop and never sizes a trade on its own.',
     'positive delta is not automatically bullish, nor negative delta bearish',
-    'Price against it (a close through the absorbed level, no progress after initiative) confirms nothing: the signal failed, no trade.',
+    'Price against it (a close through the absorbed level, the net the break\'s way, unrecovered; no progress after initiative) confirms nothing: the signal failed, no trade.',
     'Present tense: what the bars show, never what comes next.',
     '**Evidence**: as a mechanical confirmer not shown to work (an earlier 26-month measurement, not re-checked here); reading a stated meaning as the signal is untested; never an edge.',
   ]) has(SKILL, pin);

@@ -19,7 +19,7 @@ The flow signal at a marked level (`flow-reading` step 5); price confirms it
   It measures the result: limit size that holds traps price; the move
   after the aggression runs out is in proportion to what was contained.
 - `Tape` line: traded, size refilled, no progress → absorbed; size pulled
-  before it trades → no defence.
+  before it trades → no defence. Traded far past resting, refilled: an iceberg, the best.
 - Bars only → a guess at who traded, never a signal. Effort is volume
   (the last 10 bars' `V`, `m3.participation`); result is progress (`(c-o)`,
   `m3.bar.rangeAtr`, past the level). Volume about 1.5 times its neighbours
@@ -53,7 +53,7 @@ The flow signal at a marked level (`flow-reading` step 5); price confirms it
 Take: Type 1, 4h and 1h down; prior RTH high 21560.00: buyers lift, the ask
   refills: buyers absorbed; short at 21558.25. Filter passed -> take.
 Take: Type 2, 4h and 1h up; session POC 21500.00, the bars' described values: sellers' nets -420,
-  -180, -30, +20 at it: sellers absorbed; the first bar nets +160: long at 21502.00. Reads: 1h
+  -180, -30, +20 at it: sellers absorbed; the first bar nets +160 on a run: long at 21502.00. Reads: 1h
   up, at session poc, 15m rejected session poc up, 3m absorption at session poc up, stop 15m low
   21493.75, target trail. Filter passed -> take.
 Take: Type 3, 4h and 1h up; two-sided under the IB high 21540.00, sellers exhausted;

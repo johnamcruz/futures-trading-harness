@@ -26,7 +26,7 @@ test('(1) absorption states no entry rule of its own: late entry is the gate\'s,
 test('(2) a sweep-and-reclaim with the break\'s flow still printing: no signal to fade (the flow is the read), settled in flow-reading only', () => {
   has(FLOW, '**Failed breakout**: price trades through a level and closes back inside (`breakout-vs-fakeout`); the break\'s aggression fading or flipping confirms it; still printing at the close: no signal to fade, no trade.');
   // feat/flow-first: the flow is the read; price against it confirms nothing (the old Conflict line, price over flow, is gone).
-  has(FLOW, 'Price against it (a close through the absorbed level, no progress after initiative) confirms nothing: the signal failed, no trade.');
+  has(FLOW, 'Price against it (a close through the absorbed level, the net the break\'s way, unrecovered; no progress after initiative) confirms nothing: the signal failed, no trade.');
   assert.doesNotMatch(FLOW, /price outweighs flow, it stays failed|never a veto, and is not genuine/, 'the Conflict line says it once');
   assert.doesNotMatch(FLOW, /the aggression with the break fades or flips, and price closes back inside/, 'the old definition made fading flow part of a failed breakout');
   // Initiative's own read moved to its owner, momentum-and-volume (the owner, 2026-12-14: one skill per flow concept).

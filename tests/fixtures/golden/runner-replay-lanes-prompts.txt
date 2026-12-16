@@ -574,7 +574,7 @@ weighs most: a reversal attempt.
 The pullback ends with the 15m confirmation the bias's way of a flow signal at a level
 (`rejection`, `breakout`, `fair-value-gaps`, `cisd`); its entry: step 6.
 A CISD (`cisd`) is an earlier sign than the CHoCH; depth in fib terms: `fib-retracement`.
-**Continuation needs an owner** (its flow: `flow-reading`): 15m higher
+**For continuation** (its owner, the flow: `flow-reading`): 15m higher
 highs and lows (the mirror down); the level from the map, in order: POC,
 VWAP, the VA edge, an HVN; the day's range used up: no continuation.
 **Premium and discount** (`fib-retracement`): within a trend, pullbacks into discount
@@ -2107,7 +2107,7 @@ weighs most: a reversal attempt.
 The pullback ends with the 15m confirmation the bias's way of a flow signal at a level
 (`rejection`, `breakout`, `fair-value-gaps`, `cisd`); its entry: step 6.
 A CISD (`cisd`) is an earlier sign than the CHoCH; depth in fib terms: `fib-retracement`.
-**Continuation needs an owner** (its flow: `flow-reading`): 15m higher
+**For continuation** (its owner, the flow: `flow-reading`): 15m higher
 highs and lows (the mirror down); the level from the map, in order: POC,
 VWAP, the VA edge, an HVN; the day's range used up: no continuation.
 **Premium and discount** (`fib-retracement`): within a trend, pullbacks into discount
@@ -3649,7 +3649,7 @@ weighs most: a reversal attempt.
 The pullback ends with the 15m confirmation the bias's way of a flow signal at a level
 (`rejection`, `breakout`, `fair-value-gaps`, `cisd`); its entry: step 6.
 A CISD (`cisd`) is an earlier sign than the CHoCH; depth in fib terms: `fib-retracement`.
-**Continuation needs an owner** (its flow: `flow-reading`): 15m higher
+**For continuation** (its owner, the flow: `flow-reading`): 15m higher
 highs and lows (the mirror down); the level from the map, in order: POC,
 VWAP, the VA edge, an HVN; the day's range used up: no continuation.
 **Premium and discount** (`fib-retracement`): within a trend, pullbacks into discount
@@ -5182,7 +5182,7 @@ weighs most: a reversal attempt.
 The pullback ends with the 15m confirmation the bias's way of a flow signal at a level
 (`rejection`, `breakout`, `fair-value-gaps`, `cisd`); its entry: step 6.
 A CISD (`cisd`) is an earlier sign than the CHoCH; depth in fib terms: `fib-retracement`.
-**Continuation needs an owner** (its flow: `flow-reading`): 15m higher
+**For continuation** (its owner, the flow: `flow-reading`): 15m higher
 highs and lows (the mirror down); the level from the map, in order: POC,
 VWAP, the VA edge, an HVN; the day's range used up: no continuation.
 **Premium and discount** (`fib-retracement`): within a trend, pullbacks into discount
@@ -6724,7 +6724,7 @@ weighs most: a reversal attempt.
 The pullback ends with the 15m confirmation the bias's way of a flow signal at a level
 (`rejection`, `breakout`, `fair-value-gaps`, `cisd`); its entry: step 6.
 A CISD (`cisd`) is an earlier sign than the CHoCH; depth in fib terms: `fib-retracement`.
-**Continuation needs an owner** (its flow: `flow-reading`): 15m higher
+**For continuation** (its owner, the flow: `flow-reading`): 15m higher
 highs and lows (the mirror down); the level from the map, in order: POC,
 VWAP, the VA edge, an HVN; the day's range used up: no continuation.
 **Premium and discount** (`fib-retracement`): within a trend, pullbacks into discount
@@ -8257,7 +8257,7 @@ weighs most: a reversal attempt.
 The pullback ends with the 15m confirmation the bias's way of a flow signal at a level
 (`rejection`, `breakout`, `fair-value-gaps`, `cisd`); its entry: step 6.
 A CISD (`cisd`) is an earlier sign than the CHoCH; depth in fib terms: `fib-retracement`.
-**Continuation needs an owner** (its flow: `flow-reading`): 15m higher
+**For continuation** (its owner, the flow: `flow-reading`): 15m higher
 highs and lows (the mirror down); the level from the map, in order: POC,
 VWAP, the VA edge, an HVN; the day's range used up: no continuation.
 **Premium and discount** (`fib-retracement`): within a trend, pullbacks into discount
@@ -9790,7 +9790,7 @@ weighs most: a reversal attempt.
 The pullback ends with the 15m confirmation the bias's way of a flow signal at a level
 (`rejection`, `breakout`, `fair-value-gaps`, `cisd`); its entry: step 6.
 A CISD (`cisd`) is an earlier sign than the CHoCH; depth in fib terms: `fib-retracement`.
-**Continuation needs an owner** (its flow: `flow-reading`): 15m higher
+**For continuation** (its owner, the flow: `flow-reading`): 15m higher
 highs and lows (the mirror down); the level from the map, in order: POC,
 VWAP, the VA edge, an HVN; the day's range used up: no continuation.
 **Premium and discount** (`fib-retracement`): within a trend, pullbacks into discount
@@ -11332,7 +11332,7 @@ weighs most: a reversal attempt.
 The pullback ends with the 15m confirmation the bias's way of a flow signal at a level
 (`rejection`, `breakout`, `fair-value-gaps`, `cisd`); its entry: step 6.
 A CISD (`cisd`) is an earlier sign than the CHoCH; depth in fib terms: `fib-retracement`.
-**Continuation needs an owner** (its flow: `flow-reading`): 15m higher
+**For continuation** (its owner, the flow: `flow-reading`): 15m higher
 highs and lows (the mirror down); the level from the map, in order: POC,
 VWAP, the VA edge, an HVN; the day's range used up: no continuation.
 **Premium and discount** (`fib-retracement`): within a trend, pullbacks into discount
@@ -12960,7 +12960,7 @@ weighs most: a reversal attempt.
 The pullback ends with the 15m confirmation the bias's way of a flow signal at a level
 (`rejection`, `breakout`, `fair-value-gaps`, `cisd`); its entry: step 6.
 A CISD (`cisd`) is an earlier sign than the CHoCH; depth in fib terms: `fib-retracement`.
-**Continuation needs an owner** (its flow: `flow-reading`): 15m higher
+**For continuation** (its owner, the flow: `flow-reading`): 15m higher
 highs and lows (the mirror down); the level from the map, in order: POC,
 VWAP, the VA edge, an HVN; the day's range used up: no continuation.
 **Premium and discount** (`fib-retracement`): within a trend, pullbacks into discount
@@ -14582,7 +14582,7 @@ weighs most: a reversal attempt.
 The pullback ends with the 15m confirmation the bias's way of a flow signal at a level
 (`rejection`, `breakout`, `fair-value-gaps`, `cisd`); its entry: step 6.
 A CISD (`cisd`) is an earlier sign than the CHoCH; depth in fib terms: `fib-retracement`.
-**Continuation needs an owner** (its flow: `flow-reading`): 15m higher
+**For continuation** (its owner, the flow: `flow-reading`): 15m higher
 highs and lows (the mirror down); the level from the map, in order: POC,
 VWAP, the VA edge, an HVN; the day's range used up: no continuation.
 **Premium and discount** (`fib-retracement`): within a trend, pullbacks into discount
@@ -16213,7 +16213,7 @@ weighs most: a reversal attempt.
 The pullback ends with the 15m confirmation the bias's way of a flow signal at a level
 (`rejection`, `breakout`, `fair-value-gaps`, `cisd`); its entry: step 6.
 A CISD (`cisd`) is an earlier sign than the CHoCH; depth in fib terms: `fib-retracement`.
-**Continuation needs an owner** (its flow: `flow-reading`): 15m higher
+**For continuation** (its owner, the flow: `flow-reading`): 15m higher
 highs and lows (the mirror down); the level from the map, in order: POC,
 VWAP, the VA edge, an HVN; the day's range used up: no continuation.
 **Premium and discount** (`fib-retracement`): within a trend, pullbacks into discount
@@ -17759,7 +17759,7 @@ weighs most: a reversal attempt.
 The pullback ends with the 15m confirmation the bias's way of a flow signal at a level
 (`rejection`, `breakout`, `fair-value-gaps`, `cisd`); its entry: step 6.
 A CISD (`cisd`) is an earlier sign than the CHoCH; depth in fib terms: `fib-retracement`.
-**Continuation needs an owner** (its flow: `flow-reading`): 15m higher
+**For continuation** (its owner, the flow: `flow-reading`): 15m higher
 highs and lows (the mirror down); the level from the map, in order: POC,
 VWAP, the VA edge, an HVN; the day's range used up: no continuation.
 **Premium and discount** (`fib-retracement`): within a trend, pullbacks into discount
@@ -19381,7 +19381,7 @@ weighs most: a reversal attempt.
 The pullback ends with the 15m confirmation the bias's way of a flow signal at a level
 (`rejection`, `breakout`, `fair-value-gaps`, `cisd`); its entry: step 6.
 A CISD (`cisd`) is an earlier sign than the CHoCH; depth in fib terms: `fib-retracement`.
-**Continuation needs an owner** (its flow: `flow-reading`): 15m higher
+**For continuation** (its owner, the flow: `flow-reading`): 15m higher
 highs and lows (the mirror down); the level from the map, in order: POC,
 VWAP, the VA edge, an HVN; the day's range used up: no continuation.
 **Premium and discount** (`fib-retracement`): within a trend, pullbacks into discount
@@ -21003,7 +21003,7 @@ weighs most: a reversal attempt.
 The pullback ends with the 15m confirmation the bias's way of a flow signal at a level
 (`rejection`, `breakout`, `fair-value-gaps`, `cisd`); its entry: step 6.
 A CISD (`cisd`) is an earlier sign than the CHoCH; depth in fib terms: `fib-retracement`.
-**Continuation needs an owner** (its flow: `flow-reading`): 15m higher
+**For continuation** (its owner, the flow: `flow-reading`): 15m higher
 highs and lows (the mirror down); the level from the map, in order: POC,
 VWAP, the VA edge, an HVN; the day's range used up: no continuation.
 **Premium and discount** (`fib-retracement`): within a trend, pullbacks into discount
@@ -22557,7 +22557,7 @@ weighs most: a reversal attempt.
 The pullback ends with the 15m confirmation the bias's way of a flow signal at a level
 (`rejection`, `breakout`, `fair-value-gaps`, `cisd`); its entry: step 6.
 A CISD (`cisd`) is an earlier sign than the CHoCH; depth in fib terms: `fib-retracement`.
-**Continuation needs an owner** (its flow: `flow-reading`): 15m higher
+**For continuation** (its owner, the flow: `flow-reading`): 15m higher
 highs and lows (the mirror down); the level from the map, in order: POC,
 VWAP, the VA edge, an HVN; the day's range used up: no continuation.
 **Premium and discount** (`fib-retracement`): within a trend, pullbacks into discount
@@ -24102,7 +24102,7 @@ weighs most: a reversal attempt.
 The pullback ends with the 15m confirmation the bias's way of a flow signal at a level
 (`rejection`, `breakout`, `fair-value-gaps`, `cisd`); its entry: step 6.
 A CISD (`cisd`) is an earlier sign than the CHoCH; depth in fib terms: `fib-retracement`.
-**Continuation needs an owner** (its flow: `flow-reading`): 15m higher
+**For continuation** (its owner, the flow: `flow-reading`): 15m higher
 highs and lows (the mirror down); the level from the map, in order: POC,
 VWAP, the VA edge, an HVN; the day's range used up: no continuation.
 **Premium and discount** (`fib-retracement`): within a trend, pullbacks into discount
@@ -25729,7 +25729,7 @@ weighs most: a reversal attempt.
 The pullback ends with the 15m confirmation the bias's way of a flow signal at a level
 (`rejection`, `breakout`, `fair-value-gaps`, `cisd`); its entry: step 6.
 A CISD (`cisd`) is an earlier sign than the CHoCH; depth in fib terms: `fib-retracement`.
-**Continuation needs an owner** (its flow: `flow-reading`): 15m higher
+**For continuation** (its owner, the flow: `flow-reading`): 15m higher
 highs and lows (the mirror down); the level from the map, in order: POC,
 VWAP, the VA edge, an HVN; the day's range used up: no continuation.
 **Premium and discount** (`fib-retracement`): within a trend, pullbacks into discount
