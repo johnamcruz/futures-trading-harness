@@ -100,7 +100,7 @@ const PINS = {
     'a CISD reads as the same: the side\'s way as a BOS, against as a CHoCH, earlier (`cisd`).',
     "A 3m CHoCH back the side's way: the 3m counter-move ended (narrative).",
     // The speed rule (the owner: "some price action concepts are after the fact so could be slow"): trader-process step 6.
-    "**Entry**: `trader-process` step 6: the flow signal at the level, then the earliest price evidence its way, composed with the forms true then (the step 4 form: `15m cisd up` or the 15m candle's form; `trade-lifecycle`); no 3m BOS or CISD to wait for.",
+    "**Entry**: `trader-process` step 6: the flow signal at the level, then a resting limit at the level, composed with the forms true then (the step 4 form: `15m cisd up` or the 15m candle's form; `trade-lifecycle`); no 3m BOS or CISD to wait for.",
     'Far past the level, no retest: late, not an entry; wait for the next pullback.',
     'Unfilled or run away: no chase.',
     'A 15m BOS the side\'s way after the entry: continuation confirmed → hold.',
@@ -170,7 +170,7 @@ const PINS = {
     '**Six independent categories**, one vote each, so for + against + neutral = 6: reads of one price move are one piece of evidence.',
     // The margin sizes it (the owner's principle 3: strong is full size, marginal reduced or a pass).
     // Compose first (fix/confluence-not-vetoes): the plan, never the model, works out R:R.
-    '**After the entry filter** (`trader-process`: a No is a pass before any count). The side rule\'s side (never counter), the earliest price evidence at the marked level, with compose\'s setup form true (a 15m rejection or breakout there) (the entry: a limit at the last close when you compose (the setup\'s own close when you compose on its bar), filled within `valid_bars`) → call `compose_check`.',
+    '**After the entry filter** (`trader-process`: a No is a pass before any count). The side rule\'s side (never counter), the flow signal at the marked level, with compose\'s setup form true (a 15m rejection or breakout there) (the entry: a limit at the last close when you compose (the setup\'s own close when you compose on its bar), filled within `valid_bars`) → call `compose_check`.',
     'Never estimate room or R:R: the briefing\'s "Standard plan" line states it; OK → compose with its reads, refused → pass, naming it.',
     'OK → the count sets the size. In a prop attempt nothing halves: a serious factor against doesn\'t cut the size; the code sets the full size. The against:',
     // A swing broken is serious, never decisive: decisive is a real HTF reversal (the owner: a sweep misread as a pass).
@@ -234,7 +234,7 @@ const PINS = {
     'A doji, a small body or a mid-range close is weak: no zone, no fib',
     // The setup is the entry (the CONF3M study): the next close, not a later confirming one.
     // feat/pullback-concept: the 15m CISD is the setup; inside a pullback the entry is its 3m BOS or CISD.
-    "price pulls back to a level, then a CISD back the trend's way ends it; the entry: the flow there and the earliest price evidence (`trader-process`).",
+    "price pulls back to a level, then a CISD back the trend's way ends it; the entry: the flow there, a resting limit at the level (`trader-process`).",
     'a CISD back toward the middle, aiming at the other side.',
     "a 15m (or 1h) CISD the bias's way is compose's form; a 3m or 5m one a candle fact, never a wait",
     'Never anticipate the bounce.',
@@ -269,7 +269,7 @@ const PINS = {
     '| 15m | the working structure and the session levels | more |',
     '| 1h, 4h | HTF levels (prior day, overnight, CRT) | most |',
     '**The setup**: a 15m or 1h breakout the bias\'s way (step 1) is context and compose\'s form (`htf-to-ltf`); the entry is `trader-process` step 6.',
-    "`trader-process` step 6 (the flow signal at the level, then a 3m close across it within K, or the armed stop), filled within `valid_bars`; compose's form: the 15m or 1h close beyond; a retest that holds (a pullback: `pullback-vs-reversal`) is support, never a wait.",
+    "`trader-process` step 6 (the flow signal at the level, then a resting limit within K of it), filled within `valid_bars`; compose's form: the 15m or 1h close beyond; a retest that holds (a pullback: `pullback-vs-reversal`) is support, never a wait.",
     'Never anticipate it.',
     'the stop read names it (`invalidation`).',
     'a close back inside the level means the breakout failed: invalidation.',
@@ -792,7 +792,7 @@ test('basics skills: the fib numbers have one home: fib-retracement states the c
 const PROCEDURES = {
   'daily-bias': { section: '### Today\'s bias, step by step', steps: ['Prior day\'s candle', 'Price against the prior day', 'The open', '1h and 4h structure', 'Regime', 'Write it'] },
   // feat/flow-first: the 15m is narrative there; the entry is the earliest price evidence (trader-process step 6).
-  'top-down-entry': { section: '## How It Works', steps: ['Bias: side and level', '15m: the narrative there', 'Entry: the earliest price evidence', 'Stop: compose\'s', 'Exit: the trail'] },
+  'top-down-entry': { section: '## How It Works', steps: ['Bias: side and level', '15m: the narrative there', 'Entry: a resting limit at the level', 'Stop: compose\'s', 'Exit: the trail'] },
 };
 
 /** The procedure's numbered steps, in order, inside its section (before the next heading). */

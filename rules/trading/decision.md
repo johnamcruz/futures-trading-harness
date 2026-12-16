@@ -3,8 +3,7 @@
 Always on, every harness, every bar (the detail: `confluence-counting`).
 
 - The entry filter first (`trader-process`); a No → no trade. Then, on the
-  side rule's side (never counter), the earliest price evidence at the
-  marked level → call `compose_check` (`trader-process` step 6; never wait
+  side rule's side (never counter), the flow signal at the marked level, a resting limit there → call `compose_check` (`trader-process` step 6; never wait
   for a BOS, CHoCH or CISD). Never estimate
   room, R:R or the target yourself: the briefing's "Standard plan" line
   states them, and the refusal is the R:R check. The line refused → pass.

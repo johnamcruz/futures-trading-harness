@@ -13,7 +13,7 @@ description: Use before a trade_lifecycle entry - compose the trade as reads wit
 ## How It Works
 
 1. **Compose after the entry filter** (`trader-process`).
-   the side rule's side, the earliest price evidence at the marked level, the setup (15m) read true (the entry: a limit at the last close when you compose (the setup's own close when you compose on its bar), filled within `valid_bars`) → compose (`confluence-counting`); the plan, never you, works out R:R. Call
+   the side rule's side, the flow signal at the marked level, the setup (15m) form true (the entry: a resting limit at the level, within K: compose's limit at the last close (the setup's own close when you compose on its bar), filled within `valid_bars`) → compose (`confluence-counting`); the plan, never you, works out R:R. Call
    `compose_check` with one true read per step at least, each your side's
    way (the against stay in the count), and your size. The standard plan
    says OK → compose with its reads. The record is for this bar and side;
@@ -70,14 +70,8 @@ description: Use before a trade_lifecycle entry - compose the trade as reads wit
    stop is never widened: name a farther level or pass. `[late-entry]`:
    missed the plan's entry, or price past its stop before the order went
    → pass, never late. `[chase]` (armed on): over K ticks
-   (`config/runner.json` `armed.chaseTicks`) past your cited level → arm or pass, never chase.
-   **Armed on**: after compose OK, arm at the cited level as
-   price nears, not the limit at the close: compose_check's `arm`,
-   kind `"confirm-stop"` by default (fills only on the turn), `"limit"`
-   only for a read confirmed before arrival (`confirmed: <read>`;
-   optional `invalidation`, `expiresInMin`). The order carries it,
-   unsent: the runner places it at the reaction, one at a time
-   (`order-plan`). Exits and protective orders are never held.
+   (`config/runner.json` `armed.chaseTicks`) past your cited level → pass, never chase.
+   **Armed on**: after compose OK, arm a resting limit at the cited level as price nears: compose_check's `arm`, kind `"limit"` (`confirmed: <read>`; optional `invalidation`, `expiresInMin`), placed while the flow read holds and cancelled when it turns. The order carries it, unsent, one at a time (`order-plan`). Exits and protective orders are never held.
 
 | Tool | Arguments | What it returns | Script (people) |
 | --- | --- | --- | --- |

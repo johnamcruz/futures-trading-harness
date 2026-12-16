@@ -239,7 +239,7 @@ test('context quiz: the pullback questions (q87-q112) are asked against the prom
     ['q98', 'lookup', PB, /a candle at the level is no confirmation alone/g],
     ['q99', 'lookup', PB, /the entry needs a flow signal at the level and a true 15m setup form the side's way/g],
     ['q101', 'lookup', PB, /the entry needs a flow signal at the level and a true 15m setup form the side's way/g],
-    ['q102', 'lookup', PB, /the flow signal at the level, then the earliest price evidence its way/g],
+    ['q102', 'lookup', PB, /the flow signal at the level, then a resting limit at the level/g],
     ['q103', 'lookup', PB, /a 15m CISD or CHoCH against overrides: wait, whatever the depth or the engulfing label/g],
     // The old answers (the 15m setup is the entry; wait for the first 3m BOS or CISD) as distractors: no flow signal printed, no trade.
     ['q104', 'head', undefined, /The 15m turn and 3m breaks are narrative, never a wait/g],
@@ -292,7 +292,7 @@ test('context quiz: the chop-read questions (q114-q133, less q115, q116, q117, q
     ['q118a', 'head', undefined, 'F2', /Small overlapping candles inside a printed pullback are a pause, not chop/g],
     ['q119', 'head', undefined, 'F2', /\| `chop` \| sit out \|/g],
     ['q123', 'head', undefined, 'F3', /the flow at the level it pulls into; the entry is `trader-process` step 6's/g],
-    ['q121', 'head', undefined, 'enter long: sellers absorbed at the IB low (the signal), the 3m close back above it', /setups at the range edge or on a breakout, the side's way/g],
+    ['q121', 'head', undefined, 'enter long: sellers absorbed at the IB low (the signal), a resting limit at the level', /setups at the range edge or on a breakout, the side's way/g],
     // How chop ends (owner, 2026-11-14; round 20, decision 6: on displacement, the code's rule as trade-session states it).
     ['q124', 'head', undefined, 'F2', /a displaced 3m break or a displaced 3m CISD/g],
     ['q125', 'head', undefined, 'F2', /a displaced close beyond the IB \(complete at 10:30\)/g],

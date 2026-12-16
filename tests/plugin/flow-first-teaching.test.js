@@ -227,7 +227,7 @@ test('K: every worked entry sits within armed.chaseTicks of its cited level (tic
 
 // The re-review (F1): one wording for the 15m read in every home that states it, so no home lets the model wait for a
 // structure close or trigger on the 15m read.
-const READ_15M = "The 15m confirmation is narrative context and, until the entry-check code change, compose_check's precondition in a prop attempt; it never triggers the entry. Once it is true, the entry is the flow signal at the marked level with the earliest price evidence: no further structure close to wait for.";
+const READ_15M = "The 15m confirmation is narrative context and, until the entry-check code change, compose_check's precondition in a prop attempt; it never triggers the entry. Once it is true, the entry is the flow signal at the marked level, a resting limit within K of it: no further structure close to wait for.";
 test('the 15m read: one owner (htf-to-ltf; the README, a doc, quotes it), one-line pointers elsewhere; pullback-vs-reversal\'s turn is context and its entries a flow signal', () => {
   for (const f of ['skills/htf-to-ltf/SKILL.md', 'README.md']) {
     const t = flat(fs.readFileSync(path.join(ROOT, f), 'utf8'));

@@ -49,10 +49,7 @@ clear narrative (the 4h and 1h side, the day so far, and the pre-open
 hypothesis `premarket` writes and `day-context` updates), price at a marked
 level, and a flow signal there (`skills/flow-reading`: initiative,
 absorption, exhaustion, the other side stepping in). The first No is no
-trade, and unknown flow is no signal. Price action only confirms the signal,
-at its earliest: an armed confirm-stop off the reaction's extreme, or the
-first 3m close back across the level. A BOS, CHoCH or CISD is narrative and
-management, never the entry, and an entry more than K ticks from the level
+trade, and unknown flow is no signal. The entry is a resting limit at the level, placed while the flow read holds and cancelled when it turns; price action only confirms. A BOS, CHoCH or CISD is narrative and management, never the entry, and an entry more than K ticks from the level
 (`armed.chaseTicks`) is a miss. Code still checks every trade the old way:
 `compose_check` still requires a closed 15m (or higher) setup read in a prop
 attempt, so without one the entry is a pass until a follow-up code change,
@@ -122,8 +119,8 @@ read at the level.
 |---|---|---|
 | Side | The 4h and the 1h both trend one way. | Trade only that way; never counter it. |
 | Market | The briefing's `Market state` line: what the 3m market is doing, computed once by code from the owner's three layers on the RTH bars: internal structure (the 3m breaks), protected structure (the leg's protected level, `HL` or `LH`: a close through it is the only invalidation of the leg; a CHoCH then BOS against it is a confirmed transition, a reversal once that level is closed through) and price behavior (overlap, efficiency, displacement, failed continuation). The states: forming before the first RTH break; pullback (the pullback guard: no chop inside it); rotation; transition; chop, which takes structural AND behavioral evidence (a CHoCH pair alone is not enough) and lasts until displacement ends it or the leg re-establishes with a fresh extreme its way; weakening; trend; in the leg; else range. The 4h and 1h sit beside it, then the class code computes (`; class trend-up`). A BOS is continuation; a CHoCH is a potential reversal. A read, not a filter: no gate reads it. | The class word is the one the line prints, and only it: `chop` → `chop`, sit out; `(not aligned)` → `unclear`, no trade; `rotation` or `weakening` → `unclear`, wait; a pullback their way, `range`, or a trend, leg or transition their way → their trend class, setups their way (a pullback: read the flow at the level it pulls into); `forming` → their trend class, no setup yet; a trend, leg or transition against them → `unclear`, no trade. |
-| Setup | A flow signal the side's way at a marked level (`flow-reading`). The 15m pullback turning (a live strong 15m CISD, a 15m BOS, a 15m CHoCH back, or a 15m reaction at the level): The 15m confirmation is narrative context and, until the entry-check code change, compose_check's precondition in a prop attempt; it never triggers the entry. Once it is true, the entry is the flow signal at the marked level with the earliest price evidence: no further structure close to wait for. | No signal at a marked level: no trade. |
-| Entry | The earliest price evidence the signal's way: an armed confirm-stop off the reaction's extreme, or the first 3m close back across the level, while compose's 15m read is true. | Compose on that bar; more than K ticks from the level is a miss: pass. Never a limit back at the broken level, and never a chase. |
+| Setup | A flow signal the side's way at a marked level (`flow-reading`). The 15m pullback turning (a live strong 15m CISD, a 15m BOS, a 15m CHoCH back, or a 15m reaction at the level): The 15m confirmation is narrative context and, until the entry-check code change, compose_check's precondition in a prop attempt; it never triggers the entry. Once it is true, the entry is the flow signal at the marked level, a resting limit within K of it: no further structure close to wait for. | No signal at a marked level: no trade. |
+| Entry | A resting limit at the level, placed while the flow read holds and cancelled when it turns, while compose's 15m form is true. | More than K ticks from the level is a miss: pass. Never a chase. |
 | Manage | A later 15m BOS the side's way. | Hold. |
 | Manage | A 15m CHoCH or CISD against. | This pullback failed. Flat: wait for the next marked level and a flow signal there. In a trade: `manage-position` acts. Never counter. |
 
@@ -179,13 +176,10 @@ fills beyond it 20-26%
 ([docs/EXPERT-READS.md](docs/EXPERT-READS.md), L12). A model turn takes tens
 of seconds, too slow to place an order at the reaction. So the model can arm
 a plan while price approaches a level: the level, the side, the stop beyond
-it, when to cancel and an expiry. When the push lands in the zone, the runner
-places a plain stop-entry a few ticks (`armed.confirmTicks`) beyond the
-reaction's extreme, or a limit at the level for a read already confirmed, and
-the order gate checks it whole. It is a switch in the runner config,
+it, when to cancel and an expiry. The runner places a resting limit at the level while the flow read holds and cancels it when the read turns, and the order gate checks it whole. It is a switch in the runner config,
 `armedEntries`: off (the default), on, or shadow (every step runs, nothing is
 sent). With it on, an entry citing a level that is priced more than 8 ticks
-past it is refused (`[chase]`): arm at the level or pass. Three arms compare on the
+past it is refused (`[chase]`): pass. Three arms compare on the
 same days: A off, B on with price confirming alone, and C on with order flow
 at the level confirming (`flowConfirm`); C arms only when the broker
 serves its optional at-level read (`get_level_flow`: the trades and the book
@@ -235,11 +229,7 @@ What the trade looks like:
   everything is flat before the session closes.
 - **Side:** never against a trending 4h or 1h. A trade against it is a pass.
 - **Entry:** only through the entry filter (a narrative, a marked level, a
-  flow signal there), on the earliest price evidence the signal's way: with
-  armed entries on, a plan armed at the level before the touch and filled at
-  the reaction; otherwise the first 3m close back across the level, composed
-  only while a closed 15m setup read is true (the cited momentum setup enters
-  on its own momentum candle). More than K ticks from the level is a miss.
+  flow signal there), with a resting limit at the level, placed while the flow read holds and cancelled when it turns (armed before the touch when armed entries are on), composed only while a closed 15m setup form is true. More than K ticks from the level is a miss.
   Never a chase.
 - **Stop:** where the trend idea is wrong, beyond the reaction's swing.
 - **Exit:** the stop and the target are set when the trade goes on. Once the

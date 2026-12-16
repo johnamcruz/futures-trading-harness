@@ -531,7 +531,7 @@ never the composed setup form (`compose_check` takes a live strong one):
   A 3m CHoCH back the side's way: the 3m counter-move ended (narrative).
 6.
   **Entry**: `trader-process` step 6: the flow signal at the level, then
-   the earliest price evidence its way, composed with the forms true then (the step 4 form: `15m cisd up` or the 15m candle's form; `trade-lifecycle`); no 3m BOS or CISD to wait for.
+   a resting limit at the level, composed with the forms true then (the step 4 form: `15m cisd up` or the 15m candle's form; `trade-lifecycle`); no 3m BOS or CISD to wait for.
   The step 4 form gone: no setup until a new 15m one.
   Unfilled or run away: no chase.
   Far past the
@@ -592,9 +592,7 @@ after costs (F5).
   In five years of strict-side pullbacks no candle,
 retest or engulfing-at-the-level sign separated resumption from range
 or reversal beyond depth; the 15m label inside a pullback: AUC 0.44.
-  A
-limit back at the broken level earned less on both halves and missed the
-best runners (docs/research/retest-entry-study.md).
+  Price-only, with no flow read, a limit back at the broken level earned less on both halves and missed the best runners (docs/research/retest-entry-study.md).
   Entering at the 15m
 break back (BOS or CHoCH): -0.20R, 79% into the leg; at the first 3m BOS or CHoCH near
 value: +0.05R, n 69, interval spans 0.
@@ -609,7 +607,7 @@ engulfing the impulse: unmeasured.
 ```text
 Take: long (4h, 1h up); 15m pullback to the broken prior RTH high 21500.00, swing 21462.50
   holds; 15m turn: CISD up, strong (context); sellers absorbed there
-  (the signal); the 3m close back above it, 21501.50 -> enter, a limit there.
+  (the signal) -> enter, a limit at 21501.50 (within K).
 Pass: long; 15m pullback to 21500.00; 15m turn: CISD up, weak; no signal printed -> pass.
 Wait: long; 15m pullback to 21500.00; 15m turn: none, a 15m CHoCH down -> wait; no short.
 Close: long; the pullback stopped at 21502.25 (no touch); 15m turn: rejected the RTH VWAP 21502.50
@@ -623,7 +621,7 @@ Loser: sellers absorbed at 21500.00; long at 21501.75, stop 21493.75 (8.00 pts =
   back below 21500.00, then a 15m CHoCH down: failed, stopped: -32 ticks, -$16.00.
   Wait; no short.
 Down: short (4h, 1h down); 15m pullback to the broken prior RTH low 21400.00; buyers absorbed
-  there; 15m turn: CISD down, strong (context); the 3m close back below it -> enter, a limit there.
+  there; 15m turn: CISD down, strong (context) -> enter, a limit within K.
 ```
 </skill>
 
@@ -1083,7 +1081,7 @@ legs.
 Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.50),
   on the 1h close a rejection wick, on the 3m close a bearish engulfing.
   Stack agrees; buyers absorbed:
-  the entry is the 3m close back below, 21613.25 (7 ticks).
+  the entry is a limit at the close, 21613.25 (7 ticks, within K).
   Reads: 1h rejected prior rth high down, 3m pattern bearish engulfing.
   Filter passed -> take.
 Skip: at the session POC 21522.00, on the 3m close a doji (body 0.25, range 5.50); 15m forming:
@@ -1192,7 +1190,7 @@ Loser: momentum up; long at 21512.50, stop 21508.00 (4.50 pts = 18 ticks, $9.00 
 
 The fractal read: the bias (4h + 1h) gives the side, the levels come from
 the 1h and up, the session, the VWAP and the 15m swings, the flow at the
-level is the read, the earliest price evidence its way is the entry
+level is the read, a resting limit at it is the entry
 (`trader-process`; how the timeframes align: `htf-to-ltf`).
 
 ## When to Use
@@ -1218,7 +1216,7 @@ points to the read it uses.
    reversal (`pullback-vs-reversal`, `bos-vs-choch`); the read is the flow
    at the level (`flow-reading`).
 3.
-  **Entry: the earliest price evidence.** The flow's way (`trader-process`
+  **Entry: a resting limit at the level.** The flow's way (`trader-process`
    step 6): no 3m turn or break to wait for; a 3m candle (`candle-reading`, `momentum-and-volume`) is timing context.
 4.
   **Stop: compose's.** One tick beyond the setup's invalidation, as
@@ -1998,7 +1996,7 @@ never the composed setup form (`compose_check` takes a live strong one):
   A 3m CHoCH back the side's way: the 3m counter-move ended (narrative).
 6.
   **Entry**: `trader-process` step 6: the flow signal at the level, then
-   the earliest price evidence its way, composed with the forms true then (the step 4 form: `15m cisd up` or the 15m candle's form; `trade-lifecycle`); no 3m BOS or CISD to wait for.
+   a resting limit at the level, composed with the forms true then (the step 4 form: `15m cisd up` or the 15m candle's form; `trade-lifecycle`); no 3m BOS or CISD to wait for.
   The step 4 form gone: no setup until a new 15m one.
   Unfilled or run away: no chase.
   Far past the
@@ -2059,9 +2057,7 @@ after costs (F5).
   In five years of strict-side pullbacks no candle,
 retest or engulfing-at-the-level sign separated resumption from range
 or reversal beyond depth; the 15m label inside a pullback: AUC 0.44.
-  A
-limit back at the broken level earned less on both halves and missed the
-best runners (docs/research/retest-entry-study.md).
+  Price-only, with no flow read, a limit back at the broken level earned less on both halves and missed the best runners (docs/research/retest-entry-study.md).
   Entering at the 15m
 break back (BOS or CHoCH): -0.20R, 79% into the leg; at the first 3m BOS or CHoCH near
 value: +0.05R, n 69, interval spans 0.
@@ -2076,7 +2072,7 @@ engulfing the impulse: unmeasured.
 ```text
 Take: long (4h, 1h up); 15m pullback to the broken prior RTH high 21500.00, swing 21462.50
   holds; 15m turn: CISD up, strong (context); sellers absorbed there
-  (the signal); the 3m close back above it, 21501.50 -> enter, a limit there.
+  (the signal) -> enter, a limit at 21501.50 (within K).
 Pass: long; 15m pullback to 21500.00; 15m turn: CISD up, weak; no signal printed -> pass.
 Wait: long; 15m pullback to 21500.00; 15m turn: none, a 15m CHoCH down -> wait; no short.
 Close: long; the pullback stopped at 21502.25 (no touch); 15m turn: rejected the RTH VWAP 21502.50
@@ -2090,7 +2086,7 @@ Loser: sellers absorbed at 21500.00; long at 21501.75, stop 21493.75 (8.00 pts =
   back below 21500.00, then a 15m CHoCH down: failed, stopped: -32 ticks, -$16.00.
   Wait; no short.
 Down: short (4h, 1h down); 15m pullback to the broken prior RTH low 21400.00; buyers absorbed
-  there; 15m turn: CISD down, strong (context); the 3m close back below it -> enter, a limit there.
+  there; 15m turn: CISD down, strong (context) -> enter, a limit within K.
 ```
 </skill>
 
@@ -2550,7 +2546,7 @@ legs.
 Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.50),
   on the 1h close a rejection wick, on the 3m close a bearish engulfing.
   Stack agrees; buyers absorbed:
-  the entry is the 3m close back below, 21613.25 (7 ticks).
+  the entry is a limit at the close, 21613.25 (7 ticks, within K).
   Reads: 1h rejected prior rth high down, 3m pattern bearish engulfing.
   Filter passed -> take.
 Skip: at the session POC 21522.00, on the 3m close a doji (body 0.25, range 5.50); 15m forming:
@@ -2659,7 +2655,7 @@ Loser: momentum up; long at 21512.50, stop 21508.00 (4.50 pts = 18 ticks, $9.00 
 
 The fractal read: the bias (4h + 1h) gives the side, the levels come from
 the 1h and up, the session, the VWAP and the 15m swings, the flow at the
-level is the read, the earliest price evidence its way is the entry
+level is the read, a resting limit at it is the entry
 (`trader-process`; how the timeframes align: `htf-to-ltf`).
 
 ## When to Use
@@ -2685,7 +2681,7 @@ points to the read it uses.
    reversal (`pullback-vs-reversal`, `bos-vs-choch`); the read is the flow
    at the level (`flow-reading`).
 3.
-  **Entry: the earliest price evidence.** The flow's way (`trader-process`
+  **Entry: a resting limit at the level.** The flow's way (`trader-process`
    step 6): no 3m turn or break to wait for; a 3m candle (`candle-reading`, `momentum-and-volume`) is timing context.
 4.
   **Stop: compose's.** One tick beyond the setup's invalidation, as
@@ -3465,7 +3461,7 @@ never the composed setup form (`compose_check` takes a live strong one):
   A 3m CHoCH back the side's way: the 3m counter-move ended (narrative).
 6.
   **Entry**: `trader-process` step 6: the flow signal at the level, then
-   the earliest price evidence its way, composed with the forms true then (the step 4 form: `15m cisd up` or the 15m candle's form; `trade-lifecycle`); no 3m BOS or CISD to wait for.
+   a resting limit at the level, composed with the forms true then (the step 4 form: `15m cisd up` or the 15m candle's form; `trade-lifecycle`); no 3m BOS or CISD to wait for.
   The step 4 form gone: no setup until a new 15m one.
   Unfilled or run away: no chase.
   Far past the
@@ -3526,9 +3522,7 @@ after costs (F5).
   In five years of strict-side pullbacks no candle,
 retest or engulfing-at-the-level sign separated resumption from range
 or reversal beyond depth; the 15m label inside a pullback: AUC 0.44.
-  A
-limit back at the broken level earned less on both halves and missed the
-best runners (docs/research/retest-entry-study.md).
+  Price-only, with no flow read, a limit back at the broken level earned less on both halves and missed the best runners (docs/research/retest-entry-study.md).
   Entering at the 15m
 break back (BOS or CHoCH): -0.20R, 79% into the leg; at the first 3m BOS or CHoCH near
 value: +0.05R, n 69, interval spans 0.
@@ -3543,7 +3537,7 @@ engulfing the impulse: unmeasured.
 ```text
 Take: long (4h, 1h up); 15m pullback to the broken prior RTH high 21500.00, swing 21462.50
   holds; 15m turn: CISD up, strong (context); sellers absorbed there
-  (the signal); the 3m close back above it, 21501.50 -> enter, a limit there.
+  (the signal) -> enter, a limit at 21501.50 (within K).
 Pass: long; 15m pullback to 21500.00; 15m turn: CISD up, weak; no signal printed -> pass.
 Wait: long; 15m pullback to 21500.00; 15m turn: none, a 15m CHoCH down -> wait; no short.
 Close: long; the pullback stopped at 21502.25 (no touch); 15m turn: rejected the RTH VWAP 21502.50
@@ -3557,7 +3551,7 @@ Loser: sellers absorbed at 21500.00; long at 21501.75, stop 21493.75 (8.00 pts =
   back below 21500.00, then a 15m CHoCH down: failed, stopped: -32 ticks, -$16.00.
   Wait; no short.
 Down: short (4h, 1h down); 15m pullback to the broken prior RTH low 21400.00; buyers absorbed
-  there; 15m turn: CISD down, strong (context); the 3m close back below it -> enter, a limit there.
+  there; 15m turn: CISD down, strong (context) -> enter, a limit within K.
 ```
 </skill>
 
@@ -4017,7 +4011,7 @@ legs.
 Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.50),
   on the 1h close a rejection wick, on the 3m close a bearish engulfing.
   Stack agrees; buyers absorbed:
-  the entry is the 3m close back below, 21613.25 (7 ticks).
+  the entry is a limit at the close, 21613.25 (7 ticks, within K).
   Reads: 1h rejected prior rth high down, 3m pattern bearish engulfing.
   Filter passed -> take.
 Skip: at the session POC 21522.00, on the 3m close a doji (body 0.25, range 5.50); 15m forming:
@@ -4126,7 +4120,7 @@ Loser: momentum up; long at 21512.50, stop 21508.00 (4.50 pts = 18 ticks, $9.00 
 
 The fractal read: the bias (4h + 1h) gives the side, the levels come from
 the 1h and up, the session, the VWAP and the 15m swings, the flow at the
-level is the read, the earliest price evidence its way is the entry
+level is the read, a resting limit at it is the entry
 (`trader-process`; how the timeframes align: `htf-to-ltf`).
 
 ## When to Use
@@ -4152,7 +4146,7 @@ points to the read it uses.
    reversal (`pullback-vs-reversal`, `bos-vs-choch`); the read is the flow
    at the level (`flow-reading`).
 3.
-  **Entry: the earliest price evidence.** The flow's way (`trader-process`
+  **Entry: a resting limit at the level.** The flow's way (`trader-process`
    step 6): no 3m turn or break to wait for; a 3m candle (`candle-reading`, `momentum-and-volume`) is timing context.
 4.
   **Stop: compose's.** One tick beyond the setup's invalidation, as
@@ -4923,7 +4917,7 @@ never the composed setup form (`compose_check` takes a live strong one):
   A 3m CHoCH back the side's way: the 3m counter-move ended (narrative).
 6.
   **Entry**: `trader-process` step 6: the flow signal at the level, then
-   the earliest price evidence its way, composed with the forms true then (the step 4 form: `15m cisd up` or the 15m candle's form; `trade-lifecycle`); no 3m BOS or CISD to wait for.
+   a resting limit at the level, composed with the forms true then (the step 4 form: `15m cisd up` or the 15m candle's form; `trade-lifecycle`); no 3m BOS or CISD to wait for.
   The step 4 form gone: no setup until a new 15m one.
   Unfilled or run away: no chase.
   Far past the
@@ -4984,9 +4978,7 @@ after costs (F5).
   In five years of strict-side pullbacks no candle,
 retest or engulfing-at-the-level sign separated resumption from range
 or reversal beyond depth; the 15m label inside a pullback: AUC 0.44.
-  A
-limit back at the broken level earned less on both halves and missed the
-best runners (docs/research/retest-entry-study.md).
+  Price-only, with no flow read, a limit back at the broken level earned less on both halves and missed the best runners (docs/research/retest-entry-study.md).
   Entering at the 15m
 break back (BOS or CHoCH): -0.20R, 79% into the leg; at the first 3m BOS or CHoCH near
 value: +0.05R, n 69, interval spans 0.
@@ -5001,7 +4993,7 @@ engulfing the impulse: unmeasured.
 ```text
 Take: long (4h, 1h up); 15m pullback to the broken prior RTH high 21500.00, swing 21462.50
   holds; 15m turn: CISD up, strong (context); sellers absorbed there
-  (the signal); the 3m close back above it, 21501.50 -> enter, a limit there.
+  (the signal) -> enter, a limit at 21501.50 (within K).
 Pass: long; 15m pullback to 21500.00; 15m turn: CISD up, weak; no signal printed -> pass.
 Wait: long; 15m pullback to 21500.00; 15m turn: none, a 15m CHoCH down -> wait; no short.
 Close: long; the pullback stopped at 21502.25 (no touch); 15m turn: rejected the RTH VWAP 21502.50
@@ -5015,7 +5007,7 @@ Loser: sellers absorbed at 21500.00; long at 21501.75, stop 21493.75 (8.00 pts =
   back below 21500.00, then a 15m CHoCH down: failed, stopped: -32 ticks, -$16.00.
   Wait; no short.
 Down: short (4h, 1h down); 15m pullback to the broken prior RTH low 21400.00; buyers absorbed
-  there; 15m turn: CISD down, strong (context); the 3m close back below it -> enter, a limit there.
+  there; 15m turn: CISD down, strong (context) -> enter, a limit within K.
 ```
 </skill>
 
@@ -5475,7 +5467,7 @@ legs.
 Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.50),
   on the 1h close a rejection wick, on the 3m close a bearish engulfing.
   Stack agrees; buyers absorbed:
-  the entry is the 3m close back below, 21613.25 (7 ticks).
+  the entry is a limit at the close, 21613.25 (7 ticks, within K).
   Reads: 1h rejected prior rth high down, 3m pattern bearish engulfing.
   Filter passed -> take.
 Skip: at the session POC 21522.00, on the 3m close a doji (body 0.25, range 5.50); 15m forming:
@@ -5584,7 +5576,7 @@ Loser: momentum up; long at 21512.50, stop 21508.00 (4.50 pts = 18 ticks, $9.00 
 
 The fractal read: the bias (4h + 1h) gives the side, the levels come from
 the 1h and up, the session, the VWAP and the 15m swings, the flow at the
-level is the read, the earliest price evidence its way is the entry
+level is the read, a resting limit at it is the entry
 (`trader-process`; how the timeframes align: `htf-to-ltf`).
 
 ## When to Use
@@ -5610,7 +5602,7 @@ points to the read it uses.
    reversal (`pullback-vs-reversal`, `bos-vs-choch`); the read is the flow
    at the level (`flow-reading`).
 3.
-  **Entry: the earliest price evidence.** The flow's way (`trader-process`
+  **Entry: a resting limit at the level.** The flow's way (`trader-process`
    step 6): no 3m turn or break to wait for; a 3m candle (`candle-reading`, `momentum-and-volume`) is timing context.
 4.
   **Stop: compose's.** One tick beyond the setup's invalidation, as
@@ -6390,7 +6382,7 @@ never the composed setup form (`compose_check` takes a live strong one):
   A 3m CHoCH back the side's way: the 3m counter-move ended (narrative).
 6.
   **Entry**: `trader-process` step 6: the flow signal at the level, then
-   the earliest price evidence its way, composed with the forms true then (the step 4 form: `15m cisd up` or the 15m candle's form; `trade-lifecycle`); no 3m BOS or CISD to wait for.
+   a resting limit at the level, composed with the forms true then (the step 4 form: `15m cisd up` or the 15m candle's form; `trade-lifecycle`); no 3m BOS or CISD to wait for.
   The step 4 form gone: no setup until a new 15m one.
   Unfilled or run away: no chase.
   Far past the
@@ -6451,9 +6443,7 @@ after costs (F5).
   In five years of strict-side pullbacks no candle,
 retest or engulfing-at-the-level sign separated resumption from range
 or reversal beyond depth; the 15m label inside a pullback: AUC 0.44.
-  A
-limit back at the broken level earned less on both halves and missed the
-best runners (docs/research/retest-entry-study.md).
+  Price-only, with no flow read, a limit back at the broken level earned less on both halves and missed the best runners (docs/research/retest-entry-study.md).
   Entering at the 15m
 break back (BOS or CHoCH): -0.20R, 79% into the leg; at the first 3m BOS or CHoCH near
 value: +0.05R, n 69, interval spans 0.
@@ -6468,7 +6458,7 @@ engulfing the impulse: unmeasured.
 ```text
 Take: long (4h, 1h up); 15m pullback to the broken prior RTH high 21500.00, swing 21462.50
   holds; 15m turn: CISD up, strong (context); sellers absorbed there
-  (the signal); the 3m close back above it, 21501.50 -> enter, a limit there.
+  (the signal) -> enter, a limit at 21501.50 (within K).
 Pass: long; 15m pullback to 21500.00; 15m turn: CISD up, weak; no signal printed -> pass.
 Wait: long; 15m pullback to 21500.00; 15m turn: none, a 15m CHoCH down -> wait; no short.
 Close: long; the pullback stopped at 21502.25 (no touch); 15m turn: rejected the RTH VWAP 21502.50
@@ -6482,7 +6472,7 @@ Loser: sellers absorbed at 21500.00; long at 21501.75, stop 21493.75 (8.00 pts =
   back below 21500.00, then a 15m CHoCH down: failed, stopped: -32 ticks, -$16.00.
   Wait; no short.
 Down: short (4h, 1h down); 15m pullback to the broken prior RTH low 21400.00; buyers absorbed
-  there; 15m turn: CISD down, strong (context); the 3m close back below it -> enter, a limit there.
+  there; 15m turn: CISD down, strong (context) -> enter, a limit within K.
 ```
 </skill>
 
@@ -6818,7 +6808,7 @@ Also: `leg` (`origin`, the run's extreme; `extreme`), `ote`, `status`
 
 **Where it works**:
 
-- **Trend pullback** (preferred; `trend-vs-range`): price pulls back to a level, then a CISD back the trend's way ends it; the entry: the flow there and the earliest price evidence (`trader-process`).
+- **Trend pullback** (preferred; `trend-vs-range`): price pulls back to a level, then a CISD back the trend's way ends it; the entry: the flow there, a resting limit at the level (`trader-process`).
 - **Range** (`range`): at an extreme (range high or low, value-area
   edge, prior day), a CISD back toward the middle, aiming at the other
   side.
@@ -6857,7 +6847,7 @@ Take: 1h up; pullback to the RTH VWAP 21520.50, sellers absorbed there; 15m
   Reads: 15m cisd up.
   -> take.
 Take: range 21480.00-21560.00; at the prior VAL 21480.00 a 15m bullish CISD, strong (context); sellers absorbed
-  on the Tape: the entry is the 3m close back above, 21481.75 (7 ticks).
+  on the Tape: the entry is a limit at the close, 21481.75 (7 ticks, within K).
   Reads: at prior val, 15m cisd up.
   Filter passed -> take.
 Skip: transition, 15m mixed; 15m bearish CISD at 21640.00.
@@ -7031,7 +7021,7 @@ legs.
 Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.50),
   on the 1h close a rejection wick, on the 3m close a bearish engulfing.
   Stack agrees; buyers absorbed:
-  the entry is the 3m close back below, 21613.25 (7 ticks).
+  the entry is a limit at the close, 21613.25 (7 ticks, within K).
   Reads: 1h rejected prior rth high down, 3m pattern bearish engulfing.
   Filter passed -> take.
 Skip: at the session POC 21522.00, on the 3m close a doji (body 0.25, range 5.50); 15m forming:
@@ -7140,7 +7130,7 @@ Loser: momentum up; long at 21512.50, stop 21508.00 (4.50 pts = 18 ticks, $9.00 
 
 The fractal read: the bias (4h + 1h) gives the side, the levels come from
 the 1h and up, the session, the VWAP and the 15m swings, the flow at the
-level is the read, the earliest price evidence its way is the entry
+level is the read, a resting limit at it is the entry
 (`trader-process`; how the timeframes align: `htf-to-ltf`).
 
 ## When to Use
@@ -7166,7 +7156,7 @@ points to the read it uses.
    reversal (`pullback-vs-reversal`, `bos-vs-choch`); the read is the flow
    at the level (`flow-reading`).
 3.
-  **Entry: the earliest price evidence.** The flow's way (`trader-process`
+  **Entry: a resting limit at the level.** The flow's way (`trader-process`
    step 6): no 3m turn or break to wait for; a 3m candle (`candle-reading`, `momentum-and-volume`) is timing context.
 4.
   **Stop: compose's.** One tick beyond the setup's invalidation, as
@@ -7943,7 +7933,7 @@ never the composed setup form (`compose_check` takes a live strong one):
   A 3m CHoCH back the side's way: the 3m counter-move ended (narrative).
 6.
   **Entry**: `trader-process` step 6: the flow signal at the level, then
-   the earliest price evidence its way, composed with the forms true then (the step 4 form: `15m cisd up` or the 15m candle's form; `trade-lifecycle`); no 3m BOS or CISD to wait for.
+   a resting limit at the level, composed with the forms true then (the step 4 form: `15m cisd up` or the 15m candle's form; `trade-lifecycle`); no 3m BOS or CISD to wait for.
   The step 4 form gone: no setup until a new 15m one.
   Unfilled or run away: no chase.
   Far past the
@@ -8004,9 +7994,7 @@ after costs (F5).
   In five years of strict-side pullbacks no candle,
 retest or engulfing-at-the-level sign separated resumption from range
 or reversal beyond depth; the 15m label inside a pullback: AUC 0.44.
-  A
-limit back at the broken level earned less on both halves and missed the
-best runners (docs/research/retest-entry-study.md).
+  Price-only, with no flow read, a limit back at the broken level earned less on both halves and missed the best runners (docs/research/retest-entry-study.md).
   Entering at the 15m
 break back (BOS or CHoCH): -0.20R, 79% into the leg; at the first 3m BOS or CHoCH near
 value: +0.05R, n 69, interval spans 0.
@@ -8021,7 +8009,7 @@ engulfing the impulse: unmeasured.
 ```text
 Take: long (4h, 1h up); 15m pullback to the broken prior RTH high 21500.00, swing 21462.50
   holds; 15m turn: CISD up, strong (context); sellers absorbed there
-  (the signal); the 3m close back above it, 21501.50 -> enter, a limit there.
+  (the signal) -> enter, a limit at 21501.50 (within K).
 Pass: long; 15m pullback to 21500.00; 15m turn: CISD up, weak; no signal printed -> pass.
 Wait: long; 15m pullback to 21500.00; 15m turn: none, a 15m CHoCH down -> wait; no short.
 Close: long; the pullback stopped at 21502.25 (no touch); 15m turn: rejected the RTH VWAP 21502.50
@@ -8035,7 +8023,7 @@ Loser: sellers absorbed at 21500.00; long at 21501.75, stop 21493.75 (8.00 pts =
   back below 21500.00, then a 15m CHoCH down: failed, stopped: -32 ticks, -$16.00.
   Wait; no short.
 Down: short (4h, 1h down); 15m pullback to the broken prior RTH low 21400.00; buyers absorbed
-  there; 15m turn: CISD down, strong (context); the 3m close back below it -> enter, a limit there.
+  there; 15m turn: CISD down, strong (context) -> enter, a limit within K.
 ```
 </skill>
 
@@ -8371,7 +8359,7 @@ Also: `leg` (`origin`, the run's extreme; `extreme`), `ote`, `status`
 
 **Where it works**:
 
-- **Trend pullback** (preferred; `trend-vs-range`): price pulls back to a level, then a CISD back the trend's way ends it; the entry: the flow there and the earliest price evidence (`trader-process`).
+- **Trend pullback** (preferred; `trend-vs-range`): price pulls back to a level, then a CISD back the trend's way ends it; the entry: the flow there, a resting limit at the level (`trader-process`).
 - **Range** (`range`): at an extreme (range high or low, value-area
   edge, prior day), a CISD back toward the middle, aiming at the other
   side.
@@ -8410,7 +8398,7 @@ Take: 1h up; pullback to the RTH VWAP 21520.50, sellers absorbed there; 15m
   Reads: 15m cisd up.
   -> take.
 Take: range 21480.00-21560.00; at the prior VAL 21480.00 a 15m bullish CISD, strong (context); sellers absorbed
-  on the Tape: the entry is the 3m close back above, 21481.75 (7 ticks).
+  on the Tape: the entry is a limit at the close, 21481.75 (7 ticks, within K).
   Reads: at prior val, 15m cisd up.
   Filter passed -> take.
 Skip: transition, 15m mixed; 15m bearish CISD at 21640.00.
@@ -8584,7 +8572,7 @@ legs.
 Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.50),
   on the 1h close a rejection wick, on the 3m close a bearish engulfing.
   Stack agrees; buyers absorbed:
-  the entry is the 3m close back below, 21613.25 (7 ticks).
+  the entry is a limit at the close, 21613.25 (7 ticks, within K).
   Reads: 1h rejected prior rth high down, 3m pattern bearish engulfing.
   Filter passed -> take.
 Skip: at the session POC 21522.00, on the 3m close a doji (body 0.25, range 5.50); 15m forming:
@@ -8693,7 +8681,7 @@ Loser: momentum up; long at 21512.50, stop 21508.00 (4.50 pts = 18 ticks, $9.00 
 
 The fractal read: the bias (4h + 1h) gives the side, the levels come from
 the 1h and up, the session, the VWAP and the 15m swings, the flow at the
-level is the read, the earliest price evidence its way is the entry
+level is the read, a resting limit at it is the entry
 (`trader-process`; how the timeframes align: `htf-to-ltf`).
 
 ## When to Use
@@ -8719,7 +8707,7 @@ points to the read it uses.
    reversal (`pullback-vs-reversal`, `bos-vs-choch`); the read is the flow
    at the level (`flow-reading`).
 3.
-  **Entry: the earliest price evidence.** The flow's way (`trader-process`
+  **Entry: a resting limit at the level.** The flow's way (`trader-process`
    step 6): no 3m turn or break to wait for; a 3m candle (`candle-reading`, `momentum-and-volume`) is timing context.
 4.
   **Stop: compose's.** One tick beyond the setup's invalidation, as
@@ -9499,7 +9487,7 @@ never the composed setup form (`compose_check` takes a live strong one):
   A 3m CHoCH back the side's way: the 3m counter-move ended (narrative).
 6.
   **Entry**: `trader-process` step 6: the flow signal at the level, then
-   the earliest price evidence its way, composed with the forms true then (the step 4 form: `15m cisd up` or the 15m candle's form; `trade-lifecycle`); no 3m BOS or CISD to wait for.
+   a resting limit at the level, composed with the forms true then (the step 4 form: `15m cisd up` or the 15m candle's form; `trade-lifecycle`); no 3m BOS or CISD to wait for.
   The step 4 form gone: no setup until a new 15m one.
   Unfilled or run away: no chase.
   Far past the
@@ -9560,9 +9548,7 @@ after costs (F5).
   In five years of strict-side pullbacks no candle,
 retest or engulfing-at-the-level sign separated resumption from range
 or reversal beyond depth; the 15m label inside a pullback: AUC 0.44.
-  A
-limit back at the broken level earned less on both halves and missed the
-best runners (docs/research/retest-entry-study.md).
+  Price-only, with no flow read, a limit back at the broken level earned less on both halves and missed the best runners (docs/research/retest-entry-study.md).
   Entering at the 15m
 break back (BOS or CHoCH): -0.20R, 79% into the leg; at the first 3m BOS or CHoCH near
 value: +0.05R, n 69, interval spans 0.
@@ -9577,7 +9563,7 @@ engulfing the impulse: unmeasured.
 ```text
 Take: long (4h, 1h up); 15m pullback to the broken prior RTH high 21500.00, swing 21462.50
   holds; 15m turn: CISD up, strong (context); sellers absorbed there
-  (the signal); the 3m close back above it, 21501.50 -> enter, a limit there.
+  (the signal) -> enter, a limit at 21501.50 (within K).
 Pass: long; 15m pullback to 21500.00; 15m turn: CISD up, weak; no signal printed -> pass.
 Wait: long; 15m pullback to 21500.00; 15m turn: none, a 15m CHoCH down -> wait; no short.
 Close: long; the pullback stopped at 21502.25 (no touch); 15m turn: rejected the RTH VWAP 21502.50
@@ -9591,7 +9577,7 @@ Loser: sellers absorbed at 21500.00; long at 21501.75, stop 21493.75 (8.00 pts =
   back below 21500.00, then a 15m CHoCH down: failed, stopped: -32 ticks, -$16.00.
   Wait; no short.
 Down: short (4h, 1h down); 15m pullback to the broken prior RTH low 21400.00; buyers absorbed
-  there; 15m turn: CISD down, strong (context); the 3m close back below it -> enter, a limit there.
+  there; 15m turn: CISD down, strong (context) -> enter, a limit within K.
 ```
 </skill>
 
@@ -9842,7 +9828,7 @@ Also: `leg` (`origin`, the run's extreme; `extreme`), `ote`, `status`
 
 **Where it works**:
 
-- **Trend pullback** (preferred; `trend-vs-range`): price pulls back to a level, then a CISD back the trend's way ends it; the entry: the flow there and the earliest price evidence (`trader-process`).
+- **Trend pullback** (preferred; `trend-vs-range`): price pulls back to a level, then a CISD back the trend's way ends it; the entry: the flow there, a resting limit at the level (`trader-process`).
 - **Range** (`range`): at an extreme (range high or low, value-area
   edge, prior day), a CISD back toward the middle, aiming at the other
   side.
@@ -9881,7 +9867,7 @@ Take: 1h up; pullback to the RTH VWAP 21520.50, sellers absorbed there; 15m
   Reads: 15m cisd up.
   -> take.
 Take: range 21480.00-21560.00; at the prior VAL 21480.00 a 15m bullish CISD, strong (context); sellers absorbed
-  on the Tape: the entry is the 3m close back above, 21481.75 (7 ticks).
+  on the Tape: the entry is a limit at the close, 21481.75 (7 ticks, within K).
   Reads: at prior val, 15m cisd up.
   Filter passed -> take.
 Skip: transition, 15m mixed; 15m bearish CISD at 21640.00.
@@ -10055,7 +10041,7 @@ legs.
 Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.50),
   on the 1h close a rejection wick, on the 3m close a bearish engulfing.
   Stack agrees; buyers absorbed:
-  the entry is the 3m close back below, 21613.25 (7 ticks).
+  the entry is a limit at the close, 21613.25 (7 ticks, within K).
   Reads: 1h rejected prior rth high down, 3m pattern bearish engulfing.
   Filter passed -> take.
 Skip: at the session POC 21522.00, on the 3m close a doji (body 0.25, range 5.50); 15m forming:
@@ -10164,7 +10150,7 @@ Loser: momentum up; long at 21512.50, stop 21508.00 (4.50 pts = 18 ticks, $9.00 
 
 The fractal read: the bias (4h + 1h) gives the side, the levels come from
 the 1h and up, the session, the VWAP and the 15m swings, the flow at the
-level is the read, the earliest price evidence its way is the entry
+level is the read, a resting limit at it is the entry
 (`trader-process`; how the timeframes align: `htf-to-ltf`).
 
 ## When to Use
@@ -10190,7 +10176,7 @@ points to the read it uses.
    reversal (`pullback-vs-reversal`, `bos-vs-choch`); the read is the flow
    at the level (`flow-reading`).
 3.
-  **Entry: the earliest price evidence.** The flow's way (`trader-process`
+  **Entry: a resting limit at the level.** The flow's way (`trader-process`
    step 6): no 3m turn or break to wait for; a 3m candle (`candle-reading`, `momentum-and-volume`) is timing context.
 4.
   **Stop: compose's.** One tick beyond the setup's invalidation, as
@@ -10970,7 +10956,7 @@ never the composed setup form (`compose_check` takes a live strong one):
   A 3m CHoCH back the side's way: the 3m counter-move ended (narrative).
 6.
   **Entry**: `trader-process` step 6: the flow signal at the level, then
-   the earliest price evidence its way, composed with the forms true then (the step 4 form: `15m cisd up` or the 15m candle's form; `trade-lifecycle`); no 3m BOS or CISD to wait for.
+   a resting limit at the level, composed with the forms true then (the step 4 form: `15m cisd up` or the 15m candle's form; `trade-lifecycle`); no 3m BOS or CISD to wait for.
   The step 4 form gone: no setup until a new 15m one.
   Unfilled or run away: no chase.
   Far past the
@@ -11031,9 +11017,7 @@ after costs (F5).
   In five years of strict-side pullbacks no candle,
 retest or engulfing-at-the-level sign separated resumption from range
 or reversal beyond depth; the 15m label inside a pullback: AUC 0.44.
-  A
-limit back at the broken level earned less on both halves and missed the
-best runners (docs/research/retest-entry-study.md).
+  Price-only, with no flow read, a limit back at the broken level earned less on both halves and missed the best runners (docs/research/retest-entry-study.md).
   Entering at the 15m
 break back (BOS or CHoCH): -0.20R, 79% into the leg; at the first 3m BOS or CHoCH near
 value: +0.05R, n 69, interval spans 0.
@@ -11048,7 +11032,7 @@ engulfing the impulse: unmeasured.
 ```text
 Take: long (4h, 1h up); 15m pullback to the broken prior RTH high 21500.00, swing 21462.50
   holds; 15m turn: CISD up, strong (context); sellers absorbed there
-  (the signal); the 3m close back above it, 21501.50 -> enter, a limit there.
+  (the signal) -> enter, a limit at 21501.50 (within K).
 Pass: long; 15m pullback to 21500.00; 15m turn: CISD up, weak; no signal printed -> pass.
 Wait: long; 15m pullback to 21500.00; 15m turn: none, a 15m CHoCH down -> wait; no short.
 Close: long; the pullback stopped at 21502.25 (no touch); 15m turn: rejected the RTH VWAP 21502.50
@@ -11062,7 +11046,7 @@ Loser: sellers absorbed at 21500.00; long at 21501.75, stop 21493.75 (8.00 pts =
   back below 21500.00, then a 15m CHoCH down: failed, stopped: -32 ticks, -$16.00.
   Wait; no short.
 Down: short (4h, 1h down); 15m pullback to the broken prior RTH low 21400.00; buyers absorbed
-  there; 15m turn: CISD down, strong (context); the 3m close back below it -> enter, a limit there.
+  there; 15m turn: CISD down, strong (context) -> enter, a limit within K.
 ```
 </skill>
 
@@ -11313,7 +11297,7 @@ Also: `leg` (`origin`, the run's extreme; `extreme`), `ote`, `status`
 
 **Where it works**:
 
-- **Trend pullback** (preferred; `trend-vs-range`): price pulls back to a level, then a CISD back the trend's way ends it; the entry: the flow there and the earliest price evidence (`trader-process`).
+- **Trend pullback** (preferred; `trend-vs-range`): price pulls back to a level, then a CISD back the trend's way ends it; the entry: the flow there, a resting limit at the level (`trader-process`).
 - **Range** (`range`): at an extreme (range high or low, value-area
   edge, prior day), a CISD back toward the middle, aiming at the other
   side.
@@ -11352,7 +11336,7 @@ Take: 1h up; pullback to the RTH VWAP 21520.50, sellers absorbed there; 15m
   Reads: 15m cisd up.
   -> take.
 Take: range 21480.00-21560.00; at the prior VAL 21480.00 a 15m bullish CISD, strong (context); sellers absorbed
-  on the Tape: the entry is the 3m close back above, 21481.75 (7 ticks).
+  on the Tape: the entry is a limit at the close, 21481.75 (7 ticks, within K).
   Reads: at prior val, 15m cisd up.
   Filter passed -> take.
 Skip: transition, 15m mixed; 15m bearish CISD at 21640.00.
@@ -11526,7 +11510,7 @@ legs.
 Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.50),
   on the 1h close a rejection wick, on the 3m close a bearish engulfing.
   Stack agrees; buyers absorbed:
-  the entry is the 3m close back below, 21613.25 (7 ticks).
+  the entry is a limit at the close, 21613.25 (7 ticks, within K).
   Reads: 1h rejected prior rth high down, 3m pattern bearish engulfing.
   Filter passed -> take.
 Skip: at the session POC 21522.00, on the 3m close a doji (body 0.25, range 5.50); 15m forming:
@@ -11635,7 +11619,7 @@ Loser: momentum up; long at 21512.50, stop 21508.00 (4.50 pts = 18 ticks, $9.00 
 
 The fractal read: the bias (4h + 1h) gives the side, the levels come from
 the 1h and up, the session, the VWAP and the 15m swings, the flow at the
-level is the read, the earliest price evidence its way is the entry
+level is the read, a resting limit at it is the entry
 (`trader-process`; how the timeframes align: `htf-to-ltf`).
 
 ## When to Use
@@ -11661,7 +11645,7 @@ points to the read it uses.
    reversal (`pullback-vs-reversal`, `bos-vs-choch`); the read is the flow
    at the level (`flow-reading`).
 3.
-  **Entry: the earliest price evidence.** The flow's way (`trader-process`
+  **Entry: a resting limit at the level.** The flow's way (`trader-process`
    step 6): no 3m turn or break to wait for; a 3m candle (`candle-reading`, `momentum-and-volume`) is timing context.
 4.
   **Stop: compose's.** One tick beyond the setup's invalidation, as
@@ -12432,7 +12416,7 @@ never the composed setup form (`compose_check` takes a live strong one):
   A 3m CHoCH back the side's way: the 3m counter-move ended (narrative).
 6.
   **Entry**: `trader-process` step 6: the flow signal at the level, then
-   the earliest price evidence its way, composed with the forms true then (the step 4 form: `15m cisd up` or the 15m candle's form; `trade-lifecycle`); no 3m BOS or CISD to wait for.
+   a resting limit at the level, composed with the forms true then (the step 4 form: `15m cisd up` or the 15m candle's form; `trade-lifecycle`); no 3m BOS or CISD to wait for.
   The step 4 form gone: no setup until a new 15m one.
   Unfilled or run away: no chase.
   Far past the
@@ -12493,9 +12477,7 @@ after costs (F5).
   In five years of strict-side pullbacks no candle,
 retest or engulfing-at-the-level sign separated resumption from range
 or reversal beyond depth; the 15m label inside a pullback: AUC 0.44.
-  A
-limit back at the broken level earned less on both halves and missed the
-best runners (docs/research/retest-entry-study.md).
+  Price-only, with no flow read, a limit back at the broken level earned less on both halves and missed the best runners (docs/research/retest-entry-study.md).
   Entering at the 15m
 break back (BOS or CHoCH): -0.20R, 79% into the leg; at the first 3m BOS or CHoCH near
 value: +0.05R, n 69, interval spans 0.
@@ -12510,7 +12492,7 @@ engulfing the impulse: unmeasured.
 ```text
 Take: long (4h, 1h up); 15m pullback to the broken prior RTH high 21500.00, swing 21462.50
   holds; 15m turn: CISD up, strong (context); sellers absorbed there
-  (the signal); the 3m close back above it, 21501.50 -> enter, a limit there.
+  (the signal) -> enter, a limit at 21501.50 (within K).
 Pass: long; 15m pullback to 21500.00; 15m turn: CISD up, weak; no signal printed -> pass.
 Wait: long; 15m pullback to 21500.00; 15m turn: none, a 15m CHoCH down -> wait; no short.
 Close: long; the pullback stopped at 21502.25 (no touch); 15m turn: rejected the RTH VWAP 21502.50
@@ -12524,7 +12506,7 @@ Loser: sellers absorbed at 21500.00; long at 21501.75, stop 21493.75 (8.00 pts =
   back below 21500.00, then a 15m CHoCH down: failed, stopped: -32 ticks, -$16.00.
   Wait; no short.
 Down: short (4h, 1h down); 15m pullback to the broken prior RTH low 21400.00; buyers absorbed
-  there; 15m turn: CISD down, strong (context); the 3m close back below it -> enter, a limit there.
+  there; 15m turn: CISD down, strong (context) -> enter, a limit within K.
 ```
 </skill>
 
@@ -12860,7 +12842,7 @@ Also: `leg` (`origin`, the run's extreme; `extreme`), `ote`, `status`
 
 **Where it works**:
 
-- **Trend pullback** (preferred; `trend-vs-range`): price pulls back to a level, then a CISD back the trend's way ends it; the entry: the flow there and the earliest price evidence (`trader-process`).
+- **Trend pullback** (preferred; `trend-vs-range`): price pulls back to a level, then a CISD back the trend's way ends it; the entry: the flow there, a resting limit at the level (`trader-process`).
 - **Range** (`range`): at an extreme (range high or low, value-area
   edge, prior day), a CISD back toward the middle, aiming at the other
   side.
@@ -12899,7 +12881,7 @@ Take: 1h up; pullback to the RTH VWAP 21520.50, sellers absorbed there; 15m
   Reads: 15m cisd up.
   -> take.
 Take: range 21480.00-21560.00; at the prior VAL 21480.00 a 15m bullish CISD, strong (context); sellers absorbed
-  on the Tape: the entry is the 3m close back above, 21481.75 (7 ticks).
+  on the Tape: the entry is a limit at the close, 21481.75 (7 ticks, within K).
   Reads: at prior val, 15m cisd up.
   Filter passed -> take.
 Skip: transition, 15m mixed; 15m bearish CISD at 21640.00.
@@ -13073,7 +13055,7 @@ legs.
 Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.50),
   on the 1h close a rejection wick, on the 3m close a bearish engulfing.
   Stack agrees; buyers absorbed:
-  the entry is the 3m close back below, 21613.25 (7 ticks).
+  the entry is a limit at the close, 21613.25 (7 ticks, within K).
   Reads: 1h rejected prior rth high down, 3m pattern bearish engulfing.
   Filter passed -> take.
 Skip: at the session POC 21522.00, on the 3m close a doji (body 0.25, range 5.50); 15m forming:
@@ -13182,7 +13164,7 @@ Loser: momentum up; long at 21512.50, stop 21508.00 (4.50 pts = 18 ticks, $9.00 
 
 The fractal read: the bias (4h + 1h) gives the side, the levels come from
 the 1h and up, the session, the VWAP and the 15m swings, the flow at the
-level is the read, the earliest price evidence its way is the entry
+level is the read, a resting limit at it is the entry
 (`trader-process`; how the timeframes align: `htf-to-ltf`).
 
 ## When to Use
@@ -13208,7 +13190,7 @@ points to the read it uses.
    reversal (`pullback-vs-reversal`, `bos-vs-choch`); the read is the flow
    at the level (`flow-reading`).
 3.
-  **Entry: the earliest price evidence.** The flow's way (`trader-process`
+  **Entry: a resting limit at the level.** The flow's way (`trader-process`
    step 6): no 3m turn or break to wait for; a 3m candle (`candle-reading`, `momentum-and-volume`) is timing context.
 4.
   **Stop: compose's.** One tick beyond the setup's invalidation, as
@@ -13911,7 +13893,7 @@ never the composed setup form (`compose_check` takes a live strong one):
   A 3m CHoCH back the side's way: the 3m counter-move ended (narrative).
 6.
   **Entry**: `trader-process` step 6: the flow signal at the level, then
-   the earliest price evidence its way, composed with the forms true then (the step 4 form: `15m cisd up` or the 15m candle's form; `trade-lifecycle`); no 3m BOS or CISD to wait for.
+   a resting limit at the level, composed with the forms true then (the step 4 form: `15m cisd up` or the 15m candle's form; `trade-lifecycle`); no 3m BOS or CISD to wait for.
   The step 4 form gone: no setup until a new 15m one.
   Unfilled or run away: no chase.
   Far past the
@@ -13972,9 +13954,7 @@ after costs (F5).
   In five years of strict-side pullbacks no candle,
 retest or engulfing-at-the-level sign separated resumption from range
 or reversal beyond depth; the 15m label inside a pullback: AUC 0.44.
-  A
-limit back at the broken level earned less on both halves and missed the
-best runners (docs/research/retest-entry-study.md).
+  Price-only, with no flow read, a limit back at the broken level earned less on both halves and missed the best runners (docs/research/retest-entry-study.md).
   Entering at the 15m
 break back (BOS or CHoCH): -0.20R, 79% into the leg; at the first 3m BOS or CHoCH near
 value: +0.05R, n 69, interval spans 0.
@@ -13989,7 +13969,7 @@ engulfing the impulse: unmeasured.
 ```text
 Take: long (4h, 1h up); 15m pullback to the broken prior RTH high 21500.00, swing 21462.50
   holds; 15m turn: CISD up, strong (context); sellers absorbed there
-  (the signal); the 3m close back above it, 21501.50 -> enter, a limit there.
+  (the signal) -> enter, a limit at 21501.50 (within K).
 Pass: long; 15m pullback to 21500.00; 15m turn: CISD up, weak; no signal printed -> pass.
 Wait: long; 15m pullback to 21500.00; 15m turn: none, a 15m CHoCH down -> wait; no short.
 Close: long; the pullback stopped at 21502.25 (no touch); 15m turn: rejected the RTH VWAP 21502.50
@@ -14003,7 +13983,7 @@ Loser: sellers absorbed at 21500.00; long at 21501.75, stop 21493.75 (8.00 pts =
   back below 21500.00, then a 15m CHoCH down: failed, stopped: -32 ticks, -$16.00.
   Wait; no short.
 Down: short (4h, 1h down); 15m pullback to the broken prior RTH low 21400.00; buyers absorbed
-  there; 15m turn: CISD down, strong (context); the 3m close back below it -> enter, a limit there.
+  there; 15m turn: CISD down, strong (context) -> enter, a limit within K.
 ```
 </skill>
 
@@ -14339,7 +14319,7 @@ Also: `leg` (`origin`, the run's extreme; `extreme`), `ote`, `status`
 
 **Where it works**:
 
-- **Trend pullback** (preferred; `trend-vs-range`): price pulls back to a level, then a CISD back the trend's way ends it; the entry: the flow there and the earliest price evidence (`trader-process`).
+- **Trend pullback** (preferred; `trend-vs-range`): price pulls back to a level, then a CISD back the trend's way ends it; the entry: the flow there, a resting limit at the level (`trader-process`).
 - **Range** (`range`): at an extreme (range high or low, value-area
   edge, prior day), a CISD back toward the middle, aiming at the other
   side.
@@ -14378,7 +14358,7 @@ Take: 1h up; pullback to the RTH VWAP 21520.50, sellers absorbed there; 15m
   Reads: 15m cisd up.
   -> take.
 Take: range 21480.00-21560.00; at the prior VAL 21480.00 a 15m bullish CISD, strong (context); sellers absorbed
-  on the Tape: the entry is the 3m close back above, 21481.75 (7 ticks).
+  on the Tape: the entry is a limit at the close, 21481.75 (7 ticks, within K).
   Reads: at prior val, 15m cisd up.
   Filter passed -> take.
 Skip: transition, 15m mixed; 15m bearish CISD at 21640.00.
@@ -14552,7 +14532,7 @@ legs.
 Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.50),
   on the 1h close a rejection wick, on the 3m close a bearish engulfing.
   Stack agrees; buyers absorbed:
-  the entry is the 3m close back below, 21613.25 (7 ticks).
+  the entry is a limit at the close, 21613.25 (7 ticks, within K).
   Reads: 1h rejected prior rth high down, 3m pattern bearish engulfing.
   Filter passed -> take.
 Skip: at the session POC 21522.00, on the 3m close a doji (body 0.25, range 5.50); 15m forming:
@@ -14661,7 +14641,7 @@ Loser: momentum up; long at 21512.50, stop 21508.00 (4.50 pts = 18 ticks, $9.00 
 
 The fractal read: the bias (4h + 1h) gives the side, the levels come from
 the 1h and up, the session, the VWAP and the 15m swings, the flow at the
-level is the read, the earliest price evidence its way is the entry
+level is the read, a resting limit at it is the entry
 (`trader-process`; how the timeframes align: `htf-to-ltf`).
 
 ## When to Use
@@ -14687,7 +14667,7 @@ points to the read it uses.
    reversal (`pullback-vs-reversal`, `bos-vs-choch`); the read is the flow
    at the level (`flow-reading`).
 3.
-  **Entry: the earliest price evidence.** The flow's way (`trader-process`
+  **Entry: a resting limit at the level.** The flow's way (`trader-process`
    step 6): no 3m turn or break to wait for; a 3m candle (`candle-reading`, `momentum-and-volume`) is timing context.
 4.
   **Stop: compose's.** One tick beyond the setup's invalidation, as
@@ -15463,7 +15443,7 @@ never the composed setup form (`compose_check` takes a live strong one):
   A 3m CHoCH back the side's way: the 3m counter-move ended (narrative).
 6.
   **Entry**: `trader-process` step 6: the flow signal at the level, then
-   the earliest price evidence its way, composed with the forms true then (the step 4 form: `15m cisd up` or the 15m candle's form; `trade-lifecycle`); no 3m BOS or CISD to wait for.
+   a resting limit at the level, composed with the forms true then (the step 4 form: `15m cisd up` or the 15m candle's form; `trade-lifecycle`); no 3m BOS or CISD to wait for.
   The step 4 form gone: no setup until a new 15m one.
   Unfilled or run away: no chase.
   Far past the
@@ -15524,9 +15504,7 @@ after costs (F5).
   In five years of strict-side pullbacks no candle,
 retest or engulfing-at-the-level sign separated resumption from range
 or reversal beyond depth; the 15m label inside a pullback: AUC 0.44.
-  A
-limit back at the broken level earned less on both halves and missed the
-best runners (docs/research/retest-entry-study.md).
+  Price-only, with no flow read, a limit back at the broken level earned less on both halves and missed the best runners (docs/research/retest-entry-study.md).
   Entering at the 15m
 break back (BOS or CHoCH): -0.20R, 79% into the leg; at the first 3m BOS or CHoCH near
 value: +0.05R, n 69, interval spans 0.
@@ -15541,7 +15519,7 @@ engulfing the impulse: unmeasured.
 ```text
 Take: long (4h, 1h up); 15m pullback to the broken prior RTH high 21500.00, swing 21462.50
   holds; 15m turn: CISD up, strong (context); sellers absorbed there
-  (the signal); the 3m close back above it, 21501.50 -> enter, a limit there.
+  (the signal) -> enter, a limit at 21501.50 (within K).
 Pass: long; 15m pullback to 21500.00; 15m turn: CISD up, weak; no signal printed -> pass.
 Wait: long; 15m pullback to 21500.00; 15m turn: none, a 15m CHoCH down -> wait; no short.
 Close: long; the pullback stopped at 21502.25 (no touch); 15m turn: rejected the RTH VWAP 21502.50
@@ -15555,7 +15533,7 @@ Loser: sellers absorbed at 21500.00; long at 21501.75, stop 21493.75 (8.00 pts =
   back below 21500.00, then a 15m CHoCH down: failed, stopped: -32 ticks, -$16.00.
   Wait; no short.
 Down: short (4h, 1h down); 15m pullback to the broken prior RTH low 21400.00; buyers absorbed
-  there; 15m turn: CISD down, strong (context); the 3m close back below it -> enter, a limit there.
+  there; 15m turn: CISD down, strong (context) -> enter, a limit within K.
 ```
 </skill>
 
@@ -15930,7 +15908,7 @@ legs.
 Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.50),
   on the 1h close a rejection wick, on the 3m close a bearish engulfing.
   Stack agrees; buyers absorbed:
-  the entry is the 3m close back below, 21613.25 (7 ticks).
+  the entry is a limit at the close, 21613.25 (7 ticks, within K).
   Reads: 1h rejected prior rth high down, 3m pattern bearish engulfing.
   Filter passed -> take.
 Skip: at the session POC 21522.00, on the 3m close a doji (body 0.25, range 5.50); 15m forming:
@@ -16039,7 +16017,7 @@ Loser: momentum up; long at 21512.50, stop 21508.00 (4.50 pts = 18 ticks, $9.00 
 
 The fractal read: the bias (4h + 1h) gives the side, the levels come from
 the 1h and up, the session, the VWAP and the 15m swings, the flow at the
-level is the read, the earliest price evidence its way is the entry
+level is the read, a resting limit at it is the entry
 (`trader-process`; how the timeframes align: `htf-to-ltf`).
 
 ## When to Use
@@ -16065,7 +16043,7 @@ points to the read it uses.
    reversal (`pullback-vs-reversal`, `bos-vs-choch`); the read is the flow
    at the level (`flow-reading`).
 3.
-  **Entry: the earliest price evidence.** The flow's way (`trader-process`
+  **Entry: a resting limit at the level.** The flow's way (`trader-process`
    step 6): no 3m turn or break to wait for; a 3m candle (`candle-reading`, `momentum-and-volume`) is timing context.
 4.
   **Stop: compose's.** One tick beyond the setup's invalidation, as

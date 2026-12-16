@@ -45,7 +45,7 @@ By PLAN step:
    (`bos-vs-choch`).
 - **5 Confluence**: expanding range and volume (`momentum-and-volume`),
    the flow read: `flow-reading`.
-- **6 Entry**: `trader-process` step 6 (the flow signal at the level, then a 3m close across it within K, or the armed stop), filled within `valid_bars`; compose's form: the 15m or 1h close beyond;
+- **6 Entry**: `trader-process` step 6 (the flow signal at the level, then a resting limit within K of it), filled within `valid_bars`; compose's form: the 15m or 1h close beyond;
    a retest that holds (a pullback: `pullback-vs-reversal`) is support,
    never a wait. Never anticipate it.
 - **7 Risk**: the idea is wrong back inside the level, beyond the retest's
@@ -62,15 +62,14 @@ Out of a tight box: `compression`.
 
 **Evidence** (Train, docs/research/mtf-setup-catalog.md): a first 3m close
 through the IB high lost after costs (F8A); its retest (F8B): no finding.
-Waiting for a retest (docs/research/retest-entry-study.md): every retest
-entry earned less than the setup; the breakouts that never retest were the
+A price-only census (docs/research/retest-entry-study.md): retest entries earned less than the setup; breakouts that never retested were the
 best.
 
 ## Examples
 
 ```text
 Take: at the prior RTH low 21385.00, 1h and 15m down: the 15m broke it (context); Tape: sellers' initiative:
-  the entry is the first 3m close beyond, 21383.25 (7 ticks). Reads: 1h down, below prior rth low, at prior rth low,
+  the entry is a limit at the close, 21383.25 (7 ticks, within K). Reads: 1h down, below prior rth low, at prior rth low,
   15m broke prior rth low down, stop 15m high 21392.50, target trail.
   short limit 21383.25, stop 21392.75 (38 ticks, $19.00/MNQ); the 2R mark 21364.25 arms the trail -> take.
 Skip: at the IB high 21560.00: on the 15m close only a wick beyond, close 21556.25 (touched, no broke

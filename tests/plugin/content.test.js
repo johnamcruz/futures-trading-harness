@@ -575,8 +575,8 @@ test('the analysts report reads for or against the trend rule\'s side, never adv
   assert.match(read('skills/trade-session/SKILL.md'), /Load\s+`confluence-counting` every cycle too/);
   // feat/flow-first: after the entry filter, the earliest price evidence at the marked level; in a prop attempt the full size (feat/bias-bg).
   const flatOf = f => read(f).replace(/\s+/g, ' ');
-  assert.ok(flatOf('skills/trade-session/SKILL.md').includes('the earliest price evidence at the marked level → `compose_check`, never your own R:R. OK → take: in a prop attempt the full ceiling size; pass on a filter No, a decisive against, or your own STATE read off the setup\'s side (above). Not in a prop attempt: the `position-sizing` skill.'));
-  assert.ok(flatOf('skills/trade-lifecycle/SKILL.md').includes('the side rule\'s side, the earliest price evidence at the marked level, the setup (15m) read true (the entry: a limit at the last close when you compose (the setup\'s own close when you compose on its bar), filled within `valid_bars`) → compose (`confluence-counting`); the plan, never you, works out R:R.'));
+  assert.ok(flatOf('skills/trade-session/SKILL.md').includes('flow signal at the marked level (a resting limit) → `compose_check`, never your own R:R. OK → take: in a prop attempt the full ceiling size; pass on a filter No, a decisive against, or your own STATE read off the setup\'s side (above). Not in a prop attempt: the `position-sizing` skill.'));
+  assert.ok(flatOf('skills/trade-lifecycle/SKILL.md').includes('the side rule\'s side, the flow signal at the marked level, the setup (15m) form true (the entry: a resting limit at the level, within K: compose\'s limit at the last close (the setup\'s own close when you compose on its bar), filled within `valid_bars`) → compose (`confluence-counting`); the plan, never you, works out R:R.'));
 });
 
 test('the count is of independent categories, never labels, and every restatement says the same (the owner\'s duplicated-evidence principle)', () => {
@@ -597,8 +597,8 @@ test('the count is of independent categories, never labels, and every restatemen
     '**The pullback is neutral** (`pullback-vs-reversal`)']) assert.ok(cc.includes(rule), rule);
   // Each restatement: categories, the same threshold, and no against category a pass alone.
   const ts = flat(read('skills/trade-session/SKILL.md'));
-  assert.ok(ts.includes('**Compose after the filter** (`confluence-counting`): the side rule\'s side, the earliest price evidence at the marked level → `compose_check`, never your own R:R. OK → take: in a prop attempt the full ceiling size; pass on a filter No, a decisive against, or your own STATE read off the setup\'s side (above). Not in a prop attempt: the `position-sizing` skill.'));
-  assert.ok(flat(read('skills/trade-lifecycle/SKILL.md')).includes('the side rule\'s side, the earliest price evidence at the marked level, the setup (15m) read true (the entry: a limit at the last close when you compose (the setup\'s own close when you compose on its bar), filled within `valid_bars`) → compose (`confluence-counting`); the plan, never you, works out R:R.'));
+  assert.ok(ts.includes('**Compose after the filter** (`confluence-counting`): the side rule\'s side, the flow signal at the marked level (a resting limit) → `compose_check`, never your own R:R. OK → take: in a prop attempt the full ceiling size; pass on a filter No, a decisive against, or your own STATE read off the setup\'s side (above). Not in a prop attempt: the `position-sizing` skill.'));
+  assert.ok(flat(read('skills/trade-lifecycle/SKILL.md')).includes('the side rule\'s side, the flow signal at the marked level, the setup (15m) form true (the entry: a resting limit at the level, within K: compose\'s limit at the last close (the setup\'s own close when you compose on its bar), filled within `valid_bars`) → compose (`confluence-counting`); the plan, never you, works out R:R.'));
   const tp = flat(read('skills/trader-process/SKILL.md'));
   // take or pass first: the decision word the verdict parser reads (roles-ran.js: "take" agrees, a "valid" first word
   // read as a veto in a phase-2 report).

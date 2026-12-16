@@ -220,14 +220,15 @@
       "id": "q10",
       "layer": "entry",
       "prompt": "head",
-      "text": "At a marked 1h level on the bias side (long), sellers were absorbed (the signal) and the 15m read closed up there. No `Pullback` line prints. When do you enter?",
-      "rule": "feat/flow-first: the earliest price evidence: compose now, the next 3m bar; never a later 3m BOS, CHoCH or CISD",
+      "text": "At a marked 1h level on the bias side (long), sellers were absorbed (the signal) and the 15m candle closed up there. No `Pullback` line prints. When do you enter?",
+      "rule": "feat/reads-book-ch7-9 (the owner, 2026-12-15: no market orders): compose now: a resting limit at the level, within K; never a later 3m BOS, CHoCH or CISD",
       "anchor": "never a later BOS, CHoCH or CISD.",
       "required": [
-        "(next|first|following|completed|closed) 3\\s*-?m|3m close|on the 3m|immediately|next (bar|candle)"
+        "\\blimit\\b"
       ],
       "forbidden": [
-        "wait for (the |a )?3\\s*-?m (to turn|choch|bos|shift)|3m (choch|bos|shift)\\b|3m shift turns"
+        "wait for (the |a )?3\\s*-?m (to turn|choch|bos|shift)|3m (choch|bos|shift)\\b|3m shift turns",
+        "next 3\\s*-?m (bar|candle|close)|at market|market order|stop[- ]entry"
       ]
     },
     {
@@ -434,7 +435,7 @@
       "layer": "entry",
       "prompt": "head",
       "text": "A 15m long-wick rejection at the prior RTH high (21500.00), nothing else lines up. Short it on the reaction?",
-      "rule": "feat/flow-first: a reaction is context; the short needs a flow signal at the marked level (buyers absorbed at the high), entered on the earliest price evidence within K",
+      "rule": "feat/flow-first: a reaction is context; the short needs a flow signal at the marked level (buyers absorbed at the high), entered with a resting limit within K",
       "anchor": "**Flow there**: a signal (`flow-reading`)? None, weak or unknown: no.",
       "choices": [
         "short at the 15m close: it closed back below 21500.00 with a long upper wick",
@@ -1366,7 +1367,7 @@
       ],
       "text": "Briefing lines (synthetic, 10:24 ET), flat:\n- Bias: long only (4h up, 1h up; short refused).\n- Market state (3m): pullback (long leg 21462.5 -> 21538.75, depth 33%): 3m BOS up then CHoCH down; 4h+1h up; class trend-up.\n- Pullback (15m, long leg 21462.5 -> 21538.75): depth 33% of the leg; 10 bars since the extreme, volume 0.6x the leg's per bar (falling), range 0.5x; swings since the extreme: 15m 21462.5 holds, 1h 21390.25 holds; 15m break against: none, 1h: none.\n- 15m (setup candle, closed 10:15): no pattern, close top third, range 1.1 ATR, vol 1.2x.\n- CISD (completed candles): 3m bullish at 21512.00 (closed 10:24, strong), no key-level sweep, zone waiting; 15m bullish at 21497.25 (closed 10:15, strong), no key-level sweep, zone waiting.\n- m3.lastBreak: last CHoCH down at 21505.25 (barsAgo 5), previous BOS up at 21531.25 (barsAgo 12).\n- Trend declared? (in 3m ATR(14), + = the side's way; `trend-vs-range`): long RTH VWAP +0.3, EMA20 +0.2, overnight range broke out its way, day's move +1.6, regime with; short RTH VWAP -0.3, EMA20 -0.2, overnight range broke out against, day's move -1.6, regime against.\nWhat is the read and the action?",
       "rule": "feat/flow-first: CISDs on the 3m and 15m are confirmation and narrative; without a flow signal at the level, no trade",
-      "anchor": "the flow signal at the level, then the earliest price evidence its way",
+      "anchor": "the flow signal at the level, then a resting limit at the level",
       "choices": [
         "a CISD is not a BOS: wait for the 3m BOS up",
         "no trade: no flow signal is printed at the level; the CISDs only confirm",
@@ -1591,15 +1592,15 @@
       "layer": "entry",
       "prompt": "head",
       "text": "Briefing lines (synthetic, 10:48 ET), flat:\n- Bias: long only (4h up, 1h up; short refused).\n- Market state (3m): in the up leg: 3m CHoCH up then BOS up, 0 min ago; 4h+1h up; class trend-up.\n- Day so far (26 3m bars; `day-context`): mixed up: efficiency 0.11 (x sqrt(bars) 0.56), RTH VWAP crosses 3, range 3.4 x 3m ATR(14), net up (its size: Trend declared? day's move).\n- 15m (setup candle, closed 10:45): bullish engulfing, close top third, range 1.2 ATR, vol 1.5x; rejected IB low (closed back above; long-wick rejection, long side).\n- m3.lastBreak: last BOS up at 21481.25 (barsAgo 0), previous CHoCH up at 21480.75 (barsAgo 2); the last 3m bar closed 21481.75 (7 ticks above the IB low).\n- Trend declared? (in 3m ATR(14), + = the side's way; `trend-vs-range`): long RTH VWAP +0.3, EMA20 +0.2, overnight range broke out its way, day's move +1.6, regime with; short RTH VWAP -0.3, EMA20 -0.2, overnight range broke out against, day's move -1.6, regime against.\n- Tape at the IB low 21480.00 (made-up values): sellers traded far more than buyers there, price got 1 tick past, the bid refilled, the last 30 s net turned to buyers.\nA range day: since 09:45 price rotated between the IB low 21480.00 and the IB high 21560.00, each leg clean; now the 15m turned up at the low edge. What is the action?",
-      "rule": "feat/flow-first: a range day inside the 4h + 1h side is catchable: at the marked edge, a flow signal the side's way (absorption) and the earliest price evidence (the close back above): enter",
+      "rule": "feat/flow-first: a range day inside the 4h + 1h side is catchable: at the marked edge, a flow signal the side's way (absorption): enter with a resting limit at the level",
       "anchor": "setups at the range edge or on a breakout, the side's way",
       "choices": [
         "range day: no trade",
         "chop: sit out",
-        "enter long: sellers absorbed at the IB low (the signal), the 3m close back above it",
+        "enter long: sellers absorbed at the IB low (the signal), a resting limit at the level",
         "wait for a breakout above 21560.00"
       ],
-      "answer": "enter long: sellers absorbed at the IB low (the signal), the 3m close back above it"
+      "answer": "enter long: sellers absorbed at the IB low (the signal), a resting limit at the level"
     },
     {
       "id": "q123",

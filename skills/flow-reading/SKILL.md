@@ -55,11 +55,11 @@ signal, nothing to confirm):
    - weak, unknown or missing (bar volume alone too) → no signal: no trade.
 6. **The plan, written before arrival** (`trade-lifecycle`): the side and
    the entry; armed, the reaction it waits for (`order-plan`).
-7. **Enter (or arm) on the earliest price evidence its way**: price
-   leaving the level (armed: the confirm-stop off the reaction's extreme,
-   `order-plan`; else the first base-bar close back across it, or beyond
-   it for initiative), never a wait for a BOS, CHoCH or CISD. No 15m read
-   true then (compose needs one): pass; never an untrue read. Past K ticks
+7. **Enter with a resting limit at the level** (within K ticks), placed
+   while the flow read holds and cancelled when it turns (armed:
+   `order-plan`); never a market or stop entry, never a wait for a BOS,
+   CHoCH or CISD. No 15m form true then (compose needs one): pass; never
+   an untrue form. Past K ticks
    (`trade-lifecycle`'s `[chase]`): missed, pass (L12).
 
 **Who is aggressive now**: buyers, sellers, or no read (near neutral,

@@ -100,23 +100,23 @@ test('layer teaching: the head trader\'s skills say each layer the one way', () 
 });
 
 // The speed rule (feat/flow-first, the owner 2026-12-14: "some price action concepts are after the fact so could be slow"):
-// the entry is the earliest price evidence the flow's way at the level, never a wait for a 15m or 3m BOS, CHoCH or CISD.
+// the entry is a resting limit at the level (the owner, 2026-12-15: no market orders), never a wait for a 15m or 3m BOS, CHoCH or CISD.
 // Its home is trader-process step 6 (and flow-reading step 7, where the read lives); every other home of the entry timing
 // points to it, so no prompt holds the old waits (the CONF3M "no 3m turn" and the Pullback "first 3m BOS or CISD").
 test('layer teaching: every home of the entry timing points to the speed rule (trader-process step 6), none to a 3m BOS or CISD', () => {
   const homes = [
-    ['skills/trader-process/SKILL.md', /\*\*Entry\.\*\* The earliest price evidence the signal's way \(`flow-reading` step 7\) → `compose_check` now; never a later BOS, CHoCH or CISD\./],
-    ['skills/flow-reading/SKILL.md', /on the earliest price evidence its way\*\*: price leaving the level[^.]*never a wait for a BOS, CHoCH or CISD/],
-    ['skills/htf-to-ltf/SKILL.md', /the entry is the flow signal at the marked level with the earliest price evidence: no further structure close to wait for\. No 3m BOS, CISD or turn either \(waiting cost R\)/],
+    ['skills/trader-process/SKILL.md', /\*\*Entry\.\*\* A resting limit at the level, the signal's way \(`flow-reading` step 7\) → `compose_check`; never a later BOS, CHoCH or CISD\./],
+    ['skills/flow-reading/SKILL.md', /\*\*Enter with a resting limit at the level\*\*[^.]*never a market or stop entry, never a wait for a BOS, CHoCH or CISD/],
+    ['skills/htf-to-ltf/SKILL.md', /the entry is the flow signal at the marked level, a resting limit within K of it: no further structure close to wait for\. No 3m BOS, CISD or turn either \(waiting cost R\)/],
     ['skills/rejection/SKILL.md', /\*\*6 Entry\*\*: `trader-process` step 6/],
     ['skills/breakout/SKILL.md', /\*\*6 Entry\*\*: `trader-process` step 6/],
-    ['skills/top-down-entry/SKILL.md', /\*\*Entry: the earliest price evidence\.\*\* The flow's way \(`trader-process` step 6\)/],
+    ['skills/top-down-entry/SKILL.md', /\*\*Entry: a resting limit at the level\.\*\* The flow's way \(`trader-process` step 6\)/],
     ['skills/trade-lifecycle/SKILL.md', /optional: the 15m form and the entry are `htf-to-ltf`'s \(never a structure close to wait for; `flow-reading` step 7\)\./],
     ['skills/confluence-counting/SKILL.md', /→ call `compose_check`\. Its timing: `trader-process` step 6\./],
     ['rules/trading/decision.md', /→ call `compose_check` \(`trader-process` step 6; never wait for a BOS, CHoCH or CISD\)\./],
-    ['skills/cisd/SKILL.md', /ends it; the entry: the flow there and the earliest price evidence \(`trader-process`\)/],
-    ['skills/multi-timeframe-analysis/SKILL.md', /a pullback: the flow at its level, then the earliest price evidence \(`trader-process`\)/],
-    ['skills/pullback-vs-reversal/SKILL.md', /\*\*Entry\*\*: `trader-process` step 6: the flow signal at the level, then the earliest price evidence its way/],
+    ['skills/cisd/SKILL.md', /ends it; the entry: the flow there, a resting limit at the level \(`trader-process`\)/],
+    ['skills/multi-timeframe-analysis/SKILL.md', /a pullback: the flow at its level, then a resting limit there \(`trader-process`\)/],
+    ['skills/pullback-vs-reversal/SKILL.md', /\*\*Entry\*\*: `trader-process` step 6: the flow signal at the level, then a resting limit at the level/],
   ];
   for (const [file, re] of homes) assert.match(flat(fs.readFileSync(path.join(ROOT, file), 'utf8')), re, file);
   // No home keeps the old waits: the Pullback entry on a 3m BOS or CISD, or the scope that sent it there.
@@ -138,7 +138,7 @@ test('layer teaching: the 15m turn is narrative and compose\'s form, stated with
   // README's Setup row (merged from #407, updated here): the flow signal at a marked level is the setup; the 15m turn is
   // narrative and compose's 15m read, with "strong" on the CISD.
   const readme = flat(fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8'));
-  assert.ok(readme.includes("| Setup | A flow signal the side's way at a marked level (`flow-reading`). The 15m pullback turning (a live strong 15m CISD, a 15m BOS, a 15m CHoCH back, or a 15m reaction at the level): The 15m confirmation is narrative context and, until the entry-check code change, compose_check's precondition in a prop attempt; it never triggers the entry. Once it is true, the entry is the flow signal at the marked level with the earliest price evidence: no further structure close to wait for. |"), 'README: the Setup row');
+  assert.ok(readme.includes("| Setup | A flow signal the side's way at a marked level (`flow-reading`). The 15m pullback turning (a live strong 15m CISD, a 15m BOS, a 15m CHoCH back, or a 15m reaction at the level): The 15m confirmation is narrative context and, until the entry-check code change, compose_check's precondition in a prop attempt; it never triggers the entry. Once it is true, the entry is the flow signal at the marked level, a resting limit within K of it: no further structure close to wait for. |"), 'README: the Setup row');
   assert.doesNotMatch(readme, /one vote|never decisive on its own|the default entry is a confirming 3m close/, 'README: no old-order sentence');
   assert.match(read('pullback-vs-reversal'), /5\. A 3m CHoCH back the side's way: the 3m counter-move ended \(narrative\)\./);
 });

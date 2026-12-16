@@ -40,8 +40,7 @@ Then price confirms (`trade-session` step 3); step 8 decides.
 4. **Setup.** The signal (filter 3); compose's setup forms (`trade-lifecycle`'s `reads`; price action: context).
    Read: `pullback-vs-reversal`, `cisd`, `rejection`, `breakout`, `fair-value-gaps`.
 5. **Confluence.** The six categories of `confluence-counting`: size.
-6. **Entry.** The earliest price evidence the signal's way (`flow-reading`
-   step 7) → `compose_check` now; never a later BOS, CHoCH or CISD.
+6. **Entry.** A resting limit at the level, the signal's way (`flow-reading` step 7) → `compose_check`; never a later BOS, CHoCH or CISD.
    Read: `candle-reading`, `momentum-and-volume`.
 7. **Risk.** Stop (`invalidation`) and target (`take-profit`) reads,
    size; R:R: the compose record's, never yours.

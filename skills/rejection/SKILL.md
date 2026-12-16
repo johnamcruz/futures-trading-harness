@@ -50,7 +50,7 @@ By PLAN step:
    refuses it (never counter), whatever CHoCH.
 - **5 Confluence**: volume at the level (`momentum-and-volume`; the flow
    read: `flow-reading`), counted by `confluence-counting`.
-- **6 Entry**: `trader-process` step 6 (the flow signal at the level, then a 3m close across it within K, or the armed stop), filled within `valid_bars`; compose's form: the 15m or 1h rejection;
+- **6 Entry**: `trader-process` step 6 (the flow signal at the level, then a resting limit within K of it), filled within `valid_bars`; compose's form: the 15m or 1h rejection;
    no 3m turn or break to wait for. Never anticipate it.
 - **7 Risk**: the idea is wrong beyond the rejection wick: the stop read
    names it (`invalidation`). The trail exits (`target trail`,
@@ -68,7 +68,7 @@ evidence in general.
 
 ```text
 Take: at the prior VAH 21535.00, 1h and 15m up: on the 15m close a rejection (wick 21512.75: context); sellers
-  absorbed there: the entry is the first 3m close back above, 21536.75 (7 ticks). Reads: 1h up, at prior vah,
+  absorbed there: the entry is a limit at the close, 21536.75 (7 ticks, within K). Reads: 1h up, at prior vah,
   15m rejected prior vah up, stop 15m low 21512.75, target trail. Filter passed -> take.
 Skip: at the prior RTH high 21588.25, 1h and 15m up: on the 3m close a shooting star (H 21590.75,
   C 21585.50): a 3m candle is no setup, and a short is against the 1h trend (the trend rule refuses it) -> pass.

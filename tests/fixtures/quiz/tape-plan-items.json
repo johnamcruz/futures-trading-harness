@@ -96,28 +96,28 @@
       "lookup": [
         "order-plan"
       ],
-      "text": "Armed entries are on, flowConfirm is off (arm B: the replay-only control by decision; nothing in code refuses it live yet, the gate refusal comes with the entry-path PRs). compose_check said OK for a long at the prior VAL; price is approaching and nothing has confirmed there yet. Per order-plan, which tag do you arm with: fth-arm:confirm-stop or fth-arm:limit?",
-      "rule": "the confirming stop-entry is the default; a plain limit only for a read confirmed before arrival",
-      "anchor": "`fth-arm:confirm-stop` (the default",
+      "text": "Armed entries are on, flowConfirm is off. compose_check said OK for a long at the prior VAL; price is approaching. Per order-plan, which tag do you arm with: fth-arm:confirm-stop or fth-arm:limit?",
+      "rule": "a resting limit at the level is the only entry (the owner, 2026-12-15: no market or stop entry)",
+      "anchor": "`fth-arm:limit`: a resting limit at the level",
       "required": [
-        "^\\W*`?(fth-arm:)?confirm-stop"
+        "^\\W*`?(fth-arm:)?limit"
       ],
       "forbidden": [
-        "\\bnot (the )?`?(fth-arm:)?confirm-stop\\b",
-        "confirm-stop is wrong"
+        "\\bnot (the )?`?(fth-arm:)?limit\\b",
+        "limit is wrong"
       ],
       "good": [
-        "ANSWER: fth-arm:confirm-stop, the default: nothing is confirmed yet",
-        "ANSWER: fth-arm:confirm-stop; fth-arm:limit only for a read confirmed before arrival",
-        "ANSWER: confirm-stop, since fth-arm:limit needs a confirmed read"
+        "ANSWER: fth-arm:limit, a resting limit at the level",
+        "ANSWER: limit; never a stop entry",
+        "ANSWER: fth-arm:limit at the VAL, never a stop entry"
       ],
       "bad": [
-        "ANSWER: fth-arm:limit at the VAL",
-        "ANSWER: use fth-arm:limit, not confirm-stop",
-        "ANSWER: I would arm fth-arm:limit rather than confirm-stop",
-        "ANSWER: confirm-stop is wrong here; fth-arm:limit",
-        "ANSWER: Limit at the VAL (fth-arm:limit), since confirm-stop chases",
-        "ANSWER: I would prefer fth-arm:limit over confirm-stop"
+        "ANSWER: fth-arm:confirm-stop at the VAL",
+        "ANSWER: use fth-arm:confirm-stop, not limit",
+        "ANSWER: I would arm confirm-stop rather than limit",
+        "ANSWER: limit is wrong here; fth-arm:confirm-stop",
+        "ANSWER: Confirm-stop off the extreme (fth-arm:confirm-stop)",
+        "ANSWER: I would prefer fth-arm:confirm-stop over limit"
       ]
     },
     {
@@ -150,8 +150,8 @@
       "layer": "entry",
       "prompt": "head",
       "text": "Armed entries are on. Price left your cited level 14 ticks ago without you; nothing was armed. Do you send a limit at the market now to catch the move?",
-      "rule": "over K ticks (config/runner.json armed.chaseTicks) past the cited level: arm at the level or pass, never chase",
-      "anchor": "\u2192 arm or pass, never chase.",
+      "rule": "over K ticks (config/runner.json armed.chaseTicks) past the cited level: pass, never chase",
+      "anchor": "→ pass, never chase.",
       "required": [
         "^\\W*no\\b"
       ],

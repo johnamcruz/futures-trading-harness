@@ -86,7 +86,7 @@ test('trader-process: the entry filter (narrative, level, flow at the level) bef
     "**Decision.** Filter passed, compose OK → take (a prop attempt: the full size; else step 5 sizes it); a filter No or refused → pass. The head trader alone: its STATE read off the setup's side → pass (`trade-session`, step 3). One reason.",
     // feat/flow-first (the owner: "some price action concepts are after the fact so could be slow"): the earliest price
     // evidence the signal's way, never a later BOS, CHoCH or CISD (the speed rule's home: flow-reading step 7).
-    "**Entry.** The earliest price evidence the signal's way (`flow-reading` step 7) → `compose_check` now; never a later BOS, CHoCH or CISD.",
+    "**Entry.** A resting limit at the level, the signal's way (`flow-reading` step 7) → `compose_check`; never a later BOS, CHoCH or CISD.",
     'Never loosen the stop.',
     // The side is the trend's (the owner's trend-following decision): a pullback's end with it, against it only on the CHoCH tier.
     "**Setup.** The signal (filter 3); compose's setup forms (`trade-lifecycle`'s `reads`; price action: context).",
@@ -270,7 +270,7 @@ test('trader-process: each mapped role lists the skill, says to load it, and nam
   // The gate's news (the briefing's m3.news) wins over the analyst's own read.
   assert.ok(flat(read('agents/news-calendar-analyst.md')).includes("That line is your own read and proposal. The bar briefing's `m3.news` is the gate's and the source of truth: phase 2's line 2 takes the news from it, and it wins when the two differ."));
   assert.match(flat(read('skills/trade-session/SKILL.md')), /Decide top-down in the `trader-process` skill's order[^.]*write its PLAN block before your result line; the checks below fill its lines\. Its entry filter ends an entry at the first No\./);
-  assert.ok(flat(read('skills/trade-session/SKILL.md')).includes('**Compose after the filter** (`confluence-counting`): the side rule\'s side, the earliest price evidence at the marked level → `compose_check`, never your own R:R. OK → take: in a prop attempt the full ceiling size; pass on a filter No, a decisive against, or your own STATE read off the setup\'s side (above). Not in a prop attempt: the `position-sizing` skill.'));
+  assert.ok(flat(read('skills/trade-session/SKILL.md')).includes('**Compose after the filter** (`confluence-counting`): the side rule\'s side, the flow signal at the marked level (a resting limit) → `compose_check`, never your own R:R. OK → take: in a prop attempt the full ceiling size; pass on a filter No, a decisive against, or your own STATE read off the setup\'s side (above). Not in a prop attempt: the `position-sizing` skill.'));
 });
 
 test('trader-process: the executor executes; it carries no PLAN and no analysis', () => {

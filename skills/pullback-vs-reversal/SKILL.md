@@ -74,7 +74,7 @@ never the composed setup form (`compose_check` takes a live strong one):
    only while it is the last 15m candle; `15m bos up` is a bias form.
 5. A 3m CHoCH back the side's way: the 3m counter-move ended (narrative).
 6. **Entry**: `trader-process` step 6: the flow signal at the level, then
-   the earliest price evidence its way, composed with the forms true then (the step 4 form: `15m cisd up` or the 15m candle's form; `trade-lifecycle`); no 3m BOS or CISD to wait for. The step 4 form gone: no setup until a new 15m one. Unfilled or run away: no chase. Far past the
+   a resting limit at the level, composed with the forms true then (the step 4 form: `15m cisd up` or the 15m candle's form; `trade-lifecycle`); no 3m BOS or CISD to wait for. The step 4 form gone: no setup until a new 15m one. Unfilled or run away: no chase. Far past the
    level, no retest: late, not an entry; wait for the next pullback.
 7. A 15m BOS the side's way after the entry: continuation confirmed →
    hold. After a failed pullback, a later 15m BOS is a new broken level:
@@ -120,9 +120,7 @@ VWAP, the VA edge, an HVN; the day's range used up: no continuation.
 depth alone is no edge; buying a 50% or 62% retrace with the 4h trend lost
 after costs (F5). In five years of strict-side pullbacks no candle,
 retest or engulfing-at-the-level sign separated resumption from range
-or reversal beyond depth; the 15m label inside a pullback: AUC 0.44. A
-limit back at the broken level earned less on both halves and missed the
-best runners (docs/research/retest-entry-study.md). Entering at the 15m
+or reversal beyond depth; the 15m label inside a pullback: AUC 0.44. Price-only, with no flow read, a limit back at the broken level earned less on both halves and missed the best runners (docs/research/retest-entry-study.md). Entering at the 15m
 break back (BOS or CHoCH): -0.20R, 79% into the leg; at the first 3m BOS or CHoCH near
 value: +0.05R, n 69, interval spans 0. The 3m BOS or CISD alone, and
 with the 15m CISD: unmeasured. Depth was the one fact that separated outcomes; counter candles not
@@ -133,7 +131,7 @@ engulfing the impulse: unmeasured. Taught as narrative, no edge shown.
 ```text
 Take: long (4h, 1h up); 15m pullback to the broken prior RTH high 21500.00, swing 21462.50
   holds; 15m turn: CISD up, strong (context); sellers absorbed there
-  (the signal); the 3m close back above it, 21501.50 -> enter, a limit there.
+  (the signal) -> enter, a limit at 21501.50 (within K).
 Pass: long; 15m pullback to 21500.00; 15m turn: CISD up, weak; no signal printed -> pass.
 Wait: long; 15m pullback to 21500.00; 15m turn: none, a 15m CHoCH down -> wait; no short.
 Close: long; the pullback stopped at 21502.25 (no touch); 15m turn: rejected the RTH VWAP 21502.50
@@ -145,5 +143,5 @@ Skip: 15m, then 1h CHoCH down, the 1h ranging; 15m swing low broken; wide down b
 Loser: sellers absorbed at 21500.00; long at 21501.75, stop 21493.75 (8.00 pts = 32 ticks, $16.00 on 1 MNQ); a 15m close
   back below 21500.00, then a 15m CHoCH down: failed, stopped: -32 ticks, -$16.00. Wait; no short.
 Down: short (4h, 1h down); 15m pullback to the broken prior RTH low 21400.00; buyers absorbed
-  there; 15m turn: CISD down, strong (context); the 3m close back below it -> enter, a limit there.
+  there; 15m turn: CISD down, strong (context) -> enter, a limit within K.
 ```

@@ -6,7 +6,7 @@ description: Use when timeframes disagree - alignment labels, the side rule (nev
 # HTF to LTF
 
 The bias (4h + 1h) sets the side, the flow at a marked level is the read,
-the earliest price evidence its way the entry (`trader-process`; each frame's trend: `multi-timeframe-analysis`).
+a resting limit at it the entry (`trader-process`; each frame's trend: `multi-timeframe-analysis`).
 
 ## When to Use
 
@@ -34,8 +34,7 @@ an attempt): each trending 4h or 1h your way, neither against; both ranging: the
 else no trade. A CHoCH against the bias is context, never a way in.
 The 15m confirmation is narrative context and, until the entry-check code change,
 compose_check's precondition in a prop attempt; it never triggers the entry.
-Once it is true, the entry is the flow signal at the marked level with the
-earliest price evidence: no further structure close to wait for. No 3m BOS,
+Once it is true, the entry is the flow signal at the marked level, a resting limit within K of it: no further structure close to wait for. No 3m BOS,
 CISD or turn either (waiting cost R). A 15m break far past
 value (RTH VWAP or EMA20 beyond about ±0.5): late, not an entry.
 **Pullback** (`pullback-vs-reversal`): BOS or CISD the side's way

@@ -224,7 +224,7 @@ const LATE = {
   ],
   breakout: [
     { from: "**Evidence** (Train, docs/research/mtf-setup-catalog.md): a first 3m close through the IB high lost after costs (F8A); its retest form (F8B) was positive on 38 trades, interval straddling zero.",
-      to: ["**Evidence** (Train, docs/research/mtf-setup-catalog.md): a first 3m close through the IB high lost after costs (F8A); its retest (F8B): no finding.", "Waiting for a retest (docs/research/retest-entry-study.md): every retest entry earned less than the setup; the breakouts that never retest were the best."],
+      to: ["**Evidence** (Train, docs/research/mtf-setup-catalog.md): a first 3m close through the IB high lost after costs (F8A); its retest (F8B): no finding.", "A price-only census (docs/research/retest-entry-study.md): retest entries earned less than the setup; breakouts that never retested were the best."],
       reason: "the retest-entry study (docs/research/retest-entry-study.md, owner-approved): every retest entry earned less than the setup; the F8B line no longer reads as favouring a retest (fix/trail-swing-side-capture)" },
     { from: "**5 Confluence**: expanding range and volume (`momentum-and-volume`), no absorption against it (`absorption`); counted by `confluence-counting`.",
       to: "**5 Confluence**: expanding range and volume (`momentum-and-volume`), no absorption against it (`absorption`).",
