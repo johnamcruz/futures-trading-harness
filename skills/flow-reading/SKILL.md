@@ -74,8 +74,7 @@ confirms nothing: the signal failed, no trade.
 - **Approach, absorption, trigger** at a marked level (`absorption`):
   - context: the trend's owner (`pullback-vs-reversal`); compression
     into the level, the running value tilting its way;
-  - approach: its net shrinking bar by bar on low volume (fast is
-    better): watch;
+  - approach: its net shrinking bar by bar, volume low vs recent (fast is better): watch;
   - absorption: volume high vs recent, a narrow range, no new extreme,
     the net shrinking while price holds, the running value flattening,
     the defender refilling on the Tape: watch, no read yet;
@@ -83,7 +82,7 @@ confirms nothing: the signal failed, no trade.
     the running value turning: the read (price confirms: a far-third
     close past the prior bar's); plan a limit at the level once it
     prints. No trigger: information, no trade;
-  - after a stack through the level, held on the pullback: low volume (under half the run bar's), no run against, no close past
+  - after a stack through the level, held on the pullback: volume low vs recent (under half the run bar's, while in the last 3), no run against, no close past
     the zone's far edge, the net turning back; heavy volume, run and net
     against: a counterattack;
   - a 3-5 point pierce, no close through, no run against: a sweep.
@@ -147,8 +146,7 @@ the latest bar apart; `Tape`, each marked level in reach over its window
   for the marked level the run broke (Approach, absorption, trigger),
   never a level or a read on its own bar.
 - **Volume vs recent** (where described): 1.5 or more, urgency; under
-  it, none. Null early in the session: unknown; at the regular open it
-  reads high.
+  it, none. Null early in the session: unknown.
 - **Large buy/sell prints**: a share of the bar's volume (the words give
   the print size). Big orders are split, so a low share proves nothing.
   With price: a high share with a move that holds is with it; at a level
@@ -165,10 +163,7 @@ the latest bar apart; `Tape`, each marked level in reach over its window
   low**: how far the push got; with aggression, acceptance building
   (`breakout-vs-fakeout`).
 - **Resting size, added, pulled, refilled**: who defends it; it counts once
-  it rests and trades, never on display alone (spoofed). Traded at it far
-  past the resting size, refilled, no progress → an iceberg, the best
-  absorption; added then pulled with little traded → a spoof or a
-  withdrawn wall, no support.
+  it rests and trades, never on display alone (spoofed). Added and pulled with little traded: no support, whatever the cause. Traded far past the resting size, refilled, no progress → an iceberg, the best absorption.
 - **The largest print**: one print, its side and price, against the
   session's mean print; a hint only.
 - **The last 30 and 60 seconds' net**: the side pressing now; fading or
