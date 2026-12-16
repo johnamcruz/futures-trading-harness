@@ -258,4 +258,10 @@ test('round 4: a normal key over the word limit is counted, never dropped silent
   const zoneless = LT.valuesOf(result({ since: '2026-10-07T13:57:00', asOf: '2026-10-07T14:00:00' }), 21530, 0.25);
   assert.strictEqual(zoneless.complete, false);
   assert.match(zoneless.note, /unreadable time/);
+  // Each of the two alone: a zone-less since with a zoned asOf, and the reverse, is unreadable too.
+  for (const [s, a] of [['2026-10-07T13:57:00', '2026-10-07T14:00:00.000Z'], ['2026-10-07T13:57:00.000Z', '2026-10-07T14:00:00']]) {
+    const one = LT.valuesOf(result({ since: s, asOf: a }), 21530, 0.25);
+    assert.strictEqual(one.complete, false, `${s} to ${a}`);
+    assert.match(one.note, /unreadable time/, `${s} to ${a}`);
+  }
 });
