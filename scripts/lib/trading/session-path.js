@@ -17,7 +17,7 @@
  *       the summary's line: one entry per field across the quarter hours (each point by its bar's open time), then the latest bar; whole fields within maxBytes,
  *       the rest counted; null for none.
  */
-const { describedPairsAt, shownValue } = require('./broker-fields');
+const { describedPairsAt, seriesText, unknownOf } = require('./broker-fields');
 
 const CFG = require('../tunables').analysis().sessionPath; // config/analysis.json sessionPath
 
@@ -38,7 +38,8 @@ function sessionPathOf(bars, docs, { sessionFrom, minutes, points = CFG.points, 
   for (const r of rows) for (const x of r.pairs) if (!labelOf.has(x.path)) labelOf.set(x.path, x.label);
   const shownPaths = [...labelOf.keys()].sort((a, b) => order.indexOf(a) - order.indexOf(b)).slice(0, fields);
   const labels = shownPaths.map(p => labelOf.get(p));
-  const valuesOf = r => Object.fromEntries(shownPaths.map(p => [labelOf.get(p), (r.pairs.find(x => x.path === p) || {}).value ?? null]));
+  // A bar without fields has no pairs: its values are unknown with why, never a neighbour's (broker-fields.js shownValue).
+  const valuesOf = r => Object.fromEntries(shownPaths.map(p => [labelOf.get(p), (r.pairs.find(x => x.path === p) || {}).value ?? unknownOf('no fields on this bar')]));
   const mk = r => ({ t: bars[r.j].t, index: r.j, values: valuesOf(r) });
   const body = rows.slice(0, rows.length - 1).map(mk);
   const tail = rows[rows.length - 1];
@@ -48,7 +49,9 @@ function sessionPathOf(bars, docs, { sessionFrom, minutes, points = CFG.points, 
 function sessionPathLine(data, { et = x => x, maxBytes = CFG.lineBytes } = {}) {
   if (!data || !Array.isArray(data.paths) || !data.paths.length) return null;
   // Each point is labelled by its bar's OPEN time, as the Level and Swings lines name bars; the latest bar too.
-  const field = label => `${label} ${[...data.points.map(p => `${et(p.t)} ${shownValue(p.values[label])}`), `latest bar (${et(data.now.t)}) ${shownValue(data.now.values[label])}`].join(' -> ')}`;
+  // Compact (broker-fields.js seriesText): a field unknown at every point for one reason says so once; a point's unknown is short.
+  const times = [...data.points.map(p => `${et(p.t)} `), `latest bar (${et(data.now.t)}) `];
+  const field = label => `${label} ${seriesText([...data.points.map(p => p.values[label]), data.now.values[label]], { join: ' -> ', label: k => times[k] })}`;
   const parts = data.paths.map(field);
   const headOf = n => `- Session path (the bar closing on each ${data.every} minutes, ${data.truncated ? `the last ${data.points.length} quarter hours of this session` : `since the session start (${et(data.sessionStart)} ET)`}, oldest first, each labelled by its open time in ET; the first ${n} described field${n === 1 ? '' : 's'} in the server's order; the latest closed bar apart; the words are on the words line): `;
   let k = 1;

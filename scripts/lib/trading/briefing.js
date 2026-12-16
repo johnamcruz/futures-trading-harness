@@ -479,7 +479,7 @@ const GAMMA_LEVELS = new Set(['call wall', 'put wall', 'gamma flip', 'same-day g
 const gammaLevelsOf = list => (Array.isArray(list) ? list : []).filter(x => Array.isArray(x) && GAMMA_LEVELS.has(x[0]) && typeof x[1] === 'number' && Number.isFinite(x[1]) && x[1] > 0).map(([n, p]) => [n, p]);
 
 /** Each section's data and expiry, from this bar's snapshot and read. */
-function computeSections({ bars, fine = null, c15, c60, snap, snap15, read, read15, readH1, scan, scanError, minutes, closedAt, blackouts, clock, tick, grid = null, roundStep = null, roundError = null, own = false, keyLevels = null, barFieldDocs = null, gammaLevels = [] }) {
+function computeSections({ bars, fine = null, c15, c60, snap, snap15, read, read15, readH1, scan, scanError, minutes, closedAt, blackouts, clock, tick, grid = null, roundStep = null, roundError = null, own = false, keyLevels = null, barFieldDocs = null, barFieldsLeftOut = [], gammaLevels = [] }) {
   // A price level as the model reads it, on the contract's tick (grid: contracts.js; two decimals for a root it doesn't
   // list). Display only: room, R and every other decision input are computed from the unrounded levels.
   const level = x => (Number.isFinite(x) ? (grid ? levelOnTick(x, grid) : round2(x)) : null);
@@ -626,7 +626,7 @@ function computeSections({ bars, fine = null, c15, c60, snap, snap15, read, read
     return levelsAt(k, k, k + 1).map(([name, p]) => [name, Number.isFinite(p) ? nowOf(name, p) : null]).filter(([, q]) => q !== null).map(([name, q]) => [name, q, level(q)]);
   };
   // The broker's own fields on the last 3 bars (broker-fields.js), with the server's words when it gives them.
-  const brokerFields = brokerFieldsAt(bars, bars.length - 1, { docs: barFieldDocs });
+  const brokerFields = brokerFieldsAt(bars, bars.length - 1, { docs: barFieldDocs, leftOut: barFieldsLeftOut });
   // The described values at the last swings (swing-fields.js), only for the fields whose values the Broker bar fields line prints.
   const swingValues = (() => {
     const said = new Set(((brokerFields || {}).shown || []).map(s => s.path));
@@ -942,7 +942,7 @@ function htfTrendsOf(raw, minutes) {
  * The briefing for `symbol`'s closed bars on `minutes`-minute bars: each section from `prev` while it is
  * valid (same symbol and bar size, not expired), else recomputed with a new version.
  */
-function buildBriefing({ symbol, contractId = null, bars: raw, minutes, fineBars = null, prev = null, scan = [], scanError = null, blackouts = null, clock = null, roundSteps = null, now = new Date(), own = false, keyLevels = null, mtfMode = null, positionOpen = false, gamma = null, gammaLevels = null, barFieldDocs = null }) {
+function buildBriefing({ symbol, contractId = null, bars: raw, minutes, fineBars = null, prev = null, scan = [], scanError = null, blackouts = null, clock = null, roundSteps = null, now = new Date(), own = false, keyLevels = null, mtfMode = null, positionOpen = false, gamma = null, gammaLevels = null, barFieldDocs = null, barFieldsLeftOut = [] }) {
   const bars = normalizeBars(raw);
   if (bars.length < 3) throw new Error(`need closed bars, got ${bars.length}`);
   const last = bars[bars.length - 1];
@@ -970,7 +970,7 @@ function buildBriefing({ symbol, contractId = null, bars: raw, minutes, fineBars
   // 1m bars (a 1m lane's) build a timeframe the base bars can't (5m from 3m); only those closed by this bar's close.
   const fine = Array.isArray(fineBars) && fineBars.length ? normalizeBars(fineBars) : null;
   const fresh = computeSections({ bars, fine, c15, c60, snap, snap15, read, read15, readH1, scan, scanError, minutes, closedAt, blackouts, clock, tick, grid,
-    roundStep: roundStepFor(root, roundSteps), roundError: roundStepError(root, roundSteps), own, keyLevels, barFieldDocs,
+    roundStep: roundStepFor(root, roundSteps), roundError: roundStepError(root, roundSteps), own, keyLevels, barFieldDocs, barFieldsLeftOut,
     gammaLevels: !own && gamma === true ? gammaLevelsOf(gammaLevels) : [] });
   // The base timeframe's timing against the side the entry rule allows (ltf-timing.js, BG), from these closed bars: the
   // runner's briefing only (a frame's is another timeframe's read).
@@ -1147,16 +1147,20 @@ function summaryLines(b, et) {
     // The level states, one line per level (level-states.js): the runner's briefing only; under each, the tape at that level
     // (level-tape.js: the broker's values, no trades near it, or unknown with the reason), then the broker's words once.
     ...(Array.isArray(m3.levelStates) ? m3.levelStates.flatMap(s => [LS.levelStateLine(s, { tf, level: priceOnTick(b.symbol), et, fieldsText: s.fields || null, nowText: s.nowFields || null, nowAt: s.nowAt || null }), LT.tapeLineFor(b.tape, s, { et })].filter(Boolean)) : []),
-    ...(LT.tapeWordsLine(b.tape) ? [LT.tapeWordsLine(b.tape)] : []),
+    ...(LT.tapeWordsLine(b.tape, { et }) ? [LT.tapeWordsLine(b.tape, { et })] : []),
   );
-  const fields = brokerFieldsText(m3.brokerFields);
+  const fields = brokerFieldsText(m3.brokerFields, undefined, { et, minutes: b.minutes });
   if (fields) out.push(fields);
   const words = brokerFieldWordsText(m3.brokerFields);
   if (words) out.push(words);
+  // While the server describes fields, the swings and the session path say unknown rather than vanish.
+  const describes = Boolean(m3.brokerFields && Array.isArray(m3.brokerFields.shown) && m3.brokerFields.shown.length);
   const swingLine = swingValuesLine(m3.swingValues, { level: priceOnTick(b.symbol), et });
   if (swingLine) out.push(swingLine);
+  else if (describes) out.push('- Swings and the broker\'s values: unknown (no swing bar with a described value).');
   const pathLine = sessionPathLine(m3.sessionPath, { et: x => et(x) });
   if (pathLine) out.push(pathLine);
+  else if (describes) out.push('- Session path: unknown (no quarter-hour bar of this session with a described value).');
   // The setup moment (learning/setup-moments.js): the reactions the model composes on, said as facts.
   // And the briefing's own setups on an allowed side (setupChecks: a compression break, a live CISD) on the same line;
   // the standard plan below stays the setup moment's. Placed after the read at the levels and before the price

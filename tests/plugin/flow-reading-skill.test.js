@@ -48,6 +48,13 @@ test('flow-reading: the seven measurements, each with its meaning, limit and rel
     '**Footprint data** (per-price summary of the bar)', 'stacked runs', '3 or more in a row is stacked, unless the words state another convention; a take never needs a run of 3', 'short runs are noise',
     'their zone a level to watch (a hint, never a trigger)',
     'The zone\'s prices are not described: never claim a per-price cell or a zero print.',
+    // A stacked run: only what is printed (no run's own ratio; its volume and volume vs normal), the book's lesson in those terms,
+    // and the session baseline's bias (high early and on few baseline minutes), never an unsupported time-of-day rule.
+    'Each run is the broker\'s flag at its words\' fixed ratio (an imbalance: the diagonal); no run\'s own ratio is printed.',
+    'Judge a run by its volume and volume vs normal together, with the bar\'s volume and net and the Tape: a run on a dozen contracts is noise; one on hundreds, high vs normal, at a marked level is read.',
+    'Vs normal is against the session so far: it reads high early and on few baseline minutes; weigh it by that.',
+    // The Tape words line's `its normal:` (the reply's baseline as served), taught where the Tape is.
+    '**Against normal**: over the normal its words name (`its normal:`, as served).',
     '**Large buy/sell prints**: a share of the bar\'s volume (the words give the print size).', 'Big orders are split, so a low share proves nothing.',
     '**Book imbalance**: `unknown` unless the broker\'s words describe it.',
     '**Completeness**: an incomplete bar\'s flow values are null and say nothing.',
@@ -57,6 +64,7 @@ test('flow-reading: the seven measurements, each with its meaning, limit and rel
 
 test('flow-reading: broker neutrality: the meaning is the broker\'s words; no one server\'s convention or replay caveat is stated', () => {
   has(SKILL, 'The meaning of each value is the broker\'s words; this skill teaches how to read what they describe against price.');
+  assert.doesNotMatch(SKILL, /same time of day|10:1|3:1 on/, 'no rule the printed data does not support');
   assert.doesNotMatch(SKILL, /\b3x\b|300%|not validated|verified reconstruction|inferred by a rule|unsided|17:00|08:30|replay/i);
   has(SKILL, 'in regular hours the regular-session value; it can be null, for whole sessions too.');
 });

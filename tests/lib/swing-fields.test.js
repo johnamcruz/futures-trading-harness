@@ -5,7 +5,9 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const { swingValuesOf, swingValuesLine } = require('../../scripts/lib/trading/swing-fields');
-const { describedAt } = require('../../scripts/lib/trading/broker-fields');
+const { describedPairsAt, shownValue } = require('../../scripts/lib/trading/broker-fields');
+// One bar's described values as label-value pairs, in the server's order (the same presentation as every line's).
+const pairsText = (b, i) => describedPairsAt(b, i, DOCS).map(x => `${x.label} ${shownValue(x.value)}`).join('; ');
 const { normalizeBars } = require('../../scripts/lib/trading/indicators');
 const { pivots } = require('../../scripts/lib/trading/structure-events');
 const { spanStart } = require('../../scripts/lib/trading/level-states');
@@ -45,13 +47,13 @@ test('price first: the last swings per side, oldest first, each with price, time
     assert.strictEqual(d[key].length, want.length);
     d[key].forEach((x, k) => {
       assert.deepStrictEqual([x.price, x.t, x.index, x.prior], [want[k].price, want[k].t, want[k].i, want[k].i < start]);
-      assert.strictEqual(Object.entries(x.values).map(([l, v]) => `${l} ${v}`).join('; '), describedAt(b, want[k].i, DOCS, { maxBytes: 9999 }));
+      assert.strictEqual(Object.entries(x.values).map(([l, v]) => `${l} ${shownValue(v)}`).join('; '), pairsText(b, want[k].i));
     });
   }
   // now: the last closed bar (its high, low and values).
   const last = b[b.length - 1];
   assert.deepStrictEqual([d.now.t, d.now.high, d.now.low], [last.t, last.h, last.l]);
-  assert.strictEqual(Object.entries(d.now.values).map(([l, v]) => `${l} ${v}`).join('; '), describedAt(b, b.length - 1, DOCS, { maxBytes: 9999 }));
+  assert.strictEqual(Object.entries(d.now.values).map(([l, v]) => `${l} ${shownValue(v)}`).join('; '), pairsText(b, b.length - 1));
 });
 
 test('a field the same on every swing is left out; a swing before the session start is marked prior', () => {
@@ -67,7 +69,8 @@ test('a field the same on every swing is left out; a swing before the session st
 test('nothing the server did not describe: no docs, no fields on the swing bars, no bars: null', () => {
   assert.strictEqual(swingValuesOf(bars(120), null, SESSION(bars(120))), null);
   assert.strictEqual(swingValuesOf(bars(120, false), DOCS, SESSION(bars(120, false))), null);
-  assert.strictEqual(swingValuesOf(bars(120), { 'no.such': { meaning: 'm' } }, SESSION(bars(120))), null);
+  // A described field no swing bar carries is unknown (not served) on every swing: the same everywhere, so no entry for it.
+  assert.deepStrictEqual(swingValuesOf(bars(120), { 'no.such': { meaning: 'm' } }, SESSION(bars(120))).paths, []);
   assert.strictEqual(swingValuesOf([], DOCS, { sessionFrom: 0 }), null);
 });
 
@@ -156,12 +159,35 @@ test('the briefing: the swings as data and one summary line under the words line
   assert.deepStrictEqual(lines.filter(other), base.filter(other));
 });
 
-test('the briefing: only the fields the Broker bar fields line prints are in the swings (a field not on the last 3 bars is left out)', () => {
-  assert.strictEqual(build({ 'no.such': { meaning: 'never on a bar' } }).sections.m3.data.swingValues, null);
-  // The last 3 bars carry only one of the two described fields: the other is not printed on the values line, so not on the swings line.
+test('the briefing: the fields the Broker bar fields line prints are the swings\' (a described field the last 3 bars lack is printed there unknown (not served), so its swing values print too)', () => {
+  assert.deepStrictEqual(build({ 'no.such': { meaning: 'never on a bar' } }).sections.m3.data.swingValues.paths, [], 'never on a bar: the same on every swing, no entry');
+  // The last 3 bars carry only one of the two described fields: the other is printed unknown (not served) on the values line, and its swing values on the swings line.
   const half = BROKER.map((x, i) => (i >= BROKER.length - 3 ? { ...x, flow: { ofiTrade: x.flow.ofiTrade } } : x));
   const b = build({ ...WORDS, 'flow.complete': { meaning: 'true when the bar is complete' } }, half);
   const labels = new Set([...b.sections.m3.data.swingValues.highs, ...b.sections.m3.data.swingValues.lows].flatMap(x => Object.keys(x.values)));
   assert.ok(labels.has('flow.ofiTrade'));
-  assert.ok(!labels.has('flow.complete'), 'described, on the swing bars, but not on the printed line: left out');
+  assert.ok(labels.has('flow.complete'), 'described and on the swing bars: printed, never silently left out');
+});
+
+test('round 2 C: the swings line never prints a bare unknown: one reason is said before the field, several on each point', () => {
+  const { unknownOf } = require('../../scripts/lib/trading/broker-fields');
+  const sw = (v, t) => ({ price: 1, t, index: 0, prior: false, values: { 'g.a': v } });
+  const data = { highs: [sw(1, '2026-04-27T21:00:00Z'), sw(unknownOf('null'), '2026-04-27T21:30:00Z'), sw(unknownOf('null'), '2026-04-27T21:40:00Z')], lows: [sw(unknownOf('null'), '2026-04-27T21:10:00Z')], now: { t: '2026-04-27T22:00:00Z', high: 2, low: 1, values: { 'g.a': unknownOf('null') } }, paths: ['g.a'] };
+  const one = swingValuesLine(data, { maxBytes: 99999 });
+  assert.ok(one.includes('g.a [unknown = null]: highs 1 -> unknown -> unknown, lows unknown, latest bar unknown'), one);
+  data.now.values['g.a'] = unknownOf('not served');
+  const two = swingValuesLine(data, { maxBytes: 99999 });
+  assert.ok(two.includes('g.a highs 1 -> unknown (null) -> unknown (null), lows unknown (null), latest bar unknown (not served)'), two);
+  for (const l of [one, two]) {
+    const field = l.slice(l.indexOf('g.a'));
+    if (!field.startsWith('g.a [unknown = ')) assert.doesNotMatch(field, /unknown(?! \()/, `a bare unknown: ${field}`);
+  }
+});
+
+test('round 2 C (real shape): an unknown only on the latest bar carries its reason there, the shorter form, so an incomplete latest bar never pushes fields off', () => {
+  const { unknownOf } = require('../../scripts/lib/trading/broker-fields');
+  const sw = (v, t) => ({ price: 1, t, index: 0, prior: false, values: { 'g.a': v } });
+  const data = { highs: [sw(1, '2026-04-27T21:00:00Z'), sw(2, '2026-04-27T21:30:00Z')], lows: [sw(3, '2026-04-27T21:10:00Z')], now: { t: '2026-04-27T22:00:00Z', high: 2, low: 1, values: { 'g.a': unknownOf('null') } }, paths: ['g.a'] };
+  const line = swingValuesLine(data, { maxBytes: 99999 });
+  assert.ok(line.includes('g.a highs 1 -> 2, lows 3, latest bar unknown (null)'), line);
 });

@@ -7,33 +7,32 @@ description: Use when a briefing has broker bar fields - what the line prints fo
 
 ## When to Use
 
-- The briefing's summary has a `Broker bar fields` line: fields the
-  broker added to its last 3 bars (`m3.brokerFields`).
+- The briefing has a `Broker bar fields` line (`m3.brokerFields`).
 
 ## How It Works
 
 **What they are.** The broker computes them; the harness passes them
-through untouched and gives them no meaning. Without the broker's
-words the line lists each field by its dotted path with its value on each of
-the last 3 bars, oldest first (`null`: that bar had no value); the JSON
-(`bar_briefing` with `json`) has them in full as `m3.brokerFields`.
+through untouched and gives them no meaning. Without its words each
+prints by its dotted path, last 3 bars oldest first.
 
-**Their meaning is the broker's.** When the broker publishes a field's
-meaning, the briefing prints it: the line then reads `Broker bar fields as
-the broker describes them`, each described field with its last 3 values
-(shown as the broker says: a ratio of two of its values rounded), and the
-next line gives the broker's words. Read those words as written; the rest
-are in the JSON only. The harness states no meaning and neither does this
-skill. A field with no meaning printed, in the line or the JSON, is
-`unknown`; so is one that is null or missing. Never guess a meaning from a
-name, and never work one out from OHLCV.
+**Their meaning is the broker's.** With its words the line reads
+`Broker bar fields as the broker describes them`, the words on the next
+line; the rest are not printed. The harness states no meaning and neither
+does this skill. A field with no meaning printed is `unknown`. Never
+guess a meaning from a name, and never work one out from OHLCV.
+
+**Unknown** is `unknown (<why>)` (`null`: the words say when), on its
+point, once per field, or once before the points (`[unknown = <why>]:`);
+`all N described fields unknown (<why>)`: every field on every bar, one
+shared why; `none on these bars`: none served, what was left out named. A `Level` line: one
+bar's values, shared head once.
 
 Reading the values that say who traded aggressively: `flow-reading`.
 
 ## Examples
 
 ```text
-Described: `Broker bar fields as the broker describes them` lists a.b 0.5/null/0.3; the words
-  line says what a.b measures: those words are its meaning, and the null bar has no value.
-Unknown: a field whose meaning the line does not print, or no Broker bar fields line.
+Described: a.b 0.5/unknown (null)/unknown (null); a.c unknown (null); a Level
+  line's a.{b 0.5; unknown (null): c} is one bar's. The words give each meaning.
+Many points: a.b [unknown = null]: unknown/unknown/unknown/0.5.
 ```

@@ -699,12 +699,12 @@ test('barFields (get_server_config, optional): a meaning per field, per and digi
   assert.ok(ok.ok && mine(ok).length === 1 && mine(ok)[0].ok && mine(ok)[0].problems.length === 0);
   const bad = await run({ 'x.a': { meaning: '' } });
   assert.ok(!bad.ok && mine(bad).some(x => !x.ok && /x\.a: meaning/.test(x.problems.join())), JSON.stringify(mine(bad)));
-  // Eleven described fields with words up to the character cap all print (no warning); a twelfth is the one the harness leaves out.
-  const ten = Object.fromEntries(Array.from({ length: 11 }, (_, k) => [`x.f${k}`, { meaning: 'w'.repeat(250) }]));
+  // Sixteen described fields with words up to the character cap all print (no warning); a seventeenth is the one the harness leaves out.
+  const ten = Object.fromEntries(Array.from({ length: 16 }, (_, k) => [`x.f${k}`, { meaning: 'w'.repeat(250) }]));
   const tenRun = await run(ten);
   assert.ok(tenRun.ok && mine(tenRun).every(x => x.ok && !/warning/.test(x.check)), JSON.stringify(mine(tenRun)));
-  const eleven = await run({ ...ten, 'x.f11': { meaning: 'one more' } });
-  assert.ok(mine(eleven).some(x => /warning/.test(x.check) && /over the 11 fields printed/.test(x.problems.join())), JSON.stringify(mine(eleven)));
+  const eleven = await run({ ...ten, 'x.f16': { meaning: 'one more' } });
+  assert.ok(mine(eleven).some(x => /warning/.test(x.check) && /over the 16 fields printed/.test(x.problems.join())), JSON.stringify(mine(eleven)));
   const long = await run({ 'x.a': { meaning: 'w'.repeat(300) } });
   assert.ok(long.ok && mine(long).some(x => /warning/.test(x.check) && /over 250 characters/.test(x.problems.join())), JSON.stringify(mine(long)));
 });
@@ -747,4 +747,8 @@ test('the conformance checker and get_level_flow: absent passes; listed, its wor
   assert.ok(!early.ok && mine(early).some(x => !x.ok && /before since/.test(x.problems.join())), JSON.stringify(mine(early)));
   const leak = await run({ fields, values: { a: 1 }, late: true }, { FAKE_REPLAY_NOW: at });
   assert.ok(!leak.ok && mine(leak).some(x => !x.ok && /after the replay clock/.test(x.problems.join())), JSON.stringify(mine(leak)));
+  // A window asked to end before the clock (`until`, the decision bar's close) must end there: a server that ignores it fails.
+  assert.ok(mine(good).some(x => /until/.test(x.check) && x.ok), JSON.stringify(mine(good)));
+  const deaf = await run({ fields, values: { a: 1 }, ignoreUntil: true });
+  assert.ok(!deaf.ok && mine(deaf).some(x => !x.ok && /until/.test(x.check) && /after until/.test(x.problems.join())), JSON.stringify(mine(deaf)));
 });

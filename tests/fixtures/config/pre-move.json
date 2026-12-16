@@ -1490,8 +1490,8 @@
    "from": "trading/broker-fields.js TEXT_MAX"
   },
   "prompt.brokerFieldsShown": {
-   "value": 11,
-   "from": "[10 -> 11 in feat/described-fields-11, owner-approved: improves context; the server now describes eleven bar fields, the inside-quote imbalance among them, and the twelfth would drop the last] new in feat/order-flow-readable (the most bar fields the briefing's line prints with the broker's own words)"
+   "value": 16,
+   "from": "[11 -> 16 in feat/flow-data-complete, owner-asked 2026-12-15: the servers describe sixteen bar fields, the stacked runs' volume, their ratio to normal and the baseline's minutes the last five, which 11 left out] [10 -> 11 in feat/described-fields-11, owner-approved: improves context; the server now describes eleven bar fields, the inside-quote imbalance among them, and the twelfth would drop the last] new in feat/order-flow-readable (the most bar fields the briefing's line prints with the broker's own words)"
   },
   "prompt.cycleDataMaxBytes": {
    "value": 48000,

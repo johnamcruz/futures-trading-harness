@@ -106,16 +106,17 @@ the latest bar apart; `Tape`, each marked level in reach over its window
 - **Footprint data** (per-price summary of the bar): stacked runs (3 or
   more in a row is stacked, unless the words state another convention; a
   take never needs a run of 3) and the bar's own POC; short runs are noise.
-  Each run is the broker's flag at its words' ratio (an imbalance: the
-  diagonal, per the broker's words). Its cells' volume is not described,
-  so a run is a hint read with the bar's volume and net and the Tape at the
-  level, never its ratio alone. Real when price displaced in proportion
-  (initiative, `momentum-and-volume`); little traded, no displacement:
-  noise. When a cell's volume is described: 10:1 on
-  12 contracts is noise; 3:1 on 300 at a marked level is read. With price:
-  runs the move's way at its level, with volume and displacement, confirm it, their zone a level to watch (a
-  hint, never a trigger); runs against weigh against. The zone's prices are
-  not described: never claim a per-price cell or a zero print.
+  Each run is the broker's flag at its words' fixed ratio (an
+  imbalance: the diagonal); no run's own ratio is printed. Judge a run
+  by its volume and volume vs normal together, with the bar's volume
+  and net and the Tape: a run on a dozen contracts is noise; one on
+  hundreds, high vs normal, at a marked level is read. Vs normal is
+  against the session so far: it reads high early and on few baseline
+  minutes; weigh it by that. Real when price displaced in proportion
+  (`momentum-and-volume`). With price: runs the move's way at its level
+  confirm it, their zone a level to watch (a hint, never a trigger); runs against
+  weigh against. The zone's prices are not described: never claim a
+  per-price cell or a zero print.
 - **Large buy/sell prints**: a share of the bar's volume (the words give
   the print size). Big orders are split, so a low share proves nothing.
   With price: a high share with a move that holds is with it; at a level
@@ -137,8 +138,8 @@ the latest bar apart; `Tape`, each marked level in reach over its window
   session's mean print; a hint only.
 - **The last 30 and 60 seconds' net**: the side pressing now; fading or
   turning against the push is the reaction's event.
-- **Against normal**: size and net against the normal the words give;
-  none given: unknown.
+- **Against normal**: over the normal its words name (`its normal:`,
+  as served).
 
 **Evidence**: as a mechanical confirmer not shown to work (an earlier
 26-month measurement, not re-checked here); reading a stated meaning as the

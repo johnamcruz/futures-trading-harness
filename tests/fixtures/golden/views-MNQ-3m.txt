@@ -33,7 +33,7 @@ Summary (MNQ 3m, 00:48 ET):
 - Level prior RTH high 27155.75 (102 above): untouched (no bar within reach in 136 bars of the session).
 - Level prior POC 26916.5 (137.25 below): untouched (no bar within reach in 136 bars of the session).
 - Level prior VAL 26843 (210.75 below): untouched (no bar within reach in 136 bars of the session).
-- Broker bar fields (last 3 bars, oldest first): ext.a -0.5/-1/0.6; ext.b.flag false/true/false; ext.b.n 6/0/1; flow.complete true/true/true; flow.ofiTrade 0.412/0.98/0.84; flow.windows.3.delta 38/98/384; +3 more.
+- Broker bar fields (the bars opening 00:39/00:42/00:45 ET, oldest first, the last closing 00:48 ET): ext.a -0.5/-1/0.6; ext.b.flag false/true/false; ext.b.n 6/0/1; flow.complete true/true/true; flow.ofiTrade 0.412/0.98/0.84; +4 more.
 - Rules setups: none fired on this bar; a composed setup is yours to read and check (trade-lifecycle).
 - 3m (entry candle, timing, closed 00:48): displacement up, close top third, range 1.56 ATR, vol 1.79x, net 1.46 ATR, momentum up; traded above the previous 3m high, closed above it.
 - Market state (3m): forming (no RTH structure yet); 4h range, 1h range (not aligned); class unclear.
@@ -138,7 +138,7 @@ Summary (MNQ 3m, 10:33 ET):
 - Level session POC 27380.25 (54.75 above): accepted-below: the crossing bar (5 bars ago) traded 123 ticks (1 x 3m ATR(14)) below it as it stood then (27387.5), vol 0.97x; 6 closes below it as it stood at each bar.
 - Level prior VAL 27246.5 (79 below): untouched (no bar within reach in 331 bars of the session).
 - Level 15m swing high 27435 (109.5 above): untouched (no bar within reach in 16 bars of the session).
-- Broker bar fields (last 3 bars, oldest first): ext.a -0.4/-0.9/0.7; ext.b.flag true/false/false; ext.b.n 3/4/5; flow.complete false/true/true; flow.ofiTrade null/-0.197/-0.754; flow.windows.3.delta null/null/null; +3 more.
+- Broker bar fields (the bars opening 10:24/10:27/10:30 ET, oldest first, the last closing 10:33 ET): ext.a -0.4/-0.9/0.7; ext.b.flag true/false/false; ext.b.n 3/4/5; flow.complete false/true/true; flow.ofiTrade unknown (null)/-0.197/-0.754; +4 more.
 - Setups to check (the 15m candle closed 10:30): "15m rejected opening range low up" (long, 27353.5; setup candle: inside, close bottom third); the setup still stands: no confirming read needed. Compose and check each (trade-lifecycle, rejection, breakout); pass unless every read is true; SKIP each one you don't compose, with its reason.
 - Standard plan (code, as compose_check plans it): long "15m rejected opening range low up": against the trend rule: only as a reversal (its 1h CHoCH tier).
 - Setups:
@@ -251,7 +251,7 @@ Summary (MNQ 3m, 13:18 ET):
 - Level 15m swing low 27307.5 (86.75 below): untouched (no bar within reach in 36 bars of the session).
 - Level 15m swing low 27298.5 (95.75 below): untouched (no bar within reach in 66 bars of the session).
 - Level 15m swing high 27500.25 (106 above): untouched (no bar within reach in 111 bars of the session).
-- Broker bar fields (last 3 bars, oldest first): ext.a -0.6/1/0.5; ext.b.flag false/false/true; ext.b.n 2/3/4; flow.complete true/true/true; flow.ofiTrade 0.081/0.202/-1; flow.windows.3.delta 140/274/-1881; +3 more.
+- Broker bar fields (the bars opening 13:09/13:12/13:15 ET, oldest first, the last closing 13:18 ET): ext.a -0.6/1/0.5; ext.b.flag false/false/true; ext.b.n 2/3/4; flow.complete true/true/true; flow.ofiTrade 0.081/0.202/-1; +4 more.
 - Setups to check (the 15m candle closed 13:15): "15m rejected prior poc down" (short, 27414.32; setup candle: no pattern, close top third); the setup still stands: no confirming read needed. Compose and check each (trade-lifecycle, rejection, breakout); pass unless every read is true; SKIP each one you don't compose, with its reason.
 - Standard plan (code, as compose_check plans it): short "15m rejected prior poc down": plan OK: entry 27394.25, stop 27414.75 (82t), target 27347.75, R:R 2.27; reads "1h range", "at prior poc", "15m rejected prior poc down", "3m pattern bearish engulfing", "stop 15m high 27414.5", "target prior 1h low 27347.75". OK -> compose_check with its reads; never estimate R:R.
 - Setups:
@@ -355,7 +355,7 @@ Summary (MNQ 3m, 19:21 ET):
 - Level session VAL 27471.5 (16.5 below): untouched (no bar within reach in the last 26 bars).
 - Level prior RTH high 27454.75 (33.25 below): swept-accepted: the sweep bar (25 bars ago) traded 30 ticks (0.86 x 3m ATR(14)) above it, vol 2.92x; 26 closes above it.
 - Level 1h swing high 27542.5 (54.5 above): untouched (no bar within reach in 27 bars of the session).
-- Broker bar fields (last 3 bars, oldest first): ext.a -0.7/0.9/0.4; ext.b.flag true/false/false; ext.b.n 5/6/0; flow.complete true/true/true; flow.ofiTrade -0.279/0.99/0.304; flow.windows.3.delta -352/-86/218; +3 more.
+- Broker bar fields (the bars opening 19:12/19:15/19:18 ET, oldest first, the last closing 19:21 ET): ext.a -0.7/0.9/0.4; ext.b.flag true/false/false; ext.b.n 5/6/0; flow.complete true/true/true; flow.ofiTrade -0.279/0.99/0.304; +4 more.
 - Setups to check (the 15m candle closed 19:15): "15m rejected vwap session up" (long, 27475.22; setup candle: no pattern, close bottom third); "1h cisd up" (long, strong displacement, fresh confirmation); the setup still stands: no confirming read needed. Compose and check each (trade-lifecycle, rejection, breakout, cisd); pass unless every read is true; SKIP each one you don't compose, with its reason.
 - Standard plan (code, as compose_check plans it): long "15m rejected vwap session up": plan OK: entry 27488, stop 27474.5 (54t), target 27542.5, R:R 4.04; reads "1h range", "vwap above", "15m rejected vwap session up", "stop 15m low 27474.75", "target 1h swing high 27542.5". OK -> compose_check with its reads; never estimate R:R.
 - Rules setups: none fired on this bar; a composed setup is yours to read and check (trade-lifecycle).

@@ -128,6 +128,10 @@ async function checkLevelTool({ probe, record, results, config, contractId, pric
   if (!(asOf >= Date.parse(since))) problems.push(`asOf ${r.asOf} is before since ${since}`);
   if (replay && asOf > now.getTime()) problems.push(`asOf ${r.asOf} is after the replay clock (${now.toISOString()}): look-ahead`);
   record('get_level_flow: one entry per price, a window from since to asOf (never after the clock)', problems);
+  // A window asked to end before the clock (`until`: the harness asks up to the decision bar's close) ends there.
+  const until = new Date(now.getTime() - 2 * 60000).toISOString();
+  const u = await probe('get_level_flow (until 2 minutes before the clock)', 'get_level_flow', { contractId, prices: [price], since, until });
+  if (u) record('get_level_flow: a window asked with until ends at or before it', Date.parse(u.asOf) <= Date.parse(until) ? [] : [`asOf ${u.asOf} is after until ${until}: the reply holds prints the bar never saw`]);
   const described = new Set(words && typeof words === 'object' ? Object.keys(words) : []);
   const unknown = Array.isArray(r.levels) ? [...new Set(r.levels.flatMap(e => Object.keys(e || {})).filter(k => k !== 'price' && k !== 'levelPrice' && !described.has(k)))] : [];
   if (unknown.length) results.push({ check: 'get_level_flow (warning: level keys without words are never read)', ok: true, problems: unknown });

@@ -86,11 +86,16 @@ const { levelOnTick } = require('./trading/contracts');
  * logs in), taken once the server answers, released when the adapter closes or the process exits. The adapter's
  * ensureLock() (async) says whether the lock is still this runner's (holdAccountLock).
  */
-/** The server's bar-field words: from the config it already read, else asked once; null when it gives none or can't be asked (quiet: no meaning is ever guessed). */
+/**
+ * The server's bar-field words: from the config it already read, else asked once; null when it gives none or can't be asked
+ * (quiet: no meaning is ever guessed). What was left out (over the cap, a meaning too long, malformed) is kept on the client
+ * (`barFieldsLeftOut`) so the briefing's line names it: a described field never vanishes silently.
+ */
 async function barFieldDocsFrom(client, config, log) {
   try {
     const { docs, dropped } = barFieldDocsOf(config || (typeof client.serverConfig === 'function' ? await client.serverConfig() : null));
     for (const d of dropped) log(`broker bar field words: ${d}; not printed`, 'error');
+    if (client && typeof client === 'object') client.barFieldsLeftOut = dropped;
     return docs;
   } catch (_err) {
     return null;
@@ -131,8 +136,9 @@ function tapeRecorder({ home, client, log = () => {}, now = () => new Date(), ti
       const where = levels.map(l => `${l.name} ${l.price}`).join(', ');
       try {
         const r = await client.levelFlow(item.contractId, { prices: levels.map(l => l.price), since: win.since, until: win.until }, { timeoutMs: timeoutMs || require('./tunables').runner().runner.levelFlowTimeoutMs });
-        tape = LT.tapeOf(r, levels, { tick, since: win.since, now: now(), words: docs });
-        for (const e of tape.levels) if (!e.complete) log(`${item.symbol}: no tape at ${e.name} ${e.price} (${e.note}); its Tape line says unknown`);
+        tape = LT.tapeOf(r, levels, { tick, since: win.since, until: win.until, now: now(), words: docs });
+        // A reply for another window, or ending after the clock or the bar's close, is the server's fault: an error, not a gap.
+        for (const e of tape.levels) if (!e.complete) log(`${item.symbol}: no tape at ${e.name} ${e.price} (${e.note}); its Tape line says unknown`, /^a reply /.test(e.note || '') ? 'error' : undefined);
       } catch (err) {
         tape = LT.tapeFailed(levels, err.message, { since: win.since, words: docs });
         log(`${item.symbol}: the tape at ${where} could not be read (${err.message}); each Tape line says unknown`, 'error');
@@ -350,7 +356,7 @@ function gammaRead(env, symbol, at) {
  * The runner's bar-briefing step: each part kept from the last briefing until it expires (trading/briefing.js). A
  * build that fails removes the file, so an earlier bar's briefing is never read as this one's.
  */
-function briefingRecorder(home, cfg, now, env = process.env, { frames = [], dataDir = null, log = () => {}, barFieldDocs = null } = {}) {
+function briefingRecorder(home, cfg, now, env = process.env, { frames = [], dataDir = null, log = () => {}, barFieldDocs = null, barFieldsLeftOut = [] } = {}) {
   // The analysts' own timeframes: built from the first lane's bars, or another lane's (its bars when they close).
   const built = [...new Set(frames.filter(f => f.lane < 0).map(f => f.minutes))];
   const laned = new Set(frames.filter(f => f.lane > 0).map(f => f.minutes));
@@ -426,7 +432,7 @@ function briefingRecorder(home, cfg, now, env = process.env, { frames = [], data
       const fineBars = f && f.contractId === (item.contractId || null) ? f.bars : null;
       // A roll between the lanes' contract lookups: the briefing says "no 1m bars configured"; the log says why.
       if (f && !fineBars) log(`${item.symbol}: the 1m bars are of another contract (${f.contractId}, the bar's ${item.contractId || 'none'}): no 5m facts from them this bar`, 'error');
-      return writeBriefing(home, buildBriefing({ symbol: item.symbol, contractId: item.contractId || null, bars: item.bars, minutes: cfg.timeframe, fineBars, prev: readBriefing(home, item.symbol), scan: results, scanError, blackouts, clock, roundSteps, now: now(), positionOpen, ...gammaInputs(gammaRead(env, item.symbol, now())), barFieldDocs }));
+      return writeBriefing(home, buildBriefing({ symbol: item.symbol, contractId: item.contractId || null, bars: item.bars, minutes: cfg.timeframe, fineBars, prev: readBriefing(home, item.symbol), scan: results, scanError, blackouts, clock, roundSteps, now: now(), positionOpen, ...gammaInputs(gammaRead(env, item.symbol, now())), barFieldDocs, barFieldsLeftOut }));
     } catch (err) {
       removeBriefing(home, item.symbol);
       // The timeframes built from it share its parts: none without it.
@@ -875,7 +881,7 @@ function wireRunner({ cfg, root, home, env = process.env, client, prop = null, d
   // new entry), while housekeeping closes what no cycle can protect and end of day flattens, on the built-in values.
   const critical = exitsOnly(env, log, configCritical); // configCritical: the error (tests); undefined: tunables.js critical()
   const record = barRecorder({ cfg, home, env, now, log, onBarClosed });
-  const recorder = briefingRecorder(home, cfg, now, env, { frames, dataDir, log, barFieldDocs: (client && client.barFieldDocs) || null });
+  const recorder = briefingRecorder(home, cfg, now, env, { frames, dataDir, log, barFieldDocs: (client && client.barFieldDocs) || null, barFieldsLeftOut: (client && client.barFieldsLeftOut) || [] });
   const recordTape = tapeRecorder({ home, client, log, now });
   return createRunner({
     cfg,

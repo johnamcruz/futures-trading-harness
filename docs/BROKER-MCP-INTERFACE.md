@@ -201,9 +201,18 @@ entry is valid and its bar carries the field; a field without an entry, or a
 server without `barFields`, is printed as the values it was served with no
 meaning, and the agent treats it as unknown. A meaning is at most
 `prompt.brokerFieldChars` characters (`config/runner.json`, 250 as shipped)
-and at most `prompt.brokerFieldsShown` entries are printed (11 as shipped), so a server
-lists the fields a reader needs, not all of them: the rest stay in the
-bar's JSON. The conformance check refuses a malformed entry and warns about
+and at most `prompt.brokerFieldsShown` entries are printed (16 as shipped), so a server
+lists the fields a reader needs, not all of them. Nothing vanishes silently:
+a described value that is null, not served on its bar, or has no divisor
+prints as `unknown (<why>)` (once for a field unknown on every bar; else
+on each unknown point, or, for one reason over many points, once before
+them: `[unknown = null]: unknown/unknown/3`); bars without any field print
+every described field unknown, never no line. An entry left out (over the
+count, the character limit, or the line's `prompt.brokerFieldsBytes`) is
+counted and named on the line (names within `prompt.brokerFieldChars`), and
+the served fields without an entry are counted there. The line names the
+bars it reads by their open times and the last one's close (the decision
+bar's). The conformance check refuses a malformed entry and warns about
 one the harness would leave out. What the live and replay servers add:
 [ORDER-FLOW-BAR-FIELDS-HANDOFF.md](ORDER-FLOW-BAR-FIELDS-HANDOFF.md).
 `levelFields` (optional, with `get_level_flow`) is the same for the keys of a
@@ -319,7 +328,9 @@ Result:
 
 - `asOf` is the end of the window: `until`, but never later than 2 seconds
   before the server's now (a print stamped before `asOf` has had that long to
-  arrive). A replay server's now is its clock: nothing after it is read.
+  arrive). It is exact, never rounded: a window asked to end at `until`
+  answers `asOf` = `until` to the millisecond when `until` is at least 2
+  seconds before the server's now. A replay server's now is its clock: nothing after it is read.
 - `since` later than `asOf`, or a window longer than 240 minutes, is an error.
 - `levels` has one entry per asked price, in the order asked. `price` is the
   price as asked; `levelPrice` is it on the tick grid (the nearest tick).
@@ -335,7 +346,18 @@ Result:
   line under each `Level` line with the server's words once. When no bar of
   the window came within the result's `bandTicks` of a level (bar highs and
   lows, no value read), its line says `no trades near` it instead of the
-  values. An armed plan's flow condition reads the values at its level since
+  values. Each line names its window, `since` to the result's `asOf` (to the
+  second when `asOf` is not on the minute); the words line prints the
+  reply's `normal` as served: every key it serves, in its order, with its
+  value (`from` as a time when it is an ISO time with its zone, `Z` or an
+  offset, else `unknown (unreadable time)`), whole entries within
+  `prompt.brokerFieldsBytes` and the rest counted (a key too long to print
+  among them), or `unknown (<why>)` for the whole (not served, null, empty, or
+  starting after the window's start); each ratio's words say which baseline
+  it is over. A served string (a value, or a key that is not a plain word)
+  prints quoted, so it never reads as the harness's own text. A null value, a described key the
+  entry lacks, or a value too long to print, prints as `unknown (<why>)`. A reply whose `asOf` is after `until` (the bar's
+  close) is never read, nor one whose `since` or `asOf` has no zone. An armed plan's flow condition reads the values at its level since
   its arm. A failed or incomplete read gives no values: each level's line says
   `unknown` with the reason, no order is placed on it, and a flow condition
   against the plan never cancels on it (the price rules still do).

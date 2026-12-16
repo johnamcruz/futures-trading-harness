@@ -9,7 +9,7 @@ const fs = require('fs');
 const path = require('path');
 const { parseFrontmatter } = require('../../scripts/lib/frontmatter');
 const { loadRoles } = require('../../scripts/lib/role-skills');
-const { brokerFieldsText, brokerFieldWordsText } = require('../../scripts/lib/trading/broker-fields');
+const { brokerFieldsText, brokerFieldWordsText, brokerFieldsAt, describedAt } = require('../../scripts/lib/trading/broker-fields');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const read = rel => fs.readFileSync(path.join(ROOT, rel), 'utf8');
@@ -28,6 +28,8 @@ test('broker-bar-fields: the sections in order, small, no meaning of its own, no
     'The broker computes them; the harness passes them through untouched and gives them no meaning.',
     'The harness states no meaning and neither does this skill.',
     'Never guess a meaning from a name, and never work one out from OHLCV.',
+    'A field with no meaning printed is `unknown`.',
+    '`all N described fields unknown (<why>)`: every field on every bar, one shared why;',
     '`Broker bar fields as the broker describes them`',
     'Reading the values that say who traded aggressively: `flow-reading`.',
   ]) assert.ok(f.includes(pin), pin);
@@ -37,7 +39,7 @@ test('broker-bar-fields: the sections in order, small, no meaning of its own, no
 
 test('broker-bar-fields: the lines it names are the briefing\'s', () => {
   const line = brokerFieldsText({ paths: ['x.a'], bars: [{ t: '1', fields: { x: { a: 1 } } }, { t: '2', fields: null }, { t: '3', fields: { x: { a: 2 } } }] });
-  assert.strictEqual(line, '- Broker bar fields (last 3 bars, oldest first): x.a 1/null/2.');
+  assert.strictEqual(line, '- Broker bar fields (last 3 bars, oldest first): x.a 1/unknown (no fields on this bar)/2.');
   const f = { paths: ['x.a'], bars: [{ t: '1', fields: { x: { a: 5 } } }], shown: [{ path: 'x.a', per: 'v', meaning: 'the broker\'s words', values: [0.25] }] };
   assert.ok(brokerFieldsText(f).startsWith('- Broker bar fields as the broker describes them ') && !brokerFieldsText(f).includes('the broker\'s words)'));
   assert.strictEqual(brokerFieldWordsText(f), '- The broker\'s words for those fields: x.a per v (the broker\'s words).');
@@ -69,4 +71,31 @@ test('the flow read at a zone starts at flow-reading, pointed to; one phrase for
   assert.ok(flat(read('skills/fib-retracement/SKILL.md')).includes('or, with the setup, the flow read there (`flow-reading`).'));
   assert.ok(flat(read('skills/confluence-counting/SKILL.md')).includes("the flow signal's strength (`flow-reading`; the signal itself is filter 3)"));
   for (const f of ['skills/market-snapshot/SKILL.md', 'skills/timeframe-sources/SKILL.md']) assert.doesNotMatch(flat(read(f)), /for the flow strategies/, f);
+});
+
+test('broker-bar-fields: its examples are the briefing\'s own output (unknown forms, the Level line\'s shared head), so the two never drift', () => {
+  const f = flat(read(SKILL));
+  const docs = { 'a.b': { meaning: 'one' }, 'a.c': { meaning: 'two' } };
+  const bar = (i, a) => ({ t: new Date(Date.parse('2026-04-27T13:30:00Z') + i * 180000).toISOString(), o: 1, h: 2, l: 0, c: 1, v: 1, a });
+  const bars = [bar(0, { b: 0.5, c: null }), bar(1, { b: null, c: null }), bar(2, { b: null, c: null })];
+  const line = brokerFieldsText(brokerFieldsAt(bars, 2, { docs }));
+  const values = line.slice(line.indexOf('): ') + 3, -1);
+  assert.strictEqual(values, 'a.b 0.5/unknown (null)/unknown (null); a.c unknown (null)');
+  assert.ok(f.includes(values), `the skill's example is the line's: ${values}`);
+  const level = describedAt(bars, 0, docs);
+  assert.strictEqual(level, 'a.{b 0.5; unknown (null): c}');
+  assert.ok(f.includes(level), `the skill's Level example is describedAt's: ${level}`);
+  assert.ok(f.includes('`unknown (<why>)`') && !/\(`null`: that bar had no value\)/.test(f), 'teaches unknown, not null');
+  // The other forms the line prints, each taught in the words the code prints.
+  const { seriesText, unknownOf } = require('../../scripts/lib/trading/broker-fields');
+  const many = `a.b ${seriesText([unknownOf('null'), unknownOf('null'), unknownOf('null'), 0.5])}`;
+  assert.strictEqual(many, 'a.b [unknown = null]: unknown/unknown/unknown/0.5');
+  assert.ok(f.includes(many), many);
+  assert.ok(f.includes('`[unknown = <why>]:`'));
+  const none = brokerFieldsText(brokerFieldsAt([bar(0), bar(1), bar(2)].map(({ a: _a, ...x }) => x), 2, { docs }));
+  assert.match(none, /: all 2 described fields unknown \(no fields on this bar\)\.$/);
+  assert.ok(f.includes('`all N described fields unknown (<why>)`'));
+  const dropped = brokerFieldsText(brokerFieldsAt([bar(0)].map(({ a: _a, ...x }) => x), 0, { last: 1, leftOut: ['a.b: over the 16 fields printed'] }));
+  assert.match(dropped, /: none on these bars; not shown \(1\): a\.b/);
+  assert.ok(f.includes('`none on these bars`'));
 });
