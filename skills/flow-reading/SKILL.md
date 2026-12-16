@@ -69,10 +69,10 @@ re-checked here: one-sided bars closed that way 93%, near-neutral ones
 66%; the next bar followed 49%). At a burst, absorbed and a real push look
 alike: state the side, not which; the reaction decides which. Price against it (a close through the absorbed level, the net the break's way, unrecovered; no progress after initiative) confirms nothing: the signal failed, no trade.
 
-- **Approach, absorption, trigger** at a marked level (`absorption`; NQ points; "vs recent": the field, else the printed bars' `V`; "strong": its ratio where described, else any run):
+- **Approach, absorption, trigger** at a marked level (`absorption`; NQ points; "vs recent": the field, else the printed bars' `V`, neither in the open's first 30 min; "strong": its ratio where described, else any run):
   - context: compression into the level, the running value tilting its way;
     for continuation, a trend with an owner (an earlier stacked run, the
-    running value rising steadily, not vertical; no run and the running value flat or diverging, both printed: on air, no continuation; unprinted: unknown, no continuation; its structure: `pullback-vs-reversal`);
+    running value rising steadily, not vertical; no run and the running value flat or diverging, both printed: on air, no continuation; the run unprinted: judge by the running value and the 15m structure, `pullback-vs-reversal`);
   - approach: a pullback, the push's net shrinking bar by bar, volume low
     vs recent (fast: better); an attack at an extreme, a loaded net, runs its way: watch;
   - absorption: volume high vs recent, a narrow range, no new extreme,
@@ -81,7 +81,7 @@ alike: state the side, not which; the reaction decides which. Price against it (
     net, closing back): watch, no read yet;
   - trigger: the first bar with a clear net turned (small: none), a strong run past the absorption range, volume over the absorption bars', the running value turning: the read
     (price confirms: a far-third close past the prior bar's); plan a
-    limit at the level once it prints. No trigger: no trade;
+    limit at the level once it prints. No trigger: no read here (step 5 stands);
   - after a run through the level, held on the pullback if: volume low
     vs recent (under half the run bar's), no run
     against, no close past the stack zone's far edge, the net turning
@@ -141,7 +141,7 @@ the latest bar apart; `Tape`, each marked level in reach over its window
   for the marked level the run broke (Approach, absorption, trigger),
   never a level or a read on its own bar.
 - **Volume vs recent**: 1.5 or more, urgency; under
-  it, none. Null early in the session: unknown; in the regular open's first 30 minutes (against overnight bars): no urgency.
+  it, none. Null early in the session: unknown.
 - **Large buy/sell prints**: a share of the bar's volume (the words give
   the print size). Big orders are split, so a low share proves nothing.
   With price: a high share with a move that holds is with it; at a level

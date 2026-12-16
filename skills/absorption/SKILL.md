@@ -19,7 +19,7 @@ The flow signal at a marked level (`flow-reading` step 5); price confirms it
   It measures the result: limit size that holds traps price; the move
   after the aggression runs out is in proportion to what was contained.
 - `Tape` line: traded, size refilled, no progress → absorbed; size pulled
-  before it trades → no defence. Traded far past resting, refilled: an iceberg, the best.
+  before it trades → no defence. Traded far past resting, refilled: an iceberg, the best absorption.
 - Bars only → a guess at who traded, never a signal. Effort is volume
   (the last 10 bars' `V`, `m3.participation`); result is progress (`(c-o)`,
   `m3.bar.rangeAtr`, past the level). Volume about 1.5 times its neighbours
