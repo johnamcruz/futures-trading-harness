@@ -47,7 +47,6 @@ Then the class is the one the Market state line prints after `class`;
 a take needs your own STATE 4h and 1h the entry rule's way: one
 trending the side's way, the other that or ranging; else pass.
 `Bias:`/`Trend rule:` are the gate's floor, never your side.
-A form: a compose_check `reads` string; price action is context, never the read.
 
 ### 2. Levels flow down
 

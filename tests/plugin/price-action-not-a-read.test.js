@@ -54,6 +54,8 @@ function hits(texts, allowed = ALLOWED) {
     const t = flat(raw);
     for (const re of [NOUN, IS_THE_READ]) {
       for (const m of t.matchAll(re)) {
+        // The flow named in the span is the read ("the flow at the entry level is the read"): not price action.
+        if (re === IS_THE_READ && /flow|tape|absor|signal/i.test(t.slice(Math.max(0, m.index - 30), m.index).split(/[.;]/).pop() + m[0])) continue;
         const around = t.slice(Math.max(0, m.index - 40), m.index + m[0].length + 40);
         if (allowed.some(a => a.file === file && around.includes(a.text))) continue;
         out.push(`${file}: [${m[0]}] ${around}`);
@@ -77,7 +79,7 @@ test('the check catches each way of calling price action a read, and passes the 
     assert.strictEqual(hits({ 'skills/x/SKILL.md': bad }, []).length, 1, bad);
   }
   for (const ok of ['the flow at the level is the read', 'sellers absorbed: the read', 'a CISD reads as the same', 'an invalidating close reads its displacement',
-    'the reaction to read at arrival', 'the multi-timeframe read', 'the 15m setup form', 'the 15m confirmation', 'the Trade read governs', 'read the flow at the level']) {
+    'the reaction to read at arrival', 'the multi-timeframe read', 'the flow at the entry level is the read', 'before any price confirmation, the flow is the read', 'absorption at the swing low is the read', "the entry filter's flow step is a read", 'the 15m setup form', 'the 15m confirmation', 'the Trade read governs', 'read the flow at the level']) {
     assert.deepStrictEqual(hits({ 'skills/x/SKILL.md': ok }, []), [], ok);
   }
 });

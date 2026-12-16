@@ -89,7 +89,7 @@ test('trader-process: the entry filter (narrative, level, flow at the level) bef
     "**Entry.** The earliest price evidence the signal's way (`flow-reading` step 7) → `compose_check` now; never a later BOS, CHoCH or CISD.",
     'Never loosen the stop.',
     // The side is the trend's (the owner's trend-following decision): a pullback's end with it, against it only on the CHoCH tier.
-    "**Setup.** The signal (filter 3); compose's setup forms (`trade-lifecycle`).",
+    "**Setup.** The signal (filter 3); compose's setup forms (its `reads` strings; price action: context).",
     '**Risk.** Stop (`invalidation`) and target (`take-profit`) reads, size; R:R: the compose record\'s, never yours.',
     // The bias is the 4h and 1h (feat/bias-bg, the chain): never counter.
     '1. **HTF.** The bias (4h + 1h) sets the side (the side rule, `htf-to-ltf`); never counter.',
