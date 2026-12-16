@@ -71,9 +71,11 @@ alike: state the side, not which; the reaction decides which. Price against
 it (a close through the absorbed level, no progress after initiative)
 confirms nothing: the signal failed, no trade.
 
-- **Approach, absorption, trigger** at a marked level (`absorption`; NQ points; "vs recent", "strong" only where described; unknown: no read from it, step 5 stands):
-  - context: the trend's owner (`pullback-vs-reversal`); compression
-    into the level, the running value tilting its way;
+- **Approach, absorption, trigger** at a marked level (`absorption`; NQ points; a field not described: unknown, no read from it, step 5 stands):
+  - context: compression into the level, the running value tilting its way;
+    for continuation, a trend with an owner (an earlier stacked run, the
+    running value rising steadily, not vertical; seen absent: a trend on
+    air, no continuation; unprinted: unknown; its structure: `pullback-vs-reversal`);
   - approach: a pullback, the push's net shrinking bar by bar, volume low
     vs recent (fast: better); an attack at an extreme, a loaded net and
     runs its way: watch;
@@ -85,12 +87,12 @@ confirms nothing: the signal failed, no trade.
     clear net turned (small: none), the running value turning: the read
     (price confirms: a far-third close past the prior bar's); plan a
     limit at the level once it prints. No trigger: no trade;
-  - after a stack through the level, held on the pullback if: volume low
+  - after a run through the level, held on the pullback if: volume low
     vs recent (under half the run bar's if in the last 3), no run
     against, no close past the stack zone's far edge, the net turning
     back; heavy volume, run and net against: a counterattack;
-  - a 3-5 point pierce, no close through, no run against: a sweep.
-    Failed: a close through, the net the break's way, unrecovered;
+  - a 3-5 point pierce that closes back, no run against: a sweep, not a
+    failure;
   - not this: low volume, no progress; a V turn without 2-3 heavy bars
     held in 3-5 points; a break with none before; a high ratio on low volume (a vacuum); a climax (`exhaustion`);
   - trend day: continuation; rotational or spent day at an extreme: a fade.
@@ -132,21 +134,18 @@ the latest bar apart; `Tape`, each marked level in reach over its window
   more in a row is stacked, unless the words state another convention; a
   take never needs a run of 3) and the bar's own POC; short runs are noise.
   Each run is the broker's flag at its words' fixed ratio (an
-  imbalance: the diagonal); its weakest level's ratio, where described:
-  4 or more strong, under 4 weak. Judge a run
+  imbalance: the diagonal); its weakest level's ratio: 4 or more strong, under 4 weak. Judge a run
   by its volume and volume vs normal together, with the bar's volume
   and net and the Tape: a run on a dozen contracts is noise; one on
   hundreds, high vs normal, at a marked level is read. Vs normal is
   against the session so far: it reads high early (runs are common in the open's first 15 minutes) and on few baseline minutes;
   weigh it by that. Real when price displaced in proportion
-  (`momentum-and-volume`). With price: runs the move's way at its level
-  confirm it, their zone context (a hint, never a trigger); runs against
-  weigh against. No per-price cell is described: never claim one or a
+  (`momentum-and-volume`). With price: runs the move's way at its level confirm it; runs against weigh against. No per-price cell is described: never claim one or a
   zero print.
-- **The stack zone** (a run's low to high, where described): context
+- **The stack zone** (a run's low to high): context
   for the marked level the run broke (Approach, absorption, trigger),
   never a level or a read on its own bar.
-- **Volume vs recent** (where described): 1.5 or more, urgency; under
+- **Volume vs recent**: 1.5 or more, urgency; under
   it, none. Null early in the session: unknown; in the regular open's first 30 minutes (against overnight bars): no urgency.
 - **Large buy/sell prints**: a share of the bar's volume (the words give
   the print size). Big orders are split, so a low share proves nothing.

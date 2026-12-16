@@ -46,11 +46,10 @@ test('flow-reading: the seven measurements, each with its meaning, limit and rel
     '**Trade OFI** (one bar)', 'size-free, so a few trades can swing it',
     '**Quote OFI**', 'quotes, not trades; orders can be placed and pulled (spoofed)', 'With price: a hint only; it counts when the trade measures agree.',
     '**Footprint data** (per-price summary of the bar)', 'stacked runs', '3 or more in a row is stacked, unless the words state another convention; a take never needs a run of 3', 'short runs are noise',
-    'their zone context (a hint, never a trigger)',
     'No per-price cell is described: never claim one or a zero print.',
     // A stacked run: only what is printed (its weakest level's ratio where described; its volume and volume vs normal), the book's lesson in those terms,
     // and the session baseline's bias (high early and on few baseline minutes), never an unsupported time-of-day rule.
-    'Each run is the broker\'s flag at its words\' fixed ratio (an imbalance: the diagonal); its weakest level\'s ratio, where described: 4 or more strong, under 4 weak.',
+    'Each run is the broker\'s flag at its words\' fixed ratio (an imbalance: the diagonal); its weakest level\'s ratio: 4 or more strong, under 4 weak.',
     'Judge a run by its volume and volume vs normal together, with the bar\'s volume and net and the Tape: a run on a dozen contracts is noise; one on hundreds, high vs normal, at a marked level is read.',
     'Vs normal is against the session so far: it reads high early (runs are common in the open\'s first 15 minutes) and on few baseline minutes; weigh it by that.',
     // The Tape words line's `its normal:` (the reply's baseline as served), taught where the Tape is.

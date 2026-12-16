@@ -32,12 +32,10 @@ The flow signal at a marked level (`flow-reading` step 5); price confirms it
   a passive seller fills them; they run out → buyers absorbed, short (at a
   low: sellers absorbed, long). Type 1 only with the 4h/1h bias, or as the
   side rule allows with no 4h/1h trend (`htf-to-ltf`; never counter).
-- **Type 2, on a pullback** (defends the bias):
-  its sellers reach a mapped level (POC, value edge, VWAP); volume stays
-  high, their pressure shrinks bar by bar (gradual, not abrupt like Type 1);
-  the net turns neutral or slightly positive with price still at the level.
-  The first bar with the buyers' pressure the bias's way → the pullback is
-  over: sellers absorbed, long (mirror: short).
+- **Type 2, on a pullback** (defends the bias): at a mapped level (POC,
+  value edge, VWAP), gradual, not abrupt like Type 1; its stages:
+  `flow-reading` (Approach, absorption, trigger) → sellers absorbed, long
+  (mirror: short).
 - **Type 3, two-sided** (a state, not a turn or continuation): two blocks
   absorb each other in a narrow range: heavy volume over 3-5 ticks, the net
   swinging both ways, the running value zigzags sideways. Inside it: observe, never a
