@@ -17,13 +17,13 @@ description: Use before a trade_lifecycle entry - compose the trade as reads wit
    `compose_check` with one true read per step at least, each your side's
    way (the against stay in the count), and your size. The standard plan
    says OK → compose with its reads. The record is for this bar and side;
-   it expires `valid_bars` base bars after its bar's close. Never cite a fired Setups-line setup: its plan is a market order.
+   it expires `valid_bars` base bars after its bar's close. 
 
    | Step | The read, your side's way | The skill for the fact |
    | --- | --- | --- |
    | bias | the side rule gives the side (`htf-to-ltf`): `15m down`, `1h bos up`, `trend long allowed`, regime, prior RTH range, read, day type; never against it (never counter) | `multi-timeframe-analysis`, `trend-vs-range`, `daily-bias`, `bos-vs-choch` |
    | location | the pullback into a key level: `at <level>`, `at 15m fvg`, `vwap above`, `value below` | `levels-and-reactions`, `vwap-volume-profile`, `fair-value-gaps`, `compression` |
-   | setup | the reaction ending it, the trend's way, on a closed candle above the base: `15m rejected prior vah up`, a gap edge, pattern, `15m cisd down`, a breakout, `15m compression break up`; in an attempt the 15m or higher | `rejection`, `breakout`, `fair-value-gaps`, `pullback-vs-reversal`, `breakout-vs-fakeout`, `cisd`, `candle-reading`, `compression` |
+   | setup | the reaction ending it, the trend's way, on a closed candle above the base: `15m rejected prior vah up`, a gap edge, pattern, `15m cisd down`, a breakout, `15m compression break up`; in an attempt the 15m or higher; or a Setups-line setup, filtered as any: `momentum_continuation fired up` (S2; then `3m momentum up`, `stop 3m low <price>`, `target 2r`: the 2R mark that arms the trail, not the exit; market) | `rejection`, `breakout`, `fair-value-gaps`, `pullback-vs-reversal`, `breakout-vs-fakeout`, `cisd`, `candle-reading`, `compression` |
    | entry | optional: the 15m form and the entry are `htf-to-ltf`'s (never a structure close to wait for; `flow-reading` step 7). A 3m form stated must be true its way: `3m close top`, `3m momentum up` | `candle-reading`, `momentum-and-volume`, `absorption` |
    | stop | the stop (compose's): one tick beyond the level you name: the trigger's invalidation, a BOS or CISD of this bar (`stop 3m bos <price>`: its protected swing; `stop 3m cisd <price>`: its leg origin), else `stop 15m low <price>` (short: high), `stop swing low <price>`, `stop 15m box low <price>`; under the floor refused, never widened | `invalidation` |
    | target | `target trail`: the 2R mark that arms the trail, not the exit (a level ahead is context). Not in a prop attempt, on a side the side rule doesn't give: the first level at 2R or more (`target <level> <price>`), or `target 2r` | `take-profit` |
@@ -55,7 +55,7 @@ description: Use before a trade_lifecycle entry - compose the trade as reads wit
    the journal plan (`[plan-required]`), `setup-judgment` and `trade-plan`
    (`[skills-at-entry]`) and the role round (`[roles-ran]`).
 3. **Send it as the record says** (runner runs the entry: `planned`): `place_order` at the record's
-   entry (`limit` or better), with its `stopLossBracket.ticks`,
+   entry (`limit` or better; a fired setup's: `market`), with its `stopLossBracket.ticks`,
    `takeProfitBracket.ticks`, size and contract, rationale
    `setup:trade_lifecycle long|short ...`
    (in an attempt, `setup:prop_portfolio`); `order_plan` gives these and
@@ -71,7 +71,7 @@ description: Use before a trade_lifecycle entry - compose the trade as reads wit
    missed the plan's entry, or price past its stop before the order went
    → pass, never late. `[chase]` (armed on): over K ticks
    (`config/runner.json` `armed.chaseTicks`) past your cited level → pass, never chase.
-   **Armed on**: after compose OK, arm a resting limit at the cited level as price nears: compose_check's `arm`, kind `"limit"` (`confirmed: <read>`; optional `invalidation`, `expiresInMin`), placed while the flow read holds, cancelled when it turns (the runner with the flow condition on; else it expires). The order carries it, unsent, one at a time (`order-plan`). Exits and protective orders are never held.
+   **Armed on**: after compose OK, arm a resting limit at the cited level as price nears: compose_check's `arm`, kind `"limit"` (`confirmed: <read>`; optional `invalidation`, `expiresInMin`), placed while the flow read holds, cancelled when it turns (with the flow condition on; else it expires, `expiresInMin`). The order carries it, unsent, one at a time (`order-plan`). Exits and protective orders are never held.
 
 | Tool | Arguments | What it returns | Script (people) |
 | --- | --- | --- | --- |

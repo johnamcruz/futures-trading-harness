@@ -30,9 +30,7 @@ const READS = [
 ];
 
 /** Dropped on review (2026-12-05): each stays out of the skill. */
-// 'first 15 minutes' left the list on the owner's ask (2026-12-15, the book's Ch.8): runs are common in the regular open's first
-// 15 minutes and vs normal reads high there; flow-reading's Footprint data says so.
-const DROPPED = ['rejection on a trend day', 'rising and falling in turn', '**Balance**', 'rebalancing', 'with no stall', 'lighter volume than the impulse', 'opposite net is moderate', '- **Pass-through**'];
+const DROPPED = ['rejection on a trend day', 'rising and falling in turn', '**Balance**', 'first 15 minutes', 'rebalancing', 'with no stall', 'lighter volume than the impulse', 'opposite net is moderate', '- **Pass-through**'];
 
 /** The sentence the skill holds from these opening words to its first full stop. */
 const cut = (text, opening) => {

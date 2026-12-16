@@ -64,7 +64,7 @@ test('skills: the side rule, the setup frame and the entry frame are stated as t
   assert.ok(htf.includes(`The ${CHAIN.setup} confirmation is narrative context and, until the entry-check code change, compose_check's precondition in a prop attempt`), 'htf-to-ltf: the setup frame');
   assert.ok(htf.includes(`No ${CHAIN.entry} BOS, CISD or turn either`), 'htf-to-ltf: the entry frame');
   const tl = flat(read('skills/trade-lifecycle/SKILL.md'));
-  assert.ok(tl.includes(`in an attempt the ${CHAIN.setup} or higher |`), 'trade-lifecycle: the setup row');
+  assert.ok(tl.includes(`in an attempt the ${CHAIN.setup} or higher; or a Setups-line`), 'trade-lifecycle: the setup row');
   // No skill tells the model a frame under the setup frame sets the side.
   for (const s of fs.readdirSync(path.join(ROOT, 'skills'))) {
     const f = path.join('skills', s, 'SKILL.md');

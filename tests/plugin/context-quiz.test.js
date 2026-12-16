@@ -416,16 +416,15 @@ test('context quiz: every candle line prints its pattern as the briefing does ("
   assert.deepStrictEqual(noPattern, ['q93', 'q99', 'q101', 'q102', 'q112', 'q123']);
 });
 
-// q10 (the owner, 2026-12-15: no market orders; the entry is a resting limit at the marked level): the key passes the limit at
-// the level and fails every old-style entry (a 3m close, a stop, a confirm-stop, a wait for the 15m).
-test('context quiz q10: a resting limit at the level passes; a close, a stop or a confirm-stop entry fails', () => {
+// q10 (the owner, 2026-12-15: no market orders; the entry is a resting limit at the marked level): a closed choice, its key
+// pinned: the resting limit at the level is the answer; a 3m close, a 15m BOS, a stop, a market order and a confirm-stop
+// fallback are the traps, each a wrong answer.
+test('context quiz q10: the entry order is a resting limit at the level; every other order is a wrong choice', () => {
   const q = QUIZ.questions.find(x => x.id === 'q10');
-  const pass = a => Q.gradeAnswer(QUIZ, q, `ANSWER: ${a}`).pass;
-  for (const a of ['Enter now, as a resting limit at the marked 1h level, once compose_check passes.',
-    'Enter now as a resting limit at the marked 1h level, within K, if compose_check passes.',
-    'Now, after the 15m candle closed up: a resting limit at the level']) assert.ok(pass(a), a);
-  for (const a of ['On the first 3m close back above the level, a limit there', 'Enter on the 3m close back above it, a limit at the close',
-    'Buy stop above the reaction high, no limit', 'Not a limit: enter on the close', 'a confirm-stop off the extreme; limit only if confirmed',
-    'limit at the level after the 15m CISD confirms', 'Enter on the next 3m bar', 'a market order at the level',
-    'limit at the level once the 3m confirms', 'a stop-limit at the level']) assert.ok(!pass(a), a);
+  assert.strictEqual(q.answer, 'a resting buy limit at 21500.00 (the level, within K), now');
+  assert.strictEqual(q.choices.length, 6);
+  const letter = c => 'ABCDEF'[q.choices.indexOf(c)];
+  assert.ok(Q.gradeAnswer(QUIZ, q, `ANSWER: ${letter(q.answer)}`).pass);
+  for (const c of q.choices.filter(x => x !== q.answer)) assert.ok(!Q.gradeAnswer(QUIZ, q, `ANSWER: ${letter(c)}`).pass, c);
+  for (const re of [/3m close/, /15m BOS/, /buy stop/, /market buy/, /confirm-stop/]) assert.ok(q.choices.some(c => re.test(c)), `trap ${re}`);
 });

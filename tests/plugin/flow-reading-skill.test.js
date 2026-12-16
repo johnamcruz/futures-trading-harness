@@ -51,7 +51,7 @@ test('flow-reading: the seven measurements, each with its meaning, limit and rel
     // and the session baseline's bias (high early and on few baseline minutes), never an unsupported time-of-day rule.
     'Each run is the broker\'s flag at its words\' fixed ratio (an imbalance: the diagonal); its weakest level\'s ratio: 4 or more strong, under 4 weak.',
     'Judge a run by its volume and volume vs normal together, with the bar\'s volume and net and the Tape: a run on a dozen contracts is noise; one on hundreds, high vs normal, at a marked level is read.',
-    'Vs normal is against the session so far: it reads high early (runs are common in the open\'s first 15 min) and on few baseline minutes; weigh it by that.',
+    'Vs normal is against the session so far: it reads high early (runs are common at the open: weigh them by volume and context) and on few baseline minutes; weigh it by that.',
     // The Tape words line's `its normal:` (the reply's baseline as served), taught where the Tape is.
     '**Against normal**: over the normal its words name (`its normal:`, as served).',
     '**Large buy/sell prints**: a share of the bar\'s volume (the words give the print size).', 'Big orders are split, so a low share proves nothing.',
@@ -101,7 +101,7 @@ test('flow-reading: who is aggressive now, and the reading order (level first; t
     '6. **The plan, written before arrival** (`trade-lifecycle`): the side and the entry; armed, the reaction it waits for (`order-plan`).',
     // The entry (the owner, 2026-12-15: no market orders): a resting limit at the level while the flow read holds, never a
     // market or stop entry, never a wait for a BOS, CHoCH or CISD; past K: missed (lesson L12).
-    "7. **Enter with a resting limit at the level** (within K ticks), placed while the flow read holds, cancelled when it turns (armed: `order-plan`; else it expires, `valid_bars`); never a market or stop entry, never a wait for a BOS, CHoCH or CISD.",
+    "7. **Enter with a resting limit at the level** (within K ticks), placed while the flow read holds, cancelled when it turns (with the flow condition on, `order-plan`; else it expires); never a market or stop entry, never a wait for a BOS, CHoCH or CISD.",
     // compose_check still requires a 15m-or-higher setup read in an attempt (composed-reads.js): never an untrue read.
     "No 15m form true then (compose needs one): pass; never an untrue form. Past K ticks (`trade-lifecycle`'s `[chase]`): missed, pass (L12).",
   ]) has(SKILL, pin);

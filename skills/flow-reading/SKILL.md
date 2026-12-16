@@ -55,7 +55,7 @@ signal, nothing to confirm):
    - weak, unknown or missing (bar volume alone too) → no signal: no trade.
 6. **The plan, written before arrival** (`trade-lifecycle`): the side and
    the entry; armed, the reaction it waits for (`order-plan`).
-7. **Enter with a resting limit at the level** (within K ticks), placed while the flow read holds, cancelled when it turns (armed: `order-plan`; else it expires, `valid_bars`); never a market or stop entry, never a wait for a BOS,
+7. **Enter with a resting limit at the level** (within K ticks), placed while the flow read holds, cancelled when it turns (with the flow condition on, `order-plan`; else it expires); never a market or stop entry, never a wait for a BOS,
    CHoCH or CISD. No 15m form true then (compose needs one): pass; never
    an untrue form. Past K ticks
    (`trade-lifecycle`'s `[chase]`): missed, pass (L12).
@@ -130,14 +130,14 @@ the latest bar apart; `Tape`, each marked level in reach over its window
   by its volume and volume vs normal together, with the bar's volume
   and net and the Tape: a run on a dozen contracts is noise; one on
   hundreds, high vs normal, at a marked level is read. Vs normal is
-  against the session so far: it reads high early (runs are common in the open's first 15 min) and on few baseline minutes;
+  against the session so far: it reads high early (runs are common at the open: weigh them by volume and context) and on few baseline minutes;
   weigh it by that. Real when price displaced in proportion
   (`momentum-and-volume`). With price: runs the move's way at its level confirm it; runs against weigh against. No per-price cell is described: never claim one or a
   zero print.
 - **The stack zone** (a run's low to high): context
   for the marked level the run broke (Approach, absorption, trigger),
   never a level or a read on its own bar.
-- **Volume vs recent**: 1.5 or more, urgency; under, none. Null early in the session: unknown; in the regular open's first 30 minutes: no urgency.
+- **Volume vs recent**: 1.5 or more, urgency; under, none. Null early in the session: unknown; at the regular open it reads high (thin overnight bars).
 - **Large buy/sell prints**: a share of the bar's volume (the words give
   the print size). Big orders are split, so a low share proves nothing.
   With price: a high share with a move that holds is with it; at a level
