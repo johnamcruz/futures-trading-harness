@@ -77,12 +77,12 @@ confirms nothing: the signal failed, no trade.
   - approach: its net shrinking bar by bar, volume low vs recent (fast is better): watch;
   - absorption: volume high vs recent, a narrow range, no new extreme,
     the net shrinking while price holds, the running value flattening,
-    the defender refilling on the Tape: watch, no read yet;
+    the defender refilling on the Tape (clearest: a bar piercing on a big net, closing back): watch, no read yet;
   - trigger: a strong run just past the zone, not in it, the net turned,
     the running value turning: the read (price confirms: a far-third
     close past the prior bar's); plan a limit at the level once it
     prints. No trigger: information, no trade;
-  - after a stack through the level, held on the pullback: volume low vs recent (under half the run bar's, while in the last 3), no run against, no close past
+  - after a stack through the level, held on the pullback: volume low vs recent (under half the run bar's if in the last 3), no run against, no close past
     the zone's far edge, the net turning back; heavy volume, run and net
     against: a counterattack;
   - a 3-5 point pierce, no close through, no run against: a sweep.
@@ -90,8 +90,7 @@ confirms nothing: the signal failed, no trade.
   - not this: low volume, no progress; a V turn without 2-3 heavy bars
     held in 3-5 points; a break with none before; a high ratio on little
     volume (a vacuum); a climax (`exhaustion`);
-  - a trend day: continuation; a rotational or spent day at an extreme:
-    a fade.
+  - trend day: continuation; rotational or spent day at an extreme: a fade.
 - **Pullback, not a turn** (hypothesis): on a with-bias trend, a pullback
   with no stacked run against and the `Pullback` line's volume `falling` is
   no read against the side.
@@ -135,8 +134,7 @@ the latest bar apart; `Tape`, each marked level in reach over its window
   by its volume and volume vs normal together, with the bar's volume
   and net and the Tape: a run on a dozen contracts is noise; one on
   hundreds, high vs normal, at a marked level is read. Vs normal is
-  against the session so far: it reads high early (runs are
-  common in the regular open's first 15 minutes) and on few baseline minutes;
+  against the session so far: it reads high early (runs are common in the open's first 15 minutes) and on few baseline minutes;
   weigh it by that. Real when price displaced in proportion
   (`momentum-and-volume`). With price: runs the move's way at its level
   confirm it, their zone context (a hint, never a trigger); runs against
