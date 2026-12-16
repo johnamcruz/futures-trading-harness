@@ -421,7 +421,10 @@ test('context quiz: every candle line prints its pattern as the briefing does ("
 // fallback are the traps, each a wrong answer.
 test('context quiz q10: the entry order is a resting limit at the level; every other order is a wrong choice', () => {
   const q = QUIZ.questions.find(x => x.id === 'q10');
-  assert.strictEqual(q.answer, 'a resting buy limit at 21500.00 (the level, within K), now');
+  assert.strictEqual(q.answer, 'a resting buy limit at 21500.00 now, within K');
+  // Within K of the level (the close 6 ticks past it), so the limit is no chase; the traps share its words (resting, within K).
+  assert.match(q.text, /closed up there at 21501\.50/);
+  assert.ok(q.choices.filter(c => /resting|within K/.test(c)).length >= 3, 'no wording giveaway');
   assert.strictEqual(q.choices.length, 6);
   const letter = c => 'ABCDEF'[q.choices.indexOf(c)];
   assert.ok(Q.gradeAnswer(QUIZ, q, `ANSWER: ${letter(q.answer)}`).pass);

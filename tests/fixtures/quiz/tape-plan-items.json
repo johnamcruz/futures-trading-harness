@@ -100,22 +100,22 @@
       "rule": "a resting limit at the level is the only entry (the owner, 2026-12-15: no market or stop entry)",
       "anchor": "`fth-arm:limit`: a resting limit at the level",
       "good": [
-        "ANSWER: C"
+        "ANSWER: A"
       ],
       "bad": [
-        "ANSWER: A",
         "ANSWER: B",
+        "ANSWER: C",
         "ANSWER: D",
         "ANSWER: E"
       ],
       "choices": [
+        "fth-arm:limit: a resting limit at the level",
         "fth-arm:confirm-stop: a stop-entry off the push's extreme",
-        "a market order once price touches the level",
-        "fth-arm:limit: a resting limit at the level, with confirmed: <the read> in the rationale",
         "fth-arm:limit, or fth-arm:confirm-stop if nothing has confirmed yet",
-        "a buy limit at the next 3m close above the level"
+        "a market order once price touches the level",
+        "a resting limit at the next 3m close above the level"
       ],
-      "answer": "fth-arm:limit: a resting limit at the level, with confirmed: <the read> in the rationale"
+      "answer": "fth-arm:limit: a resting limit at the level"
     },
     {
       "id": "tp5",

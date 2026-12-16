@@ -220,18 +220,18 @@
       "id": "q10",
       "layer": "entry",
       "prompt": "head",
-      "text": "At a marked 1h level, the prior VAL 21500.00, on the bias side (long), sellers were absorbed (the signal) and the 15m candle closed up there at 21503.00. No `Pullback` line prints. Which entry order, at what price?",
+      "text": "At a marked 1h level, the prior VAL 21500.00, on the bias side (long), sellers were absorbed (the signal) and the 15m candle closed up there at 21501.50. No `Pullback` line prints. Which entry order, at what price?",
       "rule": "feat/reads-book-ch7-9 (the owner, 2026-12-15: no market orders; the entry is a resting limit at the marked level): a resting buy limit at the level, within K, now; never a 3m close, a 15m break, a stop or a market order",
       "anchor": "A resting limit at the level, the signal's way",
       "choices": [
-        "a buy limit at the next 3m close above 21500.00",
-        "a buy limit at 21500.00 once a 15m BOS up confirms",
-        "a resting buy limit at 21500.00 (the level, within K), now",
+        "a resting buy limit at the next 3m close above 21500.00, within K",
         "a buy stop above the reaction's high",
-        "a market buy now, at 21503.00",
+        "a resting buy limit at 21500.00 once a 15m BOS up confirms",
+        "a market buy now, at 21501.50",
+        "a resting buy limit at 21500.00 now, within K",
         "a buy limit at 21500.00, or a confirm-stop if nothing has confirmed yet"
       ],
-      "answer": "a resting buy limit at 21500.00 (the level, within K), now"
+      "answer": "a resting buy limit at 21500.00 now, within K"
     },
     {
       "id": "q11",
