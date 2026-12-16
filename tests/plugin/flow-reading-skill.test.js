@@ -46,13 +46,12 @@ test('flow-reading: the seven measurements, each with its meaning, limit and rel
     '**Trade OFI** (one bar)', 'size-free, so a few trades can swing it',
     '**Quote OFI**', 'quotes, not trades; orders can be placed and pulled (spoofed)', 'With price: a hint only; it counts when the trade measures agree.',
     '**Footprint data** (per-price summary of the bar)', 'stacked runs', '3 or more in a row is stacked, unless the words state another convention; a take never needs a run of 3', 'short runs are noise',
-    'their zone a level to watch (a hint, never a trigger)',
-    'The zone\'s prices are not described: never claim a per-price cell or a zero print.',
-    // A stacked run: only what is printed (no run's own ratio; its volume and volume vs normal), the book's lesson in those terms,
+    'No per-price cell is described: never claim one or a zero print.',
+    // A stacked run: only what is printed (its weakest level's ratio where described; its volume and volume vs normal), the book's lesson in those terms,
     // and the session baseline's bias (high early and on few baseline minutes), never an unsupported time-of-day rule.
-    'Each run is the broker\'s flag at its words\' fixed ratio (an imbalance: the diagonal); no run\'s own ratio is printed.',
+    'Each run is the broker\'s flag at its words\' fixed ratio (an imbalance: the diagonal); its weakest level\'s ratio: 4 or more strong, under 4 weak.',
     'Judge a run by its volume and volume vs normal together, with the bar\'s volume and net and the Tape: a run on a dozen contracts is noise; one on hundreds, high vs normal, at a marked level is read.',
-    'Vs normal is against the session so far: it reads high early and on few baseline minutes; weigh it by that.',
+    'Vs normal is against the session so far: it reads high early (runs are common at the open: weigh them by volume and context) and on few baseline minutes; weigh it by that.',
     // The Tape words line's `its normal:` (the reply's baseline as served), taught where the Tape is.
     '**Against normal**: over the normal its words name (`its normal:`, as served).',
     '**Large buy/sell prints**: a share of the bar\'s volume (the words give the print size).', 'Big orders are split, so a low share proves nothing.',
@@ -100,18 +99,18 @@ test('flow-reading: who is aggressive now, and the reading order (level first; t
     '- aggression fading at an extension, or turning against the push → exhaustion, the other side stepping in (`exhaustion`);',
     '- weak, unknown or missing (bar volume alone too) → no signal: no trade.',
     '6. **The plan, written before arrival** (`trade-lifecycle`): the side and the entry; armed, the reaction it waits for (`order-plan`).',
-    // The speed rule (the owner: "some price action concepts are after the fact so could be slow"): the earliest price
-    // evidence, never a wait for a BOS, CHoCH or CISD; past K: missed (lesson L12).
-    "7. **Enter (or arm) on the earliest price evidence its way**: price leaving the level (armed: the confirm-stop off the reaction's extreme, `order-plan`; else the first base-bar close back across it, or beyond it for initiative), never a wait for a BOS, CHoCH or CISD.",
+    // The entry (the owner, 2026-12-15: no market orders): a resting limit at the level while the flow read holds, never a
+    // market or stop entry, never a wait for a BOS, CHoCH or CISD; past K: missed (lesson L12).
+    "7. **Enter with a resting limit at the level** (within K ticks), placed while the flow read holds, cancelled when it turns (with the flow condition on, `order-plan`; else it expires); never a market or stop entry, never a wait for a BOS, CHoCH or CISD.",
     // compose_check still requires a 15m-or-higher setup read in an attempt (composed-reads.js): never an untrue read.
-    "No 15m read true then (compose needs one): pass; never an untrue read. Past K ticks (`trade-lifecycle`'s `[chase]`): missed, pass (L12).",
+    "No 15m form true then (compose needs one): pass; never an untrue form. Past K ticks (`trade-lifecycle`'s `[chase]`): missed, pass (L12).",
   ]) has(SKILL, pin);
 });
 
 test('flow-reading: the reads that stay in the hub (pullback, failed breakout); each concept is linked, never restated', () => {
   for (const pin of [
     '**Failed breakout**: price trades through a level and closes back inside (`breakout-vs-fakeout`); the break\'s aggression fading or flipping confirms it; still printing at the close: no signal to fade, no trade. A failed breakdown is the mirror.',
-    'a big net on a small move → `absorption`.', 'With price: a new extreme it does not make → `exhaustion`.',
+    'a big net on a small move → `absorption`.', 'With price: a new extreme it does not make → `exhaustion`;',
     'at a level that does not move, `absorption`.',
   ]) has(SKILL, pin);
   // The concepts' own reads live in their skills only (one owner per concept).
@@ -123,7 +122,7 @@ test('flow-reading: the rules; the read at a marked level, price confirms it, ne
     // The owner's one-line rule (2026-12-14), here because the term lives only in this skill (no-order-flow-terms).
     'Order flow is the read at a marked level: the entry filter\'s flow step (`trader-process`). Price action confirms what we are reading from order flow. It never moves a stop and never sizes a trade on its own.',
     'positive delta is not automatically bullish, nor negative delta bearish',
-    'Price against it (a close through the absorbed level, no progress after initiative) confirms nothing: the signal failed, no trade.',
+    'Price against it (a close through the absorbed level, the net the break\'s way, unrecovered; no progress after initiative) confirms nothing: the signal failed, no trade.',
     'Present tense: what the bars show, never what comes next.',
     '**Evidence**: as a mechanical confirmer not shown to work (an earlier 26-month measurement, not re-checked here); reading a stated meaning as the signal is untested; never an edge.',
   ]) has(SKILL, pin);

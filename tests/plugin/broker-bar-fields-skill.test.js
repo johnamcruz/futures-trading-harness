@@ -56,10 +56,10 @@ test('broker-bar-fields: reached by its AGENTS.md index line; on the volume anal
 
 test('the context reads: the 80% rule at its measured 45% on 30m closes, nodes not shown on NQ, the moving session profile, flow may back the bias and never set it, first touch or a later one', () => {
   const vp = flat(read('skills/vwap-volume-profile/SKILL.md'));
-  assert.ok(vp.includes('two 30m closes (a 15m close at :00 or :30) → rotation toward the far side: reached in 45% of NQ cases, not 80% (3m closes unmeasured; a read, never a forecast)'));
+  assert.ok(vp.includes('two 30m closes (a 15m close at :00 or :30) → rotation toward the far side: reached in 45% of NQ cases, not 80% (3m closes unmeasured; context, never a forecast)'));
   assert.doesNotMatch(vp, /far side is likely/);
   assert.ok(vp.includes('not shown on NQ (an LVN was touched no more often than a copy of it shifted away): judge a node by the reaction there'));
-  assert.ok(vp.includes("moves as it builds: weigh it below the fixed prior-day levels; the briefing's reads at it stand"));
+  assert.ok(vp.includes('moves as it builds: weigh it below the fixed prior-day levels. Its POC, VAH and VAL have `Level` lines: the read is the flow there (`flow-reading`).'));
   assert.ok(flat(read('skills/daily-bias/SKILL.md')).includes('Flow (`flow-reading`) may back bias, never set it.'));
   assert.ok(flat(read('skills/levels-and-reactions/SKILL.md')).includes('A level may be a first touch or a later one: say which, from the candles shown; else `unknown`.'));
 });

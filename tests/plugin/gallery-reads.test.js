@@ -26,7 +26,7 @@ test('(1) absorption states no entry rule of its own: late entry is the gate\'s,
 test('(2) a sweep-and-reclaim with the break\'s flow still printing: no signal to fade (the flow is the read), settled in flow-reading only', () => {
   has(FLOW, '**Failed breakout**: price trades through a level and closes back inside (`breakout-vs-fakeout`); the break\'s aggression fading or flipping confirms it; still printing at the close: no signal to fade, no trade.');
   // feat/flow-first: the flow is the read; price against it confirms nothing (the old Conflict line, price over flow, is gone).
-  has(FLOW, 'Price against it (a close through the absorbed level, no progress after initiative) confirms nothing: the signal failed, no trade.');
+  has(FLOW, 'Price against it (a close through the absorbed level, the net the break\'s way, unrecovered; no progress after initiative) confirms nothing: the signal failed, no trade.');
   assert.doesNotMatch(FLOW, /price outweighs flow, it stays failed|never a veto, and is not genuine/, 'the Conflict line says it once');
   assert.doesNotMatch(FLOW, /the aggression with the break fades or flips, and price closes back inside/, 'the old definition made fading flow part of a failed breakout');
   // Initiative's own read moved to its owner, momentum-and-volume (the owner, 2026-12-14: one skill per flow concept).
@@ -34,8 +34,8 @@ test('(2) a sweep-and-reclaim with the break\'s flow still printing: no signal t
   assert.doesNotMatch(FLOW, /closes beyond the level or the prior bar's high/);
 });
 
-test('(3) a sweep is no reversal signal on its own; with the trend at a key level it is a read, never over the 4h/1h side; the break\'s flow is only pointed to', () => {
-  has(BVF, 'Read a sweep alone as no reversal signal; with the trend at a key level it is a read, never over the 4h/1h side. The break\'s flow is `flow-reading`\'s.');
+test('(3) a sweep is no reversal signal on its own; with the trend at a key level it is context, never over the 4h/1h side; the break\'s flow is only pointed to', () => {
+  has(BVF, 'Read a sweep alone as no reversal signal; with the trend at a key level it is context, never over the 4h/1h side. The break\'s flow is `flow-reading`\'s.');
   assert.doesNotMatch(BVF, /no reaction at a level|no bias side/, 'a sweep is itself a rejected relation: the parenthetical loosened never-counter');
   assert.doesNotMatch(BVF, /aggress|delta|stacked|running value/i, 'no flow knowledge outside flow-reading');
 });

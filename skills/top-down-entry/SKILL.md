@@ -7,13 +7,13 @@ description: Use when reading a setup top down - the bias (4h + 1h) and level, t
 
 The fractal read: the bias (4h + 1h) gives the side, the levels come from
 the 1h and up, the session, the VWAP and the 15m swings, the flow at the
-level is the read, the earliest price evidence its way is the entry
+level is the read, a resting limit at it is the entry
 (`trader-process`; how the timeframes align: `htf-to-ltf`).
 
 ## When to Use
 
 - Price is coming into a key level and a setup may form there.
-- Checking a composed setup's reads against the higher timeframes.
+- Checking a composed setup's forms against the higher timeframes.
 
 ## How It Works
 
@@ -28,9 +28,8 @@ points to the read it uses.
    (`rejection`, `breakout`), a CISD (`cisd`), a pullback or a
    reversal (`pullback-vs-reversal`, `bos-vs-choch`); the read is the flow
    at the level (`flow-reading`).
-3. **Entry: the earliest price evidence.** The flow's way (`trader-process`
-   step 6): no 3m turn or break to wait for; a 3m read
-   (`candle-reading`, `momentum-and-volume`) is timing context.
+3. **Entry: a resting limit at the level.** The flow's way (`trader-process`
+   step 6): no 3m turn or break to wait for; a 3m candle (`candle-reading`, `momentum-and-volume`) is timing context.
 4. **Stop: compose's.** One tick beyond the setup's invalidation, as
    a rule its candle's extreme (`invalidation`); never tighter.
 5. **Exit: the trail.** `target trail`: the 2R mark that arms the trail, not the exit (`take-profit`;

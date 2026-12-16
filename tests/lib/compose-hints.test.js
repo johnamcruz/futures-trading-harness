@@ -187,7 +187,7 @@ test('compose hints: the skill\'s entry row lists only reads the check counts as
   const text = require('fs').readFileSync(require('path').join(__dirname, '..', '..', 'skills', 'trade-lifecycle', 'SKILL.md'), 'utf8');
   const row = text.split('\n').find(l => /^\s*\| entry \|/.test(l));
   assert.ok(row && !/volume high|participation high/.test(row), 'no directionless read in the entry row');
-  assert.match(text, /Support only, never the setup or entry read: `at`, `touched`, `swept`,\s+`in ote`, `3m volume high`, `participation high`/);
+  assert.match(text, /Support only, never the setup or entry form: `at`, `touched`, `swept`,\s+`in ote`, `3m volume high`, `participation high`/);
   const b = brief(x => { const c = x.sections.m3.data.candles['3m']; c.patterns = ['hammer']; c.volRatio = 1.6; x.sections.m3.data.participation = { relVolLast3VsPrior20: 2 }; });
   const dir = read => checkRead(parseRead(read), b, { tick: 0.25 });
   for (const read of ['3m close top', '3m momentum up', '3m pattern hammer']) assert.strictEqual(dir(read).dir, 'long', read);

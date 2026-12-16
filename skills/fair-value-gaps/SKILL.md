@@ -27,22 +27,19 @@ as `low`-`high`, the whole gap as `gapLow`-`gapHigh`), or **filled**
 (traded through: no longer a gap). Price inside a gap is never "at an
 open FVG".
 
-**Source vs ours.** The same in substance (fair price just moved, a large
-middle candle, invalid past the far edge); ours adds the CISD strength
-rule, wicks count, and partly filled. `m3.fvgs` holds the 5m, 15m and
+`m3.fvgs` holds the 5m, 15m and
 1h gaps, the last 3 of each kind (the entry frame gives none); a filled
 gap is in neither list.
 Never mark one by eye.
 
-**The read.** A location, never a trigger. The source: price back in the
-zone tends to reverse its way. Ours:
-a completed candle reacting there (`candle-reading`), momentum
-(`momentum-and-volume`) and the other reads; a 15m gap outweighs a 5m one;
-gaps are among `levels-and-reactions`' levels.
-After a sweep (`breakout-vs-fakeout`) and displacement (`cisd`), the
-retest of its gap is the liquidity-grab confirmation read: it lives here.
+**Its use.** A location, never a trigger: the read is the flow there
+(`flow-reading`); a completed candle reacting there (`candle-reading`)
+confirms. A 15m gap outweighs a 5m one; gaps are among
+`levels-and-reactions`' levels. After a sweep (`breakout-vs-fakeout`)
+and displacement (`cisd`), the retest of its gap is the liquidity-grab
+confirmation: it lives here.
 
-**The read forms**, on the `m3.fvgs` gaps (the base bars' own: none):
+**The compose forms**, on the `m3.fvgs` gaps (the base bars' own: none):
 location `at 15m fvg`; setup `15m rejected 15m fvg high up` (a bullish gap
 held), `15m broke 15m fvg low down` (it failed) or, a close inside,
 `15m touched 15m fvg high` (it reached the high edge, closed inside);
@@ -50,8 +47,8 @@ bearish mirrored.
 
 **Ahead of a setup**: the unfilled part beyond `m3.price` its way. The
 briefing does not rank gaps among the levels in a setup's way
-(`inTheWay`): give the near edge in R. Like the first level ahead, a
-read in the count, never a pass alone.
+(`inTheWay`): give the near edge in R. Like the first level ahead, it
+counts, never a pass alone.
 
 **Evidence**: not measured; no FVG series in the census.
 
@@ -61,7 +58,7 @@ read in the count, never a pass alone.
 Take: bullish 15m gap partly filled, unfilled 21512.00-21515.25; a 15m close back above: held, sellers absorbed in it.
   Reads: at 15m fvg, 15m rejected 15m fvg high up, 3m close top. Filter passed -> take.
 Skip: short at 21481.25, stop 8.00 points; open gap edge 21477.50 = 0.47R,
-  inTheWay at 0.6R; the entry close not in yet -> pass.
+  inTheWay at 0.6R; no flow read at it -> pass.
 Loser: long at 21503.25, stop 21499.00 (4.25 pts = 17 ticks, $8.50 on 1 MNQ); gap edge
   21509.50 = 1.47R ahead; it stalled: -17 ticks, -$8.50. `mistake:weak-flow`
 ```

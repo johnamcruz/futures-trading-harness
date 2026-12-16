@@ -55,11 +55,9 @@ signal, nothing to confirm):
    - weak, unknown or missing (bar volume alone too) → no signal: no trade.
 6. **The plan, written before arrival** (`trade-lifecycle`): the side and
    the entry; armed, the reaction it waits for (`order-plan`).
-7. **Enter (or arm) on the earliest price evidence its way**: price
-   leaving the level (armed: the confirm-stop off the reaction's extreme,
-   `order-plan`; else the first base-bar close back across it, or beyond
-   it for initiative), never a wait for a BOS, CHoCH or CISD. No 15m read
-   true then (compose needs one): pass; never an untrue read. Past K ticks
+7. **Enter with a resting limit at the level** (within K ticks), placed while the flow read holds, cancelled when it turns (with the flow condition on, `order-plan`; else it expires); never a market or stop entry, never a wait for a BOS,
+   CHoCH or CISD. No 15m form true then (compose needs one): pass; never
+   an untrue form. Past K ticks
    (`trade-lifecycle`'s `[chase]`): missed, pass (L12).
 
 **Who is aggressive now**: buyers, sellers, or no read (near neutral,
@@ -67,10 +65,29 @@ unknown, or the bars disagree), from a described value against price. It
 describes this bar, never a forecast (an earlier NQ 1m measurement, not
 re-checked here: one-sided bars closed that way 93%, near-neutral ones
 66%; the next bar followed 49%). At a burst, absorbed and a real push look
-alike: state the side, not which; the reaction decides which. Price against
-it (a close through the absorbed level, no progress after initiative)
-confirms nothing: the signal failed, no trade.
+alike: state the side, not which; the reaction decides which. Price against it (a close through the absorbed level, the net the break's way, unrecovered; no progress after initiative) confirms nothing: the signal failed, no trade.
 
+- **Approach, absorption, trigger** at a marked level (`absorption`; NQ points; "vs recent": the field, else the printed bars' `V`, its limits too; "strong": its ratio where described, else any run):
+  - context: compression into the level, the running value tilting its way;
+    for continuation, a trend with an owner (an earlier stacked run, the
+    running value rising steadily, not vertical; no run and a flat or diverging running value, both printed: on air, no continuation; the run unprinted: the running value and the 15m structure (`pullback-vs-reversal`) decide);
+  - approach: a pullback, the push's net shrinking bar by bar, volume low
+    vs recent (fast: better); an attack at an extreme, loaded net, runs its way: watch;
+  - absorption: volume high vs recent, a narrow range, no new extreme,
+    the net shrinking, then neutral or slightly its way while price holds, the running value flattening,
+    the defender refilling on the Tape (clearest: a big-net bar piercing, closing back): watch, no read yet;
+  - trigger: the first bar with a clear net turned (small: none), a strong run past the absorption range, volume over the absorption bars', the running value turning: the read
+    (price confirms: a far-third close past the prior bar); plan a
+    limit at the level once it prints. No trigger: no read here (step 5 stands);
+  - after a run through the level, held on the pullback if: volume low
+    vs recent (under half the run bar's), no run
+    against, no close past the stack zone's far edge, the net turning
+    back; heavy volume, run and net against: a counterattack;
+  - a 3-5 point pierce closing back, no run against: a sweep, not a
+    failure;
+  - not this: low volume, no progress; a V turn without 2-3 heavy bars
+    held in 3-5 points; a break with none before; a high ratio on low volume (a vacuum); a climax (`exhaustion`);
+  - trend day: continuation; rotational or spent day at an extreme: a fade.
 - **Pullback, not a turn** (hypothesis): on a with-bias trend, a pullback
   with no stacked run against and the `Pullback` line's volume `falling` is
   no read against the side.
@@ -78,6 +95,7 @@ confirms nothing: the signal failed, no trade.
   (`breakout-vs-fakeout`); the break's aggression fading or flipping
   confirms it; still printing at the close: no signal to fade, no trade.
   A failed breakdown is the mirror.
+- **After a stop** at a level and side: no new read there today.
 
 **Where the values are** (each field's meaning: the broker's words, printed
 once): `Broker bar fields`, the last 3 bars, oldest first; a `Level` line,
@@ -88,7 +106,7 @@ bar, `->` joining this session's, `|` its start, the latest bar apart;
 the latest bar apart; `Tape`, each marked level in reach over its window
 (`no trades near`: no test), then the words.
 
-**The bar measurements**:
+**The bar measurements** (no words on the line: unknown):
 
 - **Trade delta** (per bar): one bar's net, not a trend. With price: net
   and progress the same way → with the move; a big net on a small move →
@@ -97,7 +115,8 @@ the latest bar apart; `Tape`, each marked level in reach over its window
   start, as the words say): compare it only within one session, never
   across a restart or a null; in regular hours the regular-session value;
   it can be null, for whole sessions too. With price: a new extreme it does
-  not make → `exhaustion`.
+  not make → `exhaustion`; rising while price stays flat → pressure
+  absorbed in the range (`absorption`).
 - **Trade OFI** (one bar): size-free, so a few trades can swing it; read it
   with the bar's volume. With price: as the bar's net.
 - **Quote OFI**: quotes, not trades; orders can be placed and pulled
@@ -107,16 +126,18 @@ the latest bar apart; `Tape`, each marked level in reach over its window
   more in a row is stacked, unless the words state another convention; a
   take never needs a run of 3) and the bar's own POC; short runs are noise.
   Each run is the broker's flag at its words' fixed ratio (an
-  imbalance: the diagonal); no run's own ratio is printed. Judge a run
+  imbalance: the diagonal); its weakest level's ratio: 4 or more strong, under 4 weak. Judge a run
   by its volume and volume vs normal together, with the bar's volume
   and net and the Tape: a run on a dozen contracts is noise; one on
   hundreds, high vs normal, at a marked level is read. Vs normal is
-  against the session so far: it reads high early and on few baseline
-  minutes; weigh it by that. Real when price displaced in proportion
-  (`momentum-and-volume`). With price: runs the move's way at its level
-  confirm it, their zone a level to watch (a hint, never a trigger); runs against
-  weigh against. The zone's prices are not described: never claim a
-  per-price cell or a zero print.
+  against the session so far: it reads high early (runs are common at the open: weigh them by volume and context) and on few baseline minutes;
+  weigh it by that. Real when price displaced in proportion
+  (`momentum-and-volume`). With price: runs the move's way at its level confirm it; runs against weigh against. No per-price cell is described: never claim one or a
+  zero print.
+- **The stack zone** (a run's low to high): context
+  for the marked level the run broke (Approach, absorption, trigger),
+  never a level or a read on its own bar.
+- **Volume vs recent**: 1.5 or more, urgency; under, none. Null early in the session: unknown; at the regular open it reads high (thin overnight bars).
 - **Large buy/sell prints**: a share of the bar's volume (the words give
   the print size). Big orders are split, so a low share proves nothing.
   With price: a high share with a move that holds is with it; at a level
@@ -133,7 +154,7 @@ the latest bar apart; `Tape`, each marked level in reach over its window
   low**: how far the push got; with aggression, acceptance building
   (`breakout-vs-fakeout`).
 - **Resting size, added, pulled, refilled**: who defends it; it counts once
-  it rests and trades, never on display alone (spoofed).
+  it rests and trades, never on display alone (spoofed; pulled: no support, any cause).
 - **The largest print**: one print, its side and price, against the
   session's mean print; a hint only.
 - **The last 30 and 60 seconds' net**: the side pressing now; fading or

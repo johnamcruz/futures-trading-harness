@@ -227,7 +227,7 @@ test('context quiz: the pullback questions (q87-q112) are asked against the prom
     ['q90', 'lookup', PB, /a 3m CHoCH against the side inside an intact 15m trend: a pullback starting, wait\./g],
     ['q91', 'lookup', PB, /A 15m `range` or `transition` here is the pause, not chop\./g],
     ['q92', 'lookup', PB, /Far past the level, no retest: late, not an entry/g],
-    ['q93', 'lookup', PB, /the entry needs a flow signal at the level and a true 15m setup read the side's way/g],
+    ['q93', 'lookup', PB, /the entry needs a flow signal at the level and a true 15m setup form the side's way/g],
     // Was a strict-side guard (one of the 4h and 1h ranging: unclear to the head trader, whatever the 3m); see below.
     // Re-anchored to the Market state table (PREREG addendum 14): the class rule's sentence is replaced by it.
     // Round 17: re-anchored to the table keyed on the printed line (one authority for the class word). Read audit F1: the
@@ -235,21 +235,21 @@ test('context quiz: the pullback questions (q87-q112) are asked against the prom
     ['q112', 'head', undefined, /\| `trend-up`, `trend-down` \| setups the side's way \(what the line prints picks the setup, below\) \|/g],
     ['q95', 'head', undefined, /`forming`: no narrative yet: the first RTH 3m break forms it\./g],
     ['q96', 'lookup', PB, /A 3m CHoCH back the side's way: the 3m counter-move ended \(narrative\)\./g],
-    ['q97', 'lookup', PB, /no 3m BOS or CISD to wait for, never a limit back at the broken or the CHoCH level\./g],
+    ['q97', 'lookup', PB, /no 3m BOS or CISD to wait for\. The step 4 form gone: no setup until a new 15m one\./g],
     ['q98', 'lookup', PB, /a candle at the level is no confirmation alone/g],
-    ['q99', 'lookup', PB, /the entry needs a flow signal at the level and a true 15m setup read the side's way/g],
-    ['q101', 'lookup', PB, /the entry needs a flow signal at the level and a true 15m setup read the side's way/g],
-    ['q102', 'lookup', PB, /the flow signal at the level, then the earliest price evidence its way/g],
-    ['q103', 'lookup', PB, /a 15m CISD or CHoCH against overrides: wait, whatever the depth or the engulfing read/g],
+    ['q99', 'lookup', PB, /the entry needs a flow signal at the level and a true 15m setup form the side's way/g],
+    ['q101', 'lookup', PB, /the entry needs a flow signal at the level and a true 15m setup form the side's way/g],
+    ['q102', 'lookup', PB, /the flow signal at the level, then a resting limit at the level/g],
+    ['q103', 'lookup', PB, /a 15m CISD or CHoCH against overrides: wait, whatever the depth or the engulfing label/g],
     // The old answers (the 15m setup is the entry; wait for the first 3m BOS or CISD) as distractors: no flow signal printed, no trade.
     ['q104', 'head', undefined, /The 15m turn and 3m breaks are narrative, never a wait/g],
     ['q105', 'lookup', PB, /A 3m CHoCH or CISD against inside it: the watch restarts\./g],
     ['q107', 'head', undefined, /your PLAN's `4 Setup` line: side; 15m pullback to <level>; the signal there/g],
     // q108 retired (PREREG addendum 16): q92 asks the late 15m BOS on the same briefing.
     ['q109', 'lookup', PB, /Counter candles that don't engulf it: a pullback forming, not a reversal/g],
-    ['q110', 'lookup', PB, /a counter candle engulfing it reads as a CHoCH against: wait/g],
-    ['q111', 'head', undefined, /No other row, picture or frame read changes it\. When your frames differ, say why in the PLAN\./g],
-    ['q106', 'lookup', PB, /the entry needs a flow signal at the level and a true 15m setup read the side's way/g],
+    ['q110', 'lookup', PB, /a counter candle engulfing it counts as a CHoCH against: wait/g],
+    ['q111', 'head', undefined, /No other row, picture or frame call changes it\. When your frames differ, say why in the PLAN\./g],
+    ['q106', 'lookup', PB, /the entry needs a flow signal at the level and a true 15m setup form the side's way/g],
   ];
   assert.deepStrictEqual(Q.anchorsMissing(QUIZ, prompts).filter(x => want.some(w => w[0] === x)), []);
   for (const [id, prompt, lookup, re] of want) {
@@ -292,7 +292,7 @@ test('context quiz: the chop-read questions (q114-q133, less q115, q116, q117, q
     ['q118a', 'head', undefined, 'F2', /Small overlapping candles inside a printed pullback are a pause, not chop/g],
     ['q119', 'head', undefined, 'F2', /\| `chop` \| sit out \|/g],
     ['q123', 'head', undefined, 'F3', /the flow at the level it pulls into; the entry is `trader-process` step 6's/g],
-    ['q121', 'head', undefined, 'enter long: sellers absorbed at the IB low (the signal), the 3m close back above it', /setups at the range edge or on a breakout, the side's way/g],
+    ['q121', 'head', undefined, 'enter long: sellers absorbed at the IB low (the signal), a resting limit at the level', /setups at the range edge or on a breakout, the side's way/g],
     // How chop ends (owner, 2026-11-14; round 20, decision 6: on displacement, the code's rule as trade-session states it).
     ['q124', 'head', undefined, 'F2', /a displaced 3m break or a displaced 3m CISD/g],
     ['q125', 'head', undefined, 'F2', /a displaced close beyond the IB \(complete at 10:30\)/g],
@@ -414,4 +414,20 @@ test('context quiz: every candle line prints its pattern as the briefing does ("
   }
   // The items that print a no-pattern candle (q93's mirror and its kin) print the briefing's words.
   assert.deepStrictEqual(noPattern, ['q93', 'q99', 'q101', 'q102', 'q112', 'q123']);
+});
+
+// q10 (the owner, 2026-12-15: no market orders; the entry is a resting limit at the marked level): a closed choice, its key
+// pinned: the resting limit at the level is the answer; a 3m close, a 15m BOS, a stop, a market order and a confirm-stop
+// fallback are the traps, each a wrong answer.
+test('context quiz q10: the entry order is a resting limit at the level; every other order is a wrong choice', () => {
+  const q = QUIZ.questions.find(x => x.id === 'q10');
+  assert.strictEqual(q.answer, 'a resting buy limit at 21500.00 now, within K');
+  // Within K of the level (the close 6 ticks past it), so the limit is no chase; the traps share its words (resting, within K).
+  assert.match(q.text, /closed up there at 21501\.50/);
+  assert.ok(q.choices.filter(c => /resting|within K/.test(c)).length >= 3, 'no wording giveaway');
+  assert.strictEqual(q.choices.length, 6);
+  const letter = c => 'ABCDEF'[q.choices.indexOf(c)];
+  assert.ok(Q.gradeAnswer(QUIZ, q, `ANSWER: ${letter(q.answer)}`).pass);
+  for (const c of q.choices.filter(x => x !== q.answer)) assert.ok(!Q.gradeAnswer(QUIZ, q, `ANSWER: ${letter(c)}`).pass, c);
+  for (const re of [/3m close/, /15m BOS/, /buy stop/, /market buy/, /confirm-stop/]) assert.ok(q.choices.some(c => re.test(c)), `trap ${re}`);
 });

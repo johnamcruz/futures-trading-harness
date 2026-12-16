@@ -23,7 +23,7 @@ The flow signal at a marked level (`flow-reading` step 5); price confirms it
   surface read of the number is not enough; healthy: `momentum-and-volume`.
 - Bars only, a climax: a very wide bar (`m3.bar.rangeAtr`) on very high
   volume (`m3.participation`) after an extended move → evidence against
-  more of that move.
+  more of that move; with its net the largest of the bars printed and the running value vertical, evidence of its end.
 - **The other side steps in**: the net turns against the push at the level.
 - **The swings line** (this session's, `flow-reading`): a higher high on a lower running
   value is a move that value does not back, a warning near highs; a lower
@@ -31,6 +31,11 @@ The flow signal at a marked level (`flow-reading` step 5); price confirms it
   The flip: the net turning to the buyers after the divergence, at the
   level, with price confirming (the mirror at highs), is a confirming hint
   for the timing.
+- **Forced or conviction** (a news or squeeze spike, a huge net and
+  runs): known only after the peak. Price back to the origin, a long wick
+  and small body, the running value retracing → forced, no read its way;
+  both holding → conviction. At the peak: unknown, wait. Never join a
+  squeeze's third push.
 - Alone it is not an entry.
 
 ## Examples

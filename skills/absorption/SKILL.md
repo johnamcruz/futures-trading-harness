@@ -19,7 +19,7 @@ The flow signal at a marked level (`flow-reading` step 5); price confirms it
   It measures the result: limit size that holds traps price; the move
   after the aggression runs out is in proportion to what was contained.
 - `Tape` line: traded, size refilled, no progress → absorbed; size pulled
-  before it trades → no defence.
+  before it trades → no defence. Traded far past resting, refilled: an iceberg, the best absorption.
 - Bars only → a guess at who traded, never a signal. Effort is volume
   (the last 10 bars' `V`, `m3.participation`); result is progress (`(c-o)`,
   `m3.bar.rangeAtr`, past the level). Volume about 1.5 times its neighbours
@@ -32,12 +32,10 @@ The flow signal at a marked level (`flow-reading` step 5); price confirms it
   a passive seller fills them; they run out → buyers absorbed, short (at a
   low: sellers absorbed, long). Type 1 only with the 4h/1h bias, or as the
   side rule allows with no 4h/1h trend (`htf-to-ltf`; never counter).
-- **Type 2, on a pullback** (defends the bias):
-  its sellers reach a mapped level (POC, value edge, VWAP); volume stays
-  high, their pressure shrinks bar by bar (gradual, not abrupt like Type 1);
-  the net turns neutral or slightly positive with price still at the level.
-  The first bar with the buyers' pressure the bias's way → the pullback is
-  over: sellers absorbed, long (mirror: short).
+- **Type 2, on a pullback** (defends the bias): at a mapped level (POC,
+  value edge, VWAP), gradual, not abrupt like Type 1; its stages:
+  `flow-reading` (Approach, absorption, trigger) → sellers absorbed, long
+  (mirror: short).
 - **Type 3, two-sided** (a state, not a turn or continuation): two blocks
   absorb each other in a narrow range: heavy volume over 3-5 ticks, the net
   swinging both ways, the running value zigzags sideways. Inside it: observe, never a
@@ -55,11 +53,11 @@ The flow signal at a marked level (`flow-reading` step 5); price confirms it
 Take: Type 1, 4h and 1h down; prior RTH high 21560.00: buyers lift, the ask
   refills: buyers absorbed; short at 21558.25. Filter passed -> take.
 Take: Type 2, 4h and 1h up; session POC 21500.00, the bars' described values: sellers' nets -420,
-  -180, -30, +20 at it: sellers absorbed; the first bar nets +160: long at 21502.00. Reads: 1h
+  -180, -30, +20 at it: sellers absorbed; the first bar nets +160 on a run: long at 21502.00. Reads: 1h
   up, at session poc, 15m rejected session poc up, 3m absorption at session poc up, stop 15m low
   21493.75, target trail. Filter passed -> take.
 Take: Type 3, 4h and 1h up; two-sided under the IB high 21540.00, sellers exhausted;
-  the break on 2x volume, Tape: buyers' initiative: long at 21541.75. Filter passed -> take.
+  Tape: buyers' initiative: long at 21541.75. Filter passed -> take.
 Skip: the absorption read alone: compose_check refuses; priority
   order: skip.
 Loser: sellers absorbed at 21480.50 (the Tape line); long at 21480.75, stop 21474.25 (6.50 pts = 26 ticks,

@@ -1,6 +1,6 @@
 ---
 name: breakout
-description: Use when a completed candle, on any timeframe, may have closed beyond a key level - the confirmation read. Never an entry by itself.
+description: Use when a completed candle, on any timeframe, may have closed beyond a key level - the confirmation. Never an entry by itself.
 ---
 
 # Breakout
@@ -12,7 +12,7 @@ description: Use when a completed candle, on any timeframe, may have closed beyo
 
 ## How It Works
 
-**A confirmation read, not an entry by itself.** It is stated with the other
+**A confirmation, not an entry by itself.** It is stated with the other
 steps' reads and `compose_check` verifies them (`trade_lifecycle`).
 
 Confirmation only: no flow read at a marked level, no trade (`trader-process`). Thresholds are
@@ -28,7 +28,7 @@ hypotheses; a missing field is `unknown`. Completed candles only, on 3m,
 | 1h, 4h | HTF levels (prior day, overnight, CRT) | most |
 
 **The setup**: a 15m or 1h breakout the bias's way (step 1) is context and
-compose's read (`htf-to-ltf`); the entry is `trader-process` step 6.
+compose's form (`htf-to-ltf`); the entry is `trader-process` step 6.
 
 By PLAN step:
 
@@ -45,7 +45,7 @@ By PLAN step:
    (`bos-vs-choch`).
 - **5 Confluence**: expanding range and volume (`momentum-and-volume`),
    the flow read: `flow-reading`.
-- **6 Entry**: `trader-process` step 6 (the flow signal at the level, then a 3m close across it within K, or the armed stop), filled within `valid_bars`; compose's read: the 15m or 1h close beyond;
+- **6 Entry**: `trader-process` step 6 (the flow signal at the level, then a resting limit within K of it), filled within `valid_bars`; compose's form: the 15m or 1h close beyond;
    a retest that holds (a pullback: `pullback-vs-reversal`) is support,
    never a wait. Never anticipate it.
 - **7 Risk**: the idea is wrong back inside the level, beyond the retest's
@@ -62,19 +62,18 @@ Out of a tight box: `compression`.
 
 **Evidence** (Train, docs/research/mtf-setup-catalog.md): a first 3m close
 through the IB high lost after costs (F8A); its retest (F8B): no finding.
-Waiting for a retest (docs/research/retest-entry-study.md): every retest
-entry earned less than the setup; the breakouts that never retest were the
+A price-only census (docs/research/retest-entry-study.md): retest entries earned less than the setup; breakouts that never retested were the
 best.
 
 ## Examples
 
 ```text
 Take: at the prior RTH low 21385.00, 1h and 15m down: the 15m broke it (context); Tape: sellers' initiative:
-  the entry is the first 3m close beyond, 21383.25 (7 ticks). Reads: 1h down, below prior rth low, at prior rth low,
+  the entry is a resting limit at 21383.25 (compose's price, 7 ticks from the level, within K). Reads: 1h down, below prior rth low, at prior rth low,
   15m broke prior rth low down, stop 15m high 21392.50, target trail.
   short limit 21383.25, stop 21392.75 (38 ticks, $19.00/MNQ); the 2R mark 21364.25 arms the trail -> take.
 Skip: at the IB high 21560.00: on the 15m close only a wick beyond, close 21556.25 (touched, no broke
-  read): no setup read -> pass. The session VAH 0.5R ahead is a read, not the reason.
+  form): no setup form -> pass. The session VAH 0.5R ahead is context, not the reason.
 Loser: at the overnight high 21614.75: on the 1h close a body beyond, close 21616.50:
   long at 21616.50, stop 21608.75 (7.75 pts = 31 ticks, $15.50 on 1 MNQ);
   a 15m close back inside at 21611.00, then stopped. -31 ticks, -$15.50. `mistake:weak-flow`

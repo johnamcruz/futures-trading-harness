@@ -21,8 +21,11 @@ const read = rel => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 const flat = t => t.replace(/\s+/g, ' ');
 const OWNER = 'skills/flow-reading/SKILL.md';
 
-/** The reference live server's described bar fields (get_server_config barFields), as of 2026-12-13. */
-const BAR_KEYS = ['flow.delta', 'flow.cvd', 'flow.rthCvd', 'flow.stackedBuy', 'flow.stackedSell', 'flow.poc', 'flow.ofiTrade', 'flow.ofiQuote', 'flow.largeBuy', 'flow.largeSell', 'flow.complete'];
+/** The reference live server's described bar fields (get_server_config barFields), as of 2026-12-15: the sixteen it serves, and
+ * the seven its stack-zone change added (the run's zone, its weakest level ratio, the volume against the recent spans). */
+const BAR_KEYS = ['flow.delta', 'flow.cvd', 'flow.rthCvd', 'flow.stackedBuy', 'flow.stackedSell', 'flow.poc', 'flow.ofiTrade', 'flow.ofiQuote', 'flow.largeBuy', 'flow.largeSell', 'flow.complete',
+  'flow.stackedBuyVolume', 'flow.stackedBuyVsNormal', 'flow.stackedSellVolume', 'flow.stackedSellVsNormal', 'flow.normalMinutes',
+  'flow.stackedBuyLow', 'flow.stackedBuyHigh', 'flow.stackedSellLow', 'flow.stackedSellHigh', 'flow.stackedBuyMinRatio', 'flow.stackedSellMinRatio', 'flow.volumeVsRecent'];
 
 /** Each key's teaching heading in the owner. */
 const HEADING = {
@@ -30,6 +33,10 @@ const HEADING = {
   'flow.stackedBuy': '**Footprint data**', 'flow.stackedSell': '**Footprint data**', 'flow.poc': '**Footprint data**',
   'flow.ofiTrade': '**Trade OFI**', 'flow.ofiQuote': '**Quote OFI**', 'flow.largeBuy': '**Large buy/sell prints**', 'flow.largeSell': '**Large buy/sell prints**',
   'flow.complete': '**Completeness**',
+  'flow.stackedBuyVolume': '**Footprint data**', 'flow.stackedSellVolume': '**Footprint data**', 'flow.normalMinutes': '**Footprint data**',
+  'flow.stackedBuyMinRatio': '**Footprint data**', 'flow.stackedSellMinRatio': '**Footprint data**',
+  'flow.stackedBuyLow': '**The stack zone**', 'flow.stackedBuyHigh': '**The stack zone**', 'flow.stackedSellLow': '**The stack zone**', 'flow.stackedSellHigh': '**The stack zone**',
+  'flow.volumeVsRecent': '**Volume vs recent**',
   approach: '**Progress past it from the side it came', progressTicks: '**Progress past it from the side it came', highTicks: '**Progress past it from the side it came', lowTicks: '**Progress past it from the side it came',
   atBuy: '**Traded at and near the level, by side**', atSell: '**Traded at and near the level, by side**', nearBuy: '**Traded at and near the level, by side**', nearSell: '**Traded at and near the level, by side**',
   restingBid: '**Resting size, added, pulled, refilled**', restingAsk: '**Resting size, added, pulled, refilled**', bidAdded: '**Resting size, added, pulled, refilled**', askAdded: '**Resting size, added, pulled, refilled**',

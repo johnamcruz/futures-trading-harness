@@ -12,10 +12,8 @@ description: Trader-process step 5 - after the entry filter, six independent cat
 ## How It Works
 
 **After the entry filter** (`trader-process`: a No is a pass before any
-count). The side rule's side (never counter), the earliest price evidence
-at the marked level, with compose's setup read true (a 15m rejection or
-breakout there) (the entry: a limit at the last
-close when you compose (the setup's own close when you compose on its
+count). The side rule's side (never counter), the flow signal at the marked level, with compose's setup form true (a 15m rejection or
+breakout there) (the entry: a resting limit within K: compose's last close (the setup's own close when you compose on its
 bar), filled within `valid_bars`) → call
 `compose_check`. Its timing: `trader-process` step 6. Never estimate room or R:R: the briefing's "Standard
 plan" line states it; OK → compose with its reads, refused → pass,

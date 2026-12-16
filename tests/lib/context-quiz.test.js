@@ -763,7 +763,8 @@ test('quizErrors: gate.minChoices (2 or more) and gate.maxChoices (minChoices or
   const gate = { ...QUIZ.gate, minChoices: 3, maxChoices: 4 };
   const errs = n => Q.questionErrors({ ...q('q79'), choices: ['a', 'b', 'c', 'd', 'e'].slice(0, n), answer: 'a' }, { part: 'questions', at: 'question', gate });
   for (const [n, ok] of [[2, false], [3, true], [4, true], [5, false]]) assert.deepStrictEqual(errs(n), ok ? [] : ['question.choices: 3 to 4 distinct phrases', 'question.answer: one of its choices'], `${n} choices`);
-  assert.deepStrictEqual(Q.quizErrors({ ...QUIZ, gate: { ...QUIZ.gate, minChoices: 2, maxChoices: 4 } }), []);
+  // q10 asks the entry order with six choices (feat/reads-book-ch7-9: the limit at the level and five neutral traps).
+  assert.deepStrictEqual(Q.quizErrors({ ...QUIZ, gate: { ...QUIZ.gate, minChoices: 2, maxChoices: 6 } }), []);
   assert.match(Q.quizErrors({ ...QUIZ, gate: { ...QUIZ.gate, maxChoices: 3 } }).join('\n'), /questions\[\d+\]\.choices: 2 to 3 distinct phrases/);
   // Without the quiz's gate a choice question is refused (never checked against a bound the code makes up).
   assert.deepStrictEqual(Q.questionErrors(q('q79'), { part: 'questions', at: 'question' }), ["question.choices: checked against the quiz file's gate.minChoices and gate.maxChoices (none given)"]);
@@ -1008,7 +1009,7 @@ test('quiz accuracy C4: q17, q28 and q49 pass the right answers their patterns f
 
 test('quiz accuracy C5: each (b) stem states the fact its anchored rule needs (a prop attempt, no Pullback line, the broken level), or asks one thing', () => {
   assert.match(q('q2').text, /^In a prop attempt, the 4h and 1h both range\. What sets the side\?$/);
-  assert.match(q('q10').text, /No `Pullback` line prints\. When do you enter\?$/);
+  assert.match(q('q10').text, /No `Pullback` line prints\. Which entry order, at what price\?$/);
   assert.match(q('q16').text, /^In a prop attempt, a composed trade is open\. Is the named 1h swing high your exit\?$/);
   assert.match(q('q20').text, /^In a prop attempt, the setup fits only 2 contracts at the stop\. What do you do\?$/);
   assert.match(q('q38').text, /Is it a setup you may take in the attempt\?$/);

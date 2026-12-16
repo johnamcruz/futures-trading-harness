@@ -13,7 +13,7 @@ description: Use before a trade_lifecycle entry - compose the trade as reads wit
 ## How It Works
 
 1. **Compose after the entry filter** (`trader-process`).
-   the side rule's side, the earliest price evidence at the marked level, the setup (15m) read true (the entry: a limit at the last close when you compose (the setup's own close when you compose on its bar), filled within `valid_bars`) → compose (`confluence-counting`); the plan, never you, works out R:R. Call
+   the side rule's side, the flow signal at the marked level, the setup (15m) form true (the entry: a resting limit at the level, within K: compose's limit at the last close (the setup's own close when you compose on its bar), filled within `valid_bars`) → compose (`confluence-counting`); the plan, never you, works out R:R. Call
    `compose_check` with one true read per step at least, each your side's
    way (the against stay in the count), and your size. The standard plan
    says OK → compose with its reads. The record is for this bar and side;
@@ -24,13 +24,13 @@ description: Use before a trade_lifecycle entry - compose the trade as reads wit
    | bias | the side rule gives the side (`htf-to-ltf`): `15m down`, `1h bos up`, `trend long allowed`, regime, prior RTH range, read, day type; never against it (never counter) | `multi-timeframe-analysis`, `trend-vs-range`, `daily-bias`, `bos-vs-choch` |
    | location | the pullback into a key level: `at <level>`, `at 15m fvg`, `vwap above`, `value below` | `levels-and-reactions`, `vwap-volume-profile`, `fair-value-gaps`, `compression` |
    | setup | the reaction ending it, the trend's way, on a closed candle above the base: `15m rejected prior vah up`, a gap edge, pattern, `15m cisd down`, a breakout, `15m compression break up`; in an attempt the 15m or higher; or a Setups-line setup, filtered as any: `momentum_continuation fired up` (S2; then `3m momentum up`, `stop 3m low <price>`, `target 2r`: the 2R mark that arms the trail, not the exit; market) | `rejection`, `breakout`, `fair-value-gaps`, `pullback-vs-reversal`, `breakout-vs-fakeout`, `cisd`, `candle-reading`, `compression` |
-   | entry | optional: the 15m read and the entry are `htf-to-ltf`'s (never a structure close to wait for; `flow-reading` step 7). A 3m read stated must be true its way: `3m close top`, `3m momentum up` | `candle-reading`, `momentum-and-volume`, `absorption` |
+   | entry | optional: the 15m form and the entry are `htf-to-ltf`'s (never a structure close to wait for; `flow-reading` step 7). A 3m form stated must be true its way: `3m close top`, `3m momentum up` | `candle-reading`, `momentum-and-volume`, `absorption` |
    | stop | the stop (compose's): one tick beyond the level you name: the trigger's invalidation, a BOS or CISD of this bar (`stop 3m bos <price>`: its protected swing; `stop 3m cisd <price>`: its leg origin), else `stop 15m low <price>` (short: high), `stop swing low <price>`, `stop 15m box low <price>`; under the floor refused, never widened | `invalidation` |
    | target | `target trail`: the 2R mark that arms the trail, not the exit (a level ahead is context). Not in a prop attempt, on a side the side rule doesn't give: the first level at 2R or more (`target <level> <price>`), or `target 2r` | `take-profit` |
    | size | Size in a prop attempt: the full ceiling size, the code's number. Never less on a healthy account. Phase 2 cuts only on a pacing rule. Fewer than 3 (`min_contracts`) at the stop: skip | `position-sizing`, `prop-challenge-pacing`, `prop-pacing-judgment` |
    | management | once filled: the stop and the trail exit it (no early lock: `lock_at_r` is off). At 2R nothing exits: the runner cancelled the 2R order; the stop holds at 2R less `lock_giveback_r` until a 15m swing confirms past it, then trails behind it. A STOP line each managed cycle; never widen it, move it by feel or close early | `manage-position` |
 
-   Support only, never the setup or entry read: `at`, `touched`, `swept`,
+   Support only, never the setup or entry form: `at`, `touched`, `swept`,
    `in ote`, `3m volume high`, `participation high`; a CISD or compression setup is
    timed from its confirming or expansion candle. A refusal's `HINT`
    lines list what is TRUE per step; `HINT these reads pass together` →
@@ -66,18 +66,12 @@ description: Use before a trade_lifecycle entry - compose the trade as reads wit
 5. **`[composed-reads]` refusals**: no record for this bar and side, or
    expired (compose again); an entry already placed on this bar and side;
    another contract; a read false, unverifiable or against your side now
-   (drop it or pass), or no setup read your way; the plan, ticks, limit or size not the record's. The
+   (drop it or pass), or no setup form your way; the plan, ticks, limit or size not the record's. The
    stop is never widened: name a farther level or pass. `[late-entry]`:
    missed the plan's entry, or price past its stop before the order went
    → pass, never late. `[chase]` (armed on): over K ticks
-   (`config/runner.json` `armed.chaseTicks`) past your cited level → arm or pass, never chase.
-   **Armed on**: after compose OK, arm at the cited level as
-   price nears, not the limit at the close: compose_check's `arm`,
-   kind `"confirm-stop"` by default (fills only on the turn), `"limit"`
-   only for a read confirmed before arrival (`confirmed: <read>`;
-   optional `invalidation`, `expiresInMin`). The order carries it,
-   unsent: the runner places it at the reaction, one at a time
-   (`order-plan`). Exits and protective orders are never held.
+   (`config/runner.json` `armed.chaseTicks`) past your cited level → pass, never chase.
+   **Armed on**: after compose OK, arm a resting limit at the cited level as price nears: compose_check's `arm`, kind `"limit"` (`confirmed: <read>`; optional `invalidation`, `expiresInMin`), placed while the flow read holds, cancelled when it turns (with the flow condition on; else it expires, `expiresInMin`). The order carries it, unsent, one at a time (`order-plan`). Exits and protective orders are never held.
 
 | Tool | Arguments | What it returns | Script (people) |
 | --- | --- | --- | --- |

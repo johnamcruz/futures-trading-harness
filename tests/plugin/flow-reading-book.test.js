@@ -24,7 +24,7 @@ const ACTION = /\b(?:stop|exit|size|sizing|target|trail|veto|skip|enter|entry|tr
  * with initiative to its owner, momentum-and-volume (the owner, 2026-12-14: one skill per flow concept, flow-reading links it). */
 const READS = [
   { name: 'pass-through', skill: 'momentum-and-volume', home: '**Initiative** (effort with result):', until: 'The values\' meaning',
-    text: 'A close through a level on runs the move\'s way, with the next bar holding beyond and no net turning, is a level not defended: no rejection read there (a hypothesis).' },
+    text: 'A close through a level on runs the move\'s way, with the next bar holding beyond and no net turning, is a level not defended: no rejection there (a hypothesis).' },
   { name: 'pullback, not a turn', skill: 'flow-reading', home: '- **Pullback, not a turn** (hypothesis):', until: '- **Failed breakout**',
     text: 'on a with-bias trend, a pullback with no stacked run against and the `Pullback` line\'s volume `falling` is no read against the side.' },
 ];

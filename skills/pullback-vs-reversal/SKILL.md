@@ -28,19 +28,19 @@ hypotheses; a missing field is `unknown`. "Last 10 bars": the prompt's `V`, `(c-
 15m) holds these pieces; weigh them with the confirmation at a level. In a
 trade: the Trade read governs.
 
-**The pullback to a broken level** (15m read, 3m entry; up shown, down
+**The pullback to a broken level** (15m narrative, 3m timing; up shown, down
 the mirror). Start from the `Pullback` line (steps 6-7 outlive it). BOS the
 side's way confirms, CHoCH against warns; a CISD reads as the same: the
 side's way as a BOS, against as a CHoCH, earlier (`cisd`). Strong
 (`displacement` strong; an engulfing confirming candle, `engulfing`, is
 one: `cisd`) weighs more in the count: the CISD line's `strong` is its displacement's strength, not a pattern name
 (`candle-reading`); weak (no zone) weighs less and is
-never the composed setup read (`compose_check` takes a live strong one):
+never the composed setup form (`compose_check` takes a live strong one):
 
 1. The 4h + 1h set the side (`htf-to-ltf`); never counter.
 2. A 15m close breaks a level the side's way (`15m broke <level> up`,
    `m15.lastBreak.last` BOS up): old resistance, now support. The break
-   itself is a `breakout` setup; the pullback to it after is this read.
+   itself is a `breakout` setup; the pullback to it after is this narrative.
 3. Price pulls back toward it: small counter candles inside the impulse
    candle's range (`N in a row inside the <time> candle`: `compression`'s
    pennant), `Pullback` volume falling, its 15m swing holding. A 15m
@@ -51,8 +51,7 @@ never the composed setup read (`compose_check` takes a live strong one):
    it (`fib-retracement`, the CISD's `ote`), depth and location only, never
    an entry or a reversal zone. Counter candles that don't engulf it: a
    pullback forming, not a reversal (a 15m CISD or CHoCH against overrides:
-   wait, whatever the depth or the engulfing read); a counter candle engulfing it reads
-   as a CHoCH against: wait. "Engulfs it": a counter 15m close back
+   wait, whatever the depth or the engulfing label); a counter candle engulfing it counts as a CHoCH against: wait. "Engulfs it": a counter 15m close back
    through the impulse candle's body (long: below its open), whatever lies
    between; the `engulfing` label and the CISD's `engulfing` compare only
    the prior candle. Printed proxies: the printed `inside the <time> candle <low>-<high>`
@@ -63,24 +62,19 @@ never the composed setup read (`compose_check` takes a live strong one):
    reaction; a 15m CHoCH back: the first 15m break back after the
    pullback's break against (`m15.lastBreak.last` the side's way, known at
    its close), the potential reversal of the pullback, the trend resuming;
-   a later 15m BOS: hold; a live strong 15m CISD on the CISD line is compose's setup read even when the last 15m
+   a later 15m BOS: hold; a live strong 15m CISD on the CISD line is compose's setup form even when the last 15m
    candle line shows no pattern (`15m cisd up|down`). The level: the
    broken one or a level next to it (the RTH VWAP, a 15m swing; within
    about 0.25 x the 15m ATR, a hypothesis: one zone; `levels-and-reactions`).
    A 15m rejection of the RTH VWAP or a 15m swing inside the zone (within
    about 0.25 × the 15m ATR of the broken level) is the reaction; no
    exact touch of the broken level is needed.
-   Composed as `15m cisd up` (true while live), or that 15m candle's read
-   (`15m rejected <level> up`: long-wick, engulfing or confirmed,
+   Composed as `15m cisd up` (true while live), or that 15m candle's form (`15m rejected <level> up`: long-wick, engulfing or confirmed,
    `candle-reading`; a BOS's breaking candle `15m broke <level> up`), true
-   only while it is the last 15m candle; `15m bos up` is a bias read.
+   only while it is the last 15m candle; `15m bos up` is a bias form.
 5. A 3m CHoCH back the side's way: the 3m counter-move ended (narrative).
 6. **Entry**: `trader-process` step 6: the flow signal at the level, then
-   the earliest price evidence its way, composed with the reads true then
-   (the step 4 read: `15m cisd up` or the 15m candle's read;
-   `trade-lifecycle`); no 3m BOS or CISD to wait for, never a limit
-   back at the broken or the CHoCH level. The step 4 read gone: no setup
-   until a new 15m read. Unfilled or run away: no chase. Far past the
+   a resting limit at the level, composed with the forms true then (the step 4 form: `15m cisd up` or the 15m candle's form; `trade-lifecycle`); no 3m BOS or CISD to wait for. The step 4 form gone: no setup until a new 15m one. Unfilled or run away: no chase. Far past the
    level, no retest: late, not an entry; wait for the next pullback.
 7. A 15m BOS the side's way after the entry: continuation confirmed →
    hold. After a failed pullback, a later 15m BOS is a new broken level:
@@ -90,17 +84,15 @@ never the composed setup read (`compose_check` takes a live strong one):
    Trade read (`manage-position`); never counter. A 3m CHoCH or CISD
    against inside it: the watch restarts. Most of the leg given back, or
    its 15m swing broken by a close: against in the count; a candle at the
-   level is no confirmation alone. Past the printed leg origin: no
-   with-side read on that leg.
+   level is no confirmation alone. Past the printed leg origin: no with-side setup on that leg.
 
-**Close to it is a read.** The sequence is the reference picture, not a
+**Close to it counts.** The sequence is the reference picture, not a
 checklist: depth, the pause's shape, how near the level it stopped, the
 candle type and the distance to value weigh in the count
 (`confluence-counting`); a stop short of the level inside the zone, or no
-named candle, is no reason to wait (a strong 15m CISD or a 15m BOS is the read). Three lines hold, whatever the count: the 4h + 1h side; a 15m CHoCH
+named candle, is no reason to wait (a strong 15m CISD or a 15m BOS is the confirmation). Three lines hold, whatever the count: the 4h + 1h side; a 15m CHoCH
 or CISD against → wait; the entry needs a flow signal at the level
-and a true 15m setup read the side's way (`compose_check` requires the
-15m read).
+and a true 15m setup form the side's way (`compose_check` requires the 15m form).
 
 **Top-down** (`bos-vs-choch`): a 3m CHoCH against the side inside an
 intact 15m trend: a pullback starting, wait. A 15m CHoCH inside an intact
@@ -111,6 +103,9 @@ weighs most: a reversal attempt.
 The pullback ends with the 15m confirmation the bias's way of a flow signal at a level
 (`rejection`, `breakout`, `fair-value-gaps`, `cisd`); its entry: step 6.
 A CISD (`cisd`) is an earlier sign than the CHoCH; depth in fib terms: `fib-retracement`.
+**For continuation** (its owner, the flow: `flow-reading`): 15m higher
+highs and lows (the mirror down); the level from the map, in order: POC,
+VWAP, the VA edge, an HVN; the day's range used up: no continuation.
 **Premium and discount** (`fib-retracement`): within a trend, pullbacks into discount
 (premium for shorts) are where continuation setups sit.
 
@@ -124,21 +119,19 @@ A CISD (`cisd`) is an earlier sign than the CHoCH; depth in fib terms: `fib-retr
 **Evidence** (docs/research/mtf-setup-catalog.md, docs/research/pullback-read-evidence.md):
 depth alone is no edge; buying a 50% or 62% retrace with the 4h trend lost
 after costs (F5). In five years of strict-side pullbacks no candle,
-retest or engulfing-at-the-level read separated resumption from range
-or reversal beyond depth; the 15m label inside a pullback: AUC 0.44. A
-limit back at the broken level earned less on both halves and missed the
-best runners (docs/research/retest-entry-study.md). Entering at the 15m
+retest or engulfing-at-the-level sign separated resumption from range
+or reversal beyond depth; the 15m label inside a pullback: AUC 0.44. Price-only, with no flow read, a limit back at the broken level earned less on both halves and missed the best runners (docs/research/retest-entry-study.md). Entering at the 15m
 break back (BOS or CHoCH): -0.20R, 79% into the leg; at the first 3m BOS or CHoCH near
 value: +0.05R, n 69, interval spans 0. The 3m BOS or CISD alone, and
 with the 15m CISD: unmeasured. Depth was the one fact that separated outcomes; counter candles not
-engulfing the impulse: unmeasured. Taught as the read, no edge shown.
+engulfing the impulse: unmeasured. Taught as narrative, no edge shown.
 
 ## Examples
 
 ```text
 Take: long (4h, 1h up); 15m pullback to the broken prior RTH high 21500.00, swing 21462.50
   holds; 15m turn: CISD up, strong (context); sellers absorbed there
-  (the signal); the 3m close back above it, 21501.50 -> enter, a limit there.
+  (the signal) -> enter, a limit at 21501.50 (within K).
 Pass: long; 15m pullback to 21500.00; 15m turn: CISD up, weak; no signal printed -> pass.
 Wait: long; 15m pullback to 21500.00; 15m turn: none, a 15m CHoCH down -> wait; no short.
 Close: long; the pullback stopped at 21502.25 (no touch); 15m turn: rejected the RTH VWAP 21502.50
@@ -150,5 +143,5 @@ Skip: 15m, then 1h CHoCH down, the 1h ranging; 15m swing low broken; wide down b
 Loser: sellers absorbed at 21500.00; long at 21501.75, stop 21493.75 (8.00 pts = 32 ticks, $16.00 on 1 MNQ); a 15m close
   back below 21500.00, then a 15m CHoCH down: failed, stopped: -32 ticks, -$16.00. Wait; no short.
 Down: short (4h, 1h down); 15m pullback to the broken prior RTH low 21400.00; buyers absorbed
-  there; 15m turn: CISD down, strong (context); the 3m close back below it -> enter, a limit there.
+  there; 15m turn: CISD down, strong (context) -> enter, a limit within K.
 ```

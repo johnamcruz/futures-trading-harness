@@ -73,7 +73,7 @@ test('pullback entry: a weak, void or expired 15m CISD is no setup read; the 15m
 // no 3m BOS or CISD to wait for (compose still verifies a 3m read when one is stated: the tests above).
 test('pullback entry: the skill states these forms and steps', () => {
   const t = fs.readFileSync(path.join(ROOT, 'skills', 'pullback-vs-reversal', 'SKILL.md'), 'utf8').replace(/\s+/g, ' ');
-  assert.ok(t.includes('(the step 4 read: `15m cisd up` or the 15m candle\'s read;'), 'the setup read named');
+  assert.ok(t.includes('(the step 4 form: `15m cisd up` or the 15m candle\'s form;'), 'the setup form named');
   assert.ok(t.includes('no 3m BOS or CISD to wait for'), 'no 3m wait');
-  assert.ok(t.includes('`trader-process` step 6: the flow signal at the level, then the earliest price evidence its way'), 'the entry is the speed rule');
+  assert.ok(t.includes('`trader-process` step 6: the flow signal at the level, then a resting limit at the level'), 'the entry is the speed rule');
 });

@@ -113,11 +113,9 @@ Decide top-down in the `trader-process` skill's order (HTF, context,
 location, setup, confluence, entry, risk, decision, management) and write
 its PLAN block before your result line; the checks below fill its lines.
 Its entry filter ends an entry at the first No. Price action confirms what we
-read from the flow (`flow-reading`): its earliest evidence the signal's way
-(`flow-reading` step 7); against it, or no signal: no trade. CISD, BOS,
+read from the flow (`flow-reading`); the entry is a resting limit at the level (`flow-reading` step 7); against it, or no signal: no trade. CISD, BOS,
 CHoCH (15m, 1h) are narrative and management, never the entry; a skill's
-"setup" is compose's step. `compose_check` still runs (its record, its 15m
-setup read).
+"setup" is compose's step. `compose_check` still runs (its record, its 15m setup form).
 
 Above its PLAN, the READ block: an expert flow trader's read of what the
 PLAN lacks (structure, levels and risk are PLAN lines 1, 3 and 7; the
@@ -163,7 +161,7 @@ it. No other words.
 
 A `Pullback` line printed: the level it pulls into is where you read the
 flow (`pullback-vs-reversal`); your PLAN's `4 Setup` line: side; 15m
-pullback to <level>; the signal there; compose's 15m read (a live strong
+pullback to <level>; the signal there; compose's 15m form (a live strong
 15m CISD, BOS, CHoCH back or reaction at the level; a weak CISD is none).
 The 15m turn and 3m breaks are narrative, never a wait: the entry is
 `trader-process` step 6's. No exact touch needed: a 15m swing inside the
@@ -173,9 +171,8 @@ zone (within about 0.25 × the 15m ATR of the broken level) is at it.
 line of its PLAN; taught: the gate and `compose_check` do not read it):
 
 - Write the class the `Market state` line prints after `class`; your own
-  4h/1h/15m reads stay in STATE. No other row, picture or frame read
-  changes it. When your frames differ, say why in the PLAN. Your 15m
-  `range` or `transition` is a frame read: it feeds the setup, not the
+  4h/1h/15m calls stay in STATE. No other row, picture or frame call changes it. When your frames differ, say why in the PLAN. Your 15m
+  `range` or `transition` is a frame call: it feeds the setup, not the
   class.
 
 | class printed | action |
@@ -216,7 +213,7 @@ displacement). The trend and chop definitions, for reference only:
 - **The priority order** (the `strategy-library` skill, "The priority order"):
   the rule for every setup, a policy ceiling too. Apply its steps in order.
 - **Compose after the filter** (`confluence-counting`): the side rule's side, the
-  earliest price evidence at the marked level → `compose_check`, never your own
+  flow signal at the marked level (a resting limit) → `compose_check`, never your own
   R:R. OK → take: in a prop attempt the full ceiling size; pass on a filter
   No, a decisive against, or your own STATE read off the setup's side (above).
   Not in a prop attempt: the `position-sizing` skill.

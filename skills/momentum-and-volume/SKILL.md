@@ -7,8 +7,7 @@ description: Trader-process steps 3 and 5 - a move's push (range, close, volume)
 
 ## When to Use
 
-- Grading the trigger bar and the last few bars (trader-process steps 3
-  and 5).
+- Grading the last few bars (trader-process steps 3 and 5).
 
 ## How It Works
 
@@ -42,12 +41,12 @@ The code's note (under 1.0 thin, 1.5 or more strong) is a hypothesis.
   `m15.indicators.adxSlope`, `m15.indicators.supertrend.direction`;
 - 1h: `h1.h1.ema20`, `h1.h1.ema50`, `h1.h1.adx`.
 
-ADX has no side. They never trigger an entry and never
-override the price-action read. In the count they and the bar's momentum
+ADX has no side. They are context, never an entry or a
+read. In the count they and the bar's momentum
 are structure (`confluence-counting`): all with its side FOR, all against
 AGAINST, mixed neutral.
 
-**The read.** Momentum (this skill owns it; read `<tf> momentum up|down`):
+**Momentum** (this skill owns it; compose form `<tf> momentum up|down`):
 the 3m candle line's `momentum up|down` (any line alike):
 range ≥ 1 ATR, close in the far third, volume ≥ the mean of up to 20 prior
 candles, at least 5. A line showing range and vol but no momentum: none.
@@ -58,7 +57,7 @@ closes mid-range.
 side aggressive, price progressing (closes beyond the level, else the prior
 bar's high; the mirror short), structure holding (`bos-vs-choch`). A close through a level on
 runs the move's way, with the next bar holding beyond and no net turning, is
-a level not defended: no rejection read there (a hypothesis). The values'
+a level not defended: no rejection there (a hypothesis). The values'
 meaning is `flow-reading`'s; no progress: `absorption`.
 
 **A healthy impulse**: the net rising bar by bar with congruent volume,
@@ -73,7 +72,7 @@ docs/research/mtf-setup-catalog.md).
 Take: bar H 21510.00 L 21499.75 C 21509.25: close top third; rangeAtr 1.40; vol 1.8x (context) at the IB high: momentum up; Tape: buyers' initiative.
   Reads: 3m momentum up, 3m close top. Filter passed -> take.
 Skip: close middle third, rangeAtr 0.60, relVolLast3VsPrior20 0.7, adxFallingBars 6: fading,
-  no close or momentum read its way; the priority order leaves it to judgement: skip.
+  no close or momentum confirmation its way; the priority order leaves it to judgement: skip.
 Loser: momentum up; long at 21512.50, stop 21508.00 (4.50 pts = 18 ticks, $9.00 on 1 MNQ);
   the next bar reversed on the day's top volume. -18 ticks, -$9.00. `mistake:weak-flow`
 ```

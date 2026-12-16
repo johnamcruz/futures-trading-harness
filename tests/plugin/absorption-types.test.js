@@ -30,12 +30,15 @@ test('absorption Type 1: at an extreme, abrupt, buyers absorbed is a short (the 
   has(t, 'Type 1 only with the 4h/1h bias, or as the side rule allows with no 4h/1h trend (`htf-to-ltf`; never counter).');
 });
 
-test('absorption Type 2: on a pullback, gradual not abrupt, the first pressure bar the bias\'s way ends the pullback', () => {
+test('absorption Type 2: on a pullback, gradual not abrupt; its stages and its end (the first bar with a clear net the bias\'s way) are flow-reading\'s one sequence', () => {
   const t = howItWorks(read('absorption'));
   has(t, '**Type 2, on a pullback** (defends the bias)');
   has(t, 'gradual, not abrupt like Type 1');
-  has(t, 'the net turns neutral or slightly positive with price still at the level');
-  has(t, 'The first bar with the buyers\' pressure the bias\'s way → the pullback is over: sellers absorbed, long (mirror: short).');
+  // feat/reads-book-ch7-9 (the owner: no redundancy): its stages (the net shrinking while price holds, the turn) are the one
+  // sequence in flow-reading, pointed to; the trigger there is the first run the bias's way.
+  has(t, 'its stages: `flow-reading` (Approach, absorption, trigger) → sellers absorbed, long (mirror: short).');
+  has(read('flow-reading'), 'the net shrinking, then neutral or slightly its way while price holds');
+  has(read('flow-reading'), 'trigger: the first bar with a clear net turned (small: none)');
 });
 
 test('absorption Type 3: two-sided, a state; no direction inside it; act on one side exhausted and the break with volume and the net its way', () => {
@@ -100,7 +103,7 @@ test('the Type 2 Take: a full compose (bias, location, setup, stop, target; the 
 
 test('the Loser names the Tape line as the source of its read; momentum-and-volume\'s Skip leaves it to judgement', () => {
   assert.ok(examples().find(b => b.startsWith('Loser')).includes('sellers absorbed at 21480.50 (the Tape line)'));
-  has(read('momentum-and-volume'), 'no close or momentum read its way; the priority order leaves it to judgement: skip.');
+  has(read('momentum-and-volume'), 'no close or momentum confirmation its way; the priority order leaves it to judgement: skip.');
 });
 
 // Ch. 6 §4, "Imbalances: the microstructure of urgency" (the owner, 2026-12-14): the measurement's meaning is flow-reading's
@@ -111,7 +114,7 @@ test('flow-reading: an imbalance is read by its ratio and its volume together; r
   const fp = t.slice(at, t.indexOf('- **Large buy/sell prints**', at));
   // The broker flags a run at a fixed ratio and now describes the run's volume and its ratio to the session's normal
   // (feat/flow-data-complete): the book's rule, ratio AND volume together, is stated in what the model has.
-  has(fp, 'Each run is the broker\'s flag at its words\' fixed ratio (an imbalance: the diagonal); no run\'s own ratio is printed.');
+  has(fp, 'Each run is the broker\'s flag at its words\' fixed ratio (an imbalance: the diagonal); its weakest level\'s ratio: 4 or more strong, under 4 weak.');
   has(fp, 'Judge a run by its volume and volume vs normal together, with the bar\'s volume and net and the Tape: a run on a dozen contracts is noise; one on hundreds, high vs normal, at a marked level is read.');
   has(fp, 'Real when price displaced in proportion (`momentum-and-volume`).');
   has(fp, 'runs the move\'s way at its level confirm it');

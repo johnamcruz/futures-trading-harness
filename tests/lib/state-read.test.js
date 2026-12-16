@@ -504,7 +504,7 @@ test('state line: the decision follows the model\'s own STATE read (taught, no c
     // class, classWordOf): the table maps the printed class to one action, never a state word to a class
     // (tests/plugin/market-state-authority.test.js checks every printed line's class against code's); the model's own
     // frames stay its read (off the line: say why). The trend and chop definitions live in trend-vs-range (reference).
-    "Write the class the `Market state` line prints after `class`; your own 4h/1h/15m reads stay in STATE. No other row, picture or frame read changes it. When your frames differ, say why in the PLAN.",
+    "Write the class the `Market state` line prints after `class`; your own 4h/1h/15m calls stay in STATE. No other row, picture or frame call changes it. When your frames differ, say why in the PLAN.",
     "| `chop` | sit out |",
     "| `unclear` | no trend trade, never counter |",
     // A range day is no chop (owner: a range day is catchable; round 20: the state word `range`, decision 3's response).
@@ -526,7 +526,7 @@ test('state line: the decision follows the model\'s own STATE read (taught, no c
   // The other sentences stay true: pass only on a decisive against or the head trader's own read.
   assert.ok(ts.includes("pass on a filter No, a decisive against, or your own STATE read off the setup's side (above)."));
   // The 15m is no class condition of the 4h + 1h: it is named in the pullback row's action (the turn) and the chop row
-  // (the 15m continuation: the 3m state, code's); round 18: once more in "your own 4h/1h/15m reads stay in STATE".
+  // (the 15m continuation: the 3m state, code's); round 18: once more in "your own 4h/1h/15m calls stay in STATE".
   // feat/flow-first: -4: the pullback row names the flow at the level and trader-process step 6, no longer the 15m turn's four reads.
   assert.strictEqual(para.split('15m').length, 6);
   assert.doesNotMatch(para, /Class side|open `Pullback` line/, 'the dropped line and the rule the state settles');

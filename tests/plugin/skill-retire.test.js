@@ -317,7 +317,6 @@ test('skill retire: no role loses knowledge in full mode: each role that loaded 
   // home), and so is the skip-rule step's home.
   assert.deepStrictEqual(roleGaps(texts, without('trend-momentum-analyst', 'trend-momentum-indicators')).sort(), [
     'trend-momentum-analyst: checks skip rules, but not trend-momentum-indicators',
-    'trend-momentum-analyst: loaded market-snapshot, but not levels-and-reactions',
     'trend-momentum-analyst: loaded market-snapshot, but not trend-momentum-indicators',
     'trend-momentum-analyst: loaded market-snapshot, but not vwap-volume-profile',
   ]);

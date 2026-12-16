@@ -90,7 +90,7 @@ reversal against the 4h + 1h side is never traded. Frames:
 transitional (old trend weakening, new one unconfirmed) is the frame
 `transition` in your STATE. The class word: the Market state line.
 
-The 3m read sits inside `h1.h4.trend`, `h1.h1.trend`, `m15.frame.trend`;
+The 3m trend sits inside `h1.h4.trend`, `h1.h1.trend`, `m15.frame.trend`;
 `m3.trendRule` wins where they differ. Indicators confirm structure, never
 override it. Side: `htf-to-ltf`.
 

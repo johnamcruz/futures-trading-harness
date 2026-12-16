@@ -61,7 +61,7 @@ test('skills: the side rule, the setup frame and the entry frame are stated as t
   const htf = flat(read('skills/htf-to-ltf/SKILL.md'));
   assert.ok(htf.includes(`each trending ${CHAIN.bias[0]} or ${CHAIN.bias[1]} your way, neither against`), 'htf-to-ltf: the bias frames');
   // feat/flow-first: the 15m (or higher) read is narrative and compose's setup read (code holds that frame); the entry is the earliest price evidence.
-  assert.ok(htf.includes(`The ${CHAIN.setup} read is narrative context and, until the entry-check code change, compose_check's precondition in a prop attempt`), 'htf-to-ltf: the setup frame');
+  assert.ok(htf.includes(`The ${CHAIN.setup} confirmation is narrative context and, until the entry-check code change, compose_check's precondition in a prop attempt`), 'htf-to-ltf: the setup frame');
   assert.ok(htf.includes(`No ${CHAIN.entry} BOS, CISD or turn either`), 'htf-to-ltf: the entry frame');
   const tl = flat(read('skills/trade-lifecycle/SKILL.md'));
   assert.ok(tl.includes(`in an attempt the ${CHAIN.setup} or higher; or a Setups-line`), 'trade-lifecycle: the setup row');

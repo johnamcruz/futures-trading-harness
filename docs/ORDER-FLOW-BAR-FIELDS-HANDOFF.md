@@ -39,7 +39,7 @@ path on a bar.
 - `digits`: decimals to show (0 to 6). Required with `per`; give it on a
   bounded score too (two is enough for a value in -1 to 1) so the line is
   not 17 decimals wide.
-- At most `prompt.brokerFieldsShown` entries are printed (16 as shipped;
+- At most `prompt.brokerFieldsShown` entries are printed (23 as shipped;
   one left out is named on the line). Choose the few that matter for a decision
   once per completed bar, and describe only values whose meaning the server
   can state truly on both servers. The approved set is the four below: the
@@ -62,6 +62,31 @@ the server's configured large-print size, filled in when the text is built):
   "flow.largeSell": { "per": "flow.volume", "digits": 3, "meaning": "Share (0 to 1) of the bar's traded volume in seller-initiated prints of at least <largePrint> contracts each. Null when the bar is not complete or had no trades." }
 }
 ```
+
+## What the reference servers describe
+
+Twenty-three entries, all printed (`prompt.brokerFieldsShown` 23; the owner asked
+that the model get every value served):
+
+- the bar's net, its running sums since the session start and since the
+  regular-session open, the two stacked runs' lengths, the bar's most
+  traded price, the trade-based and quote-based scores, the large buy and
+  sell prints (per `flow.volume`), and completeness;
+- each run's traded volume and that volume per minute against the
+  session's normal, and the minutes the normal is of;
+- the run's price zone, `flow.stackedBuyLow` / `flow.stackedBuyHigh` and
+  `flow.stackedSellLow` / `flow.stackedSellHigh` (null with no run);
+- each run's weakest level ratio, `flow.stackedBuyMinRatio` /
+  `flow.stackedSellMinRatio`, rounded down (4 = every level at least 4:1;
+  null with no run);
+- `flow.volumeVsRecent`: the bar's volume over the mean of the 10 same-size
+  spans before it, rounded down (1.5 = 150%); null until 10 complete spans
+  of the bar's session (from the session start, not the regular-session
+  open).
+
+A server that does not describe one of them gets no value printed for it,
+and the agents read it as unknown. Their meaning is the servers' words,
+as with every entry.
 
 ## Parity
 
