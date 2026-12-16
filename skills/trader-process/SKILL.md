@@ -37,7 +37,7 @@ Then price confirms (`trade-session` step 3); step 8 decides.
    Attempt).
 3. **Location.** The marked level (filter 2); VWAP, value, sweeps.
    Read: `levels-and-reactions`, `breakout-vs-fakeout`.
-4. **Setup.** The signal (filter 3); compose's setup forms (its `reads` strings; price action: context).
+4. **Setup.** The signal (filter 3); compose's setup forms (`trade-lifecycle`'s `reads`; price action: context).
    Read: `pullback-vs-reversal`, `cisd`, `rejection`, `breakout`, `fair-value-gaps`.
 5. **Confluence.** The six categories of `confluence-counting`: size.
 6. **Entry.** The earliest price evidence the signal's way (`flow-reading`

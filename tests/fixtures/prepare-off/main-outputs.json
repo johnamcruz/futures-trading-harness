@@ -6774,7 +6774,6 @@
     "list_accounts {\"onlyActiveAccounts\":false}",
     "get_account_snapshot {\"accountId\":7}",
     "search_trades {\"accountId\":7,\"startTimestamp\":\"2026-04-27T22:00:00.000Z\"}",
-    "get_bars {\"includePartialBar\":false,\"contractId\":\"fake:MNQ:Z26\",\"unit\":\"minute\",\"unitNumber\":1,\"limit\":3,\"startTime\":\"2026-04-24T04:06:02.000Z\",\"endTime\":\"2026-04-28T04:12:02.000Z\"}",
     "journal_add {\"kind\":\"plan\",\"contractId\":\"MNQ\",\"tags\":[\"setup:fx_break\",\"MNQ\"],\"text\":\"fx_break long, stop 27423\"}",
     "get_contract {\"contractId\":\"MNQ\"}",
     "get_server_config {}",
@@ -6838,10 +6837,6 @@
     [
      "journal.jsonl",
      "{\"ts\":\"<wall>\",\"kind\":\"plan\",\"contractId\":\"MNQ\",\"tags\":[\"setup:fx_break\",\"MNQ\"],\"text\":\"fx_break long, stop 27423\"}\n"
-    ],
-    [
-     "latest-price.json",
-     "{\n  \"MNQ\": {\n    \"price\": 27427.5,\n    \"closedAt\": \"2026-04-28T04:10:00.000Z\",\n    \"minutes\": 1,\n    \"source\": \"runner\"\n  }\n}"
     ],
     [
      "logs/scans-2026-04-28.jsonl",

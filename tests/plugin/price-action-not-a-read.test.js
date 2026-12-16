@@ -55,7 +55,12 @@ function hits(texts, allowed = ALLOWED) {
     for (const re of [NOUN, IS_THE_READ]) {
       for (const m of t.matchAll(re)) {
         // The flow named in the span is the read ("the flow at the entry level is the read"): not price action.
-        if (re === IS_THE_READ && /flow|tape|absor|signal/i.test(t.slice(Math.max(0, m.index - 30), m.index).split(/[.;]/).pop() + m[0])) continue;
+        // Its subject the flow ("the flow at the entry level is the read", "absorption at the swing low is the read"): the clause
+        // opens on a flow word, unnegated.
+        if (re === IS_THE_READ) {
+          const clause = (t.slice(0, m.index) + m[0]).split(/[.;:,]/).pop().replace(/\s+is (?:the|a|your) (?:main )?read$/i, '').trim();
+          if (/^(?:the |a |an )?(?:[\w']+ ){0,2}(?:flow|tape|absor\w*|signal)\b/i.test(clause) && !/\b(?:no|not|without|never)\b/i.test(clause)) continue;
+        }
         const around = t.slice(Math.max(0, m.index - 40), m.index + m[0].length + 40);
         if (allowed.some(a => a.file === file && around.includes(a.text))) continue;
         out.push(`${file}: [${m[0]}] ${around}`);
@@ -75,7 +80,7 @@ test('no skill, agent, rule or command calls price action a read (the read is th
 test('the check catches each way of calling price action a read, and passes the flow read and the verbs', () => {
   for (const bad of ['the 15m read is context', 'no rejection read there', "ends that BOS's trend read", 'never override the price-action read',
     'a strong 15m CISD or a 15m BOS is the read', 'the read is the 15m close', 'the 15m candle\'s read', 'a 3m read stated', 'your own 4h/1h/15m reads stay',
-    'No 15m read true then', 'the step 4 read gone', 'no close read yet', 'the engulfing read', 'the 15m setup read', 'the confirmation read', "compose's read: the 15m close", 'The bias is a read', 'Displacement is a read']) {
+    'No 15m read true then', 'the step 4 read gone', 'no close read yet', 'the engulfing read', 'the 15m setup read', 'the confirmation read', "compose's read: the 15m close", 'The bias is a read', 'Displacement is a read', 'no flow signal there: then the 15m rejection is the read', 'with no flow printed the 15m BOS is the read', 'the signal failed, so the candle close is the read', 'the 15m close, the entry signal, is the read', 'off the tape, the trend is your read']) {
     assert.strictEqual(hits({ 'skills/x/SKILL.md': bad }, []).length, 1, bad);
   }
   for (const ok of ['the flow at the level is the read', 'sellers absorbed: the read', 'a CISD reads as the same', 'an invalidating close reads its displacement',

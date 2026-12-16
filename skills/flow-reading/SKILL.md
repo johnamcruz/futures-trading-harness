@@ -75,7 +75,7 @@ confirms nothing: the signal failed, no trade.
   - context: the trend's owner (`pullback-vs-reversal`); compression
     into the level, the running value tilting its way;
   - approach: a pullback, the push's net shrinking bar by bar, volume low
-    vs recent (fast is better); an attack at an extreme, a loaded net and
+    vs recent (fast: better); an attack at an extreme, a loaded net and
     runs its way: watch;
   - absorption: volume high vs recent, a narrow range, no new extreme,
     the net shrinking while price holds, the running value flattening,
@@ -92,8 +92,7 @@ confirms nothing: the signal failed, no trade.
   - a 3-5 point pierce, no close through, no run against: a sweep.
     Failed: a close through, the net the break's way, unrecovered;
   - not this: low volume, no progress; a V turn without 2-3 heavy bars
-    held in 3-5 points; a break with none before; a high ratio on little
-    volume (a vacuum); a climax (`exhaustion`);
+    held in 3-5 points; a break with none before; a high ratio on low volume (a vacuum); a climax (`exhaustion`);
   - trend day: continuation; rotational or spent day at an extreme: a fade.
 - **Pullback, not a turn** (hypothesis): on a with-bias trend, a pullback
   with no stacked run against and the `Pullback` line's volume `falling` is
