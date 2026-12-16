@@ -1,6 +1,6 @@
 ---
 name: rejection
-description: Use when a completed candle, on any timeframe, may have rejected a key level - the confirmation read. Never an entry by itself.
+description: Use when a completed candle, on any timeframe, may have rejected a key level - the confirmation. Never an entry by itself.
 ---
 
 # Rejection
@@ -12,7 +12,7 @@ description: Use when a completed candle, on any timeframe, may have rejected a 
 
 ## How It Works
 
-**A confirmation read, not an entry by itself.** It is stated with the other
+**A confirmation, not an entry by itself.** It is stated with the other
 steps' reads and `compose_check` verifies them (`trade_lifecycle`).
 
 Confirmation only: no flow read at a marked level, no trade (`trader-process`). Thresholds are
@@ -28,7 +28,7 @@ hypotheses; a missing field is `unknown`. Completed candles only, on 3m,
 | 1h, 4h | HTF levels (prior day, overnight, CRT) | most |
 
 **The setup**: a 15m or 1h rejection the bias's way (step 1) is context and
-compose's read (`htf-to-ltf`); the entry is `trader-process` step 6.
+compose's form (`htf-to-ltf`); the entry is `trader-process` step 6.
 
 By PLAN step:
 
@@ -50,7 +50,7 @@ By PLAN step:
    refuses it (never counter), whatever CHoCH.
 - **5 Confluence**: volume at the level (`momentum-and-volume`; the flow
    read: `flow-reading`), counted by `confluence-counting`.
-- **6 Entry**: `trader-process` step 6 (the flow signal at the level, then a 3m close across it within K, or the armed stop), filled within `valid_bars`; compose's read: the 15m or 1h rejection;
+- **6 Entry**: `trader-process` step 6 (the flow signal at the level, then a 3m close across it within K, or the armed stop), filled within `valid_bars`; compose's form: the 15m or 1h rejection;
    no 3m turn or break to wait for. Never anticipate it.
 - **7 Risk**: the idea is wrong beyond the rejection wick: the stop read
    names it (`invalidation`). The trail exits (`target trail`,

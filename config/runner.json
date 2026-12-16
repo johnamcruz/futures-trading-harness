@@ -105,7 +105,7 @@
     "feedbackRecordGroups": 6,
     "valuesPerStrategy": 6,
     "brokerFieldsKept": 3,
-    "brokerFieldsBytes": 1200,
+    "brokerFieldsBytes": 1300,
     "brokerFieldChars": 250,
     "brokerFieldsShown": 23,
     "cycleDataMaxBytes": 48000,

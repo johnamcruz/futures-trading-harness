@@ -156,7 +156,7 @@ developing; a 1h CHoCH while the 4h and 1h agree is context.
 
 - **1 HTF**: a 1h break is the side rule's, a 15m one structure
   (`confluence-counting`).
-- **4 Setup**: compose's read: a 15m (or higher) BOS the bias's way, or a
+- **4 Setup**: compose's form: a 15m (or higher) BOS the bias's way, or a
   pullback to a level ending in the 15m turn; never a 3m break.
 - **9 Manage**: a CHoCH against an open trade on its timeframe or higher
   (15m, 1h) is significant (`invalidation`); a 3m one is noise.

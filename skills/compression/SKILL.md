@@ -36,7 +36,7 @@ or more (`rangeAtr`); `withPole` the pole its way, `volVsBox` support only
 (`beyondNow`; acceptance by closes: `breakout-vs-fakeout`) and under 1 x
 ATR past its close (`late`).
 
-**Detect it**, compose's read (`<tf> compression break up|down`), the 15m
+**Detect it**, compose's form (`<tf> compression break up|down`), the 15m
 or higher in an attempt:
 
 1. `state` `compressing`: the narrow candle, its box and `levels`.

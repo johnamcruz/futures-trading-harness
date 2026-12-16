@@ -108,7 +108,7 @@ test('barFieldDocsOf: the valid entries as the server gave them; none given is n
   assert.deepStrictEqual(barFieldDocsOf({ barFields: [] }).docs, null);
 });
 
-test('barFieldDocsOf: twenty-three described fields with words at the character cap all print (the servers describe twenty-three), the twenty-fourth is dropped and says why', () => {
+test('barFieldDocsOf: twenty-three described fields with words at the character cap all print (the servers describe twenty-three once their stack-zone change merges), the twenty-fourth is dropped and says why', () => {
   const at = n => ({ barFields: Object.fromEntries(Array.from({ length: n }, (_x, k) => [`f.${k}`, { meaning: 'w'.repeat(TEXT_MAX) }])) });
   assert.strictEqual(require('../../scripts/lib/tunables').runner().prompt.brokerFieldsShown, 23);
   const all = barFieldDocsOf(at(23));
@@ -141,6 +141,23 @@ test('the servers\' twenty-three described fields, at NQ values with nulls over 
   assert.ok(!/over the line's/.test(line), line);
   for (const p of paths) assert.ok(line.includes(`${p}${/large/.test(p) ? ' per flow.volume' : ''} `), `${p} printed: ${line}`);
   assert.ok(line.includes('flow.stackedBuyLow unknown (null)/unknown (null)/21507.75') || line.includes('flow.stackedBuyLow [unknown = null]: unknown/unknown/21507.75'), line);
+});
+
+// The reviewer's worst case: two of the three bars incomplete (every value null, each point unknown) and the third with both
+// runs at NQ prices: every field still prints (prompt.brokerFieldsBytes holds it; 1200 cut volumeVsRecent and a run's ratio).
+test('the twenty-three fields with two incomplete bars and both runs on the third all print within prompt.brokerFieldsBytes', () => {
+  const paths = ['delta', 'cvd', 'rthCvd', 'stackedBuy', 'stackedSell', 'poc', 'ofiTrade', 'ofiQuote', 'largeBuy', 'largeSell', 'complete', 'stackedBuyVolume',
+    'stackedBuyVsNormal', 'stackedSellVolume', 'stackedSellVsNormal', 'normalMinutes', 'stackedBuyLow', 'stackedBuyHigh', 'stackedSellLow', 'stackedSellHigh',
+    'stackedBuyMinRatio', 'stackedSellMinRatio', 'volumeVsRecent'].map(k => `flow.${k}`);
+  const docs = Object.fromEntries(paths.map(p => [p, /large/.test(p) ? { per: 'flow.volume', digits: 3, meaning: 'w' } : /ofiTrade/.test(p) ? { digits: 2, meaning: 'w' } : { meaning: 'w' }]));
+  const full = { volume: 41870, delta: 13125, cvd: -1221510, rthCvd: -169290, poc: 21507.5, ofiTrade: 0.3871, ofiQuote: 14320, largeBuy: 19800, largeSell: 9600, complete: true,
+    stackedBuy: 5, stackedSell: 6, stackedBuyVolume: 12880, stackedSellVolume: 11111, stackedBuyVsNormal: 13.07, stackedSellVsNormal: 14.44, normalMinutes: 818,
+    stackedBuyLow: 21507.75, stackedBuyHigh: 21508.75, stackedSellLow: 21493.75, stackedSellHigh: 21494.75, stackedBuyMinRatio: 4.87, stackedSellMinRatio: 15.75, volumeVsRecent: 12.13 };
+  const incomplete = Object.fromEntries(Object.keys(full).map(k => [k, k === 'complete' ? false : k === 'normalMinutes' ? 812 : null]));
+  const bars = [incomplete, incomplete, full].map((flow, k) => ({ ...cxBar(k), flow }));
+  const line = brokerFieldsText(brokerFieldsAt(bars, 2, { docs }), undefined, AT3);
+  assert.ok(!/over the line's/.test(line), line);
+  for (const p of paths) assert.ok(line.includes(`${p}${/large/.test(p) ? ' per flow.volume' : ''} `), `${p} printed: ${line}`);
 });
 
 test('never silent: a described field left out (over the cap) is named on the line, the served fields without words are counted, and one the bars do not carry is unknown (not served)', () => {
@@ -361,14 +378,14 @@ test('left-out entries are named when no entry printed too (every entry dropped)
 
 test('the described values line is capped at prompt.brokerFieldsBytes, whole fields; the cut ones counted and named up to prompt.brokerFieldChars', () => {
   const cap = require('../../scripts/lib/tunables').runner().prompt.brokerFieldsBytes;
-  const docs = Object.fromEntries(Array.from({ length: 16 }, (_x, k) => [`ext.aVeryLongFieldNameThatTakesRoom${k}`, { meaning: 'm' }]));
-  const ext = Object.fromEntries(Array.from({ length: 16 }, (_x, k) => [`aVeryLongFieldNameThatTakesRoom${k}`, 123456789.123 + k]));
+  const docs = Object.fromEntries(Array.from({ length: 23 }, (_x, k) => [`ext.aVeryLongFieldNameThatTakesRoom${k}`, { meaning: 'm' }]));
+  const ext = Object.fromEntries(Array.from({ length: 23 }, (_x, k) => [`aVeryLongFieldNameThatTakesRoom${k}`, 123456789.123 + k]));
   const bars = [0, 1, 2].map(i => ({ ...cxBar(i), ext }));
   const line = brokerFieldsText(brokerFieldsAt(bars, 2, { docs }), undefined, AT3);
   const m = /not shown \((\d+)\): (.*)\.$/.exec(line);
   assert.ok(m, line);
   assert.ok(Buffer.byteLength(line.slice(0, line.indexOf('; not shown ('))) <= cap + 200, 'the values within the cap (the head aside)');
-  assert.ok(Number(m[1]) > 0 && m[2].includes('aVeryLongFieldNameThatTakesRoom15: over the line\'s'), m[2]);
+  assert.ok(Number(m[1]) > 0 && new RegExp(`aVeryLongFieldNameThatTakesRoom\\d+: over the line's ${cap} bytes`).test(m[2]), m[2]);
   assert.ok(Buffer.byteLength(m[2]) <= TEXT_MAX + 20, 'the names within brokerFieldChars, the rest counted');
   // Many left out: the count, the names within brokerFieldChars, the rest counted.
   const many = Array.from({ length: 30 }, (_x, k) => `f.${k}: over the 16 fields printed`);

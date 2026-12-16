@@ -63,10 +63,11 @@ the server's configured large-print size, filled in when the text is built):
 }
 ```
 
-## What the reference servers describe today
+## What the reference servers describe
 
-Twenty-three entries, all printed (`prompt.brokerFieldsShown` 23; the
-owner asked that the model get every value served):
+Sixteen entries today; twenty-three once the servers' stack-zone change
+merges. All are printed (`prompt.brokerFieldsShown` 23; the owner asked
+that the model get every value served):
 
 - the bar's net, its running sums since the session start and since the
   regular-session open, the two stacked runs' lengths, the bar's most

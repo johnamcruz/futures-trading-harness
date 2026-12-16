@@ -1482,8 +1482,8 @@
    "from": "trading/broker-fields.js LAST"
   },
   "prompt.brokerFieldsBytes": {
-   "value": 1200,
-   "from": "trading/broker-fields.js MAX_BYTES (was 600; raised in feat/flow-read, owner-approved 2026-12-01: ten described fields' values per bar)"
+   "value": 1300,
+   "from": "[1200 -> 1300 in feat/reads-book-ch7-9: twenty-three described fields, two of the last three bars incomplete, cut volumeVsRecent and a run's ratio at 1200 (the review's worst case, tests/lib/broker-fields.test.js); the owner asked that the model get all the data] trading/broker-fields.js MAX_BYTES (was 600; raised in feat/flow-read, owner-approved 2026-12-01: ten described fields' values per bar)"
   },
   "prompt.brokerFieldChars": {
    "value": 250,
@@ -1491,7 +1491,7 @@
   },
   "prompt.brokerFieldsShown": {
    "value": 23,
-   "from": "[16 -> 23 in feat/reads-book-ch7-9, owner-asked 2026-12-15: the model gets all the data; the servers describe twenty-three bar fields, the stack zone's four edges, each run's weakest level ratio and the bar's volume against the 10 spans before it the last seven, which 16 left out] [11 -> 16 in feat/flow-data-complete, owner-asked 2026-12-15: the servers describe sixteen bar fields, the stacked runs' volume, their ratio to normal and the baseline's minutes the last five, which 11 left out] [10 -> 11 in feat/described-fields-11, owner-approved: improves context; the server now describes eleven bar fields, the inside-quote imbalance among them, and the twelfth would drop the last] new in feat/order-flow-readable (the most bar fields the briefing's line prints with the broker's own words)"
+   "from": "[16 -> 23 in feat/reads-book-ch7-9, owner-asked 2026-12-15: the model gets all the data; the servers describe twenty-three bar fields once their stack-zone change merges, the stack zone's four edges, each run's weakest level ratio and the bar's volume against the 10 spans before it the last seven, which 16 left out] [11 -> 16 in feat/flow-data-complete, owner-asked 2026-12-15: the servers describe sixteen bar fields, the stacked runs' volume, their ratio to normal and the baseline's minutes the last five, which 11 left out] [10 -> 11 in feat/described-fields-11, owner-approved: improves context; the server now describes eleven bar fields, the inside-quote imbalance among them, and the twelfth would drop the last] new in feat/order-flow-readable (the most bar fields the briefing's line prints with the broker's own words)"
   },
   "prompt.cycleDataMaxBytes": {
    "value": 48000,

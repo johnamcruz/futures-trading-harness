@@ -34,80 +34,50 @@
     "prompt-added/plan": 90
   },
   "approvedGrowth": {
-    "head-prompt": {
-      "base": 91025,
-      "max": 91038,
-      "why": "feat/payload-cause-first (the owner: the flow at the marked level is the read, price its effect; the payload audit 2026-12-14), measured against main after #410: trade-session step 2 describing the briefing in that order (+11) and bar-briefing's summary description in the briefing's cause-first order (each Level with its Tape line, the bar flow, then price, structure last; the setups to check no longer the headline), trimmed to main's length but for these bytes (+2) (measured: +13 bytes over main, the max)."
-    },
-    "role-full/market-structure-analyst": {
-      "base": 124514,
-      "max": 124516,
-      "why": "feat/payload-cause-first (the owner: the flow at the marked level is the read, price its effect; the payload audit 2026-12-14), measured against main after #410: bar-briefing's summary description in the briefing's cause-first order (each Level with its Tape line, the bar flow, then price, structure last; the setups to check no longer the headline), trimmed to main's length but for these bytes, embedded by this role (measured: +2 bytes over main, the max)."
-    },
-    "role-full/risk-manager": {
-      "base": 97504,
-      "max": 97506,
-      "why": "feat/payload-cause-first (the owner: the flow at the marked level is the read, price its effect; the payload audit 2026-12-14), measured against main after #410: bar-briefing's summary description in the briefing's cause-first order (each Level with its Tape line, the bar flow, then price, structure last; the setups to check no longer the headline), trimmed to main's length but for these bytes, embedded by this role (measured: +2 bytes over main, the max)."
-    },
-    "role-full/trend-momentum-analyst": {
-      "base": 83260,
-      "max": 83262,
-      "why": "feat/payload-cause-first (the owner: the flow at the marked level is the read, price its effect; the payload audit 2026-12-14), measured against main after #410: bar-briefing's summary description in the briefing's cause-first order (each Level with its Tape line, the bar flow, then price, structure last; the setups to check no longer the headline), trimmed to main's length but for these bytes, embedded by this role (measured: +2 bytes over main, the max)."
-    },
-    "role-index/market-structure-analyst": {
-      "base": 54670,
-      "max": 54672,
-      "why": "feat/payload-cause-first (the owner: the flow at the marked level is the read, price its effect; the payload audit 2026-12-14), measured against main after #410: bar-briefing's summary description in the briefing's cause-first order (each Level with its Tape line, the bar flow, then price, structure last; the setups to check no longer the headline), trimmed to main's length but for these bytes, embedded by this role (measured: +2 bytes over main, the max)."
-    },
-    "role-index/risk-manager": {
-      "base": 83392,
-      "max": 83394,
-      "why": "feat/payload-cause-first (the owner: the flow at the marked level is the read, price its effect; the payload audit 2026-12-14), measured against main after #410: bar-briefing's summary description in the briefing's cause-first order (each Level with its Tape line, the bar flow, then price, structure last; the setups to check no longer the headline), trimmed to main's length but for these bytes, embedded by this role (measured: +2 bytes over main, the max)."
-    },
-    "role-index/trend-momentum-analyst": {
-      "base": 50787,
-      "max": 50789,
-      "why": "feat/payload-cause-first (the owner: the flow at the marked level is the read, price its effect; the payload audit 2026-12-14), measured against main after #410: bar-briefing's summary description in the briefing's cause-first order (each Level with its Tape line, the bar flow, then price, structure last; the setups to check no longer the headline), trimmed to main's length but for these bytes, embedded by this role (measured: +2 bytes over main, the max)."
-    },
-    "path/full cycle, no candidate": {
-      "base": 93455,
-      "max": 93466,
-      "why": "feat/payload-cause-first (the owner: the flow at the marked level is the read, price its effect; the payload audit 2026-12-14), measured against main after #410: trade-session step 2 describing the briefing in that order, which the cycle loads (measured: +11 bytes over main, the max)."
-    },
-    "path/lean cycle": {
-      "base": 80864,
-      "max": 80875,
-      "why": "feat/payload-cause-first (the owner: the flow at the marked level is the read, price its effect; the payload audit 2026-12-14), measured against main after #410: trade-session step 2 describing the briefing in that order, which the cycle loads (measured: +11 bytes over main, the max)."
-    },
-    "path/managing a position": {
-      "base": 87312,
-      "max": 87323,
-      "why": "feat/payload-cause-first (the owner: the flow at the marked level is the read, price its effect; the payload audit 2026-12-14), measured against main after #410: trade-session step 2 describing the briefing in that order, which the cycle loads (measured: +11 bytes over main, the max)."
-    },
-    "path/worst entry": {
-      "base": 102244,
-      "max": 102255,
-      "why": "feat/payload-cause-first (the owner: the flow at the marked level is the read, price its effect; the payload audit 2026-12-14), measured against main after #410: trade-session step 2 describing the briefing in that order, which the cycle loads (measured: +11 bytes over main, the max)."
-    },
-    "head-cycle-load": {
-      "base": 41665,
-      "max": 41676,
-      "why": "feat/payload-cause-first (the owner: the flow at the marked level is the read, price its effect; the payload audit 2026-12-14), measured against main after #410: trade-session step 2 describing the briefing in that order, which the cycle loads (measured: +11 bytes over main, the max)."
-    },
     "skill/flow-reading": {
       "base": 8165,
-      "max": 10299,
-      "why": "feat/reads-book-ch7-9 (the owner's book Ch.7, 8, 9 and 12, owner-asked 2026-12-15: every flow read the book teaches, concise, and every value the brokers serve): flow-reading's one at-level sequence (approach, absorption, trigger; the stack's pullback, the sweep, the failure and the look-alikes as deltas), the stack zone, the weakest level's ratio, volume vs recent with its early nulls, the iceberg and the spoofed wall, no new read after a stop; trimmed in the same role for it (the analysts' timeframe and Method paragraphs, the participation list, vwap-volume-profile's price-action wording) (measured: +2134 bytes over main, the max)."
+      "max": 10602,
+      "why": "feat/reads-book-ch7-9 (the owner's book Ch.7, 8, 9 and 12, owner-asked 2026-12-15: every flow read the book teaches, concise, and every value the brokers serve): flow-reading's one at-level sequence (approach, absorption, trigger; the stack's pullback, the sweep, the failure and the look-alikes as deltas), the stack zone, the weakest level's ratio, volume vs recent with its early nulls, a wall with no executions is no support, the iceberg, no new read after a stop; trimmed in the same role for it (the volume analyst's Method, participation, liquidity and profile steps, the analysts' timeframe paragraph, vwap-volume-profile's price-action wording) (measured: +2437 bytes over main, the max)."
     },
     "role-full/volume-liquidity-analyst": {
       "base": 67526,
-      "max": 67744,
-      "why": "feat/reads-book-ch7-9 (the owner's book Ch.7, 8, 9 and 12, owner-asked 2026-12-15: every flow read the book teaches, concise, and every value the brokers serve): flow-reading's one at-level sequence (approach, absorption, trigger; the stack's pullback, the sweep, the failure and the look-alikes as deltas), the stack zone, the weakest level's ratio, volume vs recent with its early nulls, the iceberg and the spoofed wall, no new read after a stop; trimmed in the same role for it (the analysts' timeframe and Method paragraphs, the participation list, vwap-volume-profile's price-action wording), embedded by this role in full (measured: +218 bytes over main, the max)."
+      "max": 67732,
+      "why": "feat/reads-book-ch7-9 (the owner's book Ch.7, 8, 9 and 12, owner-asked 2026-12-15: every flow read the book teaches, concise, and every value the brokers serve): flow-reading's one at-level sequence (approach, absorption, trigger; the stack's pullback, the sweep, the failure and the look-alikes as deltas), the stack zone, the weakest level's ratio, volume vs recent with its early nulls, a wall with no executions is no support, the iceberg, no new read after a stop; trimmed in the same role for it (the volume analyst's Method, participation, liquidity and profile steps, the analysts' timeframe paragraph, vwap-volume-profile's price-action wording), embedded by this role (measured: +206 bytes over main, the max)."
     },
     "role-index/volume-liquidity-analyst": {
       "base": 46700,
-      "max": 46865,
-      "why": "feat/reads-book-ch7-9 (the owner's book Ch.7, 8, 9 and 12, owner-asked 2026-12-15: every flow read the book teaches, concise, and every value the brokers serve): flow-reading's one at-level sequence (approach, absorption, trigger; the stack's pullback, the sweep, the failure and the look-alikes as deltas), the stack zone, the weakest level's ratio, volume vs recent with its early nulls, the iceberg and the spoofed wall, no new read after a stop; trimmed in the same role for it (the analysts' timeframe and Method paragraphs, the participation list, vwap-volume-profile's price-action wording), flow-reading embedded by this role in index mode (measured: +165 bytes over main, the max)."
+      "max": 46839,
+      "why": "feat/reads-book-ch7-9 (the owner's book Ch.7, 8, 9 and 12, owner-asked 2026-12-15: every flow read the book teaches, concise, and every value the brokers serve): flow-reading's one at-level sequence (approach, absorption, trigger; the stack's pullback, the sweep, the failure and the look-alikes as deltas), the stack zone, the weakest level's ratio, volume vs recent with its early nulls, a wall with no executions is no support, the iceberg, no new read after a stop; trimmed in the same role for it (the volume analyst's Method, participation, liquidity and profile steps, the analysts' timeframe paragraph, vwap-volume-profile's price-action wording), embedded by this role (measured: +139 bytes over main, the max)."
+    },
+    "head-prompt": {
+      "base": 91038,
+      "max": 91109,
+      "why": "feat/reads-book-ch7-9 (the owner, 2026-12-15: price action is never a read): htf-to-ltf defines a form once (a compose_check `reads` string; price action is context, never the read), so the skills call compose's price-action strings forms; the cycle loads it (measured: +71 bytes over main, the max)."
+    },
+    "path/full cycle, no candidate": {
+      "base": 93466,
+      "max": 93536,
+      "why": "feat/reads-book-ch7-9 (the owner, 2026-12-15: price action is never a read): htf-to-ltf defines a form once (a compose_check `reads` string; price action is context, never the read), so the skills call compose's price-action strings forms; the cycle loads it (measured: +70 bytes over main, the max)."
+    },
+    "path/lean cycle": {
+      "base": 80875,
+      "max": 80945,
+      "why": "feat/reads-book-ch7-9 (the owner, 2026-12-15: price action is never a read): htf-to-ltf defines a form once (a compose_check `reads` string; price action is context, never the read), so the skills call compose's price-action strings forms; the cycle loads it (measured: +70 bytes over main, the max)."
+    },
+    "path/managing a position": {
+      "base": 87323,
+      "max": 87393,
+      "why": "feat/reads-book-ch7-9 (the owner, 2026-12-15: price action is never a read): htf-to-ltf defines a form once (a compose_check `reads` string; price action is context, never the read), so the skills call compose's price-action strings forms; the cycle loads it (measured: +70 bytes over main, the max)."
+    },
+    "path/worst entry": {
+      "base": 102255,
+      "max": 102325,
+      "why": "feat/reads-book-ch7-9 (the owner, 2026-12-15: price action is never a read): htf-to-ltf defines a form once (a compose_check `reads` string; price action is context, never the read), so the skills call compose's price-action strings forms; the cycle loads it (measured: +70 bytes over main, the max)."
+    },
+    "head-cycle-load": {
+      "base": 41676,
+      "max": 41756,
+      "why": "feat/reads-book-ch7-9 (the owner, 2026-12-15: price action is never a read): htf-to-ltf defines a form once (a compose_check `reads` string; price action is context, never the read), so the skills call compose's price-action strings forms; the cycle loads it (measured: +80 bytes over main, the max)."
     }
   },
   "retired": {}

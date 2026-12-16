@@ -23,8 +23,8 @@ The flow signal at a marked level (`flow-reading` step 5); price confirms it
   surface read of the number is not enough; healthy: `momentum-and-volume`.
 - Bars only, a climax: a very wide bar (`m3.bar.rangeAtr`) on very high
   volume (`m3.participation`) after an extended move → evidence against
-  more of that move; with the leg's largest net and the running value
-  vertical, its end.
+  more of that move; with the largest net printed and the running value
+  vertical, evidence of its end.
 - **The other side steps in**: the net turns against the push at the level.
 - **The swings line** (this session's, `flow-reading`): a higher high on a lower running
   value is a move that value does not back, a warning near highs; a lower

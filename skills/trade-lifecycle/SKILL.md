@@ -30,7 +30,7 @@ description: Use before a trade_lifecycle entry - compose the trade as reads wit
    | size | Size in a prop attempt: the full ceiling size, the code's number. Never less on a healthy account. Phase 2 cuts only on a pacing rule. Fewer than 3 (`min_contracts`) at the stop: skip | `position-sizing`, `prop-challenge-pacing`, `prop-pacing-judgment` |
    | management | once filled: the stop and the trail exit it (no early lock: `lock_at_r` is off). At 2R nothing exits: the runner cancelled the 2R order; the stop holds at 2R less `lock_giveback_r` until a 15m swing confirms past it, then trails behind it. A STOP line each managed cycle; never widen it, move it by feel or close early | `manage-position` |
 
-   Support only, never the setup or entry read: `at`, `touched`, `swept`,
+   Support only, never the setup or entry form: `at`, `touched`, `swept`,
    `in ote`, `3m volume high`, `participation high`; a CISD or compression setup is
    timed from its confirming or expansion candle. A refusal's `HINT`
    lines list what is TRUE per step; `HINT these reads pass together` →

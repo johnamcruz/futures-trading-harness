@@ -13,7 +13,7 @@ level is the read, the earliest price evidence its way is the entry
 ## When to Use
 
 - Price is coming into a key level and a setup may form there.
-- Checking a composed setup's reads against the higher timeframes.
+- Checking a composed setup's forms against the higher timeframes.
 
 ## How It Works
 

@@ -144,7 +144,7 @@ range after a breakout of it.
 **Neutral**: expect two-sided trade; the range's extremes (prior range,
 value, overnight) are the better locations.
 
-The bias is a read: the trend rule (`multi-timeframe-analysis`) and the
+The bias is context: the trend rule (`multi-timeframe-analysis`) and the
 priority order (strategy-library) decide entries.
   Against a trending 4h or 1h: no entry
 (never counter); it never points at a side the rule refuses.
@@ -309,7 +309,7 @@ against it, -0.10R.
   `wickShare` and `m3.participation` did not separate them; a
 re-entry or a flip after a stop-out made 0R.
   Read a sweep alone as no reversal
-signal; with the trend at a key level it is a read, never over the 4h/1h side.
+signal; with the trend at a key level it is context, never over the 4h/1h side.
   The break's flow is `flow-reading`'s.
   A first 3m close through the IB high on volume
 lost (F8A); its retest (F8B) was positive on 38 trades, interval straddling
@@ -578,7 +578,8 @@ A CISD (`cisd`) is an earlier sign than the CHoCH; depth in fib terms: `fib-retr
 15m higher highs and lows (the mirror down), an earlier impulse with a stacked run, the
 running value rising steadily, not vertical.
   No volume, no runs, the
-running value flat or diverging: a trend on air, no continuation.
+running value flat or diverging (not printed: unknown): a
+trend on air, no continuation.
   The
 level comes from the map, in order: POC, VWAP, the VA edge, an HVN.
   The
@@ -821,7 +822,7 @@ developing; a 1h CHoCH while the 4h and 1h agree is context.
 
 - **1 HTF**: a 1h break is the side rule's, a 15m one structure
   (`confluence-counting`).
-- **4 Setup**: compose's read: a 15m (or higher) BOS the bias's way, or a
+- **4 Setup**: compose's form: a 15m (or higher) BOS the bias's way, or a
   pullback to a level ending in the 15m turn; never a 3m break.
 - **9 Manage**: a CHoCH against an open trade on its timeframe or higher
   (15m, 1h) is significant (`invalidation`); a 3m one is noise.
@@ -882,7 +883,7 @@ or more (`rangeAtr`); `withPole` the pole its way, `volVsBox` support only
 (`beyondNow`; acceptance by closes: `breakout-vs-fakeout`) and under 1 x
 ATR past its close (`late`).
 
-**Detect it**, compose's read (`<tf> compression break up|down`), the 15m
+**Detect it**, compose's form (`<tf> compression break up|down`), the 15m
 or higher in an attempt:
 
 1.
@@ -1281,7 +1282,7 @@ level is the read, the earliest price evidence its way is the entry
 ## When to Use
 
 - Price is coming into a key level and a setup may form there.
-- Checking a composed setup's reads against the higher timeframes.
+- Checking a composed setup's forms against the higher timeframes.
 
 ## How It Works
 
@@ -1685,7 +1686,7 @@ range after a breakout of it.
 **Neutral**: expect two-sided trade; the range's extremes (prior range,
 value, overnight) are the better locations.
 
-The bias is a read: the trend rule (`multi-timeframe-analysis`) and the
+The bias is context: the trend rule (`multi-timeframe-analysis`) and the
 priority order (strategy-library) decide entries.
   Against a trending 4h or 1h: no entry
 (never counter); it never points at a side the rule refuses.
@@ -1850,7 +1851,7 @@ against it, -0.10R.
   `wickShare` and `m3.participation` did not separate them; a
 re-entry or a flip after a stop-out made 0R.
   Read a sweep alone as no reversal
-signal; with the trend at a key level it is a read, never over the 4h/1h side.
+signal; with the trend at a key level it is context, never over the 4h/1h side.
   The break's flow is `flow-reading`'s.
   A first 3m close through the IB high on volume
 lost (F8A); its retest (F8B) was positive on 38 trades, interval straddling
@@ -2119,7 +2120,8 @@ A CISD (`cisd`) is an earlier sign than the CHoCH; depth in fib terms: `fib-retr
 15m higher highs and lows (the mirror down), an earlier impulse with a stacked run, the
 running value rising steadily, not vertical.
   No volume, no runs, the
-running value flat or diverging: a trend on air, no continuation.
+running value flat or diverging (not printed: unknown): a
+trend on air, no continuation.
   The
 level comes from the map, in order: POC, VWAP, the VA edge, an HVN.
   The
@@ -2362,7 +2364,7 @@ developing; a 1h CHoCH while the 4h and 1h agree is context.
 
 - **1 HTF**: a 1h break is the side rule's, a 15m one structure
   (`confluence-counting`).
-- **4 Setup**: compose's read: a 15m (or higher) BOS the bias's way, or a
+- **4 Setup**: compose's form: a 15m (or higher) BOS the bias's way, or a
   pullback to a level ending in the 15m turn; never a 3m break.
 - **9 Manage**: a CHoCH against an open trade on its timeframe or higher
   (15m, 1h) is significant (`invalidation`); a 3m one is noise.
@@ -2423,7 +2425,7 @@ or more (`rangeAtr`); `withPole` the pole its way, `volVsBox` support only
 (`beyondNow`; acceptance by closes: `breakout-vs-fakeout`) and under 1 x
 ATR past its close (`late`).
 
-**Detect it**, compose's read (`<tf> compression break up|down`), the 15m
+**Detect it**, compose's form (`<tf> compression break up|down`), the 15m
 or higher in an attempt:
 
 1.
@@ -2822,7 +2824,7 @@ level is the read, the earliest price evidence its way is the entry
 ## When to Use
 
 - Price is coming into a key level and a setup may form there.
-- Checking a composed setup's reads against the higher timeframes.
+- Checking a composed setup's forms against the higher timeframes.
 
 ## How It Works
 
@@ -3235,7 +3237,7 @@ range after a breakout of it.
 **Neutral**: expect two-sided trade; the range's extremes (prior range,
 value, overnight) are the better locations.
 
-The bias is a read: the trend rule (`multi-timeframe-analysis`) and the
+The bias is context: the trend rule (`multi-timeframe-analysis`) and the
 priority order (strategy-library) decide entries.
   Against a trending 4h or 1h: no entry
 (never counter); it never points at a side the rule refuses.
@@ -3400,7 +3402,7 @@ against it, -0.10R.
   `wickShare` and `m3.participation` did not separate them; a
 re-entry or a flip after a stop-out made 0R.
   Read a sweep alone as no reversal
-signal; with the trend at a key level it is a read, never over the 4h/1h side.
+signal; with the trend at a key level it is context, never over the 4h/1h side.
   The break's flow is `flow-reading`'s.
   A first 3m close through the IB high on volume
 lost (F8A); its retest (F8B) was positive on 38 trades, interval straddling
@@ -3669,7 +3671,8 @@ A CISD (`cisd`) is an earlier sign than the CHoCH; depth in fib terms: `fib-retr
 15m higher highs and lows (the mirror down), an earlier impulse with a stacked run, the
 running value rising steadily, not vertical.
   No volume, no runs, the
-running value flat or diverging: a trend on air, no continuation.
+running value flat or diverging (not printed: unknown): a
+trend on air, no continuation.
   The
 level comes from the map, in order: POC, VWAP, the VA edge, an HVN.
   The
@@ -3912,7 +3915,7 @@ developing; a 1h CHoCH while the 4h and 1h agree is context.
 
 - **1 HTF**: a 1h break is the side rule's, a 15m one structure
   (`confluence-counting`).
-- **4 Setup**: compose's read: a 15m (or higher) BOS the bias's way, or a
+- **4 Setup**: compose's form: a 15m (or higher) BOS the bias's way, or a
   pullback to a level ending in the 15m turn; never a 3m break.
 - **9 Manage**: a CHoCH against an open trade on its timeframe or higher
   (15m, 1h) is significant (`invalidation`); a 3m one is noise.
@@ -3973,7 +3976,7 @@ or more (`rangeAtr`); `withPole` the pole its way, `volVsBox` support only
 (`beyondNow`; acceptance by closes: `breakout-vs-fakeout`) and under 1 x
 ATR past its close (`late`).
 
-**Detect it**, compose's read (`<tf> compression break up|down`), the 15m
+**Detect it**, compose's form (`<tf> compression break up|down`), the 15m
 or higher in an attempt:
 
 1.
@@ -4372,7 +4375,7 @@ level is the read, the earliest price evidence its way is the entry
 ## When to Use
 
 - Price is coming into a key level and a setup may form there.
-- Checking a composed setup's reads against the higher timeframes.
+- Checking a composed setup's forms against the higher timeframes.
 
 ## How It Works
 
@@ -4776,7 +4779,7 @@ range after a breakout of it.
 **Neutral**: expect two-sided trade; the range's extremes (prior range,
 value, overnight) are the better locations.
 
-The bias is a read: the trend rule (`multi-timeframe-analysis`) and the
+The bias is context: the trend rule (`multi-timeframe-analysis`) and the
 priority order (strategy-library) decide entries.
   Against a trending 4h or 1h: no entry
 (never counter); it never points at a side the rule refuses.
@@ -4941,7 +4944,7 @@ against it, -0.10R.
   `wickShare` and `m3.participation` did not separate them; a
 re-entry or a flip after a stop-out made 0R.
   Read a sweep alone as no reversal
-signal; with the trend at a key level it is a read, never over the 4h/1h side.
+signal; with the trend at a key level it is context, never over the 4h/1h side.
   The break's flow is `flow-reading`'s.
   A first 3m close through the IB high on volume
 lost (F8A); its retest (F8B) was positive on 38 trades, interval straddling
@@ -5210,7 +5213,8 @@ A CISD (`cisd`) is an earlier sign than the CHoCH; depth in fib terms: `fib-retr
 15m higher highs and lows (the mirror down), an earlier impulse with a stacked run, the
 running value rising steadily, not vertical.
   No volume, no runs, the
-running value flat or diverging: a trend on air, no continuation.
+running value flat or diverging (not printed: unknown): a
+trend on air, no continuation.
   The
 level comes from the map, in order: POC, VWAP, the VA edge, an HVN.
   The
@@ -5453,7 +5457,7 @@ developing; a 1h CHoCH while the 4h and 1h agree is context.
 
 - **1 HTF**: a 1h break is the side rule's, a 15m one structure
   (`confluence-counting`).
-- **4 Setup**: compose's read: a 15m (or higher) BOS the bias's way, or a
+- **4 Setup**: compose's form: a 15m (or higher) BOS the bias's way, or a
   pullback to a level ending in the 15m turn; never a 3m break.
 - **9 Manage**: a CHoCH against an open trade on its timeframe or higher
   (15m, 1h) is significant (`invalidation`); a 3m one is noise.
@@ -5514,7 +5518,7 @@ or more (`rangeAtr`); `withPole` the pole its way, `volVsBox` support only
 (`beyondNow`; acceptance by closes: `breakout-vs-fakeout`) and under 1 x
 ATR past its close (`late`).
 
-**Detect it**, compose's read (`<tf> compression break up|down`), the 15m
+**Detect it**, compose's form (`<tf> compression break up|down`), the 15m
 or higher in an attempt:
 
 1.
@@ -5913,7 +5917,7 @@ level is the read, the earliest price evidence its way is the entry
 ## When to Use
 
 - Price is coming into a key level and a setup may form there.
-- Checking a composed setup's reads against the higher timeframes.
+- Checking a composed setup's forms against the higher timeframes.
 
 ## How It Works
 
@@ -6326,7 +6330,7 @@ range after a breakout of it.
 **Neutral**: expect two-sided trade; the range's extremes (prior range,
 value, overnight) are the better locations.
 
-The bias is a read: the trend rule (`multi-timeframe-analysis`) and the
+The bias is context: the trend rule (`multi-timeframe-analysis`) and the
 priority order (strategy-library) decide entries.
   Against a trending 4h or 1h: no entry
 (never counter); it never points at a side the rule refuses.
@@ -6491,7 +6495,7 @@ against it, -0.10R.
   `wickShare` and `m3.participation` did not separate them; a
 re-entry or a flip after a stop-out made 0R.
   Read a sweep alone as no reversal
-signal; with the trend at a key level it is a read, never over the 4h/1h side.
+signal; with the trend at a key level it is context, never over the 4h/1h side.
   The break's flow is `flow-reading`'s.
   A first 3m close through the IB high on volume
 lost (F8A); its retest (F8B) was positive on 38 trades, interval straddling
@@ -6760,7 +6764,8 @@ A CISD (`cisd`) is an earlier sign than the CHoCH; depth in fib terms: `fib-retr
 15m higher highs and lows (the mirror down), an earlier impulse with a stacked run, the
 running value rising steadily, not vertical.
   No volume, no runs, the
-running value flat or diverging: a trend on air, no continuation.
+running value flat or diverging (not printed: unknown): a
+trend on air, no continuation.
   The
 level comes from the map, in order: POC, VWAP, the VA edge, an HVN.
   The
@@ -7003,7 +7008,7 @@ developing; a 1h CHoCH while the 4h and 1h agree is context.
 
 - **1 HTF**: a 1h break is the side rule's, a 15m one structure
   (`confluence-counting`).
-- **4 Setup**: compose's read: a 15m (or higher) BOS the bias's way, or a
+- **4 Setup**: compose's form: a 15m (or higher) BOS the bias's way, or a
   pullback to a level ending in the 15m turn; never a 3m break.
 - **9 Manage**: a CHoCH against an open trade on its timeframe or higher
   (15m, 1h) is significant (`invalidation`); a 3m one is noise.
@@ -7064,7 +7069,7 @@ or more (`rangeAtr`); `withPole` the pole its way, `volVsBox` support only
 (`beyondNow`; acceptance by closes: `breakout-vs-fakeout`) and under 1 x
 ATR past its close (`late`).
 
-**Detect it**, compose's read (`<tf> compression break up|down`), the 15m
+**Detect it**, compose's form (`<tf> compression break up|down`), the 15m
 or higher in an attempt:
 
 1.
@@ -7463,7 +7468,7 @@ level is the read, the earliest price evidence its way is the entry
 ## When to Use
 
 - Price is coming into a key level and a setup may form there.
-- Checking a composed setup's reads against the higher timeframes.
+- Checking a composed setup's forms against the higher timeframes.
 
 ## How It Works
 
@@ -7867,7 +7872,7 @@ range after a breakout of it.
 **Neutral**: expect two-sided trade; the range's extremes (prior range,
 value, overnight) are the better locations.
 
-The bias is a read: the trend rule (`multi-timeframe-analysis`) and the
+The bias is context: the trend rule (`multi-timeframe-analysis`) and the
 priority order (strategy-library) decide entries.
   Against a trending 4h or 1h: no entry
 (never counter); it never points at a side the rule refuses.
@@ -8032,7 +8037,7 @@ against it, -0.10R.
   `wickShare` and `m3.participation` did not separate them; a
 re-entry or a flip after a stop-out made 0R.
   Read a sweep alone as no reversal
-signal; with the trend at a key level it is a read, never over the 4h/1h side.
+signal; with the trend at a key level it is context, never over the 4h/1h side.
   The break's flow is `flow-reading`'s.
   A first 3m close through the IB high on volume
 lost (F8A); its retest (F8B) was positive on 38 trades, interval straddling
@@ -8301,7 +8306,8 @@ A CISD (`cisd`) is an earlier sign than the CHoCH; depth in fib terms: `fib-retr
 15m higher highs and lows (the mirror down), an earlier impulse with a stacked run, the
 running value rising steadily, not vertical.
   No volume, no runs, the
-running value flat or diverging: a trend on air, no continuation.
+running value flat or diverging (not printed: unknown): a
+trend on air, no continuation.
   The
 level comes from the map, in order: POC, VWAP, the VA edge, an HVN.
   The
@@ -8544,7 +8550,7 @@ developing; a 1h CHoCH while the 4h and 1h agree is context.
 
 - **1 HTF**: a 1h break is the side rule's, a 15m one structure
   (`confluence-counting`).
-- **4 Setup**: compose's read: a 15m (or higher) BOS the bias's way, or a
+- **4 Setup**: compose's form: a 15m (or higher) BOS the bias's way, or a
   pullback to a level ending in the 15m turn; never a 3m break.
 - **9 Manage**: a CHoCH against an open trade on its timeframe or higher
   (15m, 1h) is significant (`invalidation`); a 3m one is noise.
@@ -8605,7 +8611,7 @@ or more (`rangeAtr`); `withPole` the pole its way, `volVsBox` support only
 (`beyondNow`; acceptance by closes: `breakout-vs-fakeout`) and under 1 x
 ATR past its close (`late`).
 
-**Detect it**, compose's read (`<tf> compression break up|down`), the 15m
+**Detect it**, compose's form (`<tf> compression break up|down`), the 15m
 or higher in an attempt:
 
 1.
@@ -9004,7 +9010,7 @@ level is the read, the earliest price evidence its way is the entry
 ## When to Use
 
 - Price is coming into a key level and a setup may form there.
-- Checking a composed setup's reads against the higher timeframes.
+- Checking a composed setup's forms against the higher timeframes.
 
 ## How It Works
 
@@ -9408,7 +9414,7 @@ range after a breakout of it.
 **Neutral**: expect two-sided trade; the range's extremes (prior range,
 value, overnight) are the better locations.
 
-The bias is a read: the trend rule (`multi-timeframe-analysis`) and the
+The bias is context: the trend rule (`multi-timeframe-analysis`) and the
 priority order (strategy-library) decide entries.
   Against a trending 4h or 1h: no entry
 (never counter); it never points at a side the rule refuses.
@@ -9573,7 +9579,7 @@ against it, -0.10R.
   `wickShare` and `m3.participation` did not separate them; a
 re-entry or a flip after a stop-out made 0R.
   Read a sweep alone as no reversal
-signal; with the trend at a key level it is a read, never over the 4h/1h side.
+signal; with the trend at a key level it is context, never over the 4h/1h side.
   The break's flow is `flow-reading`'s.
   A first 3m close through the IB high on volume
 lost (F8A); its retest (F8B) was positive on 38 trades, interval straddling
@@ -9842,7 +9848,8 @@ A CISD (`cisd`) is an earlier sign than the CHoCH; depth in fib terms: `fib-retr
 15m higher highs and lows (the mirror down), an earlier impulse with a stacked run, the
 running value rising steadily, not vertical.
   No volume, no runs, the
-running value flat or diverging: a trend on air, no continuation.
+running value flat or diverging (not printed: unknown): a
+trend on air, no continuation.
   The
 level comes from the map, in order: POC, VWAP, the VA edge, an HVN.
   The
@@ -10085,7 +10092,7 @@ developing; a 1h CHoCH while the 4h and 1h agree is context.
 
 - **1 HTF**: a 1h break is the side rule's, a 15m one structure
   (`confluence-counting`).
-- **4 Setup**: compose's read: a 15m (or higher) BOS the bias's way, or a
+- **4 Setup**: compose's form: a 15m (or higher) BOS the bias's way, or a
   pullback to a level ending in the 15m turn; never a 3m break.
 - **9 Manage**: a CHoCH against an open trade on its timeframe or higher
   (15m, 1h) is significant (`invalidation`); a 3m one is noise.
@@ -10146,7 +10153,7 @@ or more (`rangeAtr`); `withPole` the pole its way, `volVsBox` support only
 (`beyondNow`; acceptance by closes: `breakout-vs-fakeout`) and under 1 x
 ATR past its close (`late`).
 
-**Detect it**, compose's read (`<tf> compression break up|down`), the 15m
+**Detect it**, compose's form (`<tf> compression break up|down`), the 15m
 or higher in an attempt:
 
 1.
@@ -10545,7 +10552,7 @@ level is the read, the earliest price evidence its way is the entry
 ## When to Use
 
 - Price is coming into a key level and a setup may form there.
-- Checking a composed setup's reads against the higher timeframes.
+- Checking a composed setup's forms against the higher timeframes.
 
 ## How It Works
 
@@ -10958,7 +10965,7 @@ range after a breakout of it.
 **Neutral**: expect two-sided trade; the range's extremes (prior range,
 value, overnight) are the better locations.
 
-The bias is a read: the trend rule (`multi-timeframe-analysis`) and the
+The bias is context: the trend rule (`multi-timeframe-analysis`) and the
 priority order (strategy-library) decide entries.
   Against a trending 4h or 1h: no entry
 (never counter); it never points at a side the rule refuses.
@@ -11123,7 +11130,7 @@ against it, -0.10R.
   `wickShare` and `m3.participation` did not separate them; a
 re-entry or a flip after a stop-out made 0R.
   Read a sweep alone as no reversal
-signal; with the trend at a key level it is a read, never over the 4h/1h side.
+signal; with the trend at a key level it is context, never over the 4h/1h side.
   The break's flow is `flow-reading`'s.
   A first 3m close through the IB high on volume
 lost (F8A); its retest (F8B) was positive on 38 trades, interval straddling
@@ -11392,7 +11399,8 @@ A CISD (`cisd`) is an earlier sign than the CHoCH; depth in fib terms: `fib-retr
 15m higher highs and lows (the mirror down), an earlier impulse with a stacked run, the
 running value rising steadily, not vertical.
   No volume, no runs, the
-running value flat or diverging: a trend on air, no continuation.
+running value flat or diverging (not printed: unknown): a
+trend on air, no continuation.
   The
 level comes from the map, in order: POC, VWAP, the VA edge, an HVN.
   The
@@ -11635,7 +11643,7 @@ developing; a 1h CHoCH while the 4h and 1h agree is context.
 
 - **1 HTF**: a 1h break is the side rule's, a 15m one structure
   (`confluence-counting`).
-- **4 Setup**: compose's read: a 15m (or higher) BOS the bias's way, or a
+- **4 Setup**: compose's form: a 15m (or higher) BOS the bias's way, or a
   pullback to a level ending in the 15m turn; never a 3m break.
 - **9 Manage**: a CHoCH against an open trade on its timeframe or higher
   (15m, 1h) is significant (`invalidation`); a 3m one is noise.
@@ -11696,7 +11704,7 @@ or more (`rangeAtr`); `withPole` the pole its way, `volVsBox` support only
 (`beyondNow`; acceptance by closes: `breakout-vs-fakeout`) and under 1 x
 ATR past its close (`late`).
 
-**Detect it**, compose's read (`<tf> compression break up|down`), the 15m
+**Detect it**, compose's form (`<tf> compression break up|down`), the 15m
 or higher in an attempt:
 
 1.
@@ -12184,7 +12192,7 @@ level is the read, the earliest price evidence its way is the entry
 ## When to Use
 
 - Price is coming into a key level and a setup may form there.
-- Checking a composed setup's reads against the higher timeframes.
+- Checking a composed setup's forms against the higher timeframes.
 
 ## How It Works
 
@@ -12594,7 +12602,7 @@ range after a breakout of it.
 **Neutral**: expect two-sided trade; the range's extremes (prior range,
 value, overnight) are the better locations.
 
-The bias is a read: the trend rule (`multi-timeframe-analysis`) and the
+The bias is context: the trend rule (`multi-timeframe-analysis`) and the
 priority order (strategy-library) decide entries.
   Against a trending 4h or 1h: no entry
 (never counter); it never points at a side the rule refuses.
@@ -12759,7 +12767,7 @@ against it, -0.10R.
   `wickShare` and `m3.participation` did not separate them; a
 re-entry or a flip after a stop-out made 0R.
   Read a sweep alone as no reversal
-signal; with the trend at a key level it is a read, never over the 4h/1h side.
+signal; with the trend at a key level it is context, never over the 4h/1h side.
   The break's flow is `flow-reading`'s.
   A first 3m close through the IB high on volume
 lost (F8A); its retest (F8B) was positive on 38 trades, interval straddling
@@ -13028,7 +13036,8 @@ A CISD (`cisd`) is an earlier sign than the CHoCH; depth in fib terms: `fib-retr
 15m higher highs and lows (the mirror down), an earlier impulse with a stacked run, the
 running value rising steadily, not vertical.
   No volume, no runs, the
-running value flat or diverging: a trend on air, no continuation.
+running value flat or diverging (not printed: unknown): a
+trend on air, no continuation.
   The
 level comes from the map, in order: POC, VWAP, the VA edge, an HVN.
   The
@@ -13271,7 +13280,7 @@ developing; a 1h CHoCH while the 4h and 1h agree is context.
 
 - **1 HTF**: a 1h break is the side rule's, a 15m one structure
   (`confluence-counting`).
-- **4 Setup**: compose's read: a 15m (or higher) BOS the bias's way, or a
+- **4 Setup**: compose's form: a 15m (or higher) BOS the bias's way, or a
   pullback to a level ending in the 15m turn; never a 3m break.
 - **9 Manage**: a CHoCH against an open trade on its timeframe or higher
   (15m, 1h) is significant (`invalidation`); a 3m one is noise.
@@ -13332,7 +13341,7 @@ or more (`rangeAtr`); `withPole` the pole its way, `volVsBox` support only
 (`beyondNow`; acceptance by closes: `breakout-vs-fakeout`) and under 1 x
 ATR past its close (`late`).
 
-**Detect it**, compose's read (`<tf> compression break up|down`), the 15m
+**Detect it**, compose's form (`<tf> compression break up|down`), the 15m
 or higher in an attempt:
 
 1.
@@ -13820,7 +13829,7 @@ level is the read, the earliest price evidence its way is the entry
 ## When to Use
 
 - Price is coming into a key level and a setup may form there.
-- Checking a composed setup's reads against the higher timeframes.
+- Checking a composed setup's forms against the higher timeframes.
 
 ## How It Works
 
@@ -14224,7 +14233,7 @@ range after a breakout of it.
 **Neutral**: expect two-sided trade; the range's extremes (prior range,
 value, overnight) are the better locations.
 
-The bias is a read: the trend rule (`multi-timeframe-analysis`) and the
+The bias is context: the trend rule (`multi-timeframe-analysis`) and the
 priority order (strategy-library) decide entries.
   Against a trending 4h or 1h: no entry
 (never counter); it never points at a side the rule refuses.
@@ -14389,7 +14398,7 @@ against it, -0.10R.
   `wickShare` and `m3.participation` did not separate them; a
 re-entry or a flip after a stop-out made 0R.
   Read a sweep alone as no reversal
-signal; with the trend at a key level it is a read, never over the 4h/1h side.
+signal; with the trend at a key level it is context, never over the 4h/1h side.
   The break's flow is `flow-reading`'s.
   A first 3m close through the IB high on volume
 lost (F8A); its retest (F8B) was positive on 38 trades, interval straddling
@@ -14658,7 +14667,8 @@ A CISD (`cisd`) is an earlier sign than the CHoCH; depth in fib terms: `fib-retr
 15m higher highs and lows (the mirror down), an earlier impulse with a stacked run, the
 running value rising steadily, not vertical.
   No volume, no runs, the
-running value flat or diverging: a trend on air, no continuation.
+running value flat or diverging (not printed: unknown): a
+trend on air, no continuation.
   The
 level comes from the map, in order: POC, VWAP, the VA edge, an HVN.
   The
@@ -14901,7 +14911,7 @@ developing; a 1h CHoCH while the 4h and 1h agree is context.
 
 - **1 HTF**: a 1h break is the side rule's, a 15m one structure
   (`confluence-counting`).
-- **4 Setup**: compose's read: a 15m (or higher) BOS the bias's way, or a
+- **4 Setup**: compose's form: a 15m (or higher) BOS the bias's way, or a
   pullback to a level ending in the 15m turn; never a 3m break.
 - **9 Manage**: a CHoCH against an open trade on its timeframe or higher
   (15m, 1h) is significant (`invalidation`); a 3m one is noise.
@@ -14962,7 +14972,7 @@ or more (`rangeAtr`); `withPole` the pole its way, `volVsBox` support only
 (`beyondNow`; acceptance by closes: `breakout-vs-fakeout`) and under 1 x
 ATR past its close (`late`).
 
-**Detect it**, compose's read (`<tf> compression break up|down`), the 15m
+**Detect it**, compose's form (`<tf> compression break up|down`), the 15m
 or higher in an attempt:
 
 1.
@@ -15450,7 +15460,7 @@ level is the read, the earliest price evidence its way is the entry
 ## When to Use
 
 - Price is coming into a key level and a setup may form there.
-- Checking a composed setup's reads against the higher timeframes.
+- Checking a composed setup's forms against the higher timeframes.
 
 ## How It Works
 
@@ -15863,7 +15873,7 @@ range after a breakout of it.
 **Neutral**: expect two-sided trade; the range's extremes (prior range,
 value, overnight) are the better locations.
 
-The bias is a read: the trend rule (`multi-timeframe-analysis`) and the
+The bias is context: the trend rule (`multi-timeframe-analysis`) and the
 priority order (strategy-library) decide entries.
   Against a trending 4h or 1h: no entry
 (never counter); it never points at a side the rule refuses.
@@ -16028,7 +16038,7 @@ against it, -0.10R.
   `wickShare` and `m3.participation` did not separate them; a
 re-entry or a flip after a stop-out made 0R.
   Read a sweep alone as no reversal
-signal; with the trend at a key level it is a read, never over the 4h/1h side.
+signal; with the trend at a key level it is context, never over the 4h/1h side.
   The break's flow is `flow-reading`'s.
   A first 3m close through the IB high on volume
 lost (F8A); its retest (F8B) was positive on 38 trades, interval straddling
@@ -16297,7 +16307,8 @@ A CISD (`cisd`) is an earlier sign than the CHoCH; depth in fib terms: `fib-retr
 15m higher highs and lows (the mirror down), an earlier impulse with a stacked run, the
 running value rising steadily, not vertical.
   No volume, no runs, the
-running value flat or diverging: a trend on air, no continuation.
+running value flat or diverging (not printed: unknown): a
+trend on air, no continuation.
   The
 level comes from the map, in order: POC, VWAP, the VA edge, an HVN.
   The
@@ -16540,7 +16551,7 @@ developing; a 1h CHoCH while the 4h and 1h agree is context.
 
 - **1 HTF**: a 1h break is the side rule's, a 15m one structure
   (`confluence-counting`).
-- **4 Setup**: compose's read: a 15m (or higher) BOS the bias's way, or a
+- **4 Setup**: compose's form: a 15m (or higher) BOS the bias's way, or a
   pullback to a level ending in the 15m turn; never a 3m break.
 - **9 Manage**: a CHoCH against an open trade on its timeframe or higher
   (15m, 1h) is significant (`invalidation`); a 3m one is noise.
@@ -17004,7 +17015,7 @@ level is the read, the earliest price evidence its way is the entry
 ## When to Use
 
 - Price is coming into a key level and a setup may form there.
-- Checking a composed setup's reads against the higher timeframes.
+- Checking a composed setup's forms against the higher timeframes.
 
 ## How It Works
 
@@ -17417,7 +17428,7 @@ range after a breakout of it.
 **Neutral**: expect two-sided trade; the range's extremes (prior range,
 value, overnight) are the better locations.
 
-The bias is a read: the trend rule (`multi-timeframe-analysis`) and the
+The bias is context: the trend rule (`multi-timeframe-analysis`) and the
 priority order (strategy-library) decide entries.
   Against a trending 4h or 1h: no entry
 (never counter); it never points at a side the rule refuses.
@@ -17582,7 +17593,7 @@ against it, -0.10R.
   `wickShare` and `m3.participation` did not separate them; a
 re-entry or a flip after a stop-out made 0R.
   Read a sweep alone as no reversal
-signal; with the trend at a key level it is a read, never over the 4h/1h side.
+signal; with the trend at a key level it is context, never over the 4h/1h side.
   The break's flow is `flow-reading`'s.
   A first 3m close through the IB high on volume
 lost (F8A); its retest (F8B) was positive on 38 trades, interval straddling
@@ -17851,7 +17862,8 @@ A CISD (`cisd`) is an earlier sign than the CHoCH; depth in fib terms: `fib-retr
 15m higher highs and lows (the mirror down), an earlier impulse with a stacked run, the
 running value rising steadily, not vertical.
   No volume, no runs, the
-running value flat or diverging: a trend on air, no continuation.
+running value flat or diverging (not printed: unknown): a
+trend on air, no continuation.
   The
 level comes from the map, in order: POC, VWAP, the VA edge, an HVN.
   The
@@ -18094,7 +18106,7 @@ developing; a 1h CHoCH while the 4h and 1h agree is context.
 
 - **1 HTF**: a 1h break is the side rule's, a 15m one structure
   (`confluence-counting`).
-- **4 Setup**: compose's read: a 15m (or higher) BOS the bias's way, or a
+- **4 Setup**: compose's form: a 15m (or higher) BOS the bias's way, or a
   pullback to a level ending in the 15m turn; never a 3m break.
 - **9 Manage**: a CHoCH against an open trade on its timeframe or higher
   (15m, 1h) is significant (`invalidation`); a 3m one is noise.
@@ -18155,7 +18167,7 @@ or more (`rangeAtr`); `withPole` the pole its way, `volVsBox` support only
 (`beyondNow`; acceptance by closes: `breakout-vs-fakeout`) and under 1 x
 ATR past its close (`late`).
 
-**Detect it**, compose's read (`<tf> compression break up|down`), the 15m
+**Detect it**, compose's form (`<tf> compression break up|down`), the 15m
 or higher in an attempt:
 
 1.
@@ -18643,7 +18655,7 @@ level is the read, the earliest price evidence its way is the entry
 ## When to Use
 
 - Price is coming into a key level and a setup may form there.
-- Checking a composed setup's reads against the higher timeframes.
+- Checking a composed setup's forms against the higher timeframes.
 
 ## How It Works
 
@@ -19047,7 +19059,7 @@ range after a breakout of it.
 **Neutral**: expect two-sided trade; the range's extremes (prior range,
 value, overnight) are the better locations.
 
-The bias is a read: the trend rule (`multi-timeframe-analysis`) and the
+The bias is context: the trend rule (`multi-timeframe-analysis`) and the
 priority order (strategy-library) decide entries.
   Against a trending 4h or 1h: no entry
 (never counter); it never points at a side the rule refuses.
@@ -19212,7 +19224,7 @@ against it, -0.10R.
   `wickShare` and `m3.participation` did not separate them; a
 re-entry or a flip after a stop-out made 0R.
   Read a sweep alone as no reversal
-signal; with the trend at a key level it is a read, never over the 4h/1h side.
+signal; with the trend at a key level it is context, never over the 4h/1h side.
   The break's flow is `flow-reading`'s.
   A first 3m close through the IB high on volume
 lost (F8A); its retest (F8B) was positive on 38 trades, interval straddling
@@ -19481,7 +19493,8 @@ A CISD (`cisd`) is an earlier sign than the CHoCH; depth in fib terms: `fib-retr
 15m higher highs and lows (the mirror down), an earlier impulse with a stacked run, the
 running value rising steadily, not vertical.
   No volume, no runs, the
-running value flat or diverging: a trend on air, no continuation.
+running value flat or diverging (not printed: unknown): a
+trend on air, no continuation.
   The
 level comes from the map, in order: POC, VWAP, the VA edge, an HVN.
   The
@@ -19724,7 +19737,7 @@ developing; a 1h CHoCH while the 4h and 1h agree is context.
 
 - **1 HTF**: a 1h break is the side rule's, a 15m one structure
   (`confluence-counting`).
-- **4 Setup**: compose's read: a 15m (or higher) BOS the bias's way, or a
+- **4 Setup**: compose's form: a 15m (or higher) BOS the bias's way, or a
   pullback to a level ending in the 15m turn; never a 3m break.
 - **9 Manage**: a CHoCH against an open trade on its timeframe or higher
   (15m, 1h) is significant (`invalidation`); a 3m one is noise.
@@ -19785,7 +19798,7 @@ or more (`rangeAtr`); `withPole` the pole its way, `volVsBox` support only
 (`beyondNow`; acceptance by closes: `breakout-vs-fakeout`) and under 1 x
 ATR past its close (`late`).
 
-**Detect it**, compose's read (`<tf> compression break up|down`), the 15m
+**Detect it**, compose's form (`<tf> compression break up|down`), the 15m
 or higher in an attempt:
 
 1.
@@ -20273,7 +20286,7 @@ level is the read, the earliest price evidence its way is the entry
 ## When to Use
 
 - Price is coming into a key level and a setup may form there.
-- Checking a composed setup's reads against the higher timeframes.
+- Checking a composed setup's forms against the higher timeframes.
 
 ## How It Works
 
@@ -20677,7 +20690,7 @@ range after a breakout of it.
 **Neutral**: expect two-sided trade; the range's extremes (prior range,
 value, overnight) are the better locations.
 
-The bias is a read: the trend rule (`multi-timeframe-analysis`) and the
+The bias is context: the trend rule (`multi-timeframe-analysis`) and the
 priority order (strategy-library) decide entries.
   Against a trending 4h or 1h: no entry
 (never counter); it never points at a side the rule refuses.
@@ -20842,7 +20855,7 @@ against it, -0.10R.
   `wickShare` and `m3.participation` did not separate them; a
 re-entry or a flip after a stop-out made 0R.
   Read a sweep alone as no reversal
-signal; with the trend at a key level it is a read, never over the 4h/1h side.
+signal; with the trend at a key level it is context, never over the 4h/1h side.
   The break's flow is `flow-reading`'s.
   A first 3m close through the IB high on volume
 lost (F8A); its retest (F8B) was positive on 38 trades, interval straddling
@@ -21111,7 +21124,8 @@ A CISD (`cisd`) is an earlier sign than the CHoCH; depth in fib terms: `fib-retr
 15m higher highs and lows (the mirror down), an earlier impulse with a stacked run, the
 running value rising steadily, not vertical.
   No volume, no runs, the
-running value flat or diverging: a trend on air, no continuation.
+running value flat or diverging (not printed: unknown): a
+trend on air, no continuation.
   The
 level comes from the map, in order: POC, VWAP, the VA edge, an HVN.
   The
@@ -21354,7 +21368,7 @@ developing; a 1h CHoCH while the 4h and 1h agree is context.
 
 - **1 HTF**: a 1h break is the side rule's, a 15m one structure
   (`confluence-counting`).
-- **4 Setup**: compose's read: a 15m (or higher) BOS the bias's way, or a
+- **4 Setup**: compose's form: a 15m (or higher) BOS the bias's way, or a
   pullback to a level ending in the 15m turn; never a 3m break.
 - **9 Manage**: a CHoCH against an open trade on its timeframe or higher
   (15m, 1h) is significant (`invalidation`); a 3m one is noise.
@@ -21415,7 +21429,7 @@ or more (`rangeAtr`); `withPole` the pole its way, `volVsBox` support only
 (`beyondNow`; acceptance by closes: `breakout-vs-fakeout`) and under 1 x
 ATR past its close (`late`).
 
-**Detect it**, compose's read (`<tf> compression break up|down`), the 15m
+**Detect it**, compose's form (`<tf> compression break up|down`), the 15m
 or higher in an attempt:
 
 1.
@@ -21903,7 +21917,7 @@ level is the read, the earliest price evidence its way is the entry
 ## When to Use
 
 - Price is coming into a key level and a setup may form there.
-- Checking a composed setup's reads against the higher timeframes.
+- Checking a composed setup's forms against the higher timeframes.
 
 ## How It Works
 
@@ -22316,7 +22330,7 @@ range after a breakout of it.
 **Neutral**: expect two-sided trade; the range's extremes (prior range,
 value, overnight) are the better locations.
 
-The bias is a read: the trend rule (`multi-timeframe-analysis`) and the
+The bias is context: the trend rule (`multi-timeframe-analysis`) and the
 priority order (strategy-library) decide entries.
   Against a trending 4h or 1h: no entry
 (never counter); it never points at a side the rule refuses.
@@ -22673,7 +22687,8 @@ A CISD (`cisd`) is an earlier sign than the CHoCH; depth in fib terms: `fib-retr
 15m higher highs and lows (the mirror down), an earlier impulse with a stacked run, the
 running value rising steadily, not vertical.
   No volume, no runs, the
-running value flat or diverging: a trend on air, no continuation.
+running value flat or diverging (not printed: unknown): a
+trend on air, no continuation.
   The
 level comes from the map, in order: POC, VWAP, the VA edge, an HVN.
   The
@@ -22916,7 +22931,7 @@ developing; a 1h CHoCH while the 4h and 1h agree is context.
 
 - **1 HTF**: a 1h break is the side rule's, a 15m one structure
   (`confluence-counting`).
-- **4 Setup**: compose's read: a 15m (or higher) BOS the bias's way, or a
+- **4 Setup**: compose's form: a 15m (or higher) BOS the bias's way, or a
   pullback to a level ending in the 15m turn; never a 3m break.
 - **9 Manage**: a CHoCH against an open trade on its timeframe or higher
   (15m, 1h) is significant (`invalidation`); a 3m one is noise.
@@ -22977,7 +22992,7 @@ or more (`rangeAtr`); `withPole` the pole its way, `volVsBox` support only
 (`beyondNow`; acceptance by closes: `breakout-vs-fakeout`) and under 1 x
 ATR past its close (`late`).
 
-**Detect it**, compose's read (`<tf> compression break up|down`), the 15m
+**Detect it**, compose's form (`<tf> compression break up|down`), the 15m
 or higher in an attempt:
 
 1.
@@ -23465,7 +23480,7 @@ level is the read, the earliest price evidence its way is the entry
 ## When to Use
 
 - Price is coming into a key level and a setup may form there.
-- Checking a composed setup's reads against the higher timeframes.
+- Checking a composed setup's forms against the higher timeframes.
 
 ## How It Works
 
@@ -23869,7 +23884,7 @@ range after a breakout of it.
 **Neutral**: expect two-sided trade; the range's extremes (prior range,
 value, overnight) are the better locations.
 
-The bias is a read: the trend rule (`multi-timeframe-analysis`) and the
+The bias is context: the trend rule (`multi-timeframe-analysis`) and the
 priority order (strategy-library) decide entries.
   Against a trending 4h or 1h: no entry
 (never counter); it never points at a side the rule refuses.
@@ -24226,7 +24241,8 @@ A CISD (`cisd`) is an earlier sign than the CHoCH; depth in fib terms: `fib-retr
 15m higher highs and lows (the mirror down), an earlier impulse with a stacked run, the
 running value rising steadily, not vertical.
   No volume, no runs, the
-running value flat or diverging: a trend on air, no continuation.
+running value flat or diverging (not printed: unknown): a
+trend on air, no continuation.
   The
 level comes from the map, in order: POC, VWAP, the VA edge, an HVN.
   The
@@ -24469,7 +24485,7 @@ developing; a 1h CHoCH while the 4h and 1h agree is context.
 
 - **1 HTF**: a 1h break is the side rule's, a 15m one structure
   (`confluence-counting`).
-- **4 Setup**: compose's read: a 15m (or higher) BOS the bias's way, or a
+- **4 Setup**: compose's form: a 15m (or higher) BOS the bias's way, or a
   pullback to a level ending in the 15m turn; never a 3m break.
 - **9 Manage**: a CHoCH against an open trade on its timeframe or higher
   (15m, 1h) is significant (`invalidation`); a 3m one is noise.
@@ -24530,7 +24546,7 @@ or more (`rangeAtr`); `withPole` the pole its way, `volVsBox` support only
 (`beyondNow`; acceptance by closes: `breakout-vs-fakeout`) and under 1 x
 ATR past its close (`late`).
 
-**Detect it**, compose's read (`<tf> compression break up|down`), the 15m
+**Detect it**, compose's form (`<tf> compression break up|down`), the 15m
 or higher in an attempt:
 
 1.
@@ -25018,7 +25034,7 @@ level is the read, the earliest price evidence its way is the entry
 ## When to Use
 
 - Price is coming into a key level and a setup may form there.
-- Checking a composed setup's reads against the higher timeframes.
+- Checking a composed setup's forms against the higher timeframes.
 
 ## How It Works
 
@@ -25427,7 +25443,7 @@ range after a breakout of it.
 **Neutral**: expect two-sided trade; the range's extremes (prior range,
 value, overnight) are the better locations.
 
-The bias is a read: the trend rule (`multi-timeframe-analysis`) and the
+The bias is context: the trend rule (`multi-timeframe-analysis`) and the
 priority order (strategy-library) decide entries.
   Against a trending 4h or 1h: no entry
 (never counter); it never points at a side the rule refuses.
@@ -25592,7 +25608,7 @@ against it, -0.10R.
   `wickShare` and `m3.participation` did not separate them; a
 re-entry or a flip after a stop-out made 0R.
   Read a sweep alone as no reversal
-signal; with the trend at a key level it is a read, never over the 4h/1h side.
+signal; with the trend at a key level it is context, never over the 4h/1h side.
   The break's flow is `flow-reading`'s.
   A first 3m close through the IB high on volume
 lost (F8A); its retest (F8B) was positive on 38 trades, interval straddling
@@ -25861,7 +25877,8 @@ A CISD (`cisd`) is an earlier sign than the CHoCH; depth in fib terms: `fib-retr
 15m higher highs and lows (the mirror down), an earlier impulse with a stacked run, the
 running value rising steadily, not vertical.
   No volume, no runs, the
-running value flat or diverging: a trend on air, no continuation.
+running value flat or diverging (not printed: unknown): a
+trend on air, no continuation.
   The
 level comes from the map, in order: POC, VWAP, the VA edge, an HVN.
   The
@@ -26104,7 +26121,7 @@ developing; a 1h CHoCH while the 4h and 1h agree is context.
 
 - **1 HTF**: a 1h break is the side rule's, a 15m one structure
   (`confluence-counting`).
-- **4 Setup**: compose's read: a 15m (or higher) BOS the bias's way, or a
+- **4 Setup**: compose's form: a 15m (or higher) BOS the bias's way, or a
   pullback to a level ending in the 15m turn; never a 3m break.
 - **9 Manage**: a CHoCH against an open trade on its timeframe or higher
   (15m, 1h) is significant (`invalidation`); a 3m one is noise.
@@ -26479,7 +26496,7 @@ level is the read, the earliest price evidence its way is the entry
 ## When to Use
 
 - Price is coming into a key level and a setup may form there.
-- Checking a composed setup's reads against the higher timeframes.
+- Checking a composed setup's forms against the higher timeframes.
 
 ## How It Works
 

@@ -106,7 +106,8 @@ A CISD (`cisd`) is an earlier sign than the CHoCH; depth in fib terms: `fib-retr
 **Continuation needs an owner** (context for the flow read, `flow-reading`):
 15m higher highs and lows (the mirror down), an earlier impulse with a stacked run, the
 running value rising steadily, not vertical. No volume, no runs, the
-running value flat or diverging: a trend on air, no continuation. The
+running value flat or diverging (not printed: unknown): a
+trend on air, no continuation. The
 level comes from the map, in order: POC, VWAP, the VA edge, an HVN. The
 day's range used up: no continuation. A rotational day at a stretched
 extreme: the fade (`absorption`).

@@ -71,20 +71,26 @@ alike: state the side, not which; the reaction decides which. Price against
 it (a close through the absorbed level, no progress after initiative)
 confirms nothing: the signal failed, no trade.
 
-- **Approach, absorption, trigger** at a marked level (`absorption`):
+- **Approach, absorption, trigger** at a marked level (`absorption`;
+  points are NQ's; "vs recent" and "strong" only where described, else
+  unknown):
   - context: the trend's owner (`pullback-vs-reversal`); compression
     into the level, the running value tilting its way;
-  - approach: its net shrinking bar by bar, volume low vs recent (fast is better): watch;
+  - approach: a pullback, the push's net shrinking bar by bar, volume low
+    vs recent (fast is better); an attack at an extreme, a loaded net and
+    runs its way: watch;
   - absorption: volume high vs recent, a narrow range, no new extreme,
     the net shrinking while price holds, the running value flattening,
-    the defender refilling on the Tape (clearest: a bar piercing on a big net, closing back): watch, no read yet;
-  - trigger: a strong run just past the zone, not in it, the net turned,
-    the running value turning: the read (price confirms: a far-third
-    close past the prior bar's); plan a limit at the level once it
-    prints. No trigger: information, no trade;
-  - after a stack through the level, held on the pullback: volume low vs recent (under half the run bar's if in the last 3), no run against, no close past
-    the zone's far edge, the net turning back; heavy volume, run and net
-    against: a counterattack;
+    the defender refilling on the Tape (clearest: a bar piercing on a big
+    net, closing back): watch, no read yet;
+  - trigger: a strong run just past the absorption range, not in it, a
+    clear net turned (small: none), the running value turning: the read
+    (price confirms: a far-third close past the prior bar's); plan a
+    limit at the level once it prints. No trigger: information, no trade;
+  - after a stack through the level, held on the pullback if: volume low
+    vs recent (under half the run bar's if in the last 3), no run
+    against, no close past the stack zone's far edge, the net turning
+    back; heavy volume, run and net against: a counterattack;
   - a 3-5 point pierce, no close through, no run against: a sweep.
     Failed: a close through, the net the break's way, unrecovered;
   - not this: low volume, no progress; a V turn without 2-3 heavy bars
@@ -144,7 +150,8 @@ the latest bar apart; `Tape`, each marked level in reach over its window
   for the marked level the run broke (Approach, absorption, trigger),
   never a level or a read on its own bar.
 - **Volume vs recent** (where described): 1.5 or more, urgency; under
-  it, none. Null early in the session: unknown.
+  it, none. Null early in the session: unknown; in the regular open's
+  first 30 minutes it is against overnight bars: no urgency from it.
 - **Large buy/sell prints**: a share of the bar's volume (the words give
   the print size). Big orders are split, so a low share proves nothing.
   With price: a high share with a move that holds is with it; at a level

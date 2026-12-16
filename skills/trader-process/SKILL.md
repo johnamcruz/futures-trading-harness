@@ -83,7 +83,7 @@ PLAN:
 3 Location: vwap <m3.vwap.side>, value <m3.location.priorValue>, nearest <m3.nearestLiquidity>
 4 Setup: <side, flow signal; setup forms | none>
 5 Confluence: for <n>, against <n>, neutral <n>: <each category for|against|neutral>
-6 Entry: <entry reads | none>
+6 Entry: <entry forms | none>
 7 Risk: stop <ticks>, target <R> (compose_check), size <n>, ahead <level R|none>
 8 Decision: <take|pass> - <full|the failed step>, <one main reason>
 9 Manage: <flat | invalidation, exit>

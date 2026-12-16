@@ -64,18 +64,12 @@ use the path it returns); never paste a long `get_bars` reply into a file.
    last 10 bars, key levels first; computed, never by eye), `openFvgs` (not
    traded back into) and `partlyFilledFvgs` (traded into, not through: `low`
    to `high` is the part still unfilled).
-   The room to run: the briefing's `m3` `nearestLiquidity` (the three
-   nearest levels above and below price, in points and R of the reference
-   stop; each candidate's own `ahead` is in its own R): reads, never a
-   wall.
-6. Volume profile (computed; never estimate it by hand): the prior RTH
-   day's POC, VAH and VAL (the briefing's `day` `priorProfile`), where price
-   is (`m3` `location`: above, inside, or below value, from the exact
-   levels, so a shown VAH a tick under price can still read inside), the developing
-   session's (`m3` `sessionProfile`), and the nearest high and low volume
-   nodes above and below (`m3` `sessionProfile` and `priorProfileNodes`:
-   `hvnAbove`, `lvnBelow`, ...). Round levels to the tick. Say it is
-   bar-based.
+   The room to run: the briefing's `m3` `nearestLiquidity` (points and R;
+   a candidate's own `ahead` in its own R): weighed, never a wall.
+6. Volume profile (computed, bar-based; `vwap-volume-profile`): the prior
+   day's POC, VAH and VAL (`day` `priorProfile`), where price is (`m3`
+   `location`), the session's (`m3` `sessionProfile`), the nearest nodes
+   (`priorProfileNodes`: `hvnAbove`, `lvnBelow`, ...), on the tick.
 7. Flow and the tape (the `flow-reading` skill, embedded: its reading
    order, and the profile read of `vwap-volume-profile`): you are the
    desk's tape reader for the marked levels in reach (each `Tape` line's

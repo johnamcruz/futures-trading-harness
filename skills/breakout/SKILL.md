@@ -1,6 +1,6 @@
 ---
 name: breakout
-description: Use when a completed candle, on any timeframe, may have closed beyond a key level - the confirmation read. Never an entry by itself.
+description: Use when a completed candle, on any timeframe, may have closed beyond a key level - the confirmation. Never an entry by itself.
 ---
 
 # Breakout
@@ -12,7 +12,7 @@ description: Use when a completed candle, on any timeframe, may have closed beyo
 
 ## How It Works
 
-**A confirmation read, not an entry by itself.** It is stated with the other
+**A confirmation, not an entry by itself.** It is stated with the other
 steps' reads and `compose_check` verifies them (`trade_lifecycle`).
 
 Confirmation only: no flow read at a marked level, no trade (`trader-process`). Thresholds are
@@ -28,7 +28,7 @@ hypotheses; a missing field is `unknown`. Completed candles only, on 3m,
 | 1h, 4h | HTF levels (prior day, overnight, CRT) | most |
 
 **The setup**: a 15m or 1h breakout the bias's way (step 1) is context and
-compose's read (`htf-to-ltf`); the entry is `trader-process` step 6.
+compose's form (`htf-to-ltf`); the entry is `trader-process` step 6.
 
 By PLAN step:
 
@@ -45,7 +45,7 @@ By PLAN step:
    (`bos-vs-choch`).
 - **5 Confluence**: expanding range and volume (`momentum-and-volume`),
    the flow read: `flow-reading`.
-- **6 Entry**: `trader-process` step 6 (the flow signal at the level, then a 3m close across it within K, or the armed stop), filled within `valid_bars`; compose's read: the 15m or 1h close beyond;
+- **6 Entry**: `trader-process` step 6 (the flow signal at the level, then a 3m close across it within K, or the armed stop), filled within `valid_bars`; compose's form: the 15m or 1h close beyond;
    a retest that holds (a pullback: `pullback-vs-reversal`) is support,
    never a wait. Never anticipate it.
 - **7 Risk**: the idea is wrong back inside the level, beyond the retest's

@@ -127,8 +127,8 @@ test('layer teaching: every home of the entry timing points to the speed rule (t
 });
 
 // The 15m turn is narrative (the pullback ended), one definition in pullback-vs-reversal, with "strong" on the CISD
-// (compose_check counts only a live strong one); trade-session's chain names it as compose's read; a late break is no entry.
-test('layer teaching: the 15m turn is narrative and compose\'s read, stated with "strong" where it is defined; a late break is no entry', () => {
+// (compose_check counts only a live strong one); trade-session's chain names it as compose's form; a late break is no entry.
+test('layer teaching: the 15m turn is narrative and compose\'s form, stated with "strong" where it is defined; a late break is no entry', () => {
   assert.ok(read('pullback-vs-reversal').includes("4. **The 15m turn** (narrative: the pullback ended): a live strong 15m CISD, a 15m BOS, a 15m CHoCH back or a 15m reaction at the level, the side's way"), 'pullback-vs-reversal: the 15m turn');
   assert.ok(read('trade-session').includes("compose's 15m form (a live strong 15m CISD, BOS, CHoCH back or reaction at the level; a weak CISD is none)"), 'trade-session: the chain');
   assert.ok(read('trade-session').includes("The 15m turn and 3m breaks are narrative, never a wait: the entry is `trader-process` step 6's."), 'trade-session: no wait');

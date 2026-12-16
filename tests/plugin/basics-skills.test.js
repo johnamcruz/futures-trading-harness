@@ -204,7 +204,7 @@ const PINS = {
   ],
   rejection: [
     // A setup read of the composed trade (no fired strategy since the rules strategies retired).
-    '**A confirmation read, not an entry by itself.** It is stated with the other steps\' reads and `compose_check` verifies them (`trade_lifecycle`).',
+    '**A confirmation, not an entry by itself.** It is stated with the other steps\' reads and `compose_check` verifies them (`trade_lifecycle`).',
     // A rejection is the briefing's relation; its reaction (candle-reaction.js, candle-reading) reads who took control,
     // context, never the setup alone (feat/sweep-candle-control: the wick-and-close grading became the reaction read).
     '**4 Setup**: a completed candle rejects the level: the briefing\'s relation `rejected` (traded through it, closed back; read `<tf> rejected <level> up|down`).',
@@ -214,8 +214,8 @@ const PINS = {
     '| 3m, 5m | the entry timing only: never the setup | least |',
     '| 15m | the working structure and the session levels | more |',
     '| 1h, 4h | HTF levels (prior day, overnight, CRT) | most |',
-    // The last review: the 15m or 1h reaction is context and compose's read; the entry is trader-process step 6.
-    '**The setup**: a 15m or 1h rejection the bias\'s way (step 1) is context and compose\'s read (`htf-to-ltf`); the entry is `trader-process` step 6.',
+    // The last review: the 15m or 1h reaction is context and compose's form; the entry is trader-process step 6.
+    '**The setup**: a 15m or 1h rejection the bias\'s way (step 1) is context and compose\'s form (`htf-to-ltf`); the entry is `trader-process` step 6.',
     'Against the bias (4h + 1h): the trend rule refuses it (never counter), whatever CHoCH.',
     'Never anticipate it.',
     'the stop read names it (`invalidation`).',
@@ -228,7 +228,7 @@ const PINS = {
     'The level: the OPEN of the run\'s first candle (`level`).',
     'Confirmed when a completed candle CLOSES above that level, within 6 candles of the run',
     'The CISD usually comes first: an early sign, not yet a change of structure.',
-    // feat/flow-first: a CISD is compose's read, narrative and management; never a trade or a wait of its own.
+    // feat/flow-first: a CISD is compose's form, narrative and management; never a trade or a wait of its own.
     "It is compose's setup form (`<tf> cisd up|down`), never a trade of its own: narrative and management (`trader-process`).",
     'A CISD after a sweep of a key level is stronger confluence; one without is still a CISD.',
     'A doji, a small body or a mid-range close is weak: no zone, no fib',
@@ -262,14 +262,14 @@ const PINS = {
   ],
   breakout: [
     // A setup read of the composed trade (no fired strategy since the rules strategies retired).
-    '**A confirmation read, not an entry by itself.** It is stated with the other steps\' reads and `compose_check` verifies them (`trade_lifecycle`).',
+    '**A confirmation, not an entry by itself.** It is stated with the other steps\' reads and `compose_check` verifies them (`trade_lifecycle`).',
     '**4 Setup**: a completed candle closes beyond the level with acceptance',
     'not just a wick',
     '| 3m, 5m | the entry timing only: never the setup | least |',
     '| 15m | the working structure and the session levels | more |',
     '| 1h, 4h | HTF levels (prior day, overnight, CRT) | most |',
-    '**The setup**: a 15m or 1h breakout the bias\'s way (step 1) is context and compose\'s read (`htf-to-ltf`); the entry is `trader-process` step 6.',
-    "`trader-process` step 6 (the flow signal at the level, then a 3m close across it within K, or the armed stop), filled within `valid_bars`; compose's read: the 15m or 1h close beyond; a retest that holds (a pullback: `pullback-vs-reversal`) is support, never a wait.",
+    '**The setup**: a 15m or 1h breakout the bias\'s way (step 1) is context and compose\'s form (`htf-to-ltf`); the entry is `trader-process` step 6.',
+    "`trader-process` step 6 (the flow signal at the level, then a 3m close across it within K, or the armed stop), filled within `valid_bars`; compose's form: the 15m or 1h close beyond; a retest that holds (a pullback: `pullback-vs-reversal`) is support, never a wait.",
     'Never anticipate it.',
     'the stop read names it (`invalidation`).',
     'a close back inside the level means the breakout failed: invalidation.',

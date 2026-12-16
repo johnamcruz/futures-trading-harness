@@ -15,12 +15,12 @@ const path = require('path');
 const ROOT = path.resolve(__dirname, '..', '..');
 
 /** The price-action words: a candle, a structure event, a frame, a price pattern. */
-const PA = "(?:price[- ]action|price|structure|structural|candle|candlestick|CISD|BOS|CHoCH|engulf(?:ing)?|break(?:out|down)?|rejection|momentum|close|swing|trend|pattern|reversal|pullback|HTF|LTF|step 4|(?:1|3|5|15)m|1h|4h)";
+const PA = "(?:price[- ]action|price|structure|structural|candle|candlestick|CISD|BOS|CHoCH|engulf(?:ing)?|break(?:out|down)?|rejection|momentum|close|swing|trend|pattern|reversal|pullback|setup|confirmation|entry|bias|frame|displacement|sweep|wick|retest|HTF|LTF|step 4|(?:1|3|5|15)m|1h|4h)";
 // "<price-action word> read(s)" as a noun ("the 15m read", "a rejection read", "the trend read"); a verb ("a close reads its
 // displacement", "a CISD reads as a BOS") is not one.
 const NOUN = new RegExp(`\\b${PA}(?:'s)? (?:read\\b|reads\\b(?! (?:its|as|the|like|inside|high|low)\\b))`, 'gi');
 // "<price-action event> is the read" and "the read is <a price-action event>".
-const IS_THE_READ = new RegExp(`\\b${PA}\\b[^.;]{0,30}\\bis the (?:main )?read\\b|\\bthe (?:main )?read is (?:the |a )?${PA}\\b`, 'gi');
+const IS_THE_READ = new RegExp(`\\b${PA}\\b[^.;]{0,30}\\bis (?:the|a|your) (?:main )?read\\b|\\bthe (?:main )?read is (?:the |a )?${PA}\\b|\\bcompose's read\\b`, 'gi');
 
 /** Lines that may still say it, each with why (shrink-only). */
 const ALLOWED = [
@@ -30,6 +30,7 @@ const ALLOWED = [
   // displacement's text is pinned by hash to its build (tests/lib/mtf-structure-briefing.test.js): "a BOS's broken swing ends
   // that BOS's read" (the BOS's own trend) stays until that pin moves.
   { file: 'skills/displacement/SKILL.md', text: "ends that BOS's read" },
+  { file: 'skills/displacement/SKILL.md', text: 'Displacement is a read, never a setup' },
 ];
 
 const flat = t => t.replace(/\s+/g, ' ');
@@ -72,7 +73,7 @@ test('no skill, agent, rule or command calls price action a read (the read is th
 test('the check catches each way of calling price action a read, and passes the flow read and the verbs', () => {
   for (const bad of ['the 15m read is context', 'no rejection read there', "ends that BOS's trend read", 'never override the price-action read',
     'a strong 15m CISD or a 15m BOS is the read', 'the read is the 15m close', 'the 15m candle\'s read', 'a 3m read stated', 'your own 4h/1h/15m reads stay',
-    'No 15m read true then', 'the step 4 read gone', 'no close read yet', 'the engulfing read']) {
+    'No 15m read true then', 'the step 4 read gone', 'no close read yet', 'the engulfing read', 'the 15m setup read', 'the confirmation read', "compose's read: the 15m close", 'The bias is a read', 'Displacement is a read']) {
     assert.strictEqual(hits({ 'skills/x/SKILL.md': bad }, []).length, 1, bad);
   }
   for (const ok of ['the flow at the level is the read', 'sellers absorbed: the read', 'a CISD reads as the same', 'an invalidating close reads its displacement',

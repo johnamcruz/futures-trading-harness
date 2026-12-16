@@ -34,8 +34,8 @@ test('(2) a sweep-and-reclaim with the break\'s flow still printing: no signal t
   assert.doesNotMatch(FLOW, /closes beyond the level or the prior bar's high/);
 });
 
-test('(3) a sweep is no reversal signal on its own; with the trend at a key level it is a read, never over the 4h/1h side; the break\'s flow is only pointed to', () => {
-  has(BVF, 'Read a sweep alone as no reversal signal; with the trend at a key level it is a read, never over the 4h/1h side. The break\'s flow is `flow-reading`\'s.');
+test('(3) a sweep is no reversal signal on its own; with the trend at a key level it is context, never over the 4h/1h side; the break\'s flow is only pointed to', () => {
+  has(BVF, 'Read a sweep alone as no reversal signal; with the trend at a key level it is context, never over the 4h/1h side. The break\'s flow is `flow-reading`\'s.');
   assert.doesNotMatch(BVF, /no reaction at a level|no bias side/, 'a sweep is itself a rejected relation: the parenthetical loosened never-counter');
   assert.doesNotMatch(BVF, /aggress|delta|stacked|running value/i, 'no flow knowledge outside flow-reading');
 });

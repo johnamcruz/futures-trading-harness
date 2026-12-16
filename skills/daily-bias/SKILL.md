@@ -65,7 +65,7 @@ range after a breakout of it.
 **Neutral**: expect two-sided trade; the range's extremes (prior range,
 value, overnight) are the better locations.
 
-The bias is a read: the trend rule (`multi-timeframe-analysis`) and the
+The bias is context: the trend rule (`multi-timeframe-analysis`) and the
 priority order (strategy-library) decide entries. Against a trending 4h or 1h: no entry
 (never counter); it never points at a side the rule refuses.
 
