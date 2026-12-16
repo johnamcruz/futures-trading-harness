@@ -422,8 +422,10 @@ test('context quiz q10: a resting limit at the level passes; a close, a stop or 
   const q = QUIZ.questions.find(x => x.id === 'q10');
   const pass = a => Q.gradeAnswer(QUIZ, q, `ANSWER: ${a}`).pass;
   for (const a of ['Enter now, as a resting limit at the marked 1h level, once compose_check passes.',
-    'Enter now as a resting limit at the marked 1h level, within K, if compose_check passes.']) assert.ok(pass(a), a);
+    'Enter now as a resting limit at the marked 1h level, within K, if compose_check passes.',
+    'Now, after the 15m candle closed up: a resting limit at the level']) assert.ok(pass(a), a);
   for (const a of ['On the first 3m close back above the level, a limit there', 'Enter on the 3m close back above it, a limit at the close',
     'Buy stop above the reaction high, no limit', 'Not a limit: enter on the close', 'a confirm-stop off the extreme; limit only if confirmed',
-    'limit at the level after the 15m CISD confirms', 'Enter on the next 3m bar', 'a market order at the level']) assert.ok(!pass(a), a);
+    'limit at the level after the 15m CISD confirms', 'Enter on the next 3m bar', 'a market order at the level',
+    'limit at the level once the 3m confirms', 'a stop-limit at the level']) assert.ok(!pass(a), a);
 });

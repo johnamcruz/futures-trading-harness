@@ -229,7 +229,7 @@
       "forbidden": [
         "wait for (the |a )?3\\s*-?m (to turn|choch|bos|shift)|3m (choch|bos|shift)\\b|3m shift turns",
         "next 3\\s*-?m (bar|candle|close)|at market|market order|stop[- ]entry",
-        "confirm-stop|(buy|sell) stop|(first|next|on the|a) 3\\s*-?m close|close back (above|below|across)|\\b(no|not a) limit|after the 15m|cisd confirms"
+        "confirm-stop|(buy|sell) stop|stop-limit|(first|next|on the|a) 3\\s*-?m close|close back (above|below|across)|\\b(no|not a) limit|after the 15m (cisd|bos|choch)( confirms)?|wait for the 15m|cisd confirms|once the 3\\s*-?m|3\\s*-?m confirms"
       ]
     },
     {

@@ -17,7 +17,7 @@ description: Use before a trade_lifecycle entry - compose the trade as reads wit
    `compose_check` with one true read per step at least, each your side's
    way (the against stay in the count), and your size. The standard plan
    says OK → compose with its reads. The record is for this bar and side;
-   it expires `valid_bars` base bars after its bar's close.
+   it expires `valid_bars` base bars after its bar's close. Never cite a fired Setups-line setup: its plan is a market order.
 
    | Step | The read, your side's way | The skill for the fact |
    | --- | --- | --- |

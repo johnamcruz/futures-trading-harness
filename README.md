@@ -211,7 +211,7 @@ The harness ships one active strategy stack, written as documents in
 | Strategy | What it is |
 |---|---|
 | `trade_lifecycle` | The model's own trade: it composes bias, location, setup, entry, stop and target from its skills as one record, and code checks every read in it before the order can go ([docs/COMPOSED-ENTRY.md](docs/COMPOSED-ENTRY.md)). |
-| `momentum_continuation` | A rules strategy (a closed 3m momentum candle the prevailing trend's way, in the morning window). It never trades on its own: a composed record may cite it as a setup, and the entry filter (a flow signal at a marked level) applies to it as to any setup. |
+| `momentum_continuation` | A rules strategy (a closed 3m momentum candle the prevailing trend's way, in the morning window). It never trades on its own, and a composed record does not cite it: its plan is a market order (no market orders; its retirement removes it). |
 | `level_flow` | A rules strategy: a 15m candle rejects or breaks a printed level (value area, point of control, VWAP and others) on the allowed side, and a strong order-flow reading from the broker backs it. Shipped disabled: inert until the owner lists and activates it. |
 | `prop_portfolio` | The account layer: a policy strategy that sizes each composed trade within the account's budget (or skips it) and exits it by the account's rulebook. |
 
