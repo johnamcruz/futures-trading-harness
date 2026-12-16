@@ -1081,7 +1081,7 @@ legs.
 Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.50),
   on the 1h close a rejection wick, on the 3m close a bearish engulfing.
   Stack agrees; buyers absorbed:
-  the entry is a limit at the close, 21613.25 (7 ticks, within K).
+  the entry is a resting limit at 21613.25 (compose's price, 7 ticks from the level, within K).
   Reads: 1h rejected prior rth high down, 3m pattern bearish engulfing.
   Filter passed -> take.
 Skip: at the session POC 21522.00, on the 3m close a doji (body 0.25, range 5.50); 15m forming:
@@ -2546,7 +2546,7 @@ legs.
 Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.50),
   on the 1h close a rejection wick, on the 3m close a bearish engulfing.
   Stack agrees; buyers absorbed:
-  the entry is a limit at the close, 21613.25 (7 ticks, within K).
+  the entry is a resting limit at 21613.25 (compose's price, 7 ticks from the level, within K).
   Reads: 1h rejected prior rth high down, 3m pattern bearish engulfing.
   Filter passed -> take.
 Skip: at the session POC 21522.00, on the 3m close a doji (body 0.25, range 5.50); 15m forming:
@@ -4011,7 +4011,7 @@ legs.
 Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.50),
   on the 1h close a rejection wick, on the 3m close a bearish engulfing.
   Stack agrees; buyers absorbed:
-  the entry is a limit at the close, 21613.25 (7 ticks, within K).
+  the entry is a resting limit at 21613.25 (compose's price, 7 ticks from the level, within K).
   Reads: 1h rejected prior rth high down, 3m pattern bearish engulfing.
   Filter passed -> take.
 Skip: at the session POC 21522.00, on the 3m close a doji (body 0.25, range 5.50); 15m forming:
@@ -5467,7 +5467,7 @@ legs.
 Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.50),
   on the 1h close a rejection wick, on the 3m close a bearish engulfing.
   Stack agrees; buyers absorbed:
-  the entry is a limit at the close, 21613.25 (7 ticks, within K).
+  the entry is a resting limit at 21613.25 (compose's price, 7 ticks from the level, within K).
   Reads: 1h rejected prior rth high down, 3m pattern bearish engulfing.
   Filter passed -> take.
 Skip: at the session POC 21522.00, on the 3m close a doji (body 0.25, range 5.50); 15m forming:
@@ -6843,11 +6843,11 @@ closing back the CISD's way in it (`candle-reading`) or flow there
 
 ```text
 Take: 1h up; pullback to the RTH VWAP 21520.50, sellers absorbed there; 15m
-  bullish CISD, strong; the 3m close 21522.25 up (7 ticks past it): the entry, a limit.
+  bullish CISD, strong (context); a resting limit at 21522.25 (7 ticks, within K).
   Reads: 15m cisd up.
   -> take.
 Take: range 21480.00-21560.00; at the prior VAL 21480.00 a 15m bullish CISD, strong (context); sellers absorbed
-  on the Tape: the entry is a limit at the close, 21481.75 (7 ticks, within K).
+  on the Tape: the entry is a resting limit at 21481.75 (7 ticks, within K).
   Reads: at prior val, 15m cisd up.
   Filter passed -> take.
 Skip: transition, 15m mixed; 15m bearish CISD at 21640.00.
@@ -7021,7 +7021,7 @@ legs.
 Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.50),
   on the 1h close a rejection wick, on the 3m close a bearish engulfing.
   Stack agrees; buyers absorbed:
-  the entry is a limit at the close, 21613.25 (7 ticks, within K).
+  the entry is a resting limit at 21613.25 (compose's price, 7 ticks from the level, within K).
   Reads: 1h rejected prior rth high down, 3m pattern bearish engulfing.
   Filter passed -> take.
 Skip: at the session POC 21522.00, on the 3m close a doji (body 0.25, range 5.50); 15m forming:
@@ -8394,11 +8394,11 @@ closing back the CISD's way in it (`candle-reading`) or flow there
 
 ```text
 Take: 1h up; pullback to the RTH VWAP 21520.50, sellers absorbed there; 15m
-  bullish CISD, strong; the 3m close 21522.25 up (7 ticks past it): the entry, a limit.
+  bullish CISD, strong (context); a resting limit at 21522.25 (7 ticks, within K).
   Reads: 15m cisd up.
   -> take.
 Take: range 21480.00-21560.00; at the prior VAL 21480.00 a 15m bullish CISD, strong (context); sellers absorbed
-  on the Tape: the entry is a limit at the close, 21481.75 (7 ticks, within K).
+  on the Tape: the entry is a resting limit at 21481.75 (7 ticks, within K).
   Reads: at prior val, 15m cisd up.
   Filter passed -> take.
 Skip: transition, 15m mixed; 15m bearish CISD at 21640.00.
@@ -8572,7 +8572,7 @@ legs.
 Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.50),
   on the 1h close a rejection wick, on the 3m close a bearish engulfing.
   Stack agrees; buyers absorbed:
-  the entry is a limit at the close, 21613.25 (7 ticks, within K).
+  the entry is a resting limit at 21613.25 (compose's price, 7 ticks from the level, within K).
   Reads: 1h rejected prior rth high down, 3m pattern bearish engulfing.
   Filter passed -> take.
 Skip: at the session POC 21522.00, on the 3m close a doji (body 0.25, range 5.50); 15m forming:
@@ -9863,11 +9863,11 @@ closing back the CISD's way in it (`candle-reading`) or flow there
 
 ```text
 Take: 1h up; pullback to the RTH VWAP 21520.50, sellers absorbed there; 15m
-  bullish CISD, strong; the 3m close 21522.25 up (7 ticks past it): the entry, a limit.
+  bullish CISD, strong (context); a resting limit at 21522.25 (7 ticks, within K).
   Reads: 15m cisd up.
   -> take.
 Take: range 21480.00-21560.00; at the prior VAL 21480.00 a 15m bullish CISD, strong (context); sellers absorbed
-  on the Tape: the entry is a limit at the close, 21481.75 (7 ticks, within K).
+  on the Tape: the entry is a resting limit at 21481.75 (7 ticks, within K).
   Reads: at prior val, 15m cisd up.
   Filter passed -> take.
 Skip: transition, 15m mixed; 15m bearish CISD at 21640.00.
@@ -10041,7 +10041,7 @@ legs.
 Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.50),
   on the 1h close a rejection wick, on the 3m close a bearish engulfing.
   Stack agrees; buyers absorbed:
-  the entry is a limit at the close, 21613.25 (7 ticks, within K).
+  the entry is a resting limit at 21613.25 (compose's price, 7 ticks from the level, within K).
   Reads: 1h rejected prior rth high down, 3m pattern bearish engulfing.
   Filter passed -> take.
 Skip: at the session POC 21522.00, on the 3m close a doji (body 0.25, range 5.50); 15m forming:
@@ -11332,11 +11332,11 @@ closing back the CISD's way in it (`candle-reading`) or flow there
 
 ```text
 Take: 1h up; pullback to the RTH VWAP 21520.50, sellers absorbed there; 15m
-  bullish CISD, strong; the 3m close 21522.25 up (7 ticks past it): the entry, a limit.
+  bullish CISD, strong (context); a resting limit at 21522.25 (7 ticks, within K).
   Reads: 15m cisd up.
   -> take.
 Take: range 21480.00-21560.00; at the prior VAL 21480.00 a 15m bullish CISD, strong (context); sellers absorbed
-  on the Tape: the entry is a limit at the close, 21481.75 (7 ticks, within K).
+  on the Tape: the entry is a resting limit at 21481.75 (7 ticks, within K).
   Reads: at prior val, 15m cisd up.
   Filter passed -> take.
 Skip: transition, 15m mixed; 15m bearish CISD at 21640.00.
@@ -11510,7 +11510,7 @@ legs.
 Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.50),
   on the 1h close a rejection wick, on the 3m close a bearish engulfing.
   Stack agrees; buyers absorbed:
-  the entry is a limit at the close, 21613.25 (7 ticks, within K).
+  the entry is a resting limit at 21613.25 (compose's price, 7 ticks from the level, within K).
   Reads: 1h rejected prior rth high down, 3m pattern bearish engulfing.
   Filter passed -> take.
 Skip: at the session POC 21522.00, on the 3m close a doji (body 0.25, range 5.50); 15m forming:
@@ -12877,11 +12877,11 @@ closing back the CISD's way in it (`candle-reading`) or flow there
 
 ```text
 Take: 1h up; pullback to the RTH VWAP 21520.50, sellers absorbed there; 15m
-  bullish CISD, strong; the 3m close 21522.25 up (7 ticks past it): the entry, a limit.
+  bullish CISD, strong (context); a resting limit at 21522.25 (7 ticks, within K).
   Reads: 15m cisd up.
   -> take.
 Take: range 21480.00-21560.00; at the prior VAL 21480.00 a 15m bullish CISD, strong (context); sellers absorbed
-  on the Tape: the entry is a limit at the close, 21481.75 (7 ticks, within K).
+  on the Tape: the entry is a resting limit at 21481.75 (7 ticks, within K).
   Reads: at prior val, 15m cisd up.
   Filter passed -> take.
 Skip: transition, 15m mixed; 15m bearish CISD at 21640.00.
@@ -13055,7 +13055,7 @@ legs.
 Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.50),
   on the 1h close a rejection wick, on the 3m close a bearish engulfing.
   Stack agrees; buyers absorbed:
-  the entry is a limit at the close, 21613.25 (7 ticks, within K).
+  the entry is a resting limit at 21613.25 (compose's price, 7 ticks from the level, within K).
   Reads: 1h rejected prior rth high down, 3m pattern bearish engulfing.
   Filter passed -> take.
 Skip: at the session POC 21522.00, on the 3m close a doji (body 0.25, range 5.50); 15m forming:
@@ -14354,11 +14354,11 @@ closing back the CISD's way in it (`candle-reading`) or flow there
 
 ```text
 Take: 1h up; pullback to the RTH VWAP 21520.50, sellers absorbed there; 15m
-  bullish CISD, strong; the 3m close 21522.25 up (7 ticks past it): the entry, a limit.
+  bullish CISD, strong (context); a resting limit at 21522.25 (7 ticks, within K).
   Reads: 15m cisd up.
   -> take.
 Take: range 21480.00-21560.00; at the prior VAL 21480.00 a 15m bullish CISD, strong (context); sellers absorbed
-  on the Tape: the entry is a limit at the close, 21481.75 (7 ticks, within K).
+  on the Tape: the entry is a resting limit at 21481.75 (7 ticks, within K).
   Reads: at prior val, 15m cisd up.
   Filter passed -> take.
 Skip: transition, 15m mixed; 15m bearish CISD at 21640.00.
@@ -14532,7 +14532,7 @@ legs.
 Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.50),
   on the 1h close a rejection wick, on the 3m close a bearish engulfing.
   Stack agrees; buyers absorbed:
-  the entry is a limit at the close, 21613.25 (7 ticks, within K).
+  the entry is a resting limit at 21613.25 (compose's price, 7 ticks from the level, within K).
   Reads: 1h rejected prior rth high down, 3m pattern bearish engulfing.
   Filter passed -> take.
 Skip: at the session POC 21522.00, on the 3m close a doji (body 0.25, range 5.50); 15m forming:
@@ -15908,7 +15908,7 @@ legs.
 Take: at the prior RTH high 21615.00: on the 15m close a shooting star (H 21621.50),
   on the 1h close a rejection wick, on the 3m close a bearish engulfing.
   Stack agrees; buyers absorbed:
-  the entry is a limit at the close, 21613.25 (7 ticks, within K).
+  the entry is a resting limit at 21613.25 (compose's price, 7 ticks from the level, within K).
   Reads: 1h rejected prior rth high down, 3m pattern bearish engulfing.
   Filter passed -> take.
 Skip: at the session POC 21522.00, on the 3m close a doji (body 0.25, range 5.50); 15m forming:

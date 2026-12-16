@@ -170,7 +170,7 @@ const PINS = {
     '**Six independent categories**, one vote each, so for + against + neutral = 6: reads of one price move are one piece of evidence.',
     // The margin sizes it (the owner's principle 3: strong is full size, marginal reduced or a pass).
     // Compose first (fix/confluence-not-vetoes): the plan, never the model, works out R:R.
-    '**After the entry filter** (`trader-process`: a No is a pass before any count). The side rule\'s side (never counter), the flow signal at the marked level, with compose\'s setup form true (a 15m rejection or breakout there) (the entry: a limit at the last close when you compose (the setup\'s own close when you compose on its bar), filled within `valid_bars`) → call `compose_check`.',
+    '**After the entry filter** (`trader-process`: a No is a pass before any count). The side rule\'s side (never counter), the flow signal at the marked level, with compose\'s setup form true (a 15m rejection or breakout there) (the entry: a resting limit within K: compose\'s last close (the setup\'s own close when you compose on its bar), filled within `valid_bars`) → call `compose_check`.',
     'Never estimate room or R:R: the briefing\'s "Standard plan" line states it; OK → compose with its reads, refused → pass, naming it.',
     'OK → the count sets the size. In a prop attempt nothing halves: a serious factor against doesn\'t cut the size; the code sets the full size. The against:',
     // A swing broken is serious, never decisive: decisive is a real HTF reversal (the owner: a sweep misread as a pass).

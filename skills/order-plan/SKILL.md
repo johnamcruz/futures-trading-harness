@@ -28,7 +28,7 @@ entry's, or `order_plan`'s) carries the arm.
 
 - **The order**: the composed `place_order` arguments with `customTag`
   `fth-arm:limit`: a resting limit at the level, with `confirmed: <the read>` ending the rationale (only near price). Never a market or stop entry.
-- **Not sent**: the gateway records the plan; the runner places it while the flow read holds and cancels it when it turns, no model turn. One live per account and contract family.
+- **Not sent**: the gateway records the plan; the runner places the limit, no model turn (with the flow condition on, only while it holds, cancelled once its flow-against holds). One live per account and contract family.
 - **Code sets the rest**: the stop and target are the record's (the
   existing stop rules, never widened); the invalidation is `arm.invalidation`
   (default the record's stop), the expiry `arm.expiresInMin` (default and

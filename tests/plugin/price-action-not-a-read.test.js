@@ -2,7 +2,7 @@
 
 // Price action is never a read (the owner, 2026-12-15: "price action is not a read. Only for context. Order flow is main
 // read."). The read is the order flow at a marked level (skills/flow-reading); a candle, a structure break (BOS, CHoCH,
-// CISD), a close, a rejection, momentum or a frame's trend is context or the earliest confirmation, and the agent-facing
+// CISD), a close, a rejection, momentum or a frame's trend is context or a confirmation, and the agent-facing
 // text (skills, agents, rules, commands) never calls one a "read": no "15m read", "rejection read", "trend read",
 // "price-action read", and no "<a price event> is the read". Compose's own vocabulary is a form ("the 15m setup form").
 // ALLOWED names the lines that may still say it, each with why; it may only shrink.

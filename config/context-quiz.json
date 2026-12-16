@@ -224,11 +224,12 @@
       "rule": "feat/reads-book-ch7-9 (the owner, 2026-12-15: no market orders): compose now: a resting limit at the level, within K; never a later 3m BOS, CHoCH or CISD",
       "anchor": "never a later BOS, CHoCH or CISD.",
       "required": [
-        "\\blimit\\b"
+        "limit[^.;]*(at|within)[^.;]*(level|\\bK\\b|8 ticks)"
       ],
       "forbidden": [
         "wait for (the |a )?3\\s*-?m (to turn|choch|bos|shift)|3m (choch|bos|shift)\\b|3m shift turns",
-        "next 3\\s*-?m (bar|candle|close)|at market|market order|stop[- ]entry"
+        "next 3\\s*-?m (bar|candle|close)|at market|market order|stop[- ]entry",
+        "confirm-stop|(buy|sell) stop|(first|next|on the|a) 3\\s*-?m close|close back (above|below|across)|\\b(no|not a) limit|after the 15m|cisd confirms"
       ]
     },
     {

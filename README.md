@@ -39,9 +39,7 @@ is being built toward:
    make progress for the volume traded?
 3. **What price shows** (the effect): the structure that confirms it on the
    3m, 15m and the higher timeframes.
-4. **Plan before the touch, never chase:** the entry is prepared while price
-   approaches the level and filled at the reaction; a missed reaction is a
-   pass, never a late entry.
+4. **Plan before the touch, never chase:** the entry is a resting limit prepared at the level while price approaches; a missed fill is a pass, never a late entry.
 
 **Where the code is today.** The skills read in that order. Before every
 entry the head trader runs the entry filter (`skills/trader-process`): a
@@ -112,8 +110,7 @@ or exits. The preflight fails without the day's gamma file unless
 
 Structure confirms what the orders did. The higher timeframes give the side,
 the 3m market state says what the market is doing, and the 15m and 3m turns
-are narrative; the entry is the earliest price move that confirms the flow
-read at the level.
+are narrative; the entry is a resting limit at the level once the flow read there holds.
 
 | Step | Read | Action |
 |---|---|---|
@@ -176,7 +173,7 @@ fills beyond it 20-26%
 ([docs/EXPERT-READS.md](docs/EXPERT-READS.md), L12). A model turn takes tens
 of seconds, too slow to place an order at the reaction. So the model can arm
 a plan while price approaches a level: the level, the side, the stop beyond
-it, when to cancel and an expiry. The runner places a resting limit at the level while the flow read holds and cancels it when the read turns, and the order gate checks it whole. It is a switch in the runner config,
+it, when to cancel and an expiry. The runner places a resting limit at the level (with the flow condition on, only while it holds, cancelled once its flow-against holds), and the order gate checks it whole. It is a switch in the runner config,
 `armedEntries`: off (the default), on, or shadow (every step runs, nothing is
 sent). With it on, an entry citing a level that is priced more than 8 ticks
 past it is refused (`[chase]`): pass. Three arms compare on the

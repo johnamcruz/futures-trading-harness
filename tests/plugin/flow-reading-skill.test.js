@@ -101,7 +101,7 @@ test('flow-reading: who is aggressive now, and the reading order (level first; t
     '6. **The plan, written before arrival** (`trade-lifecycle`): the side and the entry; armed, the reaction it waits for (`order-plan`).',
     // The entry (the owner, 2026-12-15: no market orders): a resting limit at the level while the flow read holds, never a
     // market or stop entry, never a wait for a BOS, CHoCH or CISD; past K: missed (lesson L12).
-    "7. **Enter with a resting limit at the level** (within K ticks), placed while the flow read holds and cancelled when it turns (armed: `order-plan`); never a market or stop entry, never a wait for a BOS, CHoCH or CISD.",
+    "7. **Enter with a resting limit at the level** (within K ticks), placed while the flow read holds, cancelled when it turns (armed: `order-plan`; else you cancel it); never a market or stop entry, never a wait for a BOS, CHoCH or CISD.",
     // compose_check still requires a 15m-or-higher setup read in an attempt (composed-reads.js): never an untrue read.
     "No 15m form true then (compose needs one): pass; never an untrue form. Past K ticks (`trade-lifecycle`'s `[chase]`): missed, pass (L12).",
   ]) has(SKILL, pin);
