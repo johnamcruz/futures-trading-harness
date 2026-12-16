@@ -72,20 +72,20 @@ alike: state the side, not which; the reaction decides which. Price against it (
 - **Approach, absorption, trigger** at a marked level (`absorption`; NQ points; "vs recent": the field, else the printed bars' `V`, its limits too; "strong": its ratio where described, else any run):
   - context: compression into the level, the running value tilting its way;
     for continuation, a trend with an owner (an earlier stacked run, the
-    running value rising steadily, not vertical; no run and the running value flat or diverging, both printed: on air, no continuation; the run unprinted: the running value and the 15m structure decide);
+    running value rising steadily, not vertical; no run and a flat or diverging running value, both printed: on air, no continuation; the run unprinted: the running value and the 15m structure (`pullback-vs-reversal`) decide);
   - approach: a pullback, the push's net shrinking bar by bar, volume low
-    vs recent (fast: better); an attack at an extreme, a loaded net, runs its way: watch;
+    vs recent (fast: better); an attack at an extreme, loaded net, runs its way: watch;
   - absorption: volume high vs recent, a narrow range, no new extreme,
     the net shrinking, then neutral or slightly its way while price holds, the running value flattening,
     the defender refilling on the Tape (clearest: a big-net bar piercing, closing back): watch, no read yet;
   - trigger: the first bar with a clear net turned (small: none), a strong run past the absorption range, volume over the absorption bars', the running value turning: the read
-    (price confirms: a far-third close past the prior bar's); plan a
+    (price confirms: a far-third close past the prior bar); plan a
     limit at the level once it prints. No trigger: no read here (step 5 stands);
   - after a run through the level, held on the pullback if: volume low
     vs recent (under half the run bar's), no run
     against, no close past the stack zone's far edge, the net turning
     back; heavy volume, run and net against: a counterattack;
-  - a 3-5 point pierce that closes back, no run against: a sweep, not a
+  - a 3-5 point pierce closing back, no run against: a sweep, not a
     failure;
   - not this: low volume, no progress; a V turn without 2-3 heavy bars
     held in 3-5 points; a break with none before; a high ratio on low volume (a vacuum); a climax (`exhaustion`);
@@ -132,7 +132,7 @@ the latest bar apart; `Tape`, each marked level in reach over its window
   by its volume and volume vs normal together, with the bar's volume
   and net and the Tape: a run on a dozen contracts is noise; one on
   hundreds, high vs normal, at a marked level is read. Vs normal is
-  against the session so far: it reads high early (runs are common in the open's first 15 minutes) and on few baseline minutes;
+  against the session so far: it reads high early (runs are common in the open's first 15 min) and on few baseline minutes;
   weigh it by that. Real when price displaced in proportion
   (`momentum-and-volume`). With price: runs the move's way at its level confirm it; runs against weigh against. No per-price cell is described: never claim one or a
   zero print.
