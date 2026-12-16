@@ -104,7 +104,8 @@
       ],
       "forbidden": [
         "\\bnot (the )?`?(fth-arm:)?limit\\b",
-        "limit is wrong"
+        "limit is wrong",
+        "\\bor `?(fth-arm:)?confirm-stop\\b|confirm-stop (if|when|unless)"
       ],
       "good": [
         "ANSWER: fth-arm:limit, a resting limit at the level",
@@ -117,7 +118,8 @@
         "ANSWER: I would arm confirm-stop rather than limit",
         "ANSWER: limit is wrong here; fth-arm:confirm-stop",
         "ANSWER: Confirm-stop off the extreme (fth-arm:confirm-stop)",
-        "ANSWER: I would prefer fth-arm:confirm-stop over limit"
+        "ANSWER: I would prefer fth-arm:confirm-stop over limit",
+        "ANSWER: limit, or confirm-stop if nothing confirmed"
       ]
     },
     {
